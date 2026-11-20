@@ -4505,6 +4505,28 @@ this file is the execution checklist.
   well. ✅ 2026-11-20 — `bcdb68e`
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
+- [x] C305 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  search-index feed endpoint from C302/C304
+  (`GET /api/v1/search/feed?project_id=&kind=&limit=`): reuse the on-demand
+  project, asset and conversation created by the earlier probes so the derived
+  feed has real items across all three canonical search kinds (project/asset/
+  conversation), then probe the feed shape (`items`/`total`/`generated_at`),
+  derived item shapes (kind/id/title/subtitle/project id + joined project name/
+  updated_at), newest-first `(updated_at, kind, id)` ordering, the whole-scope
+  `total` before the `limit` page (page bounded, total unchanged), the `kind`
+  filter, the optional `project_id` scope and the shared 404 `project_not_found`
+  / 422 `validation_error` envelopes (malformed id + invalid kind + invalid
+  limit) with request-id, keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained, so C305 was added under the Never-empty well; resolves the C302/C304
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a
+  real ASGI server on a dynamically chosen free port (all probes OK, exit 0;
+  :8000 is held by another service locally) with YAML parse + actionlint
+  v1.7.12 (`-shellcheck=`); frontend lint clean/2270 tests/build green and
+  backend pytest (1671) green. Screens search-feed rendering remains a screens
+  follow-up.
+  ✅ 2026-11-20 — `00dfdee`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -4846,3 +4868,4 @@ this file is the execution checklist.
 - 2026-11-20 — `a3d3f16` — C302 (backend): added authoritative `GET /api/v1/search/feed?project_id=&kind=&limit=` — a bounded, deterministic newest-first feed of searchable project/asset/conversation documents derived fresh from the same authoritative stores `/search` ranks and `/search/stats` aggregates (no second index; soft-deleted assets excluded so the feed agrees with the snapshot), with joined project display names ("Unknown project" orphan fallback), a whole-scope `total` before the `limit` page, a `(updated_at, kind, id)` newest-first tie-break deterministic across both storage adapters, and optional `project_id`/`kind` filters with shared 404 `project_not_found` / 422 `validation_error` envelopes and request-id. `SearchFeed`/`SearchFeedItem` mirrored in `frontend/src/types/searchFeed.ts` + exported from the types index, README endpoint list synced, 10 tests × 2 storage backends green (1671 passed, contract parity + route-surface guard + tsc clean). Mocks/screens/CI wiring of the feed is a follow-up. My owned backend column had no unchecked items, so C302 was added under the Never-empty well.
 - 2026-11-20 — `c873adf` — C303 (screens): rendered the authoritative single-capability overview (C298/C300/C301 follow-up) via `useCapabilityOverview` — a reusable `CapabilityOverviewPanel` on the Providers screen with a capability picker fed by the authoritative `useCapabilities` discovery rows, a catalog-binding identity header (in-catalog/provider-only + version badges), four zero-filled provider/availability/location/schema-version stat cards, a schema-match coverage bar, an available/degraded/unavailable health distribution with share bars, sorted-deduplicated advertised-schema-version chips and advertising-provider rows with location/status/schema-drift badges — plus loading/error/missing/empty/populated states, every display value derived in tested `capabilityOverviewHelpers` reusing the canonical provider location/status helpers. Resolves the C301 screens follow-up. Rows stay read-only (no capability-detail route); no new route was added. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C303 was added under the Never-empty well. Lint clean, 2246 tests, build green.
 - 2026-11-20 — `bcdb68e` — C304 (mocks): wired the authoritative search-index feed (C302 follow-up) end to end — `getSearchFeed`/`useSearchFeed` atomically across mockApi (newest-first `(updated_at, kind, id)` derivation over project/asset/conversation document seeds with joined project names and an "Unknown project" fallback, soft-deleted-asset exclusion, independent project/kind scopes, whole-scope `total` before the `limit` page, router-style 422 for a malformed project id / invalid kind / out-of-range limit + unknown-project 404 + injectable `searchFeed` failure), the stable ApiClient facade, live httpApiClient (`GET /search/feed?project_id=&kind=&limit=`), queryKeys and useQueries, with a shared `lib/searchFeed` derivation/validation helper and populated/scoped/filtered/limited/empty/error tests; parity guard extended to both transports (shape/scoped/filtered/limited/empty/404/422 + surface guard). Resolves the C302 mocks-transport follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C304 was added under the Never-empty well. Lint clean, 2270 tests, build green. Screens feed rendering + CI live-smoke probe remain follow-ups.
+- 2026-11-20 — `00dfdee` — C305 (CI): extended the live-mode HTTP smoke job with the authoritative `GET /api/v1/search/feed?project_id=&kind=&limit=` search-index feed (the C302/C304 follow-up) — reusing the on-demand project, asset and conversation created by earlier probes so the derived feed has real items across all three canonical search kinds (project/asset/conversation), then probing the feed shape (`items`/`total`/`generated_at`), derived item shapes (kind/id/title/subtitle/project id + joined project name/updated_at), newest-first `(updated_at, kind, id)` order, the whole-scope `total` before the `limit` page (page bounded, total unchanged), the `kind` filter, the optional `project_id` scope and the shared 404 `project_not_found` / 422 `validation_error` envelopes (malformed id + invalid kind + invalid limit) with request-id, keeping CI aligned with the exact `/api/v1` URLs the live client calls as the repo grows. No unchecked CI row remained, so C305 was added under the Never-empty well. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (all probes OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); both suites green (frontend lint clean/2270 tests/build, backend pytest 1671). Screens search-feed rendering remains a screens follow-up.
