@@ -6867,6 +6867,115 @@ jobs:
                 "x-request-id" in {k.lower() for k in cap_stats.headers},
                 str(dict(cap_stats.headers)))
 
+          # Authoritative capability feed (C315/C316) is the newest /api/v1 URL
+          # the live client calls (getCapabilityFeed). Probe the feed shape + derived
+          # item shapes, ascending operation_id order, whole-scope total before the
+          # limit page, the no-filter agreement with the single-capability overview,
+          # the canonical location/status filters (catalog capabilities survive with
+          # provider_count 0) and the shared 422 envelope, keeping CI aligned with
+          # the exact /api/v1 URLs the live client calls as the catalog grows.
+          cap_feed = httpx.get(f"{base}/capabilities/feed", timeout=5)
+          cfbody = cap_feed.json() if cap_feed.status_code == 200 else {}
+          check("capabilities/feed 200 feed shape",
+                cap_feed.status_code == 200 and all(
+                    k in cfbody for k in ("items", "total", "generated_at")),
+                cap_feed.text)
+          check("capabilities/feed derived item shapes",
+                cap_feed.status_code == 200
+                and isinstance(cfbody.get("items"), list)
+                and len(cfbody["items"]) >= 1
+                and all(
+                    all(k in item for k in (
+                        "operation_id", "in_catalog", "catalog_title",
+                        "catalog_version", "provider_ids", "provider_count",
+                        "advertised_versions", "available", "degraded",
+                        "unavailable", "schema_match"))
+                    and isinstance(item["operation_id"], str)
+                    and isinstance(item["in_catalog"], bool)
+                    and isinstance(item["provider_ids"], list)
+                    and item["provider_ids"] == sorted(set(item["provider_ids"]))
+                    and isinstance(item["provider_count"], int)
+                    and item["provider_count"] == len(item["provider_ids"])
+                    and isinstance(item["advertised_versions"], list)
+                    and item["advertised_versions"] == sorted(set(item["advertised_versions"]))
+                    and all(isinstance(item[k], int) and item[k] >= 0
+                            for k in ("available", "degraded", "unavailable"))
+                    and item["available"] + item["degraded"] + item["unavailable"]
+                        == item["provider_count"]
+                    and isinstance(item["schema_match"], bool)
+                    and item["schema_match"] == (
+                        item["in_catalog"]
+                        and item["catalog_version"] in item["advertised_versions"])
+                    for item in cfbody["items"]),
+                cap_feed.text)
+          check("capabilities/feed ascending operation_id order",
+                cap_feed.status_code == 200
+                and [i["operation_id"] for i in cfbody["items"]]
+                    == sorted(i["operation_id"] for i in cfbody["items"]),
+                cap_feed.text)
+          check("capabilities/feed agrees with single-capability overview",
+                cap_feed.status_code == 200
+                and any(i.get("operation_id") == "text-to-image"
+                        for i in cfbody.get("items", []))
+                and all(
+                    (i.get("provider_ids") or []) == sorted(set(
+                        p["provider_id"] for p in cabovbody.get("providers", [])))
+                    and i.get("available") == cabovbody.get("counts", {}).get("available")
+                    and i.get("degraded") == cabovbody.get("counts", {}).get("degraded")
+                    and i.get("unavailable") == cabovbody.get("counts", {}).get("unavailable")
+                    and i.get("schema_match") is True
+                    for i in cfbody.get("items", [])
+                    if i.get("operation_id") == "text-to-image"),
+                cap_feed.text)
+          cf_limited_resp = httpx.get(
+              f"{base}/capabilities/feed", params={"limit": 1}, timeout=5)
+          cflbody = (cf_limited_resp.json()
+                     if cf_limited_resp.status_code == 200 else {})
+          check("capabilities/feed limit=1 bounds page not total",
+                cf_limited_resp.status_code == 200
+                and len(cflbody.get("items", [])) == 1
+                and cflbody.get("total") == cfbody.get("total")
+                and cflbody["items"][0]["operation_id"] == cfbody["items"][0]["operation_id"],
+                cf_limited_resp.text)
+          cf_status = httpx.get(
+              f"{base}/capabilities/feed", params={"status": "degraded"}, timeout=5)
+          cfsbody = cf_status.json() if cf_status.status_code == 200 else {}
+          cf_degraded = next((i for i in cfsbody.get("items", [])
+                              if i.get("operation_id") == "text-to-image"), None)
+          check("capabilities/feed status filter keeps catalog capabilities",
+                cf_status.status_code == 200
+                and cf_degraded is not None
+                and cf_degraded.get("in_catalog") is True
+                and cf_degraded.get("provider_count") == 0
+                and cf_degraded.get("degraded") == 0,
+                cf_status.text)
+          cf_location = httpx.get(
+              f"{base}/capabilities/feed", params={"location": "local"}, timeout=5)
+          cflocbody = (cf_location.json()
+                       if cf_location.status_code == 200 else {})
+          cf_local = next((i for i in cflocbody.get("items", [])
+                           if i.get("operation_id") == "text-to-image"), None)
+          check("capabilities/feed location filter narrows advertisements",
+                cf_location.status_code == 200
+                and cf_local is not None
+                and cf_local.get("provider_ids") == ["local-comfyui"]
+                and cf_local.get("provider_count") == 1
+                and cf_local.get("available") == 1,
+                cf_location.text)
+          check("capabilities/feed request-id header",
+                "x-request-id" in {k.lower() for k in cap_feed.headers},
+                str(dict(cap_feed.headers)))
+          for bad_filter, bad_value in (("location", "mars"), ("status", "mystery"),
+                                        ("limit", 0), ("limit", 201)):
+              cf_bad = httpx.get(
+                  f"{base}/capabilities/feed", params={bad_filter: bad_value}, timeout=5)
+              cfbbody = (cf_bad.json() if cf_bad.status_code == 422 else {})
+              check(f"capabilities/feed 422 invalid {bad_filter}={bad_value} envelope",
+                    cf_bad.status_code == 422
+                    and cfbbody.get("error", {}).get("code") == "validation_error"
+                    and bool(cfbbody.get("error", {}).get("request_id")),
+                    cf_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
