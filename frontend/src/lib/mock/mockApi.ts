@@ -189,6 +189,8 @@ import { deriveRetryStats, validateRetryStatsArgs } from "../retryStats";
 import type { RetryStatsOptions } from "../retryStats";
 import { deriveSearchResponse, validateSearchArgs } from "../search";
 import type { SearchOptions } from "../search";
+import { deriveSearchFeed, validateSearchFeedArgs } from "../searchFeed";
+import type { SearchFeedOptions } from "../searchFeed";
 import { deriveSearchStats, validateSearchStatsArgs } from "../searchStats";
 import type { SearchStatsOptions } from "../searchStats";
 import { deriveTagIndex, validateTagArgs } from "../tags";
@@ -279,6 +281,7 @@ import type {
   RetryFeed,
   RetryOverview,
   RetryStats,
+  SearchFeed,
   SearchResponse,
   SearchStats,
   StorageStats,
@@ -346,7 +349,7 @@ function delay<T>(value: T): Promise<T> {
  * `assetStats`, `assetFeed`, `conversationStats`, `projectStats`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `commentFeed`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
- * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`,
+ * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchFeed`,
  * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `impact`, `operationStats`, `operationFeed`, `operationOverview`, `organizationStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
@@ -1993,6 +1996,34 @@ export async function fetchSearch(
       PROJECTS,
       ASSETS.map(withAssetOverrides),
       CONVERSATIONS,
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative searchable-document feed (C302) derived from the same project/
+ * asset/conversation document seeds as the live `/search/feed` endpoint.
+ * Router-style 422 validation (project id / kind / limit), a normalized 404 for
+ * an unknown project scope and the `"searchFeed"` failure domain keep error and
+ * empty states at parity with live mode.
+ */
+export async function fetchSearchFeed(options?: SearchFeedOptions): Promise<SearchFeed> {
+  failIfEnabled("searchFeed");
+  validateSearchFeedArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveSearchFeed(
+      PROJECTS,
+      ASSETS.map(withAssetOverrides),
+      CONVERSATIONS,
+      REFERENCE_NOW,
       options,
     ),
   );

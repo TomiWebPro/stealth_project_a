@@ -101,6 +101,7 @@ import {
   fetchRetryFeed,
   fetchRetryOverview,
   fetchRetryStats,
+  fetchSearchFeed,
   fetchSearchStats,
   fetchStorageStats,
   fetchTags,
@@ -143,6 +144,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchHomeSummary()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchActivityStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchActivityOverview(`asset-${ASSETS[0]?.id ?? ""}`)).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchSearchFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchUploadStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchUploadFeed()).rejects.toBeInstanceOf(ApiError);
@@ -677,6 +679,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchCollaborationOverview(signalKey)).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the search feed domain", async () => {
+    setMockFailure("searchFeed");
+
+    await expect(fetchSearchFeed()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchSearchFeed()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the search stats domain", async () => {

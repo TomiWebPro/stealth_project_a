@@ -120,6 +120,8 @@ import { lineageFeedQueryParams } from "./lineageFeed";
 import type { LineageFeedOptions } from "./lineageFeed";
 import { searchQueryParams } from "./search";
 import type { SearchOptions } from "./search";
+import { searchFeedQueryParams } from "./searchFeed";
+import type { SearchFeedOptions } from "./searchFeed";
 import { searchStatsQueryParams } from "./searchStats";
 import type { SearchStatsOptions } from "./searchStats";
 import { tagQueryParams } from "./tags";
@@ -211,6 +213,7 @@ import type {
   RetryOverview,
   RetryStats,
   RunOverview,
+  SearchFeed,
   SearchResponse,
   SearchStats,
   StorageStats,
@@ -1199,6 +1202,11 @@ export function createHttpApiClient(
 
     search(query: string, options?: SearchOptions): Promise<SearchResponse> {
       return request<SearchResponse>("/search", searchQueryParams(query, options));
+    },
+
+    /** Newest-first authoritative searchable-document feed derived by `/search/feed` (C302). */
+    getSearchFeed(options?: SearchFeedOptions): Promise<SearchFeed> {
+      return request<SearchFeed>("/search/feed", searchFeedQueryParams(options));
     },
 
     /** Authoritative search-index metrics derived by the backend `/search/stats`. */

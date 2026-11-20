@@ -926,6 +926,23 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the search feed key by project, kind and limit", () => {
+    expect(queryKeys.searchFeed.feed()).toEqual([
+      "search-feed",
+      "feed",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.searchFeed.feed({ projectId: "p1", kind: "asset", limit: 5 })).toEqual([
+      "search-feed",
+      "feed",
+      "p1",
+      "asset",
+      5,
+    ]);
+  });
+
   it("scopes the tag index key by project, prefix and limit", () => {
     expect(queryKeys.tags.index()).toEqual(["tags", "index", "all", "all", "all"]);
     expect(queryKeys.tags.index({ projectId: "p1", prefix: "lora", limit: 5 })).toEqual([

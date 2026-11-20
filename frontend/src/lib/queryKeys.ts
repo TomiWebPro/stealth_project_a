@@ -56,6 +56,7 @@ import type { RetryFeedOptions } from "./retryFeed";
 import type { RetryOverviewOptions } from "./retryOverview";
 import type { RetryStatsOptions } from "./retryStats";
 import type { SearchOptions } from "./search";
+import type { SearchFeedOptions } from "./searchFeed";
 import type { SearchStatsOptions } from "./searchStats";
 import type { TagOptions } from "./tags";
 import type { TagOverviewOptions } from "./tagOverview";
@@ -423,6 +424,16 @@ export const queryKeys = {
   search: {
     results: (query: string, options: SearchOptions = {}) =>
       ["search", "results", query, options.kind ?? "all", options.limit ?? "all"] as const,
+  },
+  searchFeed: {
+    feed: (options: SearchFeedOptions = {}) =>
+      [
+        "search-feed",
+        "feed",
+        options.projectId ?? "all",
+        options.kind ?? "all",
+        options.limit ?? "all",
+      ] as const,
   },
   searchStats: {
     summary: (options: SearchStatsOptions = {}) =>

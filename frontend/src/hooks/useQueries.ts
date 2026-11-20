@@ -63,6 +63,7 @@ import type { RetryFeedOptions } from "../lib/retryFeed";
 import type { RetryOverviewOptions } from "../lib/retryOverview";
 import type { RetryStatsOptions } from "../lib/retryStats";
 import type { SearchOptions } from "../lib/search";
+import type { SearchFeedOptions } from "../lib/searchFeed";
 import type { SearchStatsOptions } from "../lib/searchStats";
 import type { TagOptions } from "../lib/tags";
 import type { TagOverviewOptions } from "../lib/tagOverview";
@@ -146,6 +147,7 @@ import type {
   RetryFeed,
   RetryOverview,
   RetryStats,
+  SearchFeed,
   SearchResponse,
   SearchStats,
   StorageStats,
@@ -1107,6 +1109,15 @@ export function useSearch(
     queryKey: queryKeys.search.results(query, options),
     queryFn: () => api.search(query, options),
     enabled: query.trim().length > 0,
+  });
+}
+
+/** Newest-first authoritative searchable-document feed from `/search/feed`, optionally project/kind-scoped (C302). */
+export function useSearchFeed(options?: SearchFeedOptions): UseQueryResult<SearchFeed> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.searchFeed.feed(options),
+    queryFn: () => api.getSearchFeed(options),
   });
 }
 

@@ -193,6 +193,8 @@ export type {
   RunOverview,
   RunOverviewCounts,
   RunOverviewJobRef,
+  SearchFeed,
+  SearchFeedItem,
   SearchKindCount,
   SearchResponse,
   SearchResult,

@@ -61,6 +61,7 @@ import type { RetryFeedOptions } from "./retryFeed";
 import type { RetryOverviewOptions } from "./retryOverview";
 import type { RetryStatsOptions } from "./retryStats";
 import type { SearchOptions } from "./search";
+import type { SearchFeedOptions } from "./searchFeed";
 import type { SearchStatsOptions } from "./searchStats";
 import type { TagOptions } from "./tags";
 import type { TagOverviewOptions } from "./tagOverview";
@@ -143,6 +144,7 @@ import type {
   RetryOverview,
   RetryStats,
   RunOverview,
+  SearchFeed,
   SearchResponse,
   SearchStats,
   StorageStats,
@@ -469,6 +471,8 @@ export interface ApiClient {
   getExtension(extensionId: string): Promise<Extension | undefined>;
   /** Ranked cross-domain (project/asset/conversation) matches (C22). */
   search(query: string, options?: SearchOptions): Promise<SearchResponse>;
+  /** Newest-first authoritative searchable-document feed derived by `/search/feed`, optionally project/kind-scoped (C302). */
+  getSearchFeed(options?: SearchFeedOptions): Promise<SearchFeed>;
   /** Authoritative search-index metrics derived by `/search/stats`, optionally project-scoped (C93). */
   getSearchStats(options?: SearchStatsOptions): Promise<SearchStats>;
   /** Authoritative upload-ticket metrics derived by `/uploads/stats`, optionally project-scoped (C97). */
@@ -616,6 +620,7 @@ export const mockApiClient: ApiClient = {
   listExtensions: mockApi.fetchExtensions,
   getExtension: mockApi.fetchExtension,
   search: mockApi.fetchSearch,
+  getSearchFeed: mockApi.fetchSearchFeed,
   getSearchStats: mockApi.fetchSearchStats,
   getUploadStats: mockApi.fetchUploadStats,
   getUploadFeed: mockApi.fetchUploadFeed,

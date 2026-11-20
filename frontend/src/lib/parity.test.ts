@@ -175,6 +175,8 @@ import {
 import { createHttpApiClient } from "./httpApiClient";
 import { deriveSearchResponse, validateSearchArgs } from "./search";
 import type { SearchOptions } from "./search";
+import { deriveSearchFeed, validateSearchFeedArgs } from "./searchFeed";
+import type { SearchFeedOptions } from "./searchFeed";
 import { deriveSearchStats, validateSearchStatsArgs } from "./searchStats";
 import { deriveTagIndex, validateTagArgs } from "./tags";
 import { deriveTagOverview, validateTagOverviewArgs } from "./tagOverview";
@@ -340,6 +342,33 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveSearchStats(PROJECTS, ASSETS, CONVERSATIONS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative search feed derives the same newest-first document view as
+  // the `/search/feed` endpoint; reproduce its 422 validation, unknown-project
+  // 404 and repository derivation over the shared seeds.
+  if (path === "/search/feed") {
+    const projectId = params.get("project_id") ?? undefined;
+    const kindRaw = params.get("kind");
+    const limitRaw = params.get("limit");
+    const options: SearchFeedOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(kindRaw !== null ? { kind: kindRaw as SearchFeedOptions["kind"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateSearchFeedArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveSearchFeed(PROJECTS, ASSETS, CONVERSATIONS, REFERENCE_NOW, options);
   }
 
   // Authoritative upload statistics derive the same ticket collection the
@@ -2483,6 +2512,14 @@ describe("live vs mock transport parity", () => {
       ["getExtension", (api) => api.getExtension(extensionId)],
       ["search", (api) => api.search("moon")],
       ["search filtered", (api) => api.search("moon", { kind: "asset", limit: 3 })],
+      ["getSearchFeed", (api) => api.getSearchFeed()],
+      ["getSearchFeed scoped", (api) => api.getSearchFeed({ projectId: filmId })],
+      ["getSearchFeed kind filtered", (api) => api.getSearchFeed({ kind: "asset" })],
+      ["getSearchFeed limited", (api) => api.getSearchFeed({ limit: 2 })],
+      [
+        "getSearchFeed scoped, filtered and limited",
+        (api) => api.getSearchFeed({ projectId: filmId, kind: "conversation", limit: 1 }),
+      ],
       ["getSearchStats", (api) => api.getSearchStats()],
       ["getSearchStats scoped", (api) => api.getSearchStats({ projectId: filmId })],
       ["getUploadStats", (api) => api.getUploadStats()],
@@ -2647,6 +2684,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getActivityStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getActivityStats({ projectId: emptyId }),
+    );
+    expect(await live.getSearchFeed({ projectId: emptyId })).toEqual(
+      await mockApiClient.getSearchFeed({ projectId: emptyId }),
     );
     expect(await live.getSearchStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getSearchStats({ projectId: emptyId }),
@@ -3120,6 +3160,28 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockActivityStats422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveActivityStats422).toMatchObject({ status: 422, code: "validation_error" });
+
+    // Both transports 404 identically for an unknown search-feed project scope
+    // and reject a malformed id, invalid kind and page bound with the same 422
+    // envelope.
+    const [mockSearchFeed404, liveSearchFeed404] = await Promise.all([
+      mockApiClient.getSearchFeed({ projectId: missingId }).catch((cause) => cause),
+      live.getSearchFeed({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockSearchFeed404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveSearchFeed404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockSearchFeed422, liveSearchFeed422] = await Promise.all([
+      mockApiClient.getSearchFeed({ projectId: "not-a-uuid" }).catch((cause) => cause),
+      live.getSearchFeed({ projectId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockSearchFeed422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveSearchFeed422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockSearchFeedKind422, liveSearchFeedKind422] = await Promise.all([
+      mockApiClient.getSearchFeed({ kind: "mystery" as never }).catch((cause) => cause),
+      live.getSearchFeed({ kind: "mystery" as never }).catch((cause) => cause),
+    ]);
+    expect(mockSearchFeedKind422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveSearchFeedKind422).toMatchObject({ status: 422, code: "validation_error" });
 
     // Both transports 404 identically for an unknown search-stats project scope
     // and reject a malformed project id with the same 422 envelope.
@@ -4118,6 +4180,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getCommentOverview).toBe("function");
     expect(typeof typed.updateAsset).toBe("function");
     expect(typeof typed.search).toBe("function");
+    expect(typeof typed.getSearchFeed).toBe("function");
     expect(typeof typed.getSearchStats).toBe("function");
     expect(typeof typed.getUploadStats).toBe("function");
     expect(typeof typed.getUploadFeed).toBe("function");

@@ -101,6 +101,7 @@ import {
   fetchRetryOverview,
   fetchRetryStats,
   fetchSearch,
+  fetchSearchFeed,
   fetchSearchStats,
   fetchStorageStats,
   fetchTagOverview,
@@ -1659,6 +1660,73 @@ describe("mock API search index stats (C93 follow-up)", () => {
 
     setMockFailure("searchStats");
     await expect(fetchSearchStats()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API search feed (C302 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const liveAssets = ASSETS.filter((asset) => asset.status !== "deleted");
+
+  it("derives a newest-first feed from the authoritative document seeds", async () => {
+    const feed = await fetchSearchFeed();
+    expect(feed.total).toBe(PROJECTS.length + liveAssets.length + CONVERSATIONS.length);
+    expect(feed.generated_at).toBe(REFERENCE_NOW);
+    expect((feed.items ?? []).length).toBeLessThanOrEqual(feed.total);
+
+    // Descending `updated_at` across all projected documents.
+    const timestamps = (feed.items ?? []).map((item) => item.updated_at);
+    expect(timestamps).toEqual([...timestamps].sort((a, b) => (a > b ? -1 : a < b ? 1 : 0)));
+    expect(feed.items?.some((item) => item.kind === "asset" && item.subtitle === "image")).toBe(true);
+  });
+
+  it("scopes to one project and filters by kind independently", async () => {
+    const scoped = await fetchSearchFeed({ projectId: filmId });
+    expect(scoped.items?.every((item) => item.project_id === filmId)).toBe(true);
+    expect(scoped.items?.filter((item) => item.kind === "project").map((item) => item.id)).toEqual([
+      filmId,
+    ]);
+
+    const assetsOnly = await fetchSearchFeed({ kind: "asset" });
+    expect(assetsOnly.items?.every((item) => item.kind === "asset")).toBe(true);
+    expect(assetsOnly.total).toBe(liveAssets.length);
+
+    const both = await fetchSearchFeed({ projectId: filmId, kind: "asset" });
+    expect(both.items?.every((item) => item.kind === "asset" && item.project_id === filmId)).toBe(true);
+  });
+
+  it("bounds the page without changing the whole-scope total and handles an empty scope", async () => {
+    const limited = await fetchSearchFeed({ limit: 2 });
+    expect(limited.total).toBe(PROJECTS.length + liveAssets.length + CONVERSATIONS.length);
+    expect(limited.items ?? []).toHaveLength(2);
+
+    const empty = await fetchSearchFeed({ projectId: emptyId, kind: "asset" });
+    expect(empty.items).toEqual([]);
+    expect(empty.total).toBe(0);
+  });
+
+  it("mirrors router validation, the unknown-project 404 and the injected failure", async () => {
+    await expect(fetchSearchFeed({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchSearchFeed({ kind: "mystery" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchSearchFeed({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(
+      fetchSearchFeed({ projectId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    setMockFailure("searchFeed");
+    await expect(fetchSearchFeed()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

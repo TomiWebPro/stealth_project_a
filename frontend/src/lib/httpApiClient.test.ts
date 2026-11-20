@@ -2928,6 +2928,66 @@ describe("createHttpApiClient activity stats", () => {
   });
 });
 
+describe("createHttpApiClient /search/feed", () => {
+  const feed = {
+    items: [
+      {
+        kind: "asset",
+        id: "0b5c1e2a-4000-4000-8000-000000000002",
+        title: "Concept frame",
+        subtitle: "image",
+        project_id: "0b5c1e2a-1000-4000-8000-000000000005",
+        project_name: "Moonshot — Short Film",
+        updated_at: "2026-01-06T00:00:00Z",
+      },
+    ],
+    total: 1,
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /search/feed with scope, kind and page and forwards the feed untouched", async () => {
+    const { fetchImpl, calls } = router({ "/search/feed": feed });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getSearchFeed({
+        projectId: "0b5c1e2a-1000-4000-8000-000000000005",
+        kind: "asset",
+        limit: 2,
+      }),
+    ).resolves.toEqual(feed);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/search/feed`);
+    expect(url.searchParams.get("project_id")).toBe("0b5c1e2a-1000-4000-8000-000000000005");
+    expect(url.searchParams.get("kind")).toBe("asset");
+    expect(url.searchParams.get("limit")).toBe("2");
+  });
+
+  it("omits the query string when no scope, kind or page is supplied", async () => {
+    const { fetchImpl, calls } = router({ "/search/feed": feed });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getSearchFeed()).resolves.toEqual(feed);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Feed limit must be between 1 and 200." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getSearchFeed({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Feed limit must be between 1 and 200.",
+    });
+  });
+});
+
 describe("createHttpApiClient search index stats", () => {
   const stats = {
     total_documents: 6,
