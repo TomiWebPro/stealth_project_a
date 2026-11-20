@@ -252,6 +252,11 @@ All paths are prefixed with `/api/v1`.
   vs. provider-only coverage, advertised/unadvertised and schema-aligned/drifted
   splits, zero-filled provider health/location advertisement breakdowns) derived
   fresh from the provider store and the versioned catalog;
+  `GET /capabilities/feed?location=&status=&limit=` — authoritative bounded,
+  deterministic capability feed (catalog/provider-advertisement union with each
+  capability's catalog binding, advertising providers and health coverage) derived
+  fresh from the provider store and the versioned catalog, with optional
+  location/status filters and shared 422 envelopes;
   `GET /adapters`, `GET /adapters/{id}/health`
 - **Orchestration/collaboration:** `GET|POST /orchestration/plans`,
   `GET|POST /orchestration/runs`, `GET /orchestration/plans/{id}`,

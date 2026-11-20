@@ -47,6 +47,7 @@ from .job_queue import JobQueueRepository
 from .jobs import JobRepository
 from .capability_overview import CapabilityOverviewRepository
 from .capability_stats import CapabilityStatsRepository
+from .capability_feed import CapabilityFeedRepository
 from .operation_feed import OperationFeedRepository
 from .operation_overview import OperationOverviewRepository
 from .operation_stats import OperationStatsRepository
@@ -143,6 +144,7 @@ class Repositories:
     providers: ProviderRepository
     capability_overview: CapabilityOverviewRepository
     capability_stats: CapabilityStatsRepository
+    capability_feed: CapabilityFeedRepository
     provider_feed: ProviderFeedRepository
     provider_stats: ProviderStatsRepository
     provider_overview: ProviderOverviewRepository
@@ -233,6 +235,7 @@ class Repositories:
         providers = ProviderRepository(store, clock=clock)
         capability_overview = CapabilityOverviewRepository(store, providers, clock=clock)
         capability_stats = CapabilityStatsRepository(store, providers, clock=clock)
+        capability_feed = CapabilityFeedRepository(store, providers, clock=clock)
         operation_overview = OperationOverviewRepository(store, providers, clock=clock)
         provider_feed = ProviderFeedRepository(store, clock=clock)
         provider_stats = ProviderStatsRepository(store, clock=clock)
@@ -335,6 +338,7 @@ class Repositories:
             providers=providers,
             capability_overview=capability_overview,
             capability_stats=capability_stats,
+            capability_feed=capability_feed,
             provider_feed=provider_feed,
             provider_stats=provider_stats,
             provider_overview=provider_overview,

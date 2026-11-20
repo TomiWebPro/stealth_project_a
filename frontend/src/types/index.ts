@@ -36,6 +36,7 @@ export * from "./operationOverview";
 export * from "./provider";
 export * from "./capabilityOverview";
 export * from "./capabilityStats";
+export * from "./capabilityFeed";
 export * from "./orchestration";
 export * from "./orchestrationFeed";
 export * from "./orchestrationStats";
