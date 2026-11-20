@@ -6691,6 +6691,132 @@ jobs:
                 and bool(sfblbody.get("error", {}).get("request_id")),
                 sf_bad_limit.text)
 
+          # Authoritative single search-document overview (C306/C308) is the
+          # newest /api/v1 URL the live client calls (getSearchOverview). Reuse
+          # the on-demand project/asset/conversation seeded above so each
+          # snapshot has a real identity, then probe the snapshot shape, the
+          # stats-shared count block, the newest-first recent_documents page,
+          # the recent_limit page-only bound, request-id and the shared 404/422
+          # envelopes (unknown document + malformed kind/id/limit), keeping CI
+          # aligned with the exact /api/v1 URLs the live client calls as the
+          # repo grows.
+          canonical_search_kinds = {"project", "asset", "conversation"}
+          overview_docs = [
+              ("project", project_id),
+              ("asset", asset_id),
+              ("conversation", conversation_id),
+          ]
+          ov_default_counts = {}
+          for ov_kind, ov_id in overview_docs:
+              if not ov_id:
+                  check(f"search/{ov_kind}/overview setup", False,
+                        f"could not obtain a {ov_kind} id")
+                  continue
+              ov_resp = httpx.get(
+                  f"{base}/search/{ov_kind}/{ov_id}/overview", timeout=5)
+              ovbody = ov_resp.json() if ov_resp.status_code == 200 else {}
+              check(f"search/{ov_kind}/{{id}}/overview 200 snapshot shape",
+                    ov_resp.status_code == 200
+                    and all(k in ovbody for k in (
+                        "kind", "id", "title", "subtitle", "project_id",
+                        "project_name", "updated_at", "counts",
+                        "recent_documents", "generated_at"))
+                    and isinstance(ovbody.get("counts"), dict)
+                    and isinstance(ovbody.get("recent_documents"), list),
+                    ov_resp.text)
+              if ov_resp.status_code != 200:
+                  continue
+              check(f"search/{ov_kind}/{{id}}/overview identity + project join",
+                    ovbody.get("kind") == ov_kind
+                    and ovbody.get("id") == ov_id
+                    and isinstance(ovbody.get("title"), str)
+                    and bool(ovbody.get("title"))
+                    and isinstance(ovbody.get("project_id"), str)
+                    and bool(ovbody.get("project_id"))
+                    and isinstance(ovbody.get("project_name"), str)
+                    and bool(ovbody.get("project_name"))
+                    and isinstance(ovbody.get("updated_at"), str)
+                    and isinstance(ovbody.get("generated_at"), str),
+                    ov_resp.text)
+              ov_counts = ovbody.get("counts", {})
+              ov_by_kind = ov_counts.get("by_kind", [])
+              ov_default_counts[ov_kind] = ov_counts
+              check(f"search/{ov_kind}/{{id}}/overview stats-shared counts",
+                    isinstance(ov_counts.get("project_documents"), int)
+                    and isinstance(ov_counts.get("workspace_documents"), int)
+                    and ov_counts.get("project_documents", 0) >= 1
+                    and ov_counts.get("workspace_documents", 0)
+                        >= ov_counts.get("project_documents", 0)
+                    and {b.get("kind") for b in ov_by_kind} == canonical_search_kinds
+                    and all(isinstance(b.get("count"), int) for b in ov_by_kind)
+                    and sum(b.get("count", 0) for b in ov_by_kind)
+                        == ov_counts.get("project_documents"),
+                    ov_resp.text)
+              ov_recent = ovbody.get("recent_documents", [])
+              ov_recent_keys = [
+                  (d.get("updated_at"), d.get("kind"), d.get("id"))
+                  for d in ov_recent]
+              check(f"search/{ov_kind}/{{id}}/overview recent_documents shape/order",
+                    all(all(k in d for k in (
+                        "kind", "id", "title", "subtitle", "project_id",
+                        "project_name", "updated_at"))
+                        and d.get("kind") in canonical_search_kinds
+                        for d in ov_recent)
+                    and len(ov_recent) <= 5
+                    and ov_recent_keys == sorted(ov_recent_keys, reverse=True),
+                    ov_resp.text)
+              check(f"search/{ov_kind}/{{id}}/overview request-id header",
+                    "x-request-id" in {k.lower() for k in ov_resp.headers},
+                    str(dict(ov_resp.headers)))
+          if asset_id:
+              ov_limited = httpx.get(
+                  f"{base}/search/asset/{asset_id}/overview",
+                  params={"recent_limit": 1}, timeout=5)
+              ovlbody = ov_limited.json() if ov_limited.status_code == 200 else {}
+              check("search/{id}/overview recent_limit bounds page not counts",
+                    ov_limited.status_code == 200
+                    and len(ovlbody.get("recent_documents", [])) <= 1
+                    and ovlbody.get("counts", {})
+                        == ov_default_counts.get("asset"),
+                    ov_limited.text)
+          ov_unknown = httpx.get(
+              f"{base}/search/asset/00000000-0000-4000-8000-000000000000/overview",
+              timeout=5)
+          ov404body = ov_unknown.json() if ov_unknown.status_code == 404 else {}
+          check("search/{id}/overview 404 search_document_not_found envelope",
+                ov_unknown.status_code == 404
+                and ov404body.get("error", {}).get("code") == "search_document_not_found"
+                and bool(ov404body.get("error", {}).get("request_id")),
+                ov_unknown.text)
+          ov_bad_kind = httpx.get(
+              f"{base}/search/unknown/00000000-0000-4000-8000-000000000000/overview",
+              timeout=5)
+          ovbkindbody = ov_bad_kind.json() if ov_bad_kind.status_code == 422 else {}
+          check("search/{id}/overview 422 invalid kind envelope",
+                ov_bad_kind.status_code == 422
+                and ovbkindbody.get("error", {}).get("code") == "validation_error"
+                and bool(ovbkindbody.get("error", {}).get("request_id")),
+                ov_bad_kind.text)
+          ov_bad_id = httpx.get(
+              f"{base}/search/asset/not-a-uuid/overview", timeout=5)
+          ovbidbody = ov_bad_id.json() if ov_bad_id.status_code == 422 else {}
+          check("search/{id}/overview 422 malformed id envelope",
+                ov_bad_id.status_code == 422
+                and ovbidbody.get("error", {}).get("code") == "validation_error"
+                and bool(ovbidbody.get("error", {}).get("request_id")),
+                ov_bad_id.text)
+          for ov_bad_limit in (0, 51):
+              ov_bad_limit_resp = httpx.get(
+                  f"{base}/search/asset/00000000-0000-4000-8000-000000000000/overview",
+                  params={"recent_limit": ov_bad_limit}, timeout=5)
+              ovblbody = (ov_bad_limit_resp.json()
+                          if ov_bad_limit_resp.status_code == 422 else {})
+              check(f"search/{{id}}/overview 422 invalid limit {ov_bad_limit} envelope",
+                    ov_bad_limit_resp.status_code == 422
+                    and ovblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(ovblbody.get("error", {}).get("request_id")),
+                    ov_bad_limit_resp.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
