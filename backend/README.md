@@ -248,6 +248,10 @@ All paths are prefixed with `/api/v1`.
   providers with advertised-vs-catalog schema matching and a zero-filled
   health/location breakdown) derived fresh from the provider store and the
   versioned catalog; unknown capability → shared 404 `capability_not_found`;
+  `GET /capabilities/stats` — authoritative capability-catalog metrics (catalog
+  vs. provider-only coverage, advertised/unadvertised and schema-aligned/drifted
+  splits, zero-filled provider health/location advertisement breakdowns) derived
+  fresh from the provider store and the versioned catalog;
   `GET /adapters`, `GET /adapters/{id}/health`
 - **Orchestration/collaboration:** `GET|POST /orchestration/plans`,
   `GET|POST /orchestration/runs`, `GET /orchestration/plans/{id}`,

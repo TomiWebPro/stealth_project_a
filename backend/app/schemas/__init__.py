@@ -333,6 +333,9 @@ from .capability_overview import (
     CapabilityOverviewCounts,
     CapabilityProvider,
 )
+from .capability_stats import (
+    CapabilityStats,
+)
 from .provider_feed import (
     ProviderFeed,
     ProviderFeedItem,
@@ -572,6 +575,8 @@ __all__ = [
     "CapabilityOverview",
     "CapabilityOverviewCounts",
     "CapabilityProvider",
+    # capability stats
+    "CapabilityStats",
     # provider feed
     "ProviderFeed",
     "ProviderFeedItem",

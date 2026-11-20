@@ -19,6 +19,7 @@ from .repositories.activity_stats import ActivityStatsRepository
 from .repositories.activity_overview import ActivityOverviewRepository
 from .repositories.auth import AuthRepository
 from .repositories.capability_overview import CapabilityOverviewRepository
+from .repositories.capability_stats import CapabilityStatsRepository
 from .repositories.assets import AssetRepository
 from .repositories.asset_feed import AssetFeedRepository
 from .repositories.asset_stats import AssetStatsRepository
@@ -451,6 +452,12 @@ def get_capability_overview_repository(
     return repositories.capability_overview
 
 
+def get_capability_stats_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> CapabilityStatsRepository:
+    return repositories.capability_stats
+
+
 def get_provider_feed_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> ProviderFeedRepository:
@@ -721,6 +728,7 @@ __all__ = [
     "get_auth_repository",
     "get_bearer_token",
     "get_capability_overview_repository",
+    "get_capability_stats_repository",
     "get_collaboration_stats_repository",
     "get_collaboration_feed_repository",
     "get_collaboration_overview_repository",

@@ -31,6 +31,7 @@ from .routers import (
     audit,
     auth,
     capability_overview,
+    capability_stats,
     conversations,
     conversation_feed,
     conversation_stats,
@@ -381,6 +382,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # it beside the provider routers and before providers so its literal suffix
     # stays explicit.
     app.include_router(provider_overview.router, prefix=API_PREFIX)
+    # "/capabilities/stats" is a literal aggregate path; register it before the
+    # capability overview and discovery routes so "stats" is never parsed as an
+    # operation id.
+    app.include_router(capability_stats.router, prefix=API_PREFIX)
     # "/capabilities/{operation_id}/overview" is a nested single-capability view;
     # mount it beside the provider routers so its literal suffix stays explicit
     # against the "/capabilities" discovery endpoint in providers.router.
