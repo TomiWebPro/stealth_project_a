@@ -6817,6 +6817,56 @@ jobs:
                     and bool(ovblbody.get("error", {}).get("request_id")),
                     ov_bad_limit_resp.text)
 
+          # Authoritative capability catalog statistics (C310/C312) is the newest
+          # /api/v1 URL the live client calls (getCapabilityStats). It takes no
+          # query params; probe the zero-filled snapshot + by_status/by_location
+          # breakdown shapes, the canonical provider status/location buckets, the
+          # count partition invariants, agreement with the fleet stats derivation
+          # and the request-id header, keeping CI aligned as the catalog grows.
+          cap_stats = httpx.get(f"{base}/capabilities/stats", timeout=5)
+          capbody = cap_stats.json() if cap_stats.status_code == 200 else {}
+          check("capabilities/stats 200 snapshot shape",
+                cap_stats.status_code == 200 and all(
+                    k in capbody for k in ("total", "in_catalog", "provider_only",
+                                           "advertised", "unadvertised",
+                                           "schema_aligned", "schema_drifted",
+                                           "by_status", "by_location", "generated_at")),
+                cap_stats.text)
+          check("capabilities/stats breakdown shapes",
+                isinstance(capbody.get("by_status"), list)
+                and all(isinstance(s, dict) and "status" in s and "count" in s
+                        for s in capbody["by_status"])
+                and isinstance(capbody.get("by_location"), list)
+                and all(isinstance(l, dict) and "location" in l and "count" in l
+                        for l in capbody["by_location"]),
+                cap_stats.text)
+          check("capabilities/stats zero-filled provider values",
+                cap_stats.status_code == 200
+                and {s.get("status") for s in capbody["by_status"]} >= {
+                    "available", "unavailable", "degraded"}
+                and {l.get("location") for l in capbody["by_location"]} >= {
+                    "local", "studio", "cloud"},
+                cap_stats.text)
+          check("capabilities/stats count partitions",
+                cap_stats.status_code == 200
+                and capbody["total"] == capbody["in_catalog"] + capbody["provider_only"]
+                and capbody["total"] == capbody["advertised"] + capbody["unadvertised"]
+                and capbody["in_catalog"] == (
+                    capbody["schema_aligned"] + capbody["schema_drifted"]
+                    + capbody["unadvertised"])
+                and sum(b["count"] for b in capbody["by_status"])
+                    == sum(b["count"] for b in capbody["by_location"]),
+                cap_stats.text)
+          check("capabilities/stats advertisement total agrees with providers/stats",
+                cap_stats.status_code == 200
+                and isinstance(pstbody, dict)
+                and sum(b["count"] for b in capbody["by_status"])
+                    == pstbody.get("total_capabilities"),
+                cap_stats.text)
+          check("capabilities/stats request-id header",
+                "x-request-id" in {k.lower() for k in cap_stats.headers},
+                str(dict(cap_stats.headers)))
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
