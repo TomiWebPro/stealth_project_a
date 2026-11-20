@@ -20,6 +20,7 @@ import {
   providerStatusTone,
 } from "./helpers";
 import { CapabilityOverviewPanel } from "./CapabilityOverviewPanel";
+import { CapabilityStatsPanel } from "./CapabilityStatsPanel";
 import { ProviderFeedPanel } from "./ProviderFeedPanel";
 import { ProviderOverviewPanel } from "./ProviderOverviewPanel";
 import { ProviderStatsPanel } from "./ProviderStatsPanel";
@@ -156,6 +157,8 @@ export function ProvidersScreen() {
           />
 
           <ProviderOverviewPanel providers={providers} />
+
+          <CapabilityStatsPanel />
 
           <CapabilityOverviewPanel />
 
