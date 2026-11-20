@@ -4655,6 +4655,26 @@ this file is the execution checklist.
   ✅ 2026-11-20 — `dd317d1`
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
+- [x] C313 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  capability catalog statistics endpoint from C310/C312
+  (`GET /api/v1/capabilities/stats`, which takes no query params): probe the
+  zero-filled snapshot shape (`total`, `in_catalog`, `provider_only`,
+  `advertised`, `unadvertised`, `schema_aligned`, `schema_drifted`, `by_status`,
+  `by_location`, `generated_at`) + breakdown shapes, the canonical provider
+  status (available/unavailable/degraded) and location (local/studio/cloud)
+  buckets, the count partition invariants and the by_status/by_location
+  advertisement-total agreement with `/providers/stats`, plus the request-id
+  header, keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C313 was added under the Never-empty well; resolves the C310/C312 CI
+  live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (all checks OK, exit 0) with
+  YAML parse + actionlint v1.7.12 (`-shellcheck=`); both suites green (frontend
+  lint clean/2335 tests/build, backend pytest 1703).
+  ✅ 2026-11-20 — `61f39d5`
+  Screens capability-stats rendering remains a screens follow-up.
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -5004,3 +5024,4 @@ this file is the execution checklist.
 - 2026-11-20 — `75e88e3` — C310 (backend): added authoritative `GET /api/v1/capabilities/stats` — a fresh capability-catalog snapshot derived from the provider store + versioned catalog (no second index), reporting known/catalog/provider-only/advertised/unadvertised and schema-aligned/drifted splits plus zero-filled provider health/location advertisement breakdowns reusing the canonical stats contracts; the counts partition the catalog∪advertised union and agree with `/providers/stats`. `CapabilityStats` mirrored in `frontend/src/types/capabilityStats.ts` + exported from the types index, README endpoint list synced, 6 tests × 2 storage backends green (1703 passed, contract parity + route-surface guard clean). Mocks/screens/CI wiring is a follow-up. My owned backend column had no unchecked items, so C310 was added under the Never-empty well.
 - 2026-11-20 — `c386294` — C311 (screens): rendered the authoritative single search-document overview (C306/C308/C309 follow-up) via `useSearchOverview` — a reusable `SearchOverviewPanel` on Home (workspace-wide) and project detail (project-scoped) with a document picker fed by the authoritative `useSearchFeed`, sibling page-size chips, a kind/title/identity header with recency and document/project deep links (asset links scope the assets browser to the row's project first), four zero-filled project/workspace/sibling/kind count cards, a zero-filled project/asset/conversation kind distribution reusing the canonical search-stats projection and newest-first same-project sibling rows highlighting the selected document — plus loading/error/missing/empty/populated states — every display value derived in tested `searchOverviewHelpers` reusing the canonical search feed/stats helpers. Resolves the C309 screens follow-up. No new route was added. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C311 was added under the Never-empty well. Lint clean, 2326 tests, build green.
 - 2026-11-20 — `dd317d1` — C312 (mocks): wired the authoritative capability-catalog statistics API (C310 follow-up) end to end — `getCapabilityStats`/`useCapabilityStats` atomically across mockApi (seed-derived catalog/provider-only/advertised/unadvertised partition, schema-aligned/drifted counts and zero-filled provider health/location advertisement breakdowns reusing the canonical provider enums; no query params, injectable `capabilityStats` failure), the stable ApiClient facade, live httpApiClient (`GET /capabilities/stats`), queryKeys and useQueries, with a shared `lib/capabilityStats` derivation helper and populated/empty/error tests; parity guard extended to both transports (shape + surface guard) plus dedicated derivation/mockApi/httpApiClient/queryKeys/failure-domain tests. Resolves the C310 mocks-transport follow-up. My owned column had no unchecked rows, so C312 was added under the Never-empty well. Lint clean, 2335 tests, build green. Screens rendering + CI live-smoke probe remain follow-ups.
+- 2026-11-20 — `61f39d5` — C313 (CI): extended the live-mode HTTP smoke job with the authoritative `GET /api/v1/capabilities/stats` capability-catalog statistics endpoint (the C310/C312 follow-up, which takes no query params) — probing the zero-filled snapshot shape (`total`/`in_catalog`/`provider_only`/`advertised`/`unadvertised`/`schema_aligned`/`schema_drifted`/`by_status`/`by_location`/`generated_at`) + breakdown shapes, the canonical provider status (available/unavailable/degraded) and location (local/studio/cloud) buckets, the count partition invariants (catalog∪advertised union), the by_status/by_location advertisement-total agreement with `/providers/stats` and the request-id header, keeping CI aligned with the exact `/api/v1` URLs the live client calls as the repo grows. No unchecked CI row remained, so C313 was added under the Never-empty well; resolves the C310/C312 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (all checks OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); both suites green (frontend lint clean/2335 tests/build, backend pytest 1703). Screens capability-stats rendering remains a screens follow-up.
