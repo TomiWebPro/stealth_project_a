@@ -27,6 +27,7 @@ import { ConversationFeedPanel } from "../chat/ConversationFeedPanel";
 import { ConversationStatsPanel } from "../chat/ConversationStatsPanel";
 import { ProjectStatsPanel } from "../projects/ProjectStatsPanel";
 import { SearchFeedPanel } from "../search/SearchFeedPanel";
+import { SearchOverviewPanel } from "../search/SearchOverviewPanel";
 import { SearchStatsPanel } from "../search/SearchStatsPanel";
 import { UploadFeedPanel } from "../uploads/UploadFeedPanel";
 import { UploadOverviewPanel } from "../uploads/UploadOverviewPanel";
@@ -238,6 +239,10 @@ export function HomeScreen() {
         <SearchFeedPanel
           title="Workspace search documents"
           description="Newest-first project, asset and conversation documents derived from the authoritative search index."
+        />
+        <SearchOverviewPanel
+          title="Workspace search document overview"
+          description="Select any indexed document to inspect its identity, project index and newest siblings."
         />
         <SearchStatsPanel
           title="Workspace search stats"

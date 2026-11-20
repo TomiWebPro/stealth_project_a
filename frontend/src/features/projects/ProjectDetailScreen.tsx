@@ -54,6 +54,7 @@ import { PipelineStatsPanel } from "./PipelineStatsPanel";
 import { ProjectFeedPanel } from "./ProjectFeedPanel";
 import { ProjectOverviewPanel } from "./ProjectOverviewPanel";
 import { SearchFeedPanel } from "../search/SearchFeedPanel";
+import { SearchOverviewPanel } from "../search/SearchOverviewPanel";
 import { SearchStatsPanel } from "../search/SearchStatsPanel";
 import { UploadFeedPanel } from "../uploads/UploadFeedPanel";
 import { UploadOverviewPanel } from "../uploads/UploadOverviewPanel";
@@ -265,6 +266,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project search documents"
         description="Newest-first project, asset and conversation documents scoped to this project."
+      />
+      <SearchOverviewPanel
+        projectId={projectId}
+        title="Project search document overview"
+        description="Select an indexed document in this project to inspect its identity, project index and newest siblings."
       />
       <SearchStatsPanel
         projectId={projectId}
