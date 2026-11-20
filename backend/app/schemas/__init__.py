@@ -395,6 +395,10 @@ from .search import (
     SearchResult,
     SearchResultKind,
 )
+from .search_feed import (
+    SearchFeed,
+    SearchFeedItem,
+)
 from .search_stats import (
     SearchKindCount,
     SearchStats,
@@ -768,6 +772,9 @@ __all__ = [
     "SearchResponse",
     "SearchResult",
     "SearchResultKind",
+    # search feed
+    "SearchFeed",
+    "SearchFeedItem",
     # search stats
     "SearchKindCount",
     "SearchStats",

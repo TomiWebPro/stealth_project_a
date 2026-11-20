@@ -75,6 +75,7 @@ from .retry_feed import RetryFeedRepository
 from .retry_stats import RetryStatsRepository
 from .retry_overview import RetryOverviewRepository
 from .search import SearchRepository
+from .search_feed import SearchFeedRepository
 from .search_stats import SearchStatsRepository
 from .tags import TagRepository
 from .tag_overview import TagOverviewRepository
@@ -163,6 +164,7 @@ class Repositories:
     extension_stats: ExtensionStatsRepository
     audit: AuditRepository
     search: SearchRepository
+    search_feed: SearchFeedRepository
     search_stats: SearchStatsRepository
     dashboard: DashboardRepository
     tags: TagRepository
@@ -263,6 +265,7 @@ class Repositories:
         extension_stats = ExtensionStatsRepository(store, clock=clock)
         audit = AuditRepository(store, projects, assets, jobs, clock=clock)
         search = SearchRepository(store, clock=clock)
+        search_feed = SearchFeedRepository(store, projects, clock=clock)
         search_stats = SearchStatsRepository(store, projects, clock=clock)
         dashboard = DashboardRepository(store, clock=clock)
         activity = ActivityRepository(store, projects, clock=clock)
@@ -349,6 +352,7 @@ class Repositories:
             extension_stats=extension_stats,
             audit=audit,
             search=search,
+            search_feed=search_feed,
             search_stats=search_stats,
             dashboard=dashboard,
             tags=tags,

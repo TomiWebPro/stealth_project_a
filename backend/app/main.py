@@ -95,6 +95,7 @@ from .routers import (
     retry_stats,
     retry_overview,
     search,
+    search_feed,
     search_stats,
     shots,
     splat,
@@ -465,8 +466,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(shots.router, prefix=API_PREFIX)
     app.include_router(splat.router, prefix=API_PREFIX)
     app.include_router(exports.router, prefix=API_PREFIX)
-    # Register the literal "/search/stats" before the search router to keep the
-    # stats path explicit against the "/search" query endpoint.
+    # Register the literal "/search/feed" and "/search/stats" before the search
+    # router to keep those paths explicit against the "/search" query endpoint.
+    app.include_router(search_feed.router, prefix=API_PREFIX)
     app.include_router(search_stats.router, prefix=API_PREFIX)
     app.include_router(search.router, prefix=API_PREFIX)
     app.include_router(dashboard.router, prefix=API_PREFIX)

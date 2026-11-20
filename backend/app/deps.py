@@ -82,6 +82,7 @@ from .repositories.retry_feed import RetryFeedRepository
 from .repositories.retry_stats import RetryStatsRepository
 from .repositories.retry_overview import RetryOverviewRepository
 from .repositories.search import SearchRepository
+from .repositories.search_feed import SearchFeedRepository
 from .repositories.search_stats import SearchStatsRepository
 from .repositories.tags import TagRepository
 from .repositories.tag_overview import TagOverviewRepository
@@ -611,6 +612,12 @@ def get_search_repository(
     return repositories.search
 
 
+def get_search_feed_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> SearchFeedRepository:
+    return repositories.search_feed
+
+
 def get_search_stats_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> SearchStatsRepository:
@@ -775,6 +782,7 @@ __all__ = [
     "get_shot_service",
     "get_splat_service",
     "get_search_repository",
+    "get_search_feed_repository",
     "get_search_stats_repository",
     "get_tag_repository",
     "get_tag_overview_repository",

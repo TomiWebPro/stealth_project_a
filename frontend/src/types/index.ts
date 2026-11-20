@@ -41,6 +41,7 @@ export * from "./orchestrationStats";
 export * from "./planOverview";
 export * from "./runOverview";
 export * from "./search";
+export * from "./searchFeed";
 export * from "./searchStats";
 export * from "./dashboard";
 export * from "./tags";

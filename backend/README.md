@@ -364,6 +364,11 @@ All paths are prefixed with `/api/v1`.
   per-kind document counts, total, newest-document recency) derived from the same
   stores the search reads; soft-deleted assets are excluded, optional project scope
   with shared 404/422 envelopes
+   `GET /search/feed?project_id=&kind=&limit=` — newest-first feed of searchable
+   project/asset/conversation documents derived from the same authoritative stores
+   (no second index), with a whole-scope `total` before the `limit` page, joined
+   project names, soft-deleted-asset exclusion, optional `project_id`/`kind` filters
+   and shared 404/422 envelopes
 - **Tags:** `GET /tags?project_id=&prefix=&limit=` — most-used-first asset tag
   facets (count of non-deleted assets per tag) derived from the authoritative
   store; optional case-insensitive prefix filter for autocomplete
