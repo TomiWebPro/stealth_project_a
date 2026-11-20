@@ -4689,6 +4689,26 @@ this file is the execution checklist.
   Never-empty well. Lint clean, 2349 tests, build green.
   ✅ 2026-11-20 — `59fcef4`
 
+- [x] C315 (backend) Authoritative capability feed API:
+  `GET /api/v1/capabilities/feed?location=&status=&limit=` derives a bounded,
+  deterministic feed of capabilities from the same authoritative provider store
+  and versioned `OPERATION_CATALOG` that `/capabilities/stats` and
+  `/capabilities/{id}/overview` read (no second index) — each item projects the
+  operation id, catalog binding (in_catalog/title/version), sorted/deduplicated
+  advertising provider ids and advertised schema versions, per-health
+  advertisement counts and a schema_match drift flag, ordered ascending by
+  `operation_id` with a whole-scope `total` counted before the `limit` page;
+  optional `location`/`status` filters narrow the contributing provider
+  advertisements with canonical 422 envelopes, and each unfiltered row matches
+  `/capabilities/{id}/overview` so the two views cannot drift.
+  `CapabilityFeed`/`CapabilityFeedItem` mirrored in
+  `frontend/src/types/capabilityFeed.ts` + exported from the types index, README
+  endpoint list synced, 8 tests × 2 storage backends green (1719 passed, contract
+  parity + route-surface guard clean). Mocks/screens/CI wiring of the feed is a
+  follow-up. My owned backend column had no unchecked items (only the repo-wide C6
+  docs pass remains, owned by other agents), so C315 was added under the Never-empty
+  well. ✅ 2026-11-20 — `05aafb0`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -5040,3 +5060,4 @@ this file is the execution checklist.
 - 2026-11-20 — `dd317d1` — C312 (mocks): wired the authoritative capability-catalog statistics API (C310 follow-up) end to end — `getCapabilityStats`/`useCapabilityStats` atomically across mockApi (seed-derived catalog/provider-only/advertised/unadvertised partition, schema-aligned/drifted counts and zero-filled provider health/location advertisement breakdowns reusing the canonical provider enums; no query params, injectable `capabilityStats` failure), the stable ApiClient facade, live httpApiClient (`GET /capabilities/stats`), queryKeys and useQueries, with a shared `lib/capabilityStats` derivation helper and populated/empty/error tests; parity guard extended to both transports (shape + surface guard) plus dedicated derivation/mockApi/httpApiClient/queryKeys/failure-domain tests. Resolves the C310 mocks-transport follow-up. My owned column had no unchecked rows, so C312 was added under the Never-empty well. Lint clean, 2335 tests, build green. Screens rendering + CI live-smoke probe remain follow-ups.
 - 2026-11-20 — `61f39d5` — C313 (CI): extended the live-mode HTTP smoke job with the authoritative `GET /api/v1/capabilities/stats` capability-catalog statistics endpoint (the C310/C312 follow-up, which takes no query params) — probing the zero-filled snapshot shape (`total`/`in_catalog`/`provider_only`/`advertised`/`unadvertised`/`schema_aligned`/`schema_drifted`/`by_status`/`by_location`/`generated_at`) + breakdown shapes, the canonical provider status (available/unavailable/degraded) and location (local/studio/cloud) buckets, the count partition invariants (catalog∪advertised union), the by_status/by_location advertisement-total agreement with `/providers/stats` and the request-id header, keeping CI aligned with the exact `/api/v1` URLs the live client calls as the repo grows. No unchecked CI row remained, so C313 was added under the Never-empty well; resolves the C310/C312 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (all checks OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); both suites green (frontend lint clean/2335 tests/build, backend pytest 1703). Screens capability-stats rendering remains a screens follow-up.
 - 2026-11-20 — `59fcef4` — C314 (screens): rendered the authoritative capability catalog statistics (C310/C312/C313 follow-up) via `useCapabilityStats` — a reusable `CapabilityStatsPanel` on the Providers screen with four zero-filled partition stat cards (total/in-catalog/provider-only/advertised), schema-match + advertisement coverage bars and zero-filled provider status/location breakdowns with share bars, plus loading/error/missing/empty/populated states — every display value derived in tested `capabilityStatsHelpers` reusing the canonical provider status/location labels and tones so the view cannot drift from the provider fleet screens. Resolves the C313 screens follow-up. No new route was added. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C314 was added under the Never-empty well. Lint clean, 2349 tests, build green.
+- 2026-11-20 — `05aafb0` — C315 (backend): added authoritative `GET /api/v1/capabilities/feed?location=&status=&limit=` — a bounded, deterministic capability feed derived fresh from the same authoritative provider store + versioned catalog as `/capabilities/stats` and `/capabilities/{id}/overview` (no second index); each row projects catalog binding, sorted/deduplicated advertising providers and versions, per-health advertisement counts and a schema-match drift flag, ordered ascending by operation_id with a whole-scope total before the limit page, with canonical location/status 422 filters and rows that agree with the single-capability overview. `CapabilityFeed`/`CapabilityFeedItem` mirrored in `frontend/src/types/capabilityFeed.ts` + exported from the types index, README endpoint list synced, 8 tests × 2 storage backends green (1719 passed, contract parity + route-surface guard clean). Mocks/screens/CI wiring of the feed is a follow-up. My owned backend column had no unchecked items, so C315 was added under the Never-empty well.
