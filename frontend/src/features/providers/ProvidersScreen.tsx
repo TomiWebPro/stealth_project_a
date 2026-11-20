@@ -19,6 +19,7 @@ import {
   providerOperationIds,
   providerStatusTone,
 } from "./helpers";
+import { CapabilityOverviewPanel } from "./CapabilityOverviewPanel";
 import { ProviderFeedPanel } from "./ProviderFeedPanel";
 import { ProviderOverviewPanel } from "./ProviderOverviewPanel";
 import { ProviderStatsPanel } from "./ProviderStatsPanel";
@@ -155,6 +156,8 @@ export function ProvidersScreen() {
           />
 
           <ProviderOverviewPanel providers={providers} />
+
+          <CapabilityOverviewPanel />
 
           <Card>
             <div className="p-4">
