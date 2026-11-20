@@ -36,6 +36,7 @@ export type {
   CapabilityOverview,
   CapabilityOverviewCounts,
   CapabilityProvider,
+  CapabilityStats,
   ChainAssetRef,
   ChainJobRef,
   ChainOverview,

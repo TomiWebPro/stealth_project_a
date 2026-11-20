@@ -191,6 +191,9 @@ export const queryKeys = {
   capabilityOverview: {
     detail: (operationId: string) => ["capability-overview", "detail", operationId] as const,
   },
+  capabilityStats: {
+    summary: () => ["capability-stats", "summary"] as const,
+  },
   providerStats: {
     summary: (options: ProviderStatsOptions = {}) =>
       [

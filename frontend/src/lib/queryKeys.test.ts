@@ -820,6 +820,7 @@ describe("queryKeys", () => {
   it("scopes the new catalog, conversation and message keys", () => {
     expect(queryKeys.operations.catalog()).toEqual(["operations", "catalog"]);
     expect(queryKeys.operationStats.summary()).toEqual(["operation-stats", "summary"]);
+    expect(queryKeys.capabilityStats.summary()).toEqual(["capability-stats", "summary"]);
     expect(queryKeys.operationOverview.detail("text-to-image")).toEqual([
       "operation-overview",
       "detail",

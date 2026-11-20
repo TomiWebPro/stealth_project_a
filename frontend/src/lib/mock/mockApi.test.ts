@@ -39,6 +39,7 @@ import {
   fetchAssetsByProject,
   fetchCapabilities,
   fetchCapabilityOverview,
+  fetchCapabilityStats,
   fetchChainOverview,
   fetchCollaborationFeed,
   fetchCollaborationOverview,
@@ -2505,6 +2506,35 @@ describe("mock API capability overview (C298 follow-up)", () => {
       status: 503,
       code: "mock_failure",
     });
+  });
+});
+
+describe("mock API capability stats (C310 follow-up)", () => {
+  it("derives a catalog/provider partition with zero-filled advertisement breakdowns", async () => {
+    const stats = await fetchCapabilityStats();
+    expect(stats.generated_at).toBe(REFERENCE_NOW);
+    expect(stats.in_catalog).toBe(OPERATION_CATALOG.operations?.length ?? 0);
+    expect(stats.total).toBe(stats.in_catalog + stats.provider_only);
+    expect(stats.total).toBe(stats.advertised + stats.unadvertised);
+    const statusTotal = (stats.by_status ?? []).reduce((sum, item) => sum + item.count, 0);
+    const locationTotal = (stats.by_location ?? []).reduce((sum, item) => sum + item.count, 0);
+    expect(statusTotal).toBe(locationTotal);
+    expect(stats.by_status?.map((item) => item.status)).toEqual([
+      "available",
+      "unavailable",
+      "degraded",
+    ]);
+    expect(stats.by_location?.map((item) => item.location)).toEqual(["local", "studio", "cloud"]);
+  });
+
+  it("injects a failure for the capabilityStats domain", async () => {
+    setMockFailure("capabilityStats");
+    await expect(fetchCapabilityStats()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+    await expect(fetchCapabilityStats()).resolves.toBeDefined();
   });
 });
 

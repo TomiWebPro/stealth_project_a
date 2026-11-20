@@ -33,6 +33,7 @@ import {
   fetchAssetsByProject,
   fetchCapabilities,
   fetchCapabilityOverview,
+  fetchCapabilityStats,
   fetchChainOverview,
   fetchCollaborationFeed,
   fetchCollaborationOverview,
@@ -177,6 +178,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchProviderStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchExtensionStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOperationStats()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchCapabilityStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOperationFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrganizationStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrganizationFeed()).rejects.toBeInstanceOf(ApiError);
@@ -229,6 +231,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchCapabilityOverview("text-to-image")).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the capability stats domain", async () => {
+    setMockFailure("capabilityStats");
+
+    await expect(fetchCapabilityStats()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchCapabilityStats()).resolves.toBeDefined();
   });
 
   it("can be switched off per domain without clearing the rest", async () => {
@@ -1061,6 +1075,7 @@ describe("mock error-state fakes", () => {
         ["providerFeed", () => fetchProviderFeed()],
         ["providerOverview", () => fetchProviderOverview(providerId)],
         ["capabilityOverview", () => fetchCapabilityOverview("text-to-image")],
+        ["capabilityStats", () => fetchCapabilityStats()],
         ["operationOverview", () => fetchOperationOverview("text-to-image")],
         ["chainOverview", () => fetchChainOverview(PIPELINE_CHAINS[0]?.id ?? "")],
         ["planOverview", () => fetchPlanOverview(ORCHESTRATION_PLANS[0]?.plan_id ?? "")],

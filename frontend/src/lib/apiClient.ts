@@ -82,6 +82,7 @@ import type {
   AssetUpdate,
   AuditTrail,
   CapabilityOverview,
+  CapabilityStats,
   ChainOverview,
   CollaborationFeed,
   CollaborationOverview,
@@ -455,6 +456,8 @@ export interface ApiClient {
    * `undefined` (C298).
    */
   getCapabilityOverview(operationId: string): Promise<CapabilityOverview | undefined>;
+  /** Authoritative capability-catalog metrics derived by `/capabilities/stats` (C310). */
+  getCapabilityStats(): Promise<CapabilityStats>;
   /** Flattened provider capability rows, optionally filtered by operation id. */
   listCapabilities(operationId?: string): Promise<readonly CapabilityMatch[]>;
   listConversations(projectId: string): Promise<readonly Conversation[]>;
@@ -618,6 +621,7 @@ export const mockApiClient: ApiClient = {
   getOperationStats: mockApi.fetchOperationStats,
   getOperationOverview: mockApi.fetchOperationOverview,
   getCapabilityOverview: mockApi.fetchCapabilityOverview,
+  getCapabilityStats: mockApi.fetchCapabilityStats,
   listCapabilities: mockApi.fetchCapabilities,
   listConversations: mockApi.fetchConversations,
   getConversation: mockApi.fetchConversation,

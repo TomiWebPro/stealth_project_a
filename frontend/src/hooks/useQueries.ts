@@ -84,6 +84,7 @@ import type {
   AssetUpdate,
   AuditTrail,
   CapabilityOverview,
+  CapabilityStats,
   ChainOverview,
   CollaborationFeed,
   CollaborationOverview,
@@ -369,6 +370,15 @@ export function useCapabilityOverview(
   return useQuery({
     queryKey: queryKeys.capabilityOverview.detail(operationId),
     queryFn: () => api.getCapabilityOverview(operationId),
+  });
+}
+
+/** Authoritative capability-catalog metrics from `/capabilities/stats` (C310). */
+export function useCapabilityStats(): UseQueryResult<CapabilityStats> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.capabilityStats.summary(),
+    queryFn: () => api.getCapabilityStats(),
   });
 }
 

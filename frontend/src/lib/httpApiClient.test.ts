@@ -3977,6 +3977,55 @@ describe("createHttpApiClient operation stats", () => {
   });
 });
 
+describe("createHttpApiClient capability stats", () => {
+  const stats = {
+    total: 10,
+    in_catalog: 10,
+    provider_only: 0,
+    advertised: 3,
+    unadvertised: 7,
+    schema_aligned: 3,
+    schema_drifted: 0,
+    by_status: [
+      { status: "available", count: 2 },
+      { status: "unavailable", count: 0 },
+      { status: "degraded", count: 1 },
+    ],
+    by_location: [
+      { location: "local", count: 1 },
+      { location: "studio", count: 0 },
+      { location: "cloud", count: 2 },
+    ],
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /capabilities/stats and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/capabilities/stats": stats });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getCapabilityStats()).resolves.toEqual(stats);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/capabilities/stats`);
+    expect(url.search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "internal_error", message: "boom" } },
+          { status: 500 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getCapabilityStats()).rejects.toMatchObject({
+      status: 500,
+      code: "internal_error",
+      message: "boom",
+    });
+  });
+});
+
 describe("createHttpApiClient operation feed", () => {
   const feed = {
     items: [

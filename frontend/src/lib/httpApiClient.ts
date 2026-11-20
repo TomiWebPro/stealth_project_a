@@ -152,6 +152,7 @@ import type {
   AssetUpdate,
   AuditTrail,
   CapabilityOverview,
+  CapabilityStats,
   ChainOverview,
   CollaborationFeed,
   CollaborationOverview,
@@ -1068,6 +1069,9 @@ export function createHttpApiClient(
         throw cause;
       }
     },
+
+    /** Authoritative capability-catalog metrics derived by the backend `/capabilities/stats` (C310). */
+    getCapabilityStats: () => request<CapabilityStats>("/capabilities/stats"),
 
     /**
      * Authoritative single-capability overview; the backend 404s on an unknown

@@ -133,6 +133,7 @@ import { deriveProviderFeed, validateProviderFeedArgs } from "./providerFeed";
 import type { ProviderFeedOptions } from "./providerFeed";
 import { deriveProviderOverview } from "./providerOverview";
 import { deriveCapabilityOverview, isKnownCapability } from "./capabilityOverview";
+import { deriveCapabilityStats } from "./capabilityStats";
 import { deriveProviderStats, validateProviderStatsArgs } from "./providerStats";
 import { derivePublishFeed, validatePublishFeedArgs } from "./publishFeed";
 import type { PublishFeedOptions } from "./publishFeed";
@@ -1349,6 +1350,13 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveCapabilityOverview(operationId, PROVIDERS, OPERATION_CATALOG, REFERENCE_NOW);
   }
 
+  // Authoritative capability-catalog stats are derived from the same provider
+  // and catalog stores on every call; reproduce the repository derivation over
+  // the shared seeds so live and mock agree exactly (C310).
+  if (path === "/capabilities/stats") {
+    return deriveCapabilityStats(PROVIDERS, OPERATION_CATALOG, REFERENCE_NOW);
+  }
+
   if (path === "/capabilities") {
     const operationId = params.get("operation_id");
     return PROVIDERS.flatMap((provider) =>
@@ -2429,6 +2437,7 @@ describe("live vs mock transport parity", () => {
       ["getEventOverview missing sequence", (api) => api.getEventOverview(eventOverviewJobId, 999)],
       ["getProviderOverview", (api) => api.getProviderOverview("prov_local")],
       ["getCapabilityOverview", (api) => api.getCapabilityOverview("text-to-image")],
+      ["getCapabilityStats", (api) => api.getCapabilityStats()],
       ["getProviderStats", (api) => api.getProviderStats()],
       ["getProviderStats scoped", (api) => api.getProviderStats({ location: "cloud" })],
       ["getProviderStats filtered", (api) => api.getProviderStats({ location: "cloud", status: "degraded" })],
@@ -4283,6 +4292,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getEventOverview).toBe("function");
     expect(typeof typed.getProviderOverview).toBe("function");
     expect(typeof typed.getCapabilityOverview).toBe("function");
+    expect(typeof typed.getCapabilityStats).toBe("function");
     expect(typeof typed.getProviderStats).toBe("function");
     expect(typeof typed.getProviderFeed).toBe("function");
     expect(typeof typed.getExtensionStats).toBe("function");
