@@ -53,6 +53,7 @@ import { PipelineFeedPanel } from "./PipelineFeedPanel";
 import { PipelineStatsPanel } from "./PipelineStatsPanel";
 import { ProjectFeedPanel } from "./ProjectFeedPanel";
 import { ProjectOverviewPanel } from "./ProjectOverviewPanel";
+import { SearchFeedPanel } from "../search/SearchFeedPanel";
 import { SearchStatsPanel } from "../search/SearchStatsPanel";
 import { UploadFeedPanel } from "../uploads/UploadFeedPanel";
 import { UploadOverviewPanel } from "../uploads/UploadOverviewPanel";
@@ -259,6 +260,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project publish stats"
         description="Authoritative publish metrics scoped to this project."
+      />
+      <SearchFeedPanel
+        projectId={projectId}
+        title="Project search documents"
+        description="Newest-first project, asset and conversation documents scoped to this project."
       />
       <SearchStatsPanel
         projectId={projectId}

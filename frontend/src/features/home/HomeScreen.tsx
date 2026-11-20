@@ -26,6 +26,7 @@ import { VersionStatsPanel } from "../assets/VersionStatsPanel";
 import { ConversationFeedPanel } from "../chat/ConversationFeedPanel";
 import { ConversationStatsPanel } from "../chat/ConversationStatsPanel";
 import { ProjectStatsPanel } from "../projects/ProjectStatsPanel";
+import { SearchFeedPanel } from "../search/SearchFeedPanel";
 import { SearchStatsPanel } from "../search/SearchStatsPanel";
 import { UploadFeedPanel } from "../uploads/UploadFeedPanel";
 import { UploadOverviewPanel } from "../uploads/UploadOverviewPanel";
@@ -233,6 +234,10 @@ export function HomeScreen() {
         <PublishStatsPanel
           title="Workspace publish stats"
           description="Authoritative publish metrics across every project in the workspace."
+        />
+        <SearchFeedPanel
+          title="Workspace search documents"
+          description="Newest-first project, asset and conversation documents derived from the authoritative search index."
         />
         <SearchStatsPanel
           title="Workspace search stats"
