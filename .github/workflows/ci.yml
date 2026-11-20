@@ -6508,6 +6508,74 @@ jobs:
                 and bool(colov_badbody.get("error", {}).get("request_id")),
                 colov_bad.text)
 
+          # Authoritative single-capability overview (C298/C300) is the newest /api/v1
+          # URL the live client calls (getCapabilityOverview). Reuse the seeded
+          # text-to-image capability so the derived snapshot has a real catalog
+          # binding + advertising providers (local-comfyui, cloud-render with matching
+          # schemas), then probe the snapshot/binding shapes, the count invariants,
+          # the request-id header and the shared 404 capability_not_found envelope,
+          # keeping CI aligned with the exact /api/v1 URLs the VITE_API_MODE=live
+          # client calls as the repo grows.
+          cabov = httpx.get(f"{base}/capabilities/text-to-image/overview", timeout=5)
+          cabovbody = cabov.json() if cabov.status_code == 200 else {}
+          check("capabilities/{id}/overview 200 snapshot shape",
+                cabov.status_code == 200 and all(
+                    k in cabovbody for k in ("operation_id", "in_catalog",
+                                            "catalog_title", "catalog_version",
+                                            "providers", "counts", "generated_at")),
+                cabov.text)
+          check("capabilities/{id}/overview catalog binding",
+                cabov.status_code == 200
+                and cabovbody.get("operation_id") == "text-to-image"
+                and cabovbody.get("in_catalog") is True
+                and isinstance(cabovbody.get("catalog_title"), str)
+                and bool(cabovbody.get("catalog_title"))
+                and isinstance(cabovbody.get("catalog_version"), str)
+                and isinstance(cabovbody.get("generated_at"), str),
+                cabov.text)
+          check("capabilities/{id}/overview provider shapes + schema drift",
+                cabov.status_code == 200
+                and isinstance(cabovbody.get("providers"), list)
+                and len(cabovbody["providers"]) >= 1
+                and all(all(k in p for k in ("provider_id", "name", "location",
+                                             "status", "schema_versions",
+                                             "schema_match"))
+                        and p.get("location") in ("local", "studio", "cloud")
+                        and p.get("status") in ("available", "unavailable", "degraded")
+                        and isinstance(p.get("schema_versions"), list)
+                        and p["schema_versions"] == sorted(set(p["schema_versions"]))
+                        and isinstance(p.get("schema_match"), bool)
+                        and p.get("schema_match") is True
+                        for p in cabovbody["providers"]),
+                cabov.text)
+          check("capabilities/{id}/overview counts shape + invariants",
+                cabov.status_code == 200
+                and isinstance(cabovbody.get("counts"), dict)
+                and all(isinstance(cabovbody["counts"].get(k), int)
+                        and cabovbody["counts"][k] >= 0
+                        for k in ("total_providers", "available", "degraded",
+                                  "unavailable", "locations", "schema_versions"))
+                and cabovbody["counts"].get("total_providers")
+                == len(cabovbody.get("providers", []))
+                and cabovbody["counts"].get("available", 0)
+                + cabovbody["counts"].get("degraded", 0)
+                + cabovbody["counts"].get("unavailable", 0)
+                == cabovbody["counts"].get("total_providers")
+                and cabovbody["counts"].get("total_providers", 0) >= 1,
+                cabov.text)
+          check("capabilities/{id}/overview request-id header",
+                "x-request-id" in {k.lower() for k in cabov.headers},
+                str(dict(cabov.headers)))
+          cabov_unknown = httpx.get(
+              f"{base}/capabilities/does-not-exist/overview", timeout=5)
+          cabov404body = (cabov_unknown.json()
+                          if cabov_unknown.status_code == 404 else {})
+          check("capabilities/{id}/overview 404 capability_not_found envelope",
+                cabov_unknown.status_code == 404
+                and cabov404body.get("error", {}).get("code") == "capability_not_found"
+                and bool(cabov404body.get("error", {}).get("request_id")),
+                cabov_unknown.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
