@@ -16,6 +16,8 @@ import { auditQueryParams } from "./audit";
 import type { AuditQuery } from "./audit";
 import { API_PREFIX } from "../types/common";
 import type { ApiClient } from "./apiClient";
+import { capabilityFeedQueryParams } from "./capabilityFeed";
+import type { CapabilityFeedOptions } from "./capabilityFeed";
 import type { CapabilityMatch } from "./catalog";
 import { chainOverviewQueryParams } from "./chainOverview";
 import type { ChainOverviewOptions } from "./chainOverview";
@@ -151,6 +153,7 @@ import type {
   AssetStats,
   AssetUpdate,
   AuditTrail,
+  CapabilityFeed,
   CapabilityOverview,
   CapabilityStats,
   ChainOverview,
@@ -1072,6 +1075,11 @@ export function createHttpApiClient(
 
     /** Authoritative capability-catalog metrics derived by the backend `/capabilities/stats` (C310). */
     getCapabilityStats: () => request<CapabilityStats>("/capabilities/stats"),
+
+    /** Deterministic authoritative capability feed derived by `/capabilities/feed`, optionally filtered/limited (C315). */
+    getCapabilityFeed(options?: CapabilityFeedOptions): Promise<CapabilityFeed> {
+      return request<CapabilityFeed>("/capabilities/feed", capabilityFeedQueryParams(options));
+    },
 
     /**
      * Authoritative single-capability overview; the backend 404s on an unknown

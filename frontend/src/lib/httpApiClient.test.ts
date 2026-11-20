@@ -4026,6 +4026,66 @@ describe("createHttpApiClient capability stats", () => {
   });
 });
 
+describe("createHttpApiClient capability feed", () => {
+  const feed = {
+    items: [
+      {
+        operation_id: "text-to-image",
+        in_catalog: true,
+        catalog_title: "Text to Image",
+        catalog_version: "1.0.0",
+        provider_ids: ["prov_local"],
+        provider_count: 1,
+        advertised_versions: ["1.0.0"],
+        available: 1,
+        degraded: 0,
+        unavailable: 0,
+        schema_match: true,
+      },
+    ],
+    total: 1,
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /capabilities/feed with filters and page and forwards the feed untouched", async () => {
+    const { fetchImpl, calls } = router({ "/capabilities/feed": feed });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getCapabilityFeed({ location: "local", status: "available", limit: 2 }),
+    ).resolves.toEqual(feed);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/capabilities/feed`);
+    expect(url.searchParams.get("location")).toBe("local");
+    expect(url.searchParams.get("status")).toBe("available");
+    expect(url.searchParams.get("limit")).toBe("2");
+  });
+
+  it("omits the query string when no filters or page are supplied", async () => {
+    const { fetchImpl, calls } = router({ "/capabilities/feed": feed });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getCapabilityFeed()).resolves.toEqual(feed);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Feed limit must be between 1 and 200." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getCapabilityFeed({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Feed limit must be between 1 and 200.",
+    });
+  });
+});
+
 describe("createHttpApiClient operation feed", () => {
   const feed = {
     items: [

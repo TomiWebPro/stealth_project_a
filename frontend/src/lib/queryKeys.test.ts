@@ -817,6 +817,19 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the capability feed key by location, status and limit", () => {
+    expect(queryKeys.capabilityFeed.feed()).toEqual([
+      "capability-feed",
+      "feed",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.capabilityFeed.feed({ location: "cloud", status: "degraded", limit: 5 }),
+    ).toEqual(["capability-feed", "feed", "cloud", "degraded", 5]);
+  });
+
   it("scopes the new catalog, conversation and message keys", () => {
     expect(queryKeys.operations.catalog()).toEqual(["operations", "catalog"]);
     expect(queryKeys.operationStats.summary()).toEqual(["operation-stats", "summary"]);

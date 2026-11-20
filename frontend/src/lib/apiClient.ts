@@ -6,6 +6,7 @@ import type { AssetOverviewOptions } from "./assetOverview";
 import type { VersionOverviewOptions } from "./versionOverview";
 import type { AssetStatsOptions } from "./assetStats";
 import type { AuditQuery } from "./audit";
+import type { CapabilityFeedOptions } from "./capabilityFeed";
 import type { CapabilityMatch } from "./catalog";
 import type { ChainOverviewOptions } from "./chainOverview";
 import type { CollaborationFeedOptions } from "./collaborationFeed";
@@ -81,6 +82,7 @@ import type {
   AssetStats,
   AssetUpdate,
   AuditTrail,
+  CapabilityFeed,
   CapabilityOverview,
   CapabilityStats,
   ChainOverview,
@@ -458,6 +460,8 @@ export interface ApiClient {
   getCapabilityOverview(operationId: string): Promise<CapabilityOverview | undefined>;
   /** Authoritative capability-catalog metrics derived by `/capabilities/stats` (C310). */
   getCapabilityStats(): Promise<CapabilityStats>;
+  /** Deterministic authoritative capability feed derived by `/capabilities/feed`, optionally filtered/limited (C315). */
+  getCapabilityFeed(options?: CapabilityFeedOptions): Promise<CapabilityFeed>;
   /** Flattened provider capability rows, optionally filtered by operation id. */
   listCapabilities(operationId?: string): Promise<readonly CapabilityMatch[]>;
   listConversations(projectId: string): Promise<readonly Conversation[]>;
@@ -622,6 +626,7 @@ export const mockApiClient: ApiClient = {
   getOperationOverview: mockApi.fetchOperationOverview,
   getCapabilityOverview: mockApi.fetchCapabilityOverview,
   getCapabilityStats: mockApi.fetchCapabilityStats,
+  getCapabilityFeed: mockApi.fetchCapabilityFeed,
   listCapabilities: mockApi.fetchCapabilities,
   listConversations: mockApi.fetchConversations,
   getConversation: mockApi.fetchConversation,

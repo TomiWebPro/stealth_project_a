@@ -169,6 +169,8 @@ import { deriveProviderStats, validateProviderStatsArgs } from "../providerStats
 import type { ProviderStatsOptions } from "../providerStats";
 import { deriveProviderOverview } from "../providerOverview";
 import { deriveCapabilityOverview, isKnownCapability } from "../capabilityOverview";
+import { deriveCapabilityFeed, validateCapabilityFeedArgs } from "../capabilityFeed";
+import type { CapabilityFeedOptions } from "../capabilityFeed";
 import { deriveCapabilityStats } from "../capabilityStats";
 import { derivePublishFeed, validatePublishFeedArgs } from "../publishFeed";
 import type { PublishFeedOptions } from "../publishFeed";
@@ -221,6 +223,7 @@ import type {
   ActivityOverview,
   ActivityStats,
   AuditTrail,
+  CapabilityFeed,
   CapabilityOverview,
   CapabilityStats,
   ChainOverview,
@@ -357,7 +360,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `commentFeed`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `impact`, `operationStats`, `operationFeed`, `operationOverview`, `capabilityStats`, `organizationStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `impact`, `operationStats`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -1813,6 +1816,20 @@ export async function fetchCapabilityOverview(
 export async function fetchCapabilityStats(): Promise<CapabilityStats> {
   failIfEnabled("capabilityStats");
   return delay(deriveCapabilityStats(PROVIDERS, OPERATION_CATALOG, REFERENCE_NOW));
+}
+
+/**
+ * Authoritative capability feed (C315 follow-up) derived from the same
+ * provider/catalog stores as the live `/capabilities/feed` endpoint. Router-style
+ * 422 validation (location / status / limit) and the `"capabilityFeed"` failure
+ * domain keep error and empty states at parity with live mode.
+ */
+export async function fetchCapabilityFeed(
+  options?: CapabilityFeedOptions,
+): Promise<CapabilityFeed> {
+  failIfEnabled("capabilityFeed");
+  validateCapabilityFeedArgs(options);
+  return delay(deriveCapabilityFeed(PROVIDERS, OPERATION_CATALOG, REFERENCE_NOW, options));
 }
 
 /** Flattened capability rows, optionally filtered to one operation id. */

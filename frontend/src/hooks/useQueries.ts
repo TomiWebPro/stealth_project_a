@@ -10,6 +10,7 @@ import type { AssetOverviewOptions } from "../lib/assetOverview";
 import type { VersionOverviewOptions } from "../lib/versionOverview";
 import type { AssetStatsOptions } from "../lib/assetStats";
 import type { AuditQuery } from "../lib/audit";
+import type { CapabilityFeedOptions } from "../lib/capabilityFeed";
 import type { CapabilityMatch } from "../lib/catalog";
 import type { ChainOverviewOptions } from "../lib/chainOverview";
 import type { CollaborationFeedOptions } from "../lib/collaborationFeed";
@@ -83,6 +84,7 @@ import type {
   AssetStats,
   AssetUpdate,
   AuditTrail,
+  CapabilityFeed,
   CapabilityOverview,
   CapabilityStats,
   ChainOverview,
@@ -379,6 +381,17 @@ export function useCapabilityStats(): UseQueryResult<CapabilityStats> {
   return useQuery({
     queryKey: queryKeys.capabilityStats.summary(),
     queryFn: () => api.getCapabilityStats(),
+  });
+}
+
+/** Deterministic authoritative capability feed from `/capabilities/feed`, optionally filtered/limited (C315). */
+export function useCapabilityFeed(
+  options?: CapabilityFeedOptions,
+): UseQueryResult<CapabilityFeed> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.capabilityFeed.feed(options),
+    queryFn: () => api.getCapabilityFeed(options),
   });
 }
 

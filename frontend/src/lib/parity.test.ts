@@ -133,6 +133,8 @@ import { deriveProviderFeed, validateProviderFeedArgs } from "./providerFeed";
 import type { ProviderFeedOptions } from "./providerFeed";
 import { deriveProviderOverview } from "./providerOverview";
 import { deriveCapabilityOverview, isKnownCapability } from "./capabilityOverview";
+import { deriveCapabilityFeed, validateCapabilityFeedArgs } from "./capabilityFeed";
+import type { CapabilityFeedOptions } from "./capabilityFeed";
 import { deriveCapabilityStats } from "./capabilityStats";
 import { deriveProviderStats, validateProviderStatsArgs } from "./providerStats";
 import { derivePublishFeed, validatePublishFeedArgs } from "./publishFeed";
@@ -1357,6 +1359,35 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveCapabilityStats(PROVIDERS, OPERATION_CATALOG, REFERENCE_NOW);
   }
 
+  // Authoritative capability feed derives the deterministic ascending
+  // operation_id view from the same catalog/provider stores as
+  // `/capabilities/stats`. Mirror the router's 422 validation (location /
+  // status / limit) over the shared seeds so live and mock agree.
+  if (path === "/capabilities/feed") {
+    const locationRaw = params.get("location");
+    const statusRaw = params.get("status");
+    const limitRaw = params.get("limit");
+    const options: CapabilityFeedOptions = {
+      ...(locationRaw !== null
+        ? { location: locationRaw as CapabilityFeedOptions["location"] }
+        : {}),
+      ...(statusRaw !== null ? { status: statusRaw as CapabilityFeedOptions["status"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateCapabilityFeedArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveCapabilityFeed(PROVIDERS, OPERATION_CATALOG, REFERENCE_NOW, options);
+  }
+
   if (path === "/capabilities") {
     const operationId = params.get("operation_id");
     return PROVIDERS.flatMap((provider) =>
@@ -2438,6 +2469,13 @@ describe("live vs mock transport parity", () => {
       ["getProviderOverview", (api) => api.getProviderOverview("prov_local")],
       ["getCapabilityOverview", (api) => api.getCapabilityOverview("text-to-image")],
       ["getCapabilityStats", (api) => api.getCapabilityStats()],
+      ["getCapabilityFeed", (api) => api.getCapabilityFeed()],
+      ["getCapabilityFeed scoped", (api) => api.getCapabilityFeed({ location: "cloud" })],
+      [
+        "getCapabilityFeed filtered",
+        (api) => api.getCapabilityFeed({ location: "cloud", status: "degraded" }),
+      ],
+      ["getCapabilityFeed limited", (api) => api.getCapabilityFeed({ limit: 2 })],
       ["getProviderStats", (api) => api.getProviderStats()],
       ["getProviderStats scoped", (api) => api.getProviderStats({ location: "cloud" })],
       ["getProviderStats filtered", (api) => api.getProviderStats({ location: "cloud", status: "degraded" })],
@@ -4150,6 +4188,20 @@ describe("live vs mock transport parity", () => {
     expect(mockProviderFeed422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveProviderFeed422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // Both narrow the capability feed to an empty page and reject invalid
+    // filters and page bounds with the same 422 envelope.
+    expect(
+      await live.getCapabilityFeed({ location: "local", status: "degraded" }),
+    ).toEqual(
+      await mockApiClient.getCapabilityFeed({ location: "local", status: "degraded" }),
+    );
+    const [mockCapabilityFeed422, liveCapabilityFeed422] = await Promise.all([
+      mockApiClient.getCapabilityFeed({ status: "busy" as never }).catch((cause) => cause),
+      live.getCapabilityFeed({ status: "busy" as never }).catch((cause) => cause),
+    ]);
+    expect(mockCapabilityFeed422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveCapabilityFeed422).toMatchObject({ status: 422, code: "validation_error" });
+
     // Both narrow the operation feed and reject invalid streaming filters and
     // page bounds with the same 422 envelope (empty provider scopes stay empty).
     expect(await live.getOperationFeed({ streaming: true })).toEqual(
@@ -4293,6 +4345,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getProviderOverview).toBe("function");
     expect(typeof typed.getCapabilityOverview).toBe("function");
     expect(typeof typed.getCapabilityStats).toBe("function");
+    expect(typeof typed.getCapabilityFeed).toBe("function");
     expect(typeof typed.getProviderStats).toBe("function");
     expect(typeof typed.getProviderFeed).toBe("function");
     expect(typeof typed.getExtensionStats).toBe("function");

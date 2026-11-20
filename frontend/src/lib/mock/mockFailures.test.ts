@@ -33,6 +33,7 @@ import {
   fetchAssetsByProject,
   fetchCapabilities,
   fetchCapabilityOverview,
+  fetchCapabilityFeed,
   fetchCapabilityStats,
   fetchChainOverview,
   fetchCollaborationFeed,
@@ -243,6 +244,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchCapabilityStats()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the capability feed domain", async () => {
+    setMockFailure("capabilityFeed");
+
+    await expect(fetchCapabilityFeed()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchCapabilityFeed()).resolves.toBeDefined();
   });
 
   it("can be switched off per domain without clearing the rest", async () => {
@@ -1076,6 +1089,7 @@ describe("mock error-state fakes", () => {
         ["providerOverview", () => fetchProviderOverview(providerId)],
         ["capabilityOverview", () => fetchCapabilityOverview("text-to-image")],
         ["capabilityStats", () => fetchCapabilityStats()],
+        ["capabilityFeed", () => fetchCapabilityFeed()],
         ["operationOverview", () => fetchOperationOverview("text-to-image")],
         ["chainOverview", () => fetchChainOverview(PIPELINE_CHAINS[0]?.id ?? "")],
         ["planOverview", () => fetchPlanOverview(ORCHESTRATION_PLANS[0]?.plan_id ?? "")],

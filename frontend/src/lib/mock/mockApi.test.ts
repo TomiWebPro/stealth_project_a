@@ -39,6 +39,7 @@ import {
   fetchAssetsByProject,
   fetchCapabilities,
   fetchCapabilityOverview,
+  fetchCapabilityFeed,
   fetchCapabilityStats,
   fetchChainOverview,
   fetchCollaborationFeed,
@@ -2535,6 +2536,63 @@ describe("mock API capability stats (C310 follow-up)", () => {
     });
     clearMockFailures();
     await expect(fetchCapabilityStats()).resolves.toBeDefined();
+  });
+});
+
+describe("mock API capability feed (C315 follow-up)", () => {
+  it("derives a deterministic catalog/provider feed with zero-filled catalog-only rows", async () => {
+    const feed = await fetchCapabilityFeed();
+    expect(feed.generated_at).toBe(REFERENCE_NOW);
+    expect((feed.items ?? []).map((item) => item.operation_id)).toEqual(
+      [...(feed.items ?? []).map((item) => item.operation_id)].sort(),
+    );
+    expect(feed.total).toBe((feed.items ?? []).length);
+    const catalogIds = new Set((OPERATION_CATALOG.operations ?? []).map((op) => op.id));
+    for (const item of feed.items ?? []) {
+      expect(item.in_catalog).toBe(catalogIds.has(item.operation_id));
+      expect(item.provider_ids).toEqual([...(item.provider_ids ?? [])].sort());
+      expect(item.advertised_versions).toEqual([...(item.advertised_versions ?? [])].sort());
+      expect(item.provider_count).toBe(item.provider_ids?.length ?? 0);
+      expect(item.schema_match).toBe(
+        item.catalog_version !== null &&
+          (item.advertised_versions ?? []).includes(item.catalog_version ?? ""),
+      );
+    }
+  });
+
+  it("filters by location/status and bounds the page with a whole-scope total", async () => {
+    const all = await fetchCapabilityFeed();
+    const limited = await fetchCapabilityFeed({ limit: 2 });
+    expect(limited.total).toBe(all.total);
+    expect(limited.items ?? []).toHaveLength(2);
+
+    const cloud = await fetchCapabilityFeed({ location: "cloud" });
+    expect(cloud.total).toBeGreaterThan(0);
+    for (const item of cloud.items ?? []) {
+      if (item.in_catalog && item.provider_count === 0) continue;
+      expect(item.provider_count).toBeGreaterThan(0);
+    }
+    const degraded = await fetchCapabilityFeed({ status: "degraded" });
+    expect(degraded.total).toBeGreaterThan(0);
+  });
+
+  it("rejects invalid filters with a 422 and injects a failure", async () => {
+    await expect(fetchCapabilityFeed({ status: "busy" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchCapabilityFeed({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+
+    setMockFailure("capabilityFeed");
+    await expect(fetchCapabilityFeed()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+    await expect(fetchCapabilityFeed()).resolves.toBeDefined();
   });
 });
 

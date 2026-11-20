@@ -7,6 +7,7 @@ import type { AssetOverviewOptions } from "./assetOverview";
 import type { VersionOverviewOptions } from "./versionOverview";
 import type { AssetStatsOptions } from "./assetStats";
 import type { AuditQuery } from "./audit";
+import type { CapabilityFeedOptions } from "./capabilityFeed";
 import type { ChainOverviewOptions } from "./chainOverview";
 import type { CollaborationFeedOptions } from "./collaborationFeed";
 import type { CollaborationStatsOptions } from "./collaborationStats";
@@ -193,6 +194,16 @@ export const queryKeys = {
   },
   capabilityStats: {
     summary: () => ["capability-stats", "summary"] as const,
+  },
+  capabilityFeed: {
+    feed: (options: CapabilityFeedOptions = {}) =>
+      [
+        "capability-feed",
+        "feed",
+        options.location ?? "all",
+        options.status ?? "all",
+        options.limit ?? "all",
+      ] as const,
   },
   providerStats: {
     summary: (options: ProviderStatsOptions = {}) =>
