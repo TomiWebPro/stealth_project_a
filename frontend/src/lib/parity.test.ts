@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiError } from "../api/client";
+import type { SearchResultKind } from "../types";
 import { API_PREFIX } from "../types/common";
 import { deriveEventFeed, validateEventFeedArgs } from "./eventFeed";
 import type { EventFeedOptions } from "./eventFeed";
@@ -177,6 +178,8 @@ import { deriveSearchResponse, validateSearchArgs } from "./search";
 import type { SearchOptions } from "./search";
 import { deriveSearchFeed, validateSearchFeedArgs } from "./searchFeed";
 import type { SearchFeedOptions } from "./searchFeed";
+import { deriveSearchOverview, validateSearchOverviewArgs } from "./searchOverview";
+import type { SearchOverviewOptions } from "./searchOverview";
 import { deriveSearchStats, validateSearchStatsArgs } from "./searchStats";
 import { deriveTagIndex, validateTagArgs } from "./tags";
 import { deriveTagOverview, validateTagOverviewArgs } from "./tagOverview";
@@ -369,6 +372,42 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveSearchFeed(PROJECTS, ASSETS, CONVERSATIONS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative single search-document overview derives the same snapshot as
+  // the `/search/{kind}/{id}/overview` endpoint from the canonical feed. Mirror
+  // the router's 422 kind/id/limit validation and the repository's 404 envelope
+  // over the shared seeds so live and mock agree exactly (C306). The specific
+  // `/overview` regex cannot collide with the literal /search/feed or
+  // /search/stats branches.
+  if (/^\/search\/[^/]+\/[^/]+\/overview$/.test(path)) {
+    const kind = (pathParts[2] ?? "") as SearchResultKind;
+    const id = pathParts[3] ?? "";
+    const recentLimitRaw = params.get("recent_limit");
+    const options: SearchOverviewOptions =
+      recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {};
+    try {
+      validateSearchOverviewArgs(kind, id, options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    try {
+      return deriveSearchOverview(
+        kind,
+        id,
+        { projects: PROJECTS, assets: ASSETS, conversations: CONVERSATIONS, now: REFERENCE_NOW },
+        options,
+      );
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
+      throw cause;
+    }
   }
 
   // Authoritative upload statistics derive the same ticket collection the
@@ -2520,6 +2559,17 @@ describe("live vs mock transport parity", () => {
         "getSearchFeed scoped, filtered and limited",
         (api) => api.getSearchFeed({ projectId: filmId, kind: "conversation", limit: 1 }),
       ],
+      ["getSearchOverview project", (api) => api.getSearchOverview("project", filmId)],
+      ["getSearchOverview asset", (api) => api.getSearchOverview("asset", ASSETS[0]?.id ?? "")],
+      ["getSearchOverview conversation", (api) => api.getSearchOverview("conversation", conversationId)],
+      [
+        "getSearchOverview limited",
+        (api) => api.getSearchOverview("project", filmId, { recentLimit: 1 }),
+      ],
+      [
+        "getSearchOverview missing",
+        (api) => api.getSearchOverview("asset", "00000000-0000-4000-8000-000000000000"),
+      ],
       ["getSearchStats", (api) => api.getSearchStats()],
       ["getSearchStats scoped", (api) => api.getSearchStats({ projectId: filmId })],
       ["getUploadStats", (api) => api.getUploadStats()],
@@ -3182,6 +3232,30 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockSearchFeedKind422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveSearchFeedKind422).toMatchObject({ status: 422, code: "validation_error" });
+
+    // Both transports normalize an unknown search document to undefined and
+    // reject an invalid kind, malformed id and out-of-range page with the same
+    // 422 envelope.
+    await expect(mockApiClient.getSearchOverview("asset", missingId)).resolves.toBeUndefined();
+    await expect(live.getSearchOverview("asset", missingId)).resolves.toBeUndefined();
+    const [mockSearchOverviewKind422, liveSearchOverviewKind422] = await Promise.all([
+      mockApiClient.getSearchOverview("mystery" as never, filmId).catch((cause) => cause),
+      live.getSearchOverview("mystery" as never, filmId).catch((cause) => cause),
+    ]);
+    expect(mockSearchOverviewKind422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveSearchOverviewKind422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockSearchOverviewId422, liveSearchOverviewId422] = await Promise.all([
+      mockApiClient.getSearchOverview("asset", "not-a-uuid").catch((cause) => cause),
+      live.getSearchOverview("asset", "not-a-uuid").catch((cause) => cause),
+    ]);
+    expect(mockSearchOverviewId422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveSearchOverviewId422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockSearchOverviewLimit422, liveSearchOverviewLimit422] = await Promise.all([
+      mockApiClient.getSearchOverview("project", filmId, { recentLimit: 0 }).catch((cause) => cause),
+      live.getSearchOverview("project", filmId, { recentLimit: 0 }).catch((cause) => cause),
+    ]);
+    expect(mockSearchOverviewLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveSearchOverviewLimit422).toMatchObject({ status: 422, code: "validation_error" });
 
     // Both transports 404 identically for an unknown search-stats project scope
     // and reject a malformed project id with the same 422 envelope.
@@ -4181,6 +4255,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.updateAsset).toBe("function");
     expect(typeof typed.search).toBe("function");
     expect(typeof typed.getSearchFeed).toBe("function");
+    expect(typeof typed.getSearchOverview).toBe("function");
     expect(typeof typed.getSearchStats).toBe("function");
     expect(typeof typed.getUploadStats).toBe("function");
     expect(typeof typed.getUploadFeed).toBe("function");

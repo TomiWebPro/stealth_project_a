@@ -196,6 +196,8 @@ export type {
   SearchFeed,
   SearchFeedItem,
   SearchKindCount,
+  SearchOverview,
+  SearchOverviewCounts,
   SearchResponse,
   SearchResult,
   SearchResultKind,

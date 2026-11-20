@@ -122,6 +122,8 @@ import { searchQueryParams } from "./search";
 import type { SearchOptions } from "./search";
 import { searchFeedQueryParams } from "./searchFeed";
 import type { SearchFeedOptions } from "./searchFeed";
+import { searchOverviewQueryParams } from "./searchOverview";
+import type { SearchOverviewOptions } from "./searchOverview";
 import { searchStatsQueryParams } from "./searchStats";
 import type { SearchStatsOptions } from "./searchStats";
 import { tagQueryParams } from "./tags";
@@ -214,7 +216,9 @@ import type {
   RetryStats,
   RunOverview,
   SearchFeed,
+  SearchOverview,
   SearchResponse,
+  SearchResultKind,
   SearchStats,
   StorageStats,
   TagIndex,
@@ -1207,6 +1211,26 @@ export function createHttpApiClient(
     /** Newest-first authoritative searchable-document feed derived by `/search/feed` (C302). */
     getSearchFeed(options?: SearchFeedOptions): Promise<SearchFeed> {
       return request<SearchFeed>("/search/feed", searchFeedQueryParams(options));
+    },
+
+    /**
+     * Authoritative single searchable-document overview; the backend 404s on an
+     * unknown document, normalized to `undefined` like other detail lookups.
+     */
+    async getSearchOverview(
+      kind: SearchResultKind,
+      id: string,
+      options?: SearchOverviewOptions,
+    ): Promise<SearchOverview | undefined> {
+      try {
+        return await request<SearchOverview>(
+          `/search/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/overview`,
+          searchOverviewQueryParams(options),
+        );
+      } catch (cause) {
+        if (cause instanceof ApiError && cause.status === 404) return undefined;
+        throw cause;
+      }
     },
 
     /** Authoritative search-index metrics derived by the backend `/search/stats`. */

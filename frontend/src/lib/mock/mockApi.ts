@@ -191,6 +191,8 @@ import { deriveSearchResponse, validateSearchArgs } from "../search";
 import type { SearchOptions } from "../search";
 import { deriveSearchFeed, validateSearchFeedArgs } from "../searchFeed";
 import type { SearchFeedOptions } from "../searchFeed";
+import { deriveSearchOverview, validateSearchOverviewArgs } from "../searchOverview";
+import type { SearchOverviewOptions } from "../searchOverview";
 import { deriveSearchStats, validateSearchStatsArgs } from "../searchStats";
 import type { SearchStatsOptions } from "../searchStats";
 import { deriveTagIndex, validateTagArgs } from "../tags";
@@ -282,7 +284,9 @@ import type {
   RetryOverview,
   RetryStats,
   SearchFeed,
+  SearchOverview,
   SearchResponse,
+  SearchResultKind,
   SearchStats,
   StorageStats,
   StreamEvent,
@@ -350,6 +354,7 @@ function delay<T>(value: T): Promise<T> {
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `commentFeed`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchFeed`,
+ * `searchOverview`,
  * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `impact`, `operationStats`, `operationFeed`, `operationOverview`, `organizationStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
@@ -2027,6 +2032,40 @@ export async function fetchSearchFeed(options?: SearchFeedOptions): Promise<Sear
       options,
     ),
   );
+}
+
+/**
+ * Authoritative single searchable-document overview (C306) derived from the same
+ * feed derivation as the live `/search/{kind}/{id}/overview` endpoint. Router-style
+ * 422 validation (kind / id / recent_limit), a normalized 404-to-`undefined` for
+ * an unknown document and the `"searchOverview"` failure domain keep error and
+ * missing states at parity with live mode.
+ */
+export async function fetchSearchOverview(
+  kind: SearchResultKind,
+  id: string,
+  options?: SearchOverviewOptions,
+): Promise<SearchOverview | undefined> {
+  failIfEnabled("searchOverview");
+  validateSearchOverviewArgs(kind, id, options);
+  try {
+    return delay(
+      deriveSearchOverview(
+        kind,
+        id,
+        {
+          projects: PROJECTS,
+          assets: ASSETS.map(withAssetOverrides),
+          conversations: CONVERSATIONS,
+          now: REFERENCE_NOW,
+        },
+        options,
+      ),
+    );
+  } catch (cause) {
+    if (cause instanceof ApiError && cause.status === 404) return delay(undefined);
+    throw cause;
+  }
 }
 
 /**

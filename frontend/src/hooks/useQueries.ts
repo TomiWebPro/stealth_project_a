@@ -64,6 +64,7 @@ import type { RetryOverviewOptions } from "../lib/retryOverview";
 import type { RetryStatsOptions } from "../lib/retryStats";
 import type { SearchOptions } from "../lib/search";
 import type { SearchFeedOptions } from "../lib/searchFeed";
+import type { SearchOverviewOptions } from "../lib/searchOverview";
 import type { SearchStatsOptions } from "../lib/searchStats";
 import type { TagOptions } from "../lib/tags";
 import type { TagOverviewOptions } from "../lib/tagOverview";
@@ -148,7 +149,9 @@ import type {
   RetryOverview,
   RetryStats,
   SearchFeed,
+  SearchOverview,
   SearchResponse,
+  SearchResultKind,
   SearchStats,
   StorageStats,
   StreamEvent,
@@ -1118,6 +1121,20 @@ export function useSearchFeed(options?: SearchFeedOptions): UseQueryResult<Searc
   return useQuery({
     queryKey: queryKeys.searchFeed.feed(options),
     queryFn: () => api.getSearchFeed(options),
+  });
+}
+
+/** Authoritative single searchable-document overview from `/search/{kind}/{id}/overview` (C306). */
+export function useSearchOverview(
+  kind: SearchResultKind,
+  id: string,
+  options?: SearchOverviewOptions,
+): UseQueryResult<SearchOverview | undefined> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.searchOverview.detail(kind, id, options),
+    queryFn: () => api.getSearchOverview(kind, id, options),
+    enabled: Boolean(kind) && Boolean(id),
   });
 }
 

@@ -62,6 +62,7 @@ import type { RetryOverviewOptions } from "./retryOverview";
 import type { RetryStatsOptions } from "./retryStats";
 import type { SearchOptions } from "./search";
 import type { SearchFeedOptions } from "./searchFeed";
+import type { SearchOverviewOptions } from "./searchOverview";
 import type { SearchStatsOptions } from "./searchStats";
 import type { TagOptions } from "./tags";
 import type { TagOverviewOptions } from "./tagOverview";
@@ -145,7 +146,9 @@ import type {
   RetryStats,
   RunOverview,
   SearchFeed,
+  SearchOverview,
   SearchResponse,
+  SearchResultKind,
   SearchStats,
   StorageStats,
   TagIndex,
@@ -473,6 +476,16 @@ export interface ApiClient {
   search(query: string, options?: SearchOptions): Promise<SearchResponse>;
   /** Newest-first authoritative searchable-document feed derived by `/search/feed`, optionally project/kind-scoped (C302). */
   getSearchFeed(options?: SearchFeedOptions): Promise<SearchFeed>;
+  /**
+   * Authoritative single searchable-document snapshot (identity, joined project,
+   * whole-project/workspace counts and a bounded newest-sibling page) from
+   * `/search/{kind}/{id}/overview`; an unknown document resolves to `undefined` (C306).
+   */
+  getSearchOverview(
+    kind: SearchResultKind,
+    id: string,
+    options?: SearchOverviewOptions,
+  ): Promise<SearchOverview | undefined>;
   /** Authoritative search-index metrics derived by `/search/stats`, optionally project-scoped (C93). */
   getSearchStats(options?: SearchStatsOptions): Promise<SearchStats>;
   /** Authoritative upload-ticket metrics derived by `/uploads/stats`, optionally project-scoped (C97). */
@@ -621,6 +634,7 @@ export const mockApiClient: ApiClient = {
   getExtension: mockApi.fetchExtension,
   search: mockApi.fetchSearch,
   getSearchFeed: mockApi.fetchSearchFeed,
+  getSearchOverview: mockApi.fetchSearchOverview,
   getSearchStats: mockApi.fetchSearchStats,
   getUploadStats: mockApi.fetchUploadStats,
   getUploadFeed: mockApi.fetchUploadFeed,

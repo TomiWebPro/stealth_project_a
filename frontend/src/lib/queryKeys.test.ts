@@ -943,6 +943,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the search overview key by kind, document id and page bound", () => {
+    expect(queryKeys.searchOverview.detail("asset", "doc-1")).toEqual([
+      "search-overview",
+      "asset",
+      "doc-1",
+      "all",
+    ]);
+    expect(queryKeys.searchOverview.detail("project", "doc-2", { recentLimit: 3 })).toEqual([
+      "search-overview",
+      "project",
+      "doc-2",
+      3,
+    ]);
+  });
+
   it("scopes the tag index key by project, prefix and limit", () => {
     expect(queryKeys.tags.index()).toEqual(["tags", "index", "all", "all", "all"]);
     expect(queryKeys.tags.index({ projectId: "p1", prefix: "lora", limit: 5 })).toEqual([

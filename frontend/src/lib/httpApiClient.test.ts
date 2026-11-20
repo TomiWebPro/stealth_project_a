@@ -2988,6 +2988,78 @@ describe("createHttpApiClient /search/feed", () => {
   });
 });
 
+describe("createHttpApiClient /search/{kind}/{id}/overview", () => {
+  const overview = {
+    kind: "asset",
+    id: "0b5c1e2a-4000-4000-8000-000000000002",
+    title: "Concept frame",
+    subtitle: "image",
+    project_id: "0b5c1e2a-1000-4000-8000-000000000005",
+    project_name: "Moonshot — Short Film",
+    updated_at: "2026-01-06T00:00:00Z",
+    counts: {
+      project_documents: 3,
+      workspace_documents: 9,
+      by_kind: [
+        { kind: "project", count: 1 },
+        { kind: "asset", count: 1 },
+        { kind: "conversation", count: 1 },
+      ],
+    },
+    recent_documents: [],
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs the overview path with a recent_limit and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/search/asset/0b5c1e2a-4000-4000-8000-000000000002/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getSearchOverview("asset", "0b5c1e2a-4000-4000-8000-000000000002", { recentLimit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(
+      `${API_PREFIX}/search/asset/0b5c1e2a-4000-4000-8000-000000000002/overview`,
+    );
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when no page bound is supplied", async () => {
+    const { fetchImpl, calls } = router({ "/search/asset/0b5c1e2a-4000-4000-8000-000000000002/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getSearchOverview("asset", "0b5c1e2a-4000-4000-8000-000000000002"),
+    ).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a 404 to undefined and propagates other failures", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "search_document_not_found", message: "not found" } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(
+      missing.getSearchOverview("asset", "0b5c1e2a-4000-4000-8000-000000000002"),
+    ).resolves.toBeUndefined();
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid document id." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(
+      failing.getSearchOverview("asset", "not-a-uuid"),
+    ).rejects.toMatchObject({ status: 422, code: "validation_error" });
+  });
+});
+
 describe("createHttpApiClient search index stats", () => {
   const stats = {
     total_documents: 6,

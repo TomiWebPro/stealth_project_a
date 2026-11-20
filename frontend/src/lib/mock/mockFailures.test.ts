@@ -102,6 +102,7 @@ import {
   fetchRetryOverview,
   fetchRetryStats,
   fetchSearchFeed,
+  fetchSearchOverview,
   fetchSearchStats,
   fetchStorageStats,
   fetchTags,
@@ -145,6 +146,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchActivityStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchActivityOverview(`asset-${ASSETS[0]?.id ?? ""}`)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchFeed()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchSearchOverview("project", PROJECTS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchUploadStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchUploadFeed()).rejects.toBeInstanceOf(ApiError);
@@ -691,6 +693,17 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchSearchFeed()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the search overview domain", async () => {
+    setMockFailure("searchOverview");
+
+    await expect(
+      fetchSearchOverview("project", PROJECTS[0]?.id ?? ""),
+    ).rejects.toMatchObject({ status: 503, code: "mock_failure" });
+
+    clearMockFailures();
+    await expect(fetchSearchOverview("project", PROJECTS[0]?.id ?? "")).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the search stats domain", async () => {

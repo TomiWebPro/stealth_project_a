@@ -102,6 +102,7 @@ import {
   fetchRetryStats,
   fetchSearch,
   fetchSearchFeed,
+  fetchSearchOverview,
   fetchSearchStats,
   fetchStorageStats,
   fetchTagOverview,
@@ -1604,6 +1605,70 @@ describe("mock API cross-domain search (C22)", () => {
 
     setMockFailure("search");
     await expect(fetchSearch("moon")).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API search overview (C306 follow-up)", () => {
+  const film = PROJECTS.find((project) => project.name.startsWith("Moonshot"));
+  const liveAssets = ASSETS.filter((asset) => asset.status !== "deleted");
+  const liveAsset = liveAssets.find((asset) => asset.project_id === film?.id) ?? liveAssets[0];
+  const deletedAsset = ASSETS.find((asset) => asset.status === "deleted");
+  const convo = CONVERSATIONS[0];
+
+  it("derives a document snapshot with joined project, whole-scope counts and a bounded sibling page", async () => {
+    const overview = await fetchSearchOverview("project", film?.id ?? "", { recentLimit: 2 });
+    expect(overview).toMatchObject({
+      kind: "project",
+      id: film?.id,
+      project_name: film?.name,
+      generated_at: REFERENCE_NOW,
+    });
+    expect(overview?.counts.project_documents).toBeGreaterThan(0);
+    expect(overview?.counts.workspace_documents).toBe(
+      PROJECTS.length + liveAssets.length + CONVERSATIONS.length,
+    );
+    expect(overview?.counts.by_kind).toHaveLength(3);
+    expect(overview?.recent_documents?.length).toBeLessThanOrEqual(2);
+  });
+
+  it("projects asset and conversation documents", async () => {
+    const assetOverview = await fetchSearchOverview("asset", liveAsset?.id ?? "");
+    expect(assetOverview).toMatchObject({ kind: "asset", id: liveAsset?.id });
+    const convoOverview = await fetchSearchOverview("conversation", convo?.id ?? "");
+    expect(convoOverview).toMatchObject({
+      kind: "conversation",
+      id: convo?.id,
+      title: convo?.title,
+    });
+  });
+
+  it("normalizes an unknown document and a soft-deleted asset to undefined", async () => {
+    await expect(
+      fetchSearchOverview("asset", "00000000-0000-4000-8000-000000000000"),
+    ).resolves.toBeUndefined();
+    if (deletedAsset) {
+      await expect(fetchSearchOverview("asset", deletedAsset.id)).resolves.toBeUndefined();
+    }
+  });
+
+  it("mirrors router validation and the injected failure", async () => {
+    await expect(fetchSearchOverview("mystery" as never, liveAsset?.id ?? "")).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchSearchOverview("asset", "not-a-uuid")).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(
+      fetchSearchOverview("asset", liveAsset?.id ?? "", { recentLimit: 0 }),
+    ).rejects.toMatchObject({ status: 422, code: "validation_error" });
+
+    setMockFailure("searchOverview");
+    await expect(fetchSearchOverview("project", film?.id ?? "")).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });
