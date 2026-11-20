@@ -43,6 +43,7 @@ export * from "./runOverview";
 export * from "./search";
 export * from "./searchFeed";
 export * from "./searchStats";
+export * from "./searchOverview";
 export * from "./dashboard";
 export * from "./tags";
 export * from "./tagOverview";

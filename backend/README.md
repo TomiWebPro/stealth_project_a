@@ -369,6 +369,11 @@ All paths are prefixed with `/api/v1`.
    (no second index), with a whole-scope `total` before the `limit` page, joined
    project names, soft-deleted-asset exclusion, optional `project_id`/`kind` filters
    and shared 404/422 envelopes
+   `GET /search/{kind}/{id}/overview?recent_limit=` — compact single-document snapshot
+   (identity/display, joined project name, stats-shared per-kind/project counts and a
+   bounded newest-first sibling page reusing the `SearchFeedItem` shape); unknown
+   document uses the shared 404 `search_document_not_found` envelope, bad path/limit
+   uses the shared 422 envelope
 - **Tags:** `GET /tags?project_id=&prefix=&limit=` — most-used-first asset tag
   facets (count of non-deleted assets per tag) derived from the authoritative
   store; optional case-insensitive prefix filter for autocomplete

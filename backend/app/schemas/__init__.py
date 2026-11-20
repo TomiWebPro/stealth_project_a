@@ -403,6 +403,10 @@ from .search_stats import (
     SearchKindCount,
     SearchStats,
 )
+from .search_overview import (
+    SearchOverview,
+    SearchOverviewCounts,
+)
 from .tags import (
     TagFacet,
     TagIndex,
@@ -778,6 +782,9 @@ __all__ = [
     # search stats
     "SearchKindCount",
     "SearchStats",
+    # search overview
+    "SearchOverview",
+    "SearchOverviewCounts",
     # tags
     "TagFacet",
     "TagIndex",

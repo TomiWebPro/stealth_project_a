@@ -97,6 +97,7 @@ from .routers import (
     search,
     search_feed,
     search_stats,
+    search_overview,
     shots,
     splat,
     tags,
@@ -470,6 +471,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # router to keep those paths explicit against the "/search" query endpoint.
     app.include_router(search_feed.router, prefix=API_PREFIX)
     app.include_router(search_stats.router, prefix=API_PREFIX)
+    # "/search/{kind}/{id}/overview" is a nested single-document view; mount it
+    # beside the other search routers so the literal feed/stats paths stay explicit.
+    app.include_router(search_overview.router, prefix=API_PREFIX)
     app.include_router(search.router, prefix=API_PREFIX)
     app.include_router(dashboard.router, prefix=API_PREFIX)
     app.include_router(tags.router, prefix=API_PREFIX)

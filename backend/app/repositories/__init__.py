@@ -77,6 +77,7 @@ from .retry_overview import RetryOverviewRepository
 from .search import SearchRepository
 from .search_feed import SearchFeedRepository
 from .search_stats import SearchStatsRepository
+from .search_overview import SearchOverviewRepository
 from .tags import TagRepository
 from .tag_overview import TagOverviewRepository
 from .uploads import UploadRepository
@@ -166,6 +167,7 @@ class Repositories:
     search: SearchRepository
     search_feed: SearchFeedRepository
     search_stats: SearchStatsRepository
+    search_overview: SearchOverviewRepository
     dashboard: DashboardRepository
     tags: TagRepository
     tag_overview: TagOverviewRepository
@@ -267,6 +269,7 @@ class Repositories:
         search = SearchRepository(store, clock=clock)
         search_feed = SearchFeedRepository(store, projects, clock=clock)
         search_stats = SearchStatsRepository(store, projects, clock=clock)
+        search_overview = SearchOverviewRepository(store, search_feed, clock=clock)
         dashboard = DashboardRepository(store, clock=clock)
         activity = ActivityRepository(store, projects, clock=clock)
         activity_stats = ActivityStatsRepository(activity, clock=clock)
@@ -354,6 +357,7 @@ class Repositories:
             search=search,
             search_feed=search_feed,
             search_stats=search_stats,
+            search_overview=search_overview,
             dashboard=dashboard,
             tags=tags,
             tag_overview=tag_overview,
