@@ -19,6 +19,7 @@ import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
 import { TagStatsPanel } from "../tags/TagStatsPanel";
 import { TimelinePanel } from "../timeline/TimelinePanel";
+import { TimelineOverviewPanel } from "../timeline/TimelineOverviewPanel";
 import { TimelineStatsPanel } from "../timeline/TimelineStatsPanel";
 import { AssetStatsPanel } from "../assets/AssetStatsPanel";
 import { PublishFeedPanel } from "../assets/PublishFeedPanel";
@@ -178,6 +179,10 @@ export function HomeScreen() {
         <TimelineStatsPanel
           title="Workspace timeline stats"
           description="Authoritative cross-domain metrics derived from the unified workspace timeline."
+        />
+        <TimelineOverviewPanel
+          title="Workspace timeline overview"
+          description="Select any timeline entry to inspect its identity, project activity and newest siblings."
         />
         <ActivityFeedPanel />
         <ActivityStatsPanel
