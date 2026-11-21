@@ -44,6 +44,7 @@ import { LineageStatsPanel } from "../lineage/LineageStatsPanel";
 import { StoragePanel } from "../storage/StoragePanel";
 import { LineageView } from "../lineage/LineageView";
 import { VersionPanel } from "../assets/VersionPanel";
+import { AssetCalendarPanel } from "../assets/AssetCalendarPanel";
 import { AssetFeedPanel } from "../assets/AssetFeedPanel";
 import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
@@ -264,6 +265,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project asset feed"
         description="Newest-first live assets scoped to this project."
+      />
+      <AssetCalendarPanel
+        projectId={projectId}
+        title="Project asset calendar"
+        description="Authoritative asset days for this project, shown as a UTC heatmap with per-day composition."
       />
       <TagFeedPanel
         projectId={projectId}

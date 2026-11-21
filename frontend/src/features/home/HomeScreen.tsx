@@ -15,6 +15,7 @@ import { ActivityStatsPanel } from "../activity/ActivityStatsPanel";
 import { CommentFeedPanel } from "../comments/CommentFeedPanel";
 import { CommentOverviewPanel } from "../comments/CommentOverviewPanel";
 import { CommentStatsPanel } from "../comments/CommentStatsPanel";
+import { AssetCalendarPanel } from "../assets/AssetCalendarPanel";
 import { AssetFeedPanel } from "../assets/AssetFeedPanel";
 import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
@@ -254,6 +255,10 @@ export function HomeScreen() {
         <AssetFeedPanel
           title="Workspace assets"
           description="Newest-first live assets across every project in the workspace."
+        />
+        <AssetCalendarPanel
+          title="Workspace asset calendar"
+          description="Authoritative asset days across every project in the workspace, shown as a UTC heatmap."
         />
         <TagFeedPanel
           title="Workspace tag feed"
