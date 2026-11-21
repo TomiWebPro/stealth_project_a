@@ -133,6 +133,11 @@ All paths are prefixed with `/api/v1`.
   tie-break, orphan messages skipped) derived fresh from the message/conversation
   stores; unknown conversation/project → shared 404, invalid `role`/`limit` →
   shared 422 envelope;
+  `GET /messages/calendar?conversation_id=&project_id=&role=&limit=` — newest-first
+  page of active UTC days (messages bucketed by creation day with a zero-filled
+  message-role breakdown, whole-scope totals and newest-message recency) derived
+  fresh from the same message feed; unknown conversation/project → shared 404,
+  invalid `role` / out-of-range `limit` → shared 422 envelope;
   `GET /messages/stats?conversation_id=&project_id=&role=&status=` — authoritative
   message metrics (zero-filled role/status breakdowns, distinct conversation/project
   totals, per-conversation counts sorted by descending count, attachment total,

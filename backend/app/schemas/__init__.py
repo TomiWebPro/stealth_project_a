@@ -217,6 +217,10 @@ from .message_stats import (
     ConversationMessageCount,
     MessageStats,
 )
+from .message_calendar import (
+    MessageCalendar,
+    MessageCalendarDay,
+)
 from .collaboration_stats import (
     CollaborationProjectCount,
     CollaborationStats,
@@ -770,6 +774,9 @@ __all__ = [
     "MessageFeedItem",
     "ConversationMessageCount",
     "MessageStats",
+    # message calendar
+    "MessageCalendar",
+    "MessageCalendarDay",
     # collaboration stats
     "CollaborationProjectCount",
     "CollaborationStats",

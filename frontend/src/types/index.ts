@@ -23,6 +23,7 @@ export * from "./conversationStats";
 export * from "./conversationOverview";
 export * from "./messageOverview";
 export * from "./messageFeed";
+export * from "./messageCalendar";
 export * from "./messageStats";
 export * from "./collaborationStats";
 export * from "./collaborationFeed";
