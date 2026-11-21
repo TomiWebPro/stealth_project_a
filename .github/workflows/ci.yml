@@ -7923,6 +7923,134 @@ jobs:
                 and bool(oebb.get("error", {}).get("request_id")),
                 oe_bad_project.text)
 
+          # Authoritative per-operation job feed (C349 backend + C351 mocks) is
+          # the newest /api/v1 URL the live client calls via getOperationJobFeed
+          # (GET /operations/{operation_id}/jobs?project_id=&status=&limit=): one
+          # catalog operation's jobs derived fresh from the authoritative job
+          # store, reusing the canonical JobFeedItem projection from /jobs/feed.
+          # Probe the feed shape, derived item shapes carrying the operation
+          # filter, newest-first (created_at, job_id) order, agreement with
+          # /operations/{id}/stats, the limit page bound, the project/status
+          # scopes, the request-id header and the shared 404/422 envelopes.
+          oj_op = "text-to-image"
+          oj_feed = httpx.get(f"{base}/operations/{oj_op}/jobs", timeout=5)
+          ojfb = oj_feed.json() if oj_feed.status_code == 200 else {}
+          check("operations/{id}/jobs 200 feed shape",
+                oj_feed.status_code == 200
+                and ojfb.get("operation_id") == oj_op
+                and isinstance(ojfb.get("items"), list)
+                and isinstance(ojfb.get("total"), int) and ojfb.get("total", -1) >= 0
+                and bool(ojfb.get("generated_at")),
+                oj_feed.text)
+          check("operations/{id}/jobs derived item shape",
+                oj_feed.status_code == 200
+                and all(all(k in i for k in (
+                        "job_id", "project_id", "project_name", "operation_id",
+                        "status", "progress", "attempt", "created_by", "created_at"))
+                        and i.get("operation_id") == oj_op
+                        and isinstance(i.get("project_name"), str)
+                        and isinstance(i.get("progress"), (int, float))
+                        for i in ojfb.get("items", [])),
+                oj_feed.text)
+          check("operations/{id}/jobs request-id header",
+                "x-request-id" in {k.lower() for k in oj_feed.headers},
+                str(dict(oj_feed.headers)))
+          check("operations/{id}/jobs derives submitted jobs",
+                oj_feed.status_code == 200
+                and ojfb.get("total", 0) >= 1
+                and len(ojfb.get("items", [])) >= 1,
+                oj_feed.text)
+          oj_keys = [(i.get("created_at"), i.get("job_id"))
+                     for i in ojfb.get("items", [])]
+          check("operations/{id}/jobs newest-first order",
+                oj_feed.status_code == 200
+                and oj_keys == sorted(oj_keys, reverse=True),
+                oj_feed.text)
+          # Whole-scope total must agree with the operation's execution stats
+          # (C345/C348) — both views read the same authoritative job store.
+          oj_stats = httpx.get(f"{base}/operations/{oj_op}/stats", timeout=5)
+          ojsb = oj_stats.json() if oj_stats.status_code == 200 else {}
+          check("operations/{id}/jobs total agrees with operations/{id}/stats",
+                oj_feed.status_code == 200 and oj_stats.status_code == 200
+                and ojfb.get("total") == ojsb.get("total"),
+                oj_feed.text + " | " + oj_stats.text)
+          oj_limited = httpx.get(
+              f"{base}/operations/{oj_op}/jobs", params={"limit": 1}, timeout=5)
+          ojlb = oj_limited.json() if oj_limited.status_code == 200 else {}
+          check("operations/{id}/jobs limit bounds page not total",
+                oj_limited.status_code == 200
+                and len(ojlb.get("items", [])) <= 1
+                and ojlb.get("total") == ojfb.get("total"),
+                oj_limited.text)
+          oj_status = httpx.get(
+              f"{base}/operations/{oj_op}/jobs", params={"status": "queued"}, timeout=5)
+          ojsbody = oj_status.json() if oj_status.status_code == 200 else {}
+          check("operations/{id}/jobs status filter 200",
+                oj_status.status_code == 200
+                and all(i.get("status") == "queued" for i in ojsbody.get("items", []))
+                and 0 <= ojsbody.get("total", -1) <= ojfb.get("total", 0),
+                oj_status.text)
+          if project_id:
+              oj_scoped = httpx.get(
+                  f"{base}/operations/{oj_op}/jobs",
+                  params={"project_id": project_id}, timeout=5)
+              ojsb2 = oj_scoped.json() if oj_scoped.status_code == 200 else {}
+              check("operations/{id}/jobs project scope 200",
+                    oj_scoped.status_code == 200
+                    and ojsb2.get("operation_id") == oj_op
+                    and all(i.get("project_id") == project_id
+                            for i in ojsb2.get("items", []))
+                    and 0 <= ojsb2.get("total", -1) <= ojfb.get("total", 0),
+                    oj_scoped.text)
+          else:
+              check("operations/{id}/jobs project scope setup", False,
+                    "no project id available")
+          oj_unknown = httpx.get(
+              f"{base}/operations/definitely-not-a-real-operation-ci/jobs", timeout=5)
+          ojub = oj_unknown.json() if oj_unknown.status_code == 404 else {}
+          check("operations/{id}/jobs unknown operation 404 envelope",
+                oj_unknown.status_code == 404
+                and ojub.get("error", {}).get("code") == "operation_not_found"
+                and bool(ojub.get("error", {}).get("request_id")),
+                oj_unknown.text)
+          oj_missing_project = httpx.get(
+              f"{base}/operations/{oj_op}/jobs",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          ojmb = oj_missing_project.json() if oj_missing_project.status_code == 404 else {}
+          check("operations/{id}/jobs unknown project 404 envelope",
+                oj_missing_project.status_code == 404
+                and ojmb.get("error", {}).get("code") == "project_not_found"
+                and bool(ojmb.get("error", {}).get("request_id")),
+                oj_missing_project.text)
+          oj_bad_project = httpx.get(
+              f"{base}/operations/{oj_op}/jobs",
+              params={"project_id": "not-a-uuid"}, timeout=5)
+          ojbb = oj_bad_project.json() if oj_bad_project.status_code == 422 else {}
+          check("operations/{id}/jobs 422 malformed project id envelope",
+                oj_bad_project.status_code == 422
+                and ojbb.get("error", {}).get("code") == "validation_error"
+                and bool(ojbb.get("error", {}).get("request_id")),
+                oj_bad_project.text)
+          oj_bad_status = httpx.get(
+              f"{base}/operations/{oj_op}/jobs", params={"status": "mystery"}, timeout=5)
+          ojbsb = oj_bad_status.json() if oj_bad_status.status_code == 422 else {}
+          check("operations/{id}/jobs 422 invalid status envelope",
+                oj_bad_status.status_code == 422
+                and ojbsb.get("error", {}).get("code") == "validation_error"
+                and bool(ojbsb.get("error", {}).get("request_id")),
+                oj_bad_status.text)
+          for oj_bad_limit in (0, 201):
+              oj_bad_limit_res = httpx.get(
+                  f"{base}/operations/{oj_op}/jobs",
+                  params={"limit": oj_bad_limit}, timeout=5)
+              ojblbody = (oj_bad_limit_res.json()
+                          if oj_bad_limit_res.status_code == 422 else {})
+              check(f"operations/{{id}}/jobs 422 invalid limit {oj_bad_limit} envelope",
+                    oj_bad_limit_res.status_code == 422
+                    and ojblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(ojblbody.get("error", {}).get("request_id")),
+                    oj_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
