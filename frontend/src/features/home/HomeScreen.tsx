@@ -15,6 +15,7 @@ import { CommentFeedPanel } from "../comments/CommentFeedPanel";
 import { CommentOverviewPanel } from "../comments/CommentOverviewPanel";
 import { CommentStatsPanel } from "../comments/CommentStatsPanel";
 import { AssetFeedPanel } from "../assets/AssetFeedPanel";
+import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
 import { TagStatsPanel } from "../tags/TagStatsPanel";
 import { AssetStatsPanel } from "../assets/AssetStatsPanel";
@@ -208,6 +209,10 @@ export function HomeScreen() {
         <AssetFeedPanel
           title="Workspace assets"
           description="Newest-first live assets across every project in the workspace."
+        />
+        <TagFeedPanel
+          title="Workspace tag feed"
+          description="Newest-first distinct tags across every project in the workspace."
         />
         <TagOverviewPanel
           title="Workspace tag overview"

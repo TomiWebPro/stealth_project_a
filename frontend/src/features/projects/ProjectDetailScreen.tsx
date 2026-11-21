@@ -39,6 +39,7 @@ import { StoragePanel } from "../storage/StoragePanel";
 import { LineageView } from "../lineage/LineageView";
 import { VersionPanel } from "../assets/VersionPanel";
 import { AssetFeedPanel } from "../assets/AssetFeedPanel";
+import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
 import { TagStatsPanel } from "../tags/TagStatsPanel";
 import { AssetStatsPanel } from "../assets/AssetStatsPanel";
@@ -227,6 +228,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project asset feed"
         description="Newest-first live assets scoped to this project."
+      />
+      <TagFeedPanel
+        projectId={projectId}
+        title="Project tag feed"
+        description="Newest-first distinct tags derived from this project's live assets."
       />
       <TagOverviewPanel
         projectId={projectId}

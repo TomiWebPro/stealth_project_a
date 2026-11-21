@@ -25,6 +25,7 @@ import { PublishStatsPanel } from "./PublishStatsPanel";
 import { VersionStatsPanel } from "./VersionStatsPanel";
 import { VersionPanel } from "./VersionPanel";
 import { TagFacetPanel } from "../tags/TagFacetPanel";
+import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
 import { TagStatsPanel } from "../tags/TagStatsPanel";
 
@@ -184,6 +185,12 @@ function AssetsContent({ projectId }: { readonly projectId: string }) {
       </Card>
 
       <TagFacetPanel projectId={projectId} onSelectTag={setSearch} />
+
+      <TagFeedPanel
+        projectId={projectId}
+        title="Project tag feed"
+        description="Newest-first distinct tags derived from this project's live assets."
+      />
 
       <TagOverviewPanel
         projectId={projectId}
