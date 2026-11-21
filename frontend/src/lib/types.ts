@@ -110,6 +110,8 @@ export type {
   LineageTypeCount,
   Member,
   MemberRole,
+  MembershipFeed,
+  MembershipFeedItem,
   MembershipOverview,
   MembershipOverviewCounts,
   Message,

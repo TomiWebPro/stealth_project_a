@@ -38,6 +38,7 @@ import type { LineageFeedOptions } from "./lineageFeed";
 import type { LineageOverviewOptions } from "./lineageOverview";
 import type { LineageStatsOptions } from "./lineageStats";
 import type { MembershipOverviewOptions } from "./membershipOverview";
+import type { MembershipFeed, MembershipFeedOptions } from "./membershipFeed";
 import type { MessageFeedOptions } from "./messageFeed";
 import type { MessageStatsOptions } from "./messageStats";
 import type { MessageOverviewOptions } from "./messageOverview";
@@ -294,6 +295,8 @@ export interface ApiClient {
     userId: string,
     options?: MembershipOverviewOptions,
   ): Promise<MembershipOverview | undefined>;
+  /** Newest-first authoritative membership feed derived by `/memberships/feed`, optionally org/role-scoped. */
+  getMembershipFeed(options?: MembershipFeedOptions): Promise<MembershipFeed>;
   /** Authoritative production-pipeline metrics derived by `/pipelines/stats`, optionally project-scoped (C73). */
   getPipelineStats(options?: PipelineStatsOptions): Promise<PipelineStats>;
   /** Newest-first authoritative production-pipeline feed derived by `/pipelines/feed`, optionally project/kind-scoped (C177). */
@@ -651,6 +654,7 @@ export const mockApiClient: ApiClient = {
   getOrganizationOverview: mockApi.fetchOrganizationOverview,
   getUserOverview: mockApi.fetchUserOverview,
   getMembershipOverview: mockApi.fetchMembershipOverview,
+  getMembershipFeed: mockApi.fetchMembershipFeed,
   getPipelineStats: mockApi.fetchPipelineStats,
   getPipelineFeed: mockApi.fetchPipelineFeed,
   getChainOverview: mockApi.fetchChainOverview,

@@ -143,6 +143,8 @@ import {
   validateMembershipOverviewArgs,
 } from "../membershipOverview";
 import type { MembershipOverviewOptions } from "../membershipOverview";
+import { deriveMembershipFeed, validateMembershipFeedArgs } from "../membershipFeed";
+import type { MembershipFeed, MembershipFeedOptions } from "../membershipFeed";
 import { deriveUserOverview, validateUserOverviewArgs } from "../userOverview";
 import type { UserOverviewOptions } from "../userOverview";
 import {
@@ -405,7 +407,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
- * `membershipOverview`, `jobLogs`, `jobFeed`, `jobQueue`, `projectExports` and
+ * `membershipOverview`, `membershipFeed`, `jobLogs`, `jobFeed`, `jobQueue`, `projectExports` and
  * `assetExports`.
  * Always reset with {@link clearMockFailures} afterwards.
  */
@@ -957,6 +959,31 @@ export async function fetchMembershipOverview(
         conversations: CONVERSATIONS,
         comments: COMMENTS,
         presence: PRESENCE,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative membership feed derived from the same organization/user/
+ * membership seeds as the live `/memberships/feed` endpoint. Router-style 422
+ * validation for a malformed org id / invalid role / out-of-range limit, an
+ * empty page for an unknown-but-valid org and the `"membershipFeed"` failure
+ * domain keep error and empty states at parity with live mode.
+ */
+export async function fetchMembershipFeed(
+  options?: MembershipFeedOptions,
+): Promise<MembershipFeed> {
+  failIfEnabled("membershipFeed");
+  validateMembershipFeedArgs(options);
+  return delay(
+    deriveMembershipFeed(
+      {
+        organizations: ORGANIZATIONS,
+        users: USERS,
+        members: ORGANIZATION_MEMBERS,
         now: REFERENCE_NOW,
       },
       options,

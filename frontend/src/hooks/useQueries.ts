@@ -45,6 +45,7 @@ import type { OperationExecutionStatsOptions } from "../lib/operationExecutionSt
 import type { OrganizationFeedOptions } from "../lib/organizationFeed";
 import type { OrganizationOverviewOptions } from "../lib/organizationOverview";
 import type { MembershipOverviewOptions } from "../lib/membershipOverview";
+import type { MembershipFeed, MembershipFeedOptions } from "../lib/membershipFeed";
 import type { MessageOverviewOptions } from "../lib/messageOverview";
 import type { MessageFeedOptions } from "../lib/messageFeed";
 import type { MessageStatsOptions } from "../lib/messageStats";
@@ -555,6 +556,20 @@ export function useMembershipOverview(
   return useQuery({
     queryKey: queryKeys.membershipOverview.detail(orgId, userId, options),
     queryFn: () => api.getMembershipOverview(orgId, userId, options),
+  });
+}
+
+/**
+ * Newest-first authoritative membership feed from `/memberships/feed`, optionally
+ * org/role-scoped and page-bounded, with a whole-scope `total`.
+ */
+export function useMembershipFeed(
+  options?: MembershipFeedOptions,
+): UseQueryResult<MembershipFeed> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.membershipFeed.feed(options),
+    queryFn: () => api.getMembershipFeed(options),
   });
 }
 

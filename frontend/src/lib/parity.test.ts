@@ -114,6 +114,8 @@ import {
   validateMembershipOverviewArgs,
 } from "./membershipOverview";
 import type { MembershipOverviewOptions } from "./membershipOverview";
+import { deriveMembershipFeed, validateMembershipFeedArgs } from "./membershipFeed";
+import type { MembershipFeedOptions } from "./membershipFeed";
 import { deriveUserOverview, validateUserOverviewArgs } from "./userOverview";
 import type { UserOverviewOptions } from "./userOverview";
 import {
@@ -2011,6 +2013,41 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveOrganizationFeed(ORGANIZATIONS, ORGANIZATION_MEMBERS, PROJECTS, REFERENCE_NOW, options);
   }
 
+  // Authoritative membership feed derives the same newest-first membership view
+  // as `/memberships/feed` from the shared auth stores; mirror its 422 validation,
+  // org/role scopes, page bound and repository derivation so live and mock agree
+  // exactly.
+  if (path === "/memberships/feed") {
+    const orgId = params.get("org_id") ?? undefined;
+    const role = params.get("role") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: MembershipFeedOptions = {
+      ...(orgId !== undefined ? { orgId } : {}),
+      ...(role !== undefined ? { role: role as MembershipFeedOptions["role"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateMembershipFeedArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveMembershipFeed(
+      {
+        organizations: ORGANIZATIONS,
+        users: USERS,
+        members: ORGANIZATION_MEMBERS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    );
+  }
+
   // Authoritative organization/membership stats are derived from the auth store
   // on every call; reproduce the router's 422 validation and the repository
   // derivation over the shared seeds so live and mock agree exactly. An unknown
@@ -2864,6 +2901,14 @@ describe("live vs mock transport parity", () => {
       [
         "getMembershipOverview limited",
         (api) => api.getMembershipOverview(orgId, CURRENT_USER.id, { recentLimit: 2 }),
+      ],
+      ["getMembershipFeed", (api) => api.getMembershipFeed()],
+      ["getMembershipFeed scoped", (api) => api.getMembershipFeed({ orgId })],
+      ["getMembershipFeed filtered", (api) => api.getMembershipFeed({ role: "owner" })],
+      ["getMembershipFeed limited", (api) => api.getMembershipFeed({ limit: 2 })],
+      [
+        "getMembershipFeed unknown org",
+        (api) => api.getMembershipFeed({ orgId: "00000000-0000-4000-8000-000000000000" }),
       ],
       ["getPipelineStats", (api) => api.getPipelineStats()],
       ["getPipelineStats scoped", (api) => api.getPipelineStats({ projectId: filmId })],
@@ -4706,6 +4751,22 @@ describe("live vs mock transport parity", () => {
       expect(liveOrgFeed422).toMatchObject({ status: 422, code: "validation_error" });
     }
 
+    // Both transports reject a malformed org id, invalid role or out-of-range
+    // limit on the membership feed with the same 422 envelope.
+    for (const bad of [
+      { orgId: "not-a-uuid" },
+      { role: "superuser" as never },
+      { limit: 0 },
+      { limit: 201 },
+    ]) {
+      const [mockMembershipFeed422, liveMembershipFeed422] = await Promise.all([
+        mockApiClient.getMembershipFeed(bad).catch((cause) => cause),
+        live.getMembershipFeed(bad).catch((cause) => cause),
+      ]);
+      expect(mockMembershipFeed422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveMembershipFeed422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
     // Both transports zero-fill an unknown (well-formed) org scope and reject a
     // malformed org id with the same 422 envelope.
     expect(await live.getOrganizationStats({ orgId: missingId })).toEqual(
@@ -5025,6 +5086,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getOrganizationOverview).toBe("function");
     expect(typeof typed.getUserOverview).toBe("function");
     expect(typeof typed.getMembershipOverview).toBe("function");
+    expect(typeof typed.getMembershipFeed).toBe("function");
     expect(typeof typed.getPipelineStats).toBe("function");
     expect(typeof typed.getPipelineFeed).toBe("function");
     expect(typeof typed.getChainOverview).toBe("function");

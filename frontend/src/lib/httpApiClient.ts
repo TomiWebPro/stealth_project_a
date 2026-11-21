@@ -82,6 +82,8 @@ import { organizationOverviewQueryParams } from "./organizationOverview";
 import type { OrganizationOverviewOptions } from "./organizationOverview";
 import { membershipOverviewQueryParams } from "./membershipOverview";
 import type { MembershipOverviewOptions } from "./membershipOverview";
+import { membershipFeedQueryParams } from "./membershipFeed";
+import type { MembershipFeed, MembershipFeedOptions } from "./membershipFeed";
 import { userOverviewQueryParams } from "./userOverview";
 import type { UserOverviewOptions } from "./userOverview";
 import { organizationStatsQueryParams } from "./organizationStats";
@@ -691,6 +693,11 @@ export function createHttpApiClient(
         if (cause instanceof ApiError && cause.status === 404) return undefined;
         throw cause;
       }
+    },
+
+    /** Newest-first authoritative membership feed derived by `/memberships/feed`. */
+    getMembershipFeed(options?: MembershipFeedOptions): Promise<MembershipFeed> {
+      return request<MembershipFeed>("/memberships/feed", membershipFeedQueryParams(options));
     },
 
     /** Authoritative production-pipeline metrics derived by `/pipelines/stats`. */

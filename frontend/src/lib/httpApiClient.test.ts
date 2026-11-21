@@ -5018,6 +5018,31 @@ describe("getUserFeed", () => {
     expect(second.searchParams.get("limit")).toBe("1");
   });
 
+  it("GETs /memberships/feed with the org/role scopes and page bound and forwards the snapshot untouched", async () => {
+    const membershipFeed = {
+      items: [],
+      total: 0,
+      generated_at: "2026-01-06T00:00:00Z",
+    };
+    const { fetchImpl, calls } = router({ "/memberships/feed": membershipFeed });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getMembershipFeed()).resolves.toEqual(membershipFeed);
+    await expect(
+      api.getMembershipFeed({ orgId: "11111111-1111-4111-8111-111111111111", role: "owner", limit: 1 }),
+    ).resolves.toEqual(membershipFeed);
+
+    const first = new URL(calls[0] ?? "");
+    expect(first.pathname).toBe(`${API_PREFIX}/memberships/feed`);
+    expect(first.searchParams.get("org_id")).toBeNull();
+    expect(first.searchParams.get("role")).toBeNull();
+    expect(first.searchParams.get("limit")).toBeNull();
+    const second = new URL(calls[1] ?? "");
+    expect(second.searchParams.get("org_id")).toBe("11111111-1111-4111-8111-111111111111");
+    expect(second.searchParams.get("role")).toBe("owner");
+    expect(second.searchParams.get("limit")).toBe("1");
+  });
+
   it("surfaces the shared validation envelope instead of swallowing it", async () => {
     const failing = createHttpApiClient("http://localhost:8000", {
       fetchImpl: (async () =>
