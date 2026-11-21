@@ -5898,6 +5898,22 @@ this file is the execution checklist.
   C387 was added under the Never-empty well. Lint clean, 2843 tests (209 files),
   build green. ✅ 2026-11-21 — `c481c23`
 
+- [x] C388 (mocks) Wire the authoritative job calendar API (C386 follow-up) end
+  to end: expose `getJobCalendar` / `useJobCalendar` atomically across mockApi
+  (feed-derived newest-first UTC-day buckets via `deriveJobFeed` with an unlimited
+  limit, whole-scope zero-filled `by_status` + per-day breakdowns, `total` /
+  `total_jobs` before the bounded 1..365 `limit` page, newest-job recency;
+  router-style 422 for a malformed project id / invalid status / out-of-range
+  limit, unknown-project 404 + injectable `jobCalendar` failure), the stable
+  `ApiClient` facade, live `httpApiClient`
+  (`GET /jobs/calendar?project_id=&status=&limit=`), `queryKeys` and `useQueries`,
+  with a shared `lib/jobCalendar` derivation/validation helper and populated/
+  scoped/filtered/limited/empty/404/422 tests; parity guard extended to both
+  transports. Resolves the C386 mocks-transport follow-up. My owned column had
+  no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C388 was added under the Never-empty well. Lint clean, 2863 tests,
+  build green. ✅ 2026-11-21 — `3be9fbb`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -6323,3 +6339,4 @@ this file is the execution checklist.
   ✅ 2026-11-21 — `bec8fb6`
 - 2026-11-21 — `36ccd3b` — C386 (backend): added authoritative `GET /api/v1/jobs/calendar?project_id=&status=&limit=` — a newest-first page of active UTC calendar days derived fresh from the same authoritative job feed `/jobs/feed` reads (no second index), each day carrying an ISO date, job count and zero-filled per-status breakdown, with whole-scope day/job totals, an overall zero-filled `by_status` and newest-job recency; only active days are emitted, ordered newest-first by ISO date with `total`/`total_jobs` counted before the bounded 1..365 page; optional `project_id` (unknown → shared 404 `project_not_found`) and `status` filters narrow the same derivation, with shared 422 `validation_error` envelopes and the request-id header, and the literal path registered before `/jobs/{job_id}`. `JobCalendar`/`JobCalendarDay` mirrored in `frontend/src/types/jobCalendar.ts` + exported from the types index, README endpoint list synced, 6 tests × 2 storage backends green (12 new; 2001 passed, contract parity + route-surface guard clean). Mocks/screens/CI wiring of the calendar is a follow-up. My owned backend column had no unchecked items (only the repo-wide C6 docs pass remains, owned by other agents), so C386 was added under the Never-empty well.
 - 2026-11-21 — `c481c23` — C387 (screens): rendered the authoritative activity calendar (C382/C384/C385 follow-up) via `useActivityCalendar` — a reusable `ActivityCalendarPanel` on Home (workspace-wide) and project detail (project-scoped) with active-day page-size chips (7/30/90), four zero-filled headline cards (active days, total events, busiest day, newest event), a UTC Sunday-first 12-week heatmap with intensity legend, a zero-filled per-kind legend and newest-first active-day rows with stacked per-kind composition bars, plus loading/error/missing/empty/populated states. Every display value is derived in 10 tested `activityCalendarHelpers` cases that reuse the canonical activity-kind order (`ACTIVITY_STAT_KINDS`), labels and tones (`ACTIVITY_KIND_TONES`, newly exported from `activityStatsHelpers` so the view cannot drift from the activity feed/stats views); read-only (no calendar-day detail route) and no new route was added. Resolves the C382/C384/C385 screens follow-up. My owned column had no unchecked rows, so C387 was added under the Never-empty well. Lint clean, 2843 tests (209 files), build green.
+- 2026-11-21 — `3be9fbb` — C388 (mocks): wired the authoritative job calendar API (C386 follow-up) end to end — `getJobCalendar`/`useJobCalendar` atomically across mockApi (feed-derived newest-first UTC-day buckets via `deriveJobFeed` with an unlimited limit, whole-scope zero-filled `by_status` + per-day breakdowns, `total`/`total_jobs` before the bounded 1..365 `limit` page, newest-job recency; router-style 422 for a malformed project id / invalid status / out-of-range limit, unknown-project 404 + injectable `jobCalendar` failure), the stable ApiClient facade, live httpApiClient (`GET /jobs/calendar?project_id=&status=&limit=`), queryKeys and useQueries, with a shared `lib/jobCalendar` derivation/validation helper plus derivation/mockApi/live-HTTP/queryKey/failure-domain tests; parity guard extended to both transports (populated/scoped/filtered/limited/empty/404/422 cases + surface guard). Resolves the C386 mocks-transport follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C388 was added under the Never-empty well. Lint clean, 2863 tests (210 files), build green. Screens job-calendar rendering + CI live-smoke probe remain follow-ups for those agents.
