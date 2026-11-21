@@ -16,6 +16,7 @@ from .publish import PublishService
 from .repositories import Repositories
 from .repositories.activity import ActivityRepository
 from .repositories.activity_stats import ActivityStatsRepository
+from .repositories.activity_calendar import ActivityCalendarRepository
 from .repositories.activity_overview import ActivityOverviewRepository
 from .repositories.auth import AuthRepository
 from .repositories.capability_overview import CapabilityOverviewRepository
@@ -636,6 +637,12 @@ def get_activity_stats_repository(
     return repositories.activity_stats
 
 
+def get_activity_calendar_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> ActivityCalendarRepository:
+    return repositories.activity_calendar
+
+
 def get_activity_overview_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> ActivityOverviewRepository:
@@ -830,6 +837,7 @@ def get_current_org_id(
 __all__ = [
     "get_activity_repository",
     "get_activity_stats_repository",
+    "get_activity_calendar_repository",
     "get_activity_overview_repository",
     "get_adapter_registry",
     "get_asset_repository",

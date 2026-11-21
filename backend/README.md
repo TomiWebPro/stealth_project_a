@@ -54,7 +54,12 @@ All paths are prefixed with `/api/v1`.
   snapshot (identity + joined project name, project-scoped counts reusing the
   `/activity/stats` buckets plus workspace context, and a bounded newest-first
   sibling page); malformed id → shared 422, unknown event → shared 404
-  `activity_not_found`
+  `activity_not_found`;
+  `GET /activity/calendar?project_id=&limit=` — authoritative daily activity
+  calendar (newest-first page of active UTC days, each with a zero-filled per-kind
+  breakdown, whole-scope day/event totals and newest-event recency) derived from
+  the same event stream; optional project scope with shared 404 `project_not_found`
+  / 422 `validation_error` envelopes and the request-id header
 - **Dashboard:** `GET /dashboard?recent_limit=` — authoritative workspace snapshot
   (entity counts, zero-filled job-status/asset-type breakdowns and the newest
   jobs/assets) derived from the stores; deleted assets are excluded

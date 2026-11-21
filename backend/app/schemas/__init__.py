@@ -15,6 +15,10 @@ from .activity_stats import (
     ActivityProjectCount,
     ActivityStats,
 )
+from .activity_calendar import (
+    ActivityCalendar,
+    ActivityCalendarDay,
+)
 from .activity_overview import (
     ActivityOverview,
     ActivityOverviewCounts,
@@ -530,6 +534,9 @@ __all__ = [
     "ActivityKindCount",
     "ActivityProjectCount",
     "ActivityStats",
+    # activity calendar
+    "ActivityCalendar",
+    "ActivityCalendarDay",
     # activity overview
     "ActivityOverview",
     "ActivityOverviewCounts",

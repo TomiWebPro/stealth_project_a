@@ -22,6 +22,7 @@ from .repositories import Repositories
 from .routers import (
     activity,
     activity_stats,
+    activity_calendar,
     activity_overview,
     adapters,
     asset_feed,
@@ -299,6 +300,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/activity/stats" is registered before the activity feed router so the
     # literal stats path is unambiguous against the "/activity" feed path.
     app.include_router(activity_stats.router, prefix=API_PREFIX)
+    # "/activity/calendar" is a literal daily-activity path; register it beside
+    # the other activity routers so it stays explicit against the feed and the
+    # nested single-event view.
+    app.include_router(activity_calendar.router, prefix=API_PREFIX)
     # "/activity/{event_id}/overview" is a nested single-event view; register it
     # beside the activity routers (its literal suffix cannot collide with the
     # "/activity" feed or "/activity/stats" literal paths).

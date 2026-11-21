@@ -9,6 +9,7 @@
 export * from "./common";
 export * from "./activity";
 export * from "./activityStats";
+export * from "./activityCalendar";
 export * from "./activityOverview";
 export * from "./audit";
 export * from "./auth";
