@@ -104,6 +104,7 @@ from .membership_stats import MembershipStatsRepository
 from .membership_overview import MembershipOverviewRepository
 from .version_feed import VersionFeedRepository
 from .version_stats import VersionStatsRepository
+from .version_calendar import VersionCalendarRepository
 from .version_overview import VersionOverviewRepository
 from .timeline import TimelineRepository
 from .timeline_stats import TimelineStatsRepository
@@ -210,6 +211,7 @@ class Repositories:
     impact: ImpactRepository
     version_feed: VersionFeedRepository
     version_stats: VersionStatsRepository
+    version_calendar: VersionCalendarRepository
     version_overview: VersionOverviewRepository
     timeline: TimelineRepository
     timeline_stats: TimelineStatsRepository
@@ -337,6 +339,7 @@ class Repositories:
         impact = ImpactRepository(store, assets, clock=clock)
         version_feed = VersionFeedRepository(store, projects, clock=clock)
         version_stats = VersionStatsRepository(store, projects, clock=clock)
+        version_calendar = VersionCalendarRepository(version_feed, clock=clock)
         version_overview = VersionOverviewRepository(store, assets, projects, clock=clock)
         timeline = TimelineRepository(store, projects, clock=clock)
         timeline_stats = TimelineStatsRepository(timeline, clock=clock)
@@ -440,6 +443,7 @@ class Repositories:
             impact=impact,
             version_feed=version_feed,
             version_stats=version_stats,
+            version_calendar=version_calendar,
             version_overview=version_overview,
             timeline=timeline,
             timeline_stats=timeline_stats,

@@ -506,6 +506,10 @@ from .version_stats import (
     VersionProjectCount,
     VersionStats,
 )
+from .version_calendar import (
+    VersionCalendar,
+    VersionCalendarDay,
+)
 from .version_overview import (
     VersionOverview,
     VersionOverviewCounts,
@@ -919,6 +923,9 @@ __all__ = [
     "VersionNumberCount",
     "VersionProjectCount",
     "VersionStats",
+    # version calendar
+    "VersionCalendar",
+    "VersionCalendarDay",
     # version overview
     "VersionOverview",
     "VersionOverviewCounts",

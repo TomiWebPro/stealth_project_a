@@ -183,6 +183,12 @@ All paths are prefixed with `/api/v1`.
   number, creator and creation time; whole-scope `total` before the `limit` page)
   derived from the version store with a deterministic `(created_at, asset_id,
   version)` tie-break; versions of soft-deleted/unknown assets are excluded
+  `GET /versions/calendar?project_id=&limit=` — authoritative daily version
+  calendar (newest-first page of active UTC days, each with a count and an
+  ascending per-version-number breakdown; whole-scope day/version totals,
+  by-version breakdown and newest-version recency) derived from the same
+  authoritative version feed; only active days are emitted, bounded by `limit`
+  (1..365), with shared 404/422 envelopes
   `GET /assets/{asset_id}/versions/{version}/overview?recent_limit=` — authoritative
   single-version snapshot (the requested version's identity and storage, joined
   parent-asset/project context, `is_latest` flag, whole-asset version/revision

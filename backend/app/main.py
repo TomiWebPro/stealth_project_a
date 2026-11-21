@@ -131,6 +131,7 @@ from .routers import (
     membership_overview,
     version_feed,
     version_stats,
+    version_calendar,
     version_overview,
 )
 from .schemas.common import API_PREFIX, ErrorBody, ErrorDetail, ErrorResponse, HealthResponse
@@ -565,10 +566,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/lineage/{relationship_id}/overview" is a nested single-relationship view;
     # mount it beside the other lineage routers so its literal suffix stays explicit.
     app.include_router(lineage_overview.router, prefix=API_PREFIX)
-    # "/versions/feed" and "/versions/stats" are literal paths with no templated
-    # sibling; register them directly to keep both version paths explicit.
+    # "/versions/feed", "/versions/stats" and "/versions/calendar" are literal
+    # paths with no templated sibling; register them directly to keep all three
+    # version paths explicit. The calendar reuses the authoritative feed
+    # derivation, so the feed/stats/daily views cannot drift.
     app.include_router(version_feed.router, prefix=API_PREFIX)
     app.include_router(version_stats.router, prefix=API_PREFIX)
+    app.include_router(version_calendar.router, prefix=API_PREFIX)
 
     # Backwards-compatible unprefixed probe from the original scaffold.
     @app.get("/health", response_model=HealthResponse, include_in_schema=False)

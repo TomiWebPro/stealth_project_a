@@ -111,6 +111,7 @@ from .repositories.membership_stats import MembershipStatsRepository
 from .repositories.membership_overview import MembershipOverviewRepository
 from .repositories.version_feed import VersionFeedRepository
 from .repositories.version_stats import VersionStatsRepository
+from .repositories.version_calendar import VersionCalendarRepository
 from .repositories.version_overview import VersionOverviewRepository
 from .repositories.timeline import TimelineRepository
 from .repositories.timeline_stats import TimelineStatsRepository
@@ -783,6 +784,12 @@ def get_version_stats_repository(
     return repositories.version_stats
 
 
+def get_version_calendar_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> VersionCalendarRepository:
+    return repositories.version_calendar
+
+
 def get_version_overview_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> VersionOverviewRepository:
@@ -960,6 +967,7 @@ __all__ = [
     "get_membership_overview_repository",
     "get_version_feed_repository",
     "get_version_stats_repository",
+    "get_version_calendar_repository",
     "get_version_overview_repository",
     "get_timeline_repository",
     "get_timeline_stats_repository",

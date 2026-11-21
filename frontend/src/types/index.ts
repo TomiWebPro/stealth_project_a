@@ -100,6 +100,7 @@ export * from "./retryStats";
 export * from "./retryOverview";
 export * from "./versionFeed";
 export * from "./versionStats";
+export * from "./versionCalendar";
 export * from "./versionOverview";
 export * from "./timeline";
 export * from "./timelineStats";
