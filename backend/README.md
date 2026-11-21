@@ -58,6 +58,15 @@ All paths are prefixed with `/api/v1`.
 - **Dashboard:** `GET /dashboard?recent_limit=` — authoritative workspace snapshot
   (entity counts, zero-filled job-status/asset-type breakdowns and the newest
   jobs/assets) derived from the stores; deleted assets are excluded
+- **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
+  workspace stream merging the newest projects/assets/jobs/conversations/messages/
+  comments/uploads into one bounded, newest-first page derived fresh from the
+  same authoritative stores the individual feeds read (no second index; soft-
+  deleted assets and orphan messages excluded); each entry carries its kind,
+  stable id, project context, recency, a display label/detail and a badge tone,
+  with a zero-filled `by_kind` breakdown and a whole-scope `total` counted before
+  the `limit` page; optional `kind`/`project_id` scopes with shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id header
 - **Projects:** `GET|POST /projects`, `GET|PATCH|DELETE /projects/{id}`,
   `GET /projects/feed?org_id=&lifecycle=&limit=` — authoritative newest-first
   project feed (org-name join, lifecycle label, whole-scope total before the

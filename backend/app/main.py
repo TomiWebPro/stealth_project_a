@@ -111,6 +111,7 @@ from .routers import (
     tag_stats,
     tag_feed,
     tag_overview,
+    timeline,
     tree,
     upload_feed,
     upload_overview,
@@ -517,6 +518,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(search_overview.router, prefix=API_PREFIX)
     app.include_router(search.router, prefix=API_PREFIX)
     app.include_router(dashboard.router, prefix=API_PREFIX)
+    # "/timeline" is a literal top-level path with no templated sibling; mount
+    # it directly to keep the unified cross-domain stream explicit.
+    app.include_router(timeline.router, prefix=API_PREFIX)
     app.include_router(tag_stats.router, prefix=API_PREFIX)
     app.include_router(tags.router, prefix=API_PREFIX)
     # Register the literal "/tags/feed" before the nested single-tag overview so

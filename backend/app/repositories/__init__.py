@@ -102,6 +102,7 @@ from .membership_overview import MembershipOverviewRepository
 from .version_feed import VersionFeedRepository
 from .version_stats import VersionStatsRepository
 from .version_overview import VersionOverviewRepository
+from .timeline import TimelineRepository
 
 
 @dataclass(slots=True)
@@ -201,6 +202,7 @@ class Repositories:
     version_feed: VersionFeedRepository
     version_stats: VersionStatsRepository
     version_overview: VersionOverviewRepository
+    timeline: TimelineRepository
 
     @classmethod
     def build(
@@ -321,6 +323,7 @@ class Repositories:
         version_feed = VersionFeedRepository(store, projects, clock=clock)
         version_stats = VersionStatsRepository(store, projects, clock=clock)
         version_overview = VersionOverviewRepository(store, assets, projects, clock=clock)
+        timeline = TimelineRepository(store, projects, clock=clock)
         return cls(
             activity=activity,
             activity_stats=activity_stats,
@@ -417,6 +420,7 @@ class Repositories:
             version_feed=version_feed,
             version_stats=version_stats,
             version_overview=version_overview,
+            timeline=timeline,
         )
 
 

@@ -498,6 +498,13 @@ from .version_overview import (
     VersionOverview,
     VersionOverviewCounts,
 )
+from .timeline import (
+    Timeline,
+    TimelineEntry,
+    TimelineKind,
+    TimelineKindCount,
+    TimelineTone,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -899,4 +906,10 @@ __all__ = [
     # membership overview
     "MembershipOverview",
     "MembershipOverviewCounts",
+    # unified timeline
+    "Timeline",
+    "TimelineEntry",
+    "TimelineKind",
+    "TimelineKindCount",
+    "TimelineTone",
 ]
