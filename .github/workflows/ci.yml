@@ -9034,6 +9034,161 @@ jobs:
                     and bool(acblb.get("error", {}).get("request_id")),
                     ac_bad_limit_res.text)
 
+          # Authoritative job calendar (C386 backend) is the newest /api/v1 URL
+          # the live client calls via getJobCalendar
+          # (GET /jobs/calendar?project_id=&status=&limit=): a newest-first page
+          # of active UTC days bucketed from the exact same authoritative job
+          # feed /jobs/feed reads (no second index). Re-fetch the feed now (the
+          # early feed probe ran before the jobs below were minted) so the
+          # agreement checks see the same store state. Probe the snapshot shape,
+          # the zero-filled per-status breakdown and its partition invariant, day
+          # shapes + newest-first ordering, agreement with the feed, the status
+          # filter, the limit page bound, the project scope and the shared 404 /
+          # 422 envelopes.
+          jc_statuses = {"queued", "running", "succeeded", "failed", "canceled"}
+          jc_feed = httpx.get(f"{base}/jobs/feed", timeout=5)
+          jcfbody = jc_feed.json() if jc_feed.status_code == 200 else {}
+          jcal = httpx.get(f"{base}/jobs/calendar", timeout=5)
+          jcbody = jcal.json() if jcal.status_code == 200 else {}
+          check("jobs/calendar 200 snapshot shape",
+                jcal.status_code == 200 and all(
+                    k in jcbody for k in ("days", "total", "total_jobs",
+                                         "by_status", "newest_job_at", "generated_at"))
+                and isinstance(jcbody.get("days"), list)
+                and isinstance(jcbody.get("total"), int) and jcbody.get("total", -1) >= 0
+                and isinstance(jcbody.get("total_jobs"), int)
+                and jcbody.get("total_jobs", -1) >= 0
+                and isinstance(jcbody.get("by_status"), list)
+                and bool(jcbody.get("generated_at")),
+                jcal.text)
+          check("jobs/calendar by_status breakdown shapes",
+                jcal.status_code == 200
+                and all(isinstance(sc, dict) and "status" in sc and "count" in sc
+                        and isinstance(sc.get("count"), int) and sc.get("count") >= 0
+                        for sc in jcbody.get("by_status", [])),
+                jcal.text)
+          check("jobs/calendar zero-filled canonical statuses",
+                jcal.status_code == 200
+                and {sc.get("status") for sc in jcbody.get("by_status", [])} >= jc_statuses
+                and len(jcbody.get("by_status", [])) == len(jc_statuses),
+                jcal.text)
+          check("jobs/calendar by_status partitions total_jobs",
+                jcal.status_code == 200
+                and sum(sc.get("count", 0) for sc in jcbody.get("by_status", []))
+                    == jcbody.get("total_jobs"),
+                jcal.text)
+          check("jobs/calendar day shapes",
+                jcal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_status"), list)
+                        and all(isinstance(sc, dict) and isinstance(sc.get("count"), int)
+                                for sc in day.get("by_status", []))
+                        for day in jcbody.get("days", [])),
+                jcal.text)
+          check("jobs/calendar day by_status partitions count",
+                jcal.status_code == 200
+                and all(sum(sc.get("count", 0) for sc in day.get("by_status", []))
+                        == day.get("count") for day in jcbody.get("days", [])),
+                jcal.text)
+          jc_dates = [day.get("date") for day in jcbody.get("days", [])]
+          check("jobs/calendar days newest-first",
+                jc_dates == sorted(jc_dates, reverse=True),
+                jcal.text)
+          check("jobs/calendar totals invariants",
+                jcal.status_code == 200
+                and jcbody.get("total") == len(jcbody.get("days", []))
+                and sum(day.get("count", 0) for day in jcbody.get("days", []))
+                    == jcbody.get("total_jobs"),
+                jcal.text)
+          # Both views reuse the /jobs/feed derivation verbatim, so totals and
+          # recency must agree with the feed body re-fetched above.
+          check("jobs/calendar agrees with feed total",
+                jcal.status_code == 200 and jc_feed.status_code == 200
+                and jcbody.get("total_jobs") == jcfbody.get("total"),
+                jcal.text)
+          check("jobs/calendar newest-job recency",
+                jcal.status_code == 200 and jc_feed.status_code == 200
+                and jcbody.get("newest_job_at")
+                    == max((i.get("created_at") for i in jcfbody.get("items", [])),
+                           default=None),
+                jcal.text)
+          check("jobs/calendar derives active days",
+                jcal.status_code == 200 and jcbody.get("total", 0) >= 1
+                and jcbody.get("total_jobs", 0) >= 1
+                and len(jcbody.get("days", [])) >= 1,
+                jcal.text)
+          check("jobs/calendar request-id header",
+                "x-request-id" in {k.lower() for k in jcal.headers},
+                str(dict(jcal.headers)))
+          jc_limited = httpx.get(f"{base}/jobs/calendar", params={"limit": 1}, timeout=5)
+          jclb = jc_limited.json() if jc_limited.status_code == 200 else {}
+          check("jobs/calendar limit=1 page bound",
+                jc_limited.status_code == 200 and len(jclb.get("days", [])) <= 1
+                and jclb.get("total") == jcbody.get("total")
+                and jclb.get("total_jobs") == jcbody.get("total_jobs"),
+                jc_limited.text)
+          jc_status = httpx.get(
+              f"{base}/jobs/calendar", params={"status": "queued"}, timeout=5)
+          jcsb = jc_status.json() if jc_status.status_code == 200 else {}
+          check("jobs/calendar status filter 200",
+                jc_status.status_code == 200
+                and 0 <= jcsb.get("total_jobs", -1) <= jcbody.get("total_jobs", 0)
+                and sum(sc.get("count", 0) for sc in jcsb.get("by_status", []))
+                    == jcsb.get("total_jobs")
+                and all(sc.get("count") == 0 for sc in jcsb.get("by_status", [])
+                        if sc.get("status") != "queued"),
+                jc_status.text)
+          if project_id:
+              jc_scoped = httpx.get(
+                  f"{base}/jobs/calendar", params={"project_id": project_id}, timeout=5)
+              jcssb = jc_scoped.json() if jc_scoped.status_code == 200 else {}
+              check("jobs/calendar project scope 200",
+                    jc_scoped.status_code == 200
+                    and 0 <= jcssb.get("total", -1) <= jcbody.get("total", 0)
+                    and 0 <= jcssb.get("total_jobs", -1) <= jcbody.get("total_jobs", 0)
+                    and sum(sc.get("count", 0) for sc in jcssb.get("by_status", []))
+                        == jcssb.get("total_jobs"),
+                    jc_scoped.text)
+          else:
+              check("jobs/calendar project scope setup", False, "no project id available")
+          jc_missing = httpx.get(
+              f"{base}/jobs/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          jc404 = jc_missing.json() if jc_missing.status_code == 404 else {}
+          check("jobs/calendar 404 shared envelope",
+                jc_missing.status_code == 404
+                and jc404.get("error", {}).get("code") == "project_not_found"
+                and bool(jc404.get("error", {}).get("request_id")),
+                jc_missing.text)
+          jc_bad_project = httpx.get(
+              f"{base}/jobs/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          jcbpb = jc_bad_project.json() if jc_bad_project.status_code == 422 else {}
+          check("jobs/calendar 422 malformed project id envelope",
+                jc_bad_project.status_code == 422
+                and jcbpb.get("error", {}).get("code") == "validation_error"
+                and bool(jcbpb.get("error", {}).get("request_id")),
+                jc_bad_project.text)
+          jc_bad_status = httpx.get(
+              f"{base}/jobs/calendar", params={"status": "bogus"}, timeout=5)
+          jcbsb = jc_bad_status.json() if jc_bad_status.status_code == 422 else {}
+          check("jobs/calendar 422 invalid status envelope",
+                jc_bad_status.status_code == 422
+                and jcbsb.get("error", {}).get("code") == "validation_error"
+                and bool(jcbsb.get("error", {}).get("request_id")),
+                jc_bad_status.text)
+          for jc_bad_limit in (0, 366):
+              jc_bad_limit_res = httpx.get(
+                  f"{base}/jobs/calendar", params={"limit": jc_bad_limit}, timeout=5)
+              jcblb = jc_bad_limit_res.json() if jc_bad_limit_res.status_code == 422 else {}
+              check(f"jobs/calendar 422 invalid limit {jc_bad_limit} envelope",
+                    jc_bad_limit_res.status_code == 422
+                    and jcblb.get("error", {}).get("code") == "validation_error"
+                    and bool(jcblb.get("error", {}).get("request_id")),
+                    jc_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
