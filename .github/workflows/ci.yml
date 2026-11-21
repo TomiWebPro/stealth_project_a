@@ -7616,6 +7616,111 @@ jobs:
                 and bool(msbstbody.get("error", {}).get("request_id")),
                 ms_bad_status.text)
 
+          # Authoritative user/community statistics (C337 backend + C339 mocks)
+          # is the newest /api/v1 URL the live client calls via getUserStats
+          # (GET /users/stats?org_id=): a workspace snapshot with global account/
+          # avatar totals and zero-filled role/per-organization membership
+          # breakdowns reused from /orgs/stats, derived fresh from the
+          # authoritative auth store. Probe the snapshot shape, canonical buckets
+          # and partition invariants, derived values, the request-id header, the
+          # optional org scope (identity totals stay global), the unknown-org
+          # zero-filled case and the shared 422 envelope, keeping CI aligned with
+          # the exact /api/v1 URLs the live client calls as the repo grows.
+          us_stats = httpx.get(f"{base}/users/stats", timeout=5)
+          usb = us_stats.json() if us_stats.status_code == 200 else {}
+          check("users/stats 200 snapshot shape",
+                us_stats.status_code == 200 and all(
+                    k in usb for k in (
+                        "total_users", "with_avatar", "total_memberships",
+                        "by_role", "by_organization", "average_memberships_per_user",
+                        "newest_user_at", "generated_at"))
+                and isinstance(usb.get("total_users"), int) and usb.get("total_users", -1) >= 0
+                and isinstance(usb.get("with_avatar"), int) and usb.get("with_avatar", -1) >= 0
+                and isinstance(usb.get("total_memberships"), int)
+                and usb.get("total_memberships", -1) >= 0
+                and isinstance(usb.get("by_role"), list)
+                and isinstance(usb.get("by_organization"), list)
+                and isinstance(usb.get("average_memberships_per_user"), (int, float)),
+                us_stats.text)
+          us_roles = {
+              r.get("role"): r.get("members")
+              for r in usb.get("by_role", []) if isinstance(r, dict)}
+          check("users/stats zero-filled canonical role buckets",
+                us_stats.status_code == 200
+                and set(us_roles) == {"owner", "admin", "member", "viewer"}
+                and all(isinstance(c, int) and c >= 0 for c in us_roles.values())
+                and sum(us_roles.values()) == usb.get("total_memberships"),
+                us_stats.text)
+          us_org_rows = [o for o in usb.get("by_organization", []) if isinstance(o, dict)]
+          us_org_counts = [o.get("members") for o in us_org_rows]
+          check("users/stats per-organization breakdown",
+                us_stats.status_code == 200
+                and all(all(k in o for k in ("org_id", "members"))
+                        and isinstance(o.get("members"), int) and o.get("members", -1) >= 0
+                        for o in us_org_rows)
+                and sum(us_org_counts) == usb.get("total_memberships")
+                and us_org_counts == sorted(us_org_counts, reverse=True),
+                us_stats.text)
+          check("users/stats derived global values",
+                us_stats.status_code == 200
+                and usb.get("total_users", 0) >= 1
+                and 0 <= usb.get("with_avatar", -1) <= usb.get("total_users", 0)
+                and usb.get("total_memberships", 0) >= 1
+                and bool(usb.get("newest_user_at"))
+                and bool(usb.get("generated_at"))
+                and abs(usb.get("average_memberships_per_user", 0)
+                        - round(usb.get("total_memberships", 0)
+                                / usb.get("total_users", 1), 3)) < 1e-9,
+                us_stats.text)
+          check("users/stats request-id header",
+                "x-request-id" in {k.lower() for k in us_stats.headers},
+                str(dict(us_stats.headers)))
+          us_org_id = us_org_rows[0].get("org_id") if us_org_rows else None
+          if us_org_id:
+              us_scoped = httpx.get(
+                  f"{base}/users/stats", params={"org_id": us_org_id}, timeout=5)
+              usb_scoped = us_scoped.json() if us_scoped.status_code == 200 else {}
+              us_scoped_rows = [
+                  o for o in usb_scoped.get("by_organization", []) if isinstance(o, dict)]
+              check("users/stats org scope keeps identity global",
+                    us_scoped.status_code == 200
+                    and usb_scoped.get("total_users") == usb.get("total_users")
+                    and usb_scoped.get("with_avatar") == usb.get("with_avatar")
+                    and usb_scoped.get("newest_user_at") == usb.get("newest_user_at")
+                    and len(us_scoped_rows) == 1
+                    and us_scoped_rows[0].get("org_id") == us_org_id
+                    and us_scoped_rows[0].get("members", 0) >= 1
+                    and us_scoped_rows[0].get("members") == usb_scoped.get("total_memberships"),
+                    us_scoped.text)
+          else:
+              check("users/stats org scope setup", False,
+                    "no organization in the users/stats breakdown")
+          us_unknown = httpx.get(
+              f"{base}/users/stats",
+              params={"org_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          usubody = us_unknown.json() if us_unknown.status_code == 200 else {}
+          us_unknown_roles = {
+              r.get("role"): r.get("members")
+              for r in usubody.get("by_role", []) if isinstance(r, dict)}
+          check("users/stats unknown org zero-fills memberships",
+                us_unknown.status_code == 200
+                and usubody.get("total_users") == usb.get("total_users")
+                and usubody.get("with_avatar") == usb.get("with_avatar")
+                and usubody.get("total_memberships") == 0
+                and usubody.get("by_organization") == []
+                and set(us_unknown_roles) == {"owner", "admin", "member", "viewer"}
+                and all(c == 0 for c in us_unknown_roles.values())
+                and usubody.get("average_memberships_per_user") == 0.0,
+                us_unknown.text)
+          us_bad_org = httpx.get(
+              f"{base}/users/stats", params={"org_id": "not-a-uuid"}, timeout=5)
+          usbadbody = us_bad_org.json() if us_bad_org.status_code == 422 else {}
+          check("users/stats 422 malformed org id envelope",
+                us_bad_org.status_code == 422
+                and usbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(usbadbody.get("error", {}).get("request_id")),
+                us_bad_org.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
