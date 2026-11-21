@@ -5484,6 +5484,23 @@ this file is the execution checklist.
   was added under the Never-empty well. Lint clean, 2655 tests, build green.
   ✅ 2026-11-21 — `26fddb2`
 
+- [x] C363 (mocks) Wire the authoritative membership statistics API (C361
+  follow-up) end to end: expose `getMembershipStats` / `useMembershipStats`
+  atomically across mockApi (seed-derived zero-filled role buckets and
+  per-organization member counts sorted by descending count then org id, distinct
+  in-scope users, 3-decimal per-user average, newest-joined recency, orphan-member
+  exclusion, org/role scopes, router-style 422 for a malformed org id / invalid
+  role, zero-filled snapshot for an unknown-but-valid org + injectable
+  `membershipStats` failure), the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /memberships/stats?org_id=&role=`), `queryKeys` and `useQueries`, with a
+  shared `lib/membershipStats` derivation/validation helper and
+  populated/empty/scoped/filtered/error tests; parity guard extended to both
+  transports (shape/scoped/filtered/unknown/422 + surface guard) plus dedicated
+  derivation, mockApi, live-HTTP, queryKey and failure-domain tests. Resolves the
+  C361 mocks-transport follow-up. My owned column had no unchecked rows, so C363
+  was added under the Never-empty well. Lint clean, 2671 tests, build green.
+  ✅ 2026-11-21 — `f32648a`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -5882,3 +5899,4 @@ this file is the execution checklist.
 - 2026-11-21 — `bb51bea` — C360 (CI): extended the live-mode HTTP smoke job with the authoritative membership feed endpoint from C358/C359 (`GET /api/v1/memberships/feed?org_id=&role=&limit=`), the CI follow-up to the newest live-wired `/api/v1` URL. Reuses the on-demand org created in the `/orgs/feed` probe and the dev user's seeded "Studio Org" owner membership, then probes the feed shape (`items`/`total`/`generated_at`), derived item shapes (joined org id/name/slug + user id/email/display name/avatar, canonical role, joined-at), newest-first `(joined_at, org_id, user_id)` ordering, the whole-scope `total` agreeing with `/users/stats` (both read the authoritative MEMBERS store), the request-id header, the `limit=1` page bound (total unchanged), the `role` filter, the optional `org_id` scope (all scoped rows carry that org id) and the unknown-but-valid org zero-fill, plus the shared 422 `validation_error` envelopes (malformed id + invalid role + invalid limit 0/201) with request-id — keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained, so C360 was added under the Never-empty well; resolves the C358/C359 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (834 checks OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/2638 tests/build, backend pytest 1899). Screens membership-feed rendering remains a screens follow-up.
 - 2026-11-21 — `2e6cadc` — C361 (backend): added authoritative `GET /api/v1/memberships/stats?org_id=&role=` — a zero-filled workspace membership snapshot (canonical role/per-organization breakdowns, distinct org/user totals, 3-decimal average, newest-membership recency) derived fresh from the authoritative MEMBERS/ORGANIZATIONS stores, reusing the `/orgs/stats` + `/users/stats` contracts so the views cannot drift; orphan/malformed memberships excluded, optional `org_id`/`role` scopes with shared 422 envelopes, `MembershipStats` mirrored in TS, README synced, 16 tests × 2 backends green (1915 passed). Mocks/screens/CI wiring is a follow-up. My owned backend column had no unchecked items, so C361 was added under the Never-empty well.
 - 2026-11-21 — `26fddb2` — C362 (screens): rendered the authoritative membership feed (C358/C359/C360 follow-up) on the Workspaces screen via `useMembershipFeed`, with a reusable `MembershipFeedPanel` carrying org/role/page-size filters, newest-first member rows (avatar initial, name/email, joined org name/@slug, role badge, join recency) and loading/error/missing/empty/populated states. Every display value is derived in tested `membershipFeedHelpers` that reuse canonical member-role labels/tones; rows stay read-only (no membership-detail route) and no new route was added. Resolves the C360 screens follow-up. Lint clean, 2655 tests, build green. My owned column had no unchecked rows, so C362 was added under the Never-empty well.
+- 2026-11-21 — `f32648a` — C363 (mocks): wired the authoritative membership statistics API (C361 follow-up) end to end — `getMembershipStats`/`useMembershipStats` atomically across mockApi (seed-derived zero-filled role buckets and per-organization member counts, distinct in-scope users, 3-decimal average, newest-joined recency, orphan exclusion, org/role scopes, router-style 422 + unknown-org zero-fill + injectable `membershipStats` failure), the stable ApiClient facade, live httpApiClient (`GET /memberships/stats?org_id=&role=`), queryKeys and useQueries, with a shared `lib/membershipStats` derivation/validation helper and populated/empty/scoped/filtered/error tests; parity guard extended to both transports (shape/scoped/filtered/unknown/422 + surface guard) plus dedicated derivation/mockApi/live-HTTP/queryKey/failure-domain tests. Resolves the C361 mocks-transport follow-up. Lint clean, 2671 tests, build green.
