@@ -8898,6 +8898,142 @@ jobs:
                     and bool(tcblb.get("error", {}).get("request_id")),
                     tc_bad_limit_res.text)
 
+          # Authoritative activity event calendar (C382 backend + C384 mocks)
+          # is the newest /api/v1 URL the live client calls via
+          # getActivityCalendar (GET /activity/calendar?project_id=&limit=):
+          # a newest-first page of active UTC days bucketed per-event from the
+          # exact same cross-domain /activity stream the feed and stats read
+          # (no second index). Re-fetch the feed now (the early feed probe ran
+          # before the entities below were minted) so the agreement checks see
+          # the same store state as the calendar. Probe the snapshot shape, the
+          # zero-filled per-kind breakdown and its partition invariant, day
+          # shapes + newest-first ordering, agreement with the feed, the limit
+          # page bound, the project scope and the shared 404 / 422 envelopes.
+          ac_kinds = {"asset", "publish", "job", "comment"}
+          ac_feed = httpx.get(f"{base}/activity", timeout=5)
+          acfbody = ac_feed.json() if ac_feed.status_code == 200 else {}
+          acal = httpx.get(f"{base}/activity/calendar", timeout=5)
+          acbody = acal.json() if acal.status_code == 200 else {}
+          check("activity/calendar 200 snapshot shape",
+                acal.status_code == 200 and all(
+                    k in acbody for k in ("days", "total", "total_events",
+                                         "by_kind", "newest_event_at", "generated_at"))
+                and isinstance(acbody.get("days"), list)
+                and isinstance(acbody.get("total"), int) and acbody.get("total", -1) >= 0
+                and isinstance(acbody.get("total_events"), int)
+                and acbody.get("total_events", -1) >= 0
+                and isinstance(acbody.get("by_kind"), list)
+                and bool(acbody.get("generated_at")),
+                acal.text)
+          check("activity/calendar by_kind breakdown shapes",
+                acal.status_code == 200
+                and all(isinstance(kc, dict) and "kind" in kc and "count" in kc
+                        and isinstance(kc.get("count"), int) and kc.get("count") >= 0
+                        for kc in acbody.get("by_kind", [])),
+                acal.text)
+          check("activity/calendar zero-filled canonical kinds",
+                acal.status_code == 200
+                and {kc.get("kind") for kc in acbody.get("by_kind", [])} >= ac_kinds
+                and len(acbody.get("by_kind", [])) == len(ac_kinds),
+                acal.text)
+          check("activity/calendar by_kind partitions total_events",
+                acal.status_code == 200
+                and sum(kc.get("count", 0) for kc in acbody.get("by_kind", []))
+                    == acbody.get("total_events"),
+                acal.text)
+          check("activity/calendar day shapes",
+                acal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_kind"), list)
+                        and all(isinstance(kc, dict) and isinstance(kc.get("count"), int)
+                                for kc in day.get("by_kind", []))
+                        for day in acbody.get("days", [])),
+                acal.text)
+          check("activity/calendar day by_kind partitions count",
+                acal.status_code == 200
+                and all(sum(kc.get("count", 0) for kc in day.get("by_kind", []))
+                        == day.get("count") for day in acbody.get("days", [])),
+                acal.text)
+          ac_dates = [day.get("date") for day in acbody.get("days", [])]
+          check("activity/calendar days newest-first",
+                ac_dates == sorted(ac_dates, reverse=True),
+                acal.text)
+          check("activity/calendar totals invariants",
+                acal.status_code == 200
+                and acbody.get("total") == len(acbody.get("days", []))
+                and sum(day.get("count", 0) for day in acbody.get("days", []))
+                    == acbody.get("total_events"),
+                acal.text)
+          # Both views reuse the /activity derivation verbatim, so totals and
+          # recency must agree with the feed body re-fetched above.
+          check("activity/calendar agrees with feed total",
+                acal.status_code == 200 and ac_feed.status_code == 200
+                and acbody.get("total_events") == acfbody.get("total"),
+                acal.text)
+          check("activity/calendar newest-event recency",
+                acal.status_code == 200 and ac_feed.status_code == 200
+                and acbody.get("newest_event_at")
+                    == max((i.get("timestamp") for i in acfbody.get("events", [])),
+                           default=None),
+                acal.text)
+          check("activity/calendar derives active days",
+                acal.status_code == 200 and acbody.get("total", 0) >= 1
+                and acbody.get("total_events", 0) >= 1
+                and len(acbody.get("days", [])) >= 1,
+                acal.text)
+          check("activity/calendar request-id header",
+                "x-request-id" in {k.lower() for k in acal.headers},
+                str(dict(acal.headers)))
+          ac_limited = httpx.get(f"{base}/activity/calendar", params={"limit": 1}, timeout=5)
+          aclb = ac_limited.json() if ac_limited.status_code == 200 else {}
+          check("activity/calendar limit=1 page bound",
+                ac_limited.status_code == 200 and len(aclb.get("days", [])) <= 1
+                and aclb.get("total") == acbody.get("total")
+                and aclb.get("total_events") == acbody.get("total_events"),
+                ac_limited.text)
+          if project_id:
+              ac_scoped = httpx.get(
+                  f"{base}/activity/calendar", params={"project_id": project_id}, timeout=5)
+              acsb = ac_scoped.json() if ac_scoped.status_code == 200 else {}
+              check("activity/calendar project scope 200",
+                    ac_scoped.status_code == 200
+                    and 0 <= acsb.get("total", -1) <= acbody.get("total", 0)
+                    and 0 <= acsb.get("total_events", -1) <= acbody.get("total_events", 0)
+                    and sum(kc.get("count", 0) for kc in acsb.get("by_kind", []))
+                        == acsb.get("total_events"),
+                    ac_scoped.text)
+          else:
+              check("activity/calendar project scope setup", False, "no project id available")
+          ac_missing = httpx.get(
+              f"{base}/activity/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          ac404 = ac_missing.json() if ac_missing.status_code == 404 else {}
+          check("activity/calendar 404 shared envelope",
+                ac_missing.status_code == 404
+                and ac404.get("error", {}).get("code") == "project_not_found"
+                and bool(ac404.get("error", {}).get("request_id")),
+                ac_missing.text)
+          ac_bad_project = httpx.get(
+              f"{base}/activity/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          acbpb = ac_bad_project.json() if ac_bad_project.status_code == 422 else {}
+          check("activity/calendar 422 malformed project id envelope",
+                ac_bad_project.status_code == 422
+                and acbpb.get("error", {}).get("code") == "validation_error"
+                and bool(acbpb.get("error", {}).get("request_id")),
+                ac_bad_project.text)
+          for ac_bad_limit in (0, 366):
+              ac_bad_limit_res = httpx.get(
+                  f"{base}/activity/calendar", params={"limit": ac_bad_limit}, timeout=5)
+              acblb = ac_bad_limit_res.json() if ac_bad_limit_res.status_code == 422 else {}
+              check(f"activity/calendar 422 invalid limit {ac_bad_limit} envelope",
+                    ac_bad_limit_res.status_code == 422
+                    and acblb.get("error", {}).get("code") == "validation_error"
+                    and bool(acblb.get("error", {}).get("request_id")),
+                    ac_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
