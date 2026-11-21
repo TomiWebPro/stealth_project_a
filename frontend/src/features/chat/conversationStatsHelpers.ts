@@ -53,6 +53,20 @@ const ROLE_TONE: Readonly<Record<MessageRole, BadgeTone>> = {
   tool: "warning",
 };
 
+/**
+ * Canonical message-role metadata shared with the conversation calendar view.
+ * Re-exported so the role legend, order and tones stay identical across the
+ * conversation stats and conversation calendar panels (C413 screens follow-up).
+ */
+export const MESSAGE_ROLE_ORDER: readonly MessageRole[] = ROLE_ORDER;
+export const MESSAGE_ROLE_LABELS: Readonly<Record<MessageRole, string>> = {
+  user: humanizeLabel("user"),
+  assistant: humanizeLabel("assistant"),
+  system: humanizeLabel("system"),
+  tool: humanizeLabel("tool"),
+};
+export const MESSAGE_ROLE_TONES: Readonly<Record<MessageRole, BadgeTone>> = ROLE_TONE;
+
 const STATUS_TONE: Readonly<Record<MessageStatus, BadgeTone>> = {
   pending: "warning",
   streaming: "info",

@@ -34,6 +34,7 @@ import { VersionCalendarPanel } from "../assets/VersionCalendarPanel";
 import { VersionFeedPanel } from "../assets/VersionFeedPanel";
 import { VersionOverviewPanel } from "../assets/VersionOverviewPanel";
 import { VersionStatsPanel } from "../assets/VersionStatsPanel";
+import { ConversationCalendarPanel } from "../chat/ConversationCalendarPanel";
 import { ConversationFeedPanel } from "../chat/ConversationFeedPanel";
 import { ConversationStatsPanel } from "../chat/ConversationStatsPanel";
 import { MessageFeedPanel } from "../chat/MessageFeedPanel";
@@ -231,6 +232,10 @@ export function HomeScreen() {
         <ConversationFeedPanel
           title="Workspace conversations"
           description="Newest-first conversations across every project in the workspace."
+        />
+        <ConversationCalendarPanel
+          title="Workspace conversation calendar"
+          description="Authoritative conversation days across every project, shown as a UTC heatmap."
         />
         <MessageFeedPanel
           title="Workspace messages"
