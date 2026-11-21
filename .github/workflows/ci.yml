@@ -7156,6 +7156,118 @@ jobs:
                 and bool(eab422body.get("error", {}).get("request_id")),
                 export_asset_bad.text)
 
+          # Authoritative tag feed (C325 backend + C327 mocks) is the newest
+          # /api/v1 URL the live client calls via getTagFeed
+          # (GET /tags/feed?project_id=&limit=): a bounded, newest-first view of
+          # distinct tags derived fresh from the authoritative asset store. It
+          # must agree with the /tags facet index. Reuse the on-demand asset
+          # registered above with the "ci-smoke" tag so the feed is non-empty,
+          # then probe the shape, item shapes, newest-first order + tie-break,
+          # agreement with /tags, the limit page bound, project scope and the
+          # shared 404/422 envelopes, keeping CI aligned with the exact URLs the
+          # live client calls as the repo grows.
+          tag_feed = httpx.get(f"{base}/tags/feed", timeout=5)
+          tfbody = tag_feed.json() if tag_feed.status_code == 200 else {}
+          check("tags/feed 200 snapshot shape",
+                tag_feed.status_code == 200 and all(
+                    k in tfbody for k in ("items", "total", "generated_at"))
+                and isinstance(tfbody.get("items"), list)
+                and isinstance(tfbody.get("total"), int),
+                tag_feed.text)
+          tf_items = tfbody.get("items", [])
+          check("tags/feed item shapes",
+                tag_feed.status_code == 200 and all(
+                    isinstance(i, dict) and all(k in i for k in (
+                        "tag", "asset_count", "project_count", "newest_asset_at"))
+                    and isinstance(i.get("asset_count"), int)
+                    and isinstance(i.get("project_count"), int)
+                    for i in tf_items),
+                tag_feed.text)
+          check("tags/feed request-id header",
+                "x-request-id" in {k.lower() for k in tag_feed.headers},
+                str(dict(tag_feed.headers)))
+          tf_times = [i.get("newest_asset_at") for i in tf_items]
+          check("tags/feed newest-first order",
+                tag_feed.status_code == 200
+                and tf_times == sorted(tf_times, reverse=True),
+                tag_feed.text)
+          tf_tie_ok = all(
+              str(a.get("tag", "")).casefold() <= str(b.get("tag", "")).casefold()
+              for a, b in zip(tf_items, tf_items[1:])
+              if a.get("newest_asset_at") == b.get("newest_asset_at"))
+          check("tags/feed case-insensitive tag tie-break", tf_tie_ok, tag_feed.text)
+          # The feed must agree with the /tags facet index: its whole-scope total
+          # is the facet count and every row's asset_count equals that tag's
+          # facet count. Re-fetch the index (the tagged asset was registered
+          # after the earlier /tags probe).
+          tf_index = httpx.get(f"{base}/tags", timeout=5)
+          tfibody = tf_index.json() if tf_index.status_code == 200 else {}
+          tf_facets = {f.get("name"): f.get("count", 0)
+                       for f in tfibody.get("tags", [])}
+          check("tags/feed agrees with /tags index",
+                tf_index.status_code == 200
+                and tfbody.get("total") == len(tf_facets)
+                and all(tf_facets.get(i.get("tag")) == i.get("asset_count")
+                        for i in tf_items),
+                f"feed={tag_feed.text} index={tf_index.text}")
+          if asset_id:
+              tf_smoke = next((i for i in tf_items if i.get("tag") == "ci-smoke"), None)
+              check("tags/feed contains seeded ci-smoke tag",
+                    tf_smoke is not None
+                    and tf_smoke.get("asset_count", 0) >= 1
+                    and tf_smoke.get("project_count", 0) >= 1,
+                    tag_feed.text)
+          else:
+              check("tags/feed seeded asset setup", False,
+                    "could not obtain the seeded tagged asset id")
+          tf_limited = httpx.get(f"{base}/tags/feed", params={"limit": 1}, timeout=5)
+          tflbody = tf_limited.json() if tf_limited.status_code == 200 else {}
+          check("tags/feed limit bounds page but not total",
+                tf_limited.status_code == 200
+                and len(tflbody.get("items", [])) <= 1
+                and tflbody.get("total") == tfbody.get("total"),
+                tf_limited.text)
+          if project_id:
+              tf_scoped = httpx.get(
+                  f"{base}/tags/feed", params={"project_id": project_id}, timeout=5)
+              tfsbody = tf_scoped.json() if tf_scoped.status_code == 200 else {}
+              tfs_items = tfsbody.get("items", [])
+              check("tags/feed project scope 200",
+                    tf_scoped.status_code == 200
+                    and isinstance(tfs_items, list)
+                    and isinstance(tfsbody.get("total"), int)
+                    and any(i.get("tag") == "ci-smoke" for i in tfs_items),
+                    tf_scoped.text)
+          else:
+              check("tags/feed project scope setup", False,
+                    "could not obtain a project id")
+          tf_missing = httpx.get(
+              f"{base}/tags/feed",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          tf404body = tf_missing.json() if tf_missing.status_code == 404 else {}
+          check("tags/feed 404 shared envelope",
+                tf_missing.status_code == 404
+                and tf404body.get("error", {}).get("code") == "project_not_found"
+                and bool(tf404body.get("error", {}).get("request_id")),
+                tf_missing.text)
+          tf_bad_project = httpx.get(
+              f"{base}/tags/feed", params={"project_id": "not-a-uuid"}, timeout=5)
+          tfbpbody = tf_bad_project.json() if tf_bad_project.status_code == 422 else {}
+          check("tags/feed 422 malformed id envelope",
+                tf_bad_project.status_code == 422
+                and tfbpbody.get("error", {}).get("code") == "validation_error"
+                and bool(tfbpbody.get("error", {}).get("request_id")),
+                tf_bad_project.text)
+          for bad_limit in (0, 201):
+              tf_bad_limit = httpx.get(
+                  f"{base}/tags/feed", params={"limit": bad_limit}, timeout=5)
+              tfblbody = tf_bad_limit.json() if tf_bad_limit.status_code == 422 else {}
+              check(f"tags/feed 422 invalid limit {bad_limit}",
+                    tf_bad_limit.status_code == 422
+                    and tfblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(tfblbody.get("error", {}).get("request_id")),
+                    tf_bad_limit.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
