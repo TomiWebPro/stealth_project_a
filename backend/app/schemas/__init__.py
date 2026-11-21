@@ -390,6 +390,10 @@ from .publish_stats import (
     PublishStats,
     PublishVersionCount,
 )
+from .publish_calendar import (
+    PublishCalendar,
+    PublishCalendarDay,
+)
 from .publish_overview import (
     PublishOverview,
     PublishOverviewCounts,
@@ -687,6 +691,9 @@ __all__ = [
     "PublishProjectCount",
     "PublishStats",
     "PublishVersionCount",
+    # publish calendar
+    "PublishCalendar",
+    "PublishCalendarDay",
     # publish overview
     "PublishOverview",
     "PublishOverviewCounts",

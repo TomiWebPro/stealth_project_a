@@ -203,6 +203,11 @@ All paths are prefixed with `/api/v1`.
   published assets and bytes, by-version distribution, per-project activity and
   newest-publish recency) derived from publish receipts in the asset store;
   soft-deleted/unpublished assets and malformed receipts are excluded;
+  `GET /publishes/calendar?project_id=&limit=` — authoritative daily publish
+  calendar derived from the same receipts as the publish feed/stats (no second
+  index; newest-first active UTC days with zero-filled per-type breakdowns,
+  whole-scope totals and newest-publish recency); unknown project → shared 404
+  `project_not_found`, out-of-range `limit` → shared 422 envelope;
   `GET /publishes/{asset_id}/overview?recent_limit=` — single-publication snapshot
   (receipt identity + joined project name, whole-project publish count/byte totals
   and a bounded newest-first sibling page reusing the feed item shape); unknown

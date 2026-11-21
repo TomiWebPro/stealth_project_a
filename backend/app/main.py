@@ -99,6 +99,7 @@ from .routers import (
     publish,
     publish_feed,
     publish_stats,
+    publish_calendar,
     publish_overview,
     retry_feed,
     retry_stats,
@@ -504,11 +505,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(extension_overview.router, prefix=API_PREFIX)
     app.include_router(extensions.router, prefix=API_PREFIX)
     app.include_router(tree.router, prefix=API_PREFIX)
-    # "/publishes/stats" has no templated sibling; register it directly to keep
-    # the publish-stats path explicit. "/publishes" is the literal feed path;
-    # mount it beside publish-stats so both publish views stay explicit.
+    # "/publishes/stats", "/publishes/calendar" and "/publishes" are literal
+    # paths with no single-segment templated sibling; register them directly so
+    # the publish stats/feed/daily views stay explicit. The calendar reuses the
+    # authoritative feed derivation, so the three views cannot drift.
     app.include_router(publish_stats.router, prefix=API_PREFIX)
     app.include_router(publish_feed.router, prefix=API_PREFIX)
+    app.include_router(publish_calendar.router, prefix=API_PREFIX)
     # "/publishes/{asset_id}/overview" is a nested single-publish view; mount it
     # beside the other publish routers and before publish so its literal suffix
     # stays explicit.
