@@ -452,6 +452,10 @@ from .upload_stats import (
     UploadStatus,
     UploadStatusCount,
 )
+from .user_feed import (
+    UserFeed,
+    UserFeedItem,
+)
 from .user_overview import (
     UserMembership,
     UserOverview,
@@ -858,6 +862,9 @@ __all__ = [
     "UserMembership",
     "UserOverview",
     "UserOverviewCounts",
+    # user feed
+    "UserFeed",
+    "UserFeedItem",
     # user stats
     "UserStats",
     # membership overview

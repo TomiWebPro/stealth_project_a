@@ -347,6 +347,12 @@ All paths are prefixed with `/api/v1`.
   breakdowns, 3-decimal average and newest-account recency) derived from the
   auth store; reuses the `/orgs/stats` canonical membership contracts; optional
   org scope narrows only the membership breakdowns, with a shared 422 envelope
+  `GET /users/feed?org_id=&limit=` — authoritative newest-first feed of registered
+  accounts (identity/avatar, joined membership-activity count, whole-scope total
+  before the `limit` page) derived from the auth store with a deterministic
+  `(created_at, user_id)` tie-break; the `org_id` scope narrows only the membership
+  counts while the account list stays global (matching `/users/stats?org_id=`),
+  with shared 404-free/422 envelopes
   `GET /orgs/{org_id}/members/{user_id}/overview?recent_limit=` — authoritative
   single-membership snapshot (joined org/user identity, role + join date,
   whole-scope project/conversation/comment/presence activity scoped to the org,

@@ -77,6 +77,7 @@ export * from "./uploadStats";
 export * from "./uploadFeed";
 export * from "./uploadOverview";
 export * from "./userOverview";
+export * from "./userFeed";
 export * from "./userStats";
 export * from "./membershipOverview";
 export * from "./eventFeed";
