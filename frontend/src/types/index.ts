@@ -82,6 +82,7 @@ export * from "./chainOverview";
 export * from "./lineageStats";
 export * from "./uploadStats";
 export * from "./uploadFeed";
+export * from "./uploadCalendar";
 export * from "./uploadOverview";
 export * from "./userOverview";
 export * from "./userFeed";

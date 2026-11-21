@@ -222,6 +222,10 @@ All paths are prefixed with `/api/v1`.
   (zero-filled pending/complete breakdown, per-project activity, completed byte
   totals and newest-ticket recency) derived from the upload store; optional
   project scope with shared 404/422 envelopes;
+  `GET /uploads/calendar?project_id=&limit=` — newest-first page of active UTC days
+  derived from the same upload feed (per-day zero-filled pending/complete breakdown,
+  whole-scope `total`/`total_uploads`/`by_status` and newest-ticket recency before the
+  1..365 page); optional project scope with shared 404/422 envelopes;
   `GET /uploads/{id}/overview` — single-ticket snapshot (identity, joined project
   name, byte accounting, derived remaining/progress/expiry and whole-project
   upload activity reusing the stats per-project bucket); unknown ticket → shared

@@ -103,6 +103,7 @@ from .repositories.tag_feed import TagFeedRepository
 from .repositories.tag_overview import TagOverviewRepository
 from .repositories.uploads import UploadRepository
 from .repositories.upload_feed import UploadFeedRepository
+from .repositories.upload_calendar import UploadCalendarRepository
 from .repositories.upload_overview import UploadOverviewRepository
 from .repositories.upload_stats import UploadStatsRepository
 from .repositories.user_feed import UserFeedRepository
@@ -352,6 +353,12 @@ def get_upload_feed_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> UploadFeedRepository:
     return repositories.upload_feed
+
+
+def get_upload_calendar_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> UploadCalendarRepository:
+    return repositories.upload_calendar
 
 
 def get_upload_overview_repository(
@@ -973,6 +980,7 @@ __all__ = [
     "get_training_service",
     "get_upload_repository",
     "get_upload_feed_repository",
+    "get_upload_calendar_repository",
     "get_upload_overview_repository",
     "get_upload_stats_repository",
     "get_user_feed_repository",

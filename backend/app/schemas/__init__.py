@@ -482,6 +482,10 @@ from .upload_stats import (
     UploadStatus,
     UploadStatusCount,
 )
+from .upload_calendar import (
+    UploadCalendar,
+    UploadCalendarDay,
+)
 from .user_feed import (
     UserFeed,
     UserFeedItem,
@@ -930,6 +934,9 @@ __all__ = [
     "UploadStatusCount",
     "UploadProjectCount",
     "UploadStats",
+    # upload calendar
+    "UploadCalendar",
+    "UploadCalendarDay",
     # version feed
     "VersionFeed",
     "VersionFeedItem",

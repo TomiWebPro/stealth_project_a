@@ -96,6 +96,7 @@ from .tag_feed import TagFeedRepository
 from .tag_overview import TagOverviewRepository
 from .uploads import UploadRepository
 from .upload_feed import UploadFeedRepository
+from .upload_calendar import UploadCalendarRepository
 from .upload_overview import UploadOverviewRepository
 from .upload_stats import UploadStatsRepository
 from .user_feed import UserFeedRepository
@@ -145,6 +146,7 @@ class Repositories:
     comment_overview: CommentOverviewRepository
     uploads: UploadRepository
     upload_feed: UploadFeedRepository
+    upload_calendar: UploadCalendarRepository
     upload_overview: UploadOverviewRepository
     upload_stats: UploadStatsRepository
     user_feed: UserFeedRepository
@@ -258,6 +260,7 @@ class Repositories:
             store, projects, upload_dir=settings.upload_dir, clock=clock
         )
         upload_feed = UploadFeedRepository(store, projects, clock=clock)
+        upload_calendar = UploadCalendarRepository(upload_feed, clock=clock)
         upload_overview = UploadOverviewRepository(store, projects, clock=clock)
         upload_stats = UploadStatsRepository(store, projects, clock=clock)
         user_feed = UserFeedRepository(store, clock=clock)
@@ -381,6 +384,7 @@ class Repositories:
             comment_overview=comment_overview,
             uploads=uploads,
             upload_feed=upload_feed,
+            upload_calendar=upload_calendar,
             upload_overview=upload_overview,
             upload_stats=upload_stats,
             user_feed=user_feed,
