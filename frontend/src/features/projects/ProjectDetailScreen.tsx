@@ -46,6 +46,7 @@ import { AssetFeedPanel } from "../assets/AssetFeedPanel";
 import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
 import { TagStatsPanel } from "../tags/TagStatsPanel";
+import { TimelineCalendarPanel } from "../timeline/TimelineCalendarPanel";
 import { TimelinePanel } from "../timeline/TimelinePanel";
 import { TimelineOverviewPanel } from "../timeline/TimelineOverviewPanel";
 import { TimelineStatsPanel } from "../timeline/TimelineStatsPanel";
@@ -220,6 +221,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project timeline stats"
         description="Authoritative cross-domain metrics from the unified timeline, scoped to this project."
+      />
+      <TimelineCalendarPanel
+        projectId={projectId}
+        title="Project timeline calendar"
+        description="Authoritative activity days for this project, shown as a UTC heatmap with per-day composition."
       />
       <TimelineOverviewPanel
         projectId={projectId}

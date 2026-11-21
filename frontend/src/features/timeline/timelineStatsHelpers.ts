@@ -33,7 +33,8 @@ export const TIMELINE_STAT_KIND_ORDER: readonly TimelineKind[] = [
   "upload",
 ];
 
-const KIND_TONE: Readonly<Record<TimelineKind, BadgeTone>> = {
+/** Canonical kind → badge tone, shared with the timeline calendar view. */
+export const TIMELINE_KIND_TONES: Readonly<Record<TimelineKind, BadgeTone>> = {
   project: "accent",
   asset: "info",
   job: "warning",
@@ -151,7 +152,7 @@ export function timelineKindStatRows(stats?: TimelineStats): TimelineKindStatRow
       count,
       fraction,
       percent: Math.round(fraction * 100),
-      tone: KIND_TONE[kind] ?? "neutral",
+      tone: TIMELINE_KIND_TONES[kind] ?? "neutral",
     };
   });
 }

@@ -18,6 +18,7 @@ import { AssetFeedPanel } from "../assets/AssetFeedPanel";
 import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
 import { TagStatsPanel } from "../tags/TagStatsPanel";
+import { TimelineCalendarPanel } from "../timeline/TimelineCalendarPanel";
 import { TimelinePanel } from "../timeline/TimelinePanel";
 import { TimelineOverviewPanel } from "../timeline/TimelineOverviewPanel";
 import { TimelineStatsPanel } from "../timeline/TimelineStatsPanel";
@@ -179,6 +180,10 @@ export function HomeScreen() {
         <TimelineStatsPanel
           title="Workspace timeline stats"
           description="Authoritative cross-domain metrics derived from the unified workspace timeline."
+        />
+        <TimelineCalendarPanel
+          title="Workspace timeline calendar"
+          description="Authoritative activity days from the unified timeline, shown as a UTC heatmap with per-day composition."
         />
         <TimelineOverviewPanel
           title="Workspace timeline overview"
