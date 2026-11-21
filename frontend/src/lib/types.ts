@@ -192,6 +192,8 @@ export type {
   ProviderStats,
   ProviderStatus,
   ProviderStatusCount,
+  PublishCalendar,
+  PublishCalendarDay,
   PublishFeed,
   PublishFeedItem,
   PublishOverview,

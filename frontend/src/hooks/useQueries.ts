@@ -73,6 +73,7 @@ import type { ProjectOverviewOptions } from "../lib/projectOverview";
 import type { ProjectStatsOptions } from "../lib/projectStats";
 import type { ProviderFeedOptions } from "../lib/providerFeed";
 import type { ProviderStatsOptions } from "../lib/providerStats";
+import type { PublishCalendarOptions } from "../lib/publishCalendar";
 import type { PublishFeedOptions } from "../lib/publishFeed";
 import type { PublishOverviewOptions } from "../lib/publishOverview";
 import type { PublishStatsOptions } from "../lib/publishStats";
@@ -174,6 +175,7 @@ import type {
   ProviderFeed,
   ProviderOverview,
   ProviderStats,
+  PublishCalendar,
   PublishFeed,
   PublishOverview,
   PublishStats,
@@ -1525,6 +1527,17 @@ export function usePublishFeed(options?: PublishFeedOptions): UseQueryResult<Pub
   return useQuery({
     queryKey: queryKeys.publishFeed.feed(options),
     queryFn: () => api.getPublishFeed(options),
+  });
+}
+
+/** Authoritative publish calendar from `/publishes/calendar`, optionally project-scoped (C398). */
+export function usePublishCalendar(
+  options?: PublishCalendarOptions,
+): UseQueryResult<PublishCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.publishCalendar.calendar(options),
+    queryFn: () => api.getPublishCalendar(options),
   });
 }
 

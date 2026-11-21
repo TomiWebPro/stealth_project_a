@@ -212,6 +212,8 @@ import { deriveCapabilityOverview, isKnownCapability } from "../capabilityOvervi
 import { deriveCapabilityFeed, validateCapabilityFeedArgs } from "../capabilityFeed";
 import type { CapabilityFeedOptions } from "../capabilityFeed";
 import { deriveCapabilityStats } from "../capabilityStats";
+import { derivePublishCalendar, validatePublishCalendarArgs } from "../publishCalendar";
+import type { PublishCalendarOptions } from "../publishCalendar";
 import { derivePublishFeed, validatePublishFeedArgs } from "../publishFeed";
 import type { PublishFeedOptions } from "../publishFeed";
 import {
@@ -342,6 +344,7 @@ import type {
   ProviderFeed,
   ProviderOverview,
   ProviderStats,
+  PublishCalendar,
   PublishFeed,
   PublishOverview,
   PublishStats,
@@ -427,7 +430,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `commentFeed`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -2901,6 +2904,28 @@ export async function fetchPublishFeed(options?: PublishFeedOptions): Promise<Pu
     });
   }
   return delay(derivePublishFeed(ASSETS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative publish calendar (C398 follow-up) derived by reusing the same
+ * publish-feed derivation as the live `/publishes/calendar` endpoint. Each live
+ * publication is bucketed by its receipt's UTC calendar day. Router-style 422
+ * validation, a normalized 404 for an unknown project scope and the injectable
+ * `"publishCalendar"` failure domain keep error and empty states at parity.
+ */
+export async function fetchPublishCalendar(
+  options?: PublishCalendarOptions,
+): Promise<PublishCalendar> {
+  failIfEnabled("publishCalendar");
+  validatePublishCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(derivePublishCalendar(ASSETS, PROJECTS, REFERENCE_NOW, options));
 }
 
 /**

@@ -107,6 +107,7 @@ import {
   fetchProviderFeed,
   fetchProviderOverview,
   fetchProviderStats,
+  fetchPublishCalendar,
   fetchPublishFeed,
   fetchPublishOverview,
   fetchPublishStats,
@@ -183,6 +184,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchVersionCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPublishStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPublishFeed()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchPublishCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPublishOverview(ASSETS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTagOverview("lora")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTagFeed()).rejects.toBeInstanceOf(ApiError);
@@ -1159,6 +1161,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchVersionCalendar()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the publish calendar domain", async () => {
+    setMockFailure("publishCalendar");
+
+    await expect(fetchPublishCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchPublishCalendar()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the lineage feed domain", async () => {
     setMockFailure("lineageFeed");
 
@@ -1348,6 +1362,7 @@ describe("mock error-state fakes", () => {
         ["jobCalendar", () => fetchJobCalendar()],
         ["assetCalendar", () => fetchAssetCalendar()],
         ["versionCalendar", () => fetchVersionCalendar()],
+        ["publishCalendar", () => fetchPublishCalendar()],
         ["timeline", () => fetchTimeline()],
         ["timelineCalendar", () => fetchTimelineCalendar()],
         ["timelineStats", () => fetchTimelineStats()],

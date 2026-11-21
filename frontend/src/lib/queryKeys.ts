@@ -65,6 +65,7 @@ import type { ProjectOverviewOptions } from "./projectOverview";
 import type { ProjectStatsOptions } from "./projectStats";
 import type { ProviderFeedOptions } from "./providerFeed";
 import type { ProviderStatsOptions } from "./providerStats";
+import type { PublishCalendarOptions } from "./publishCalendar";
 import type { PublishFeedOptions } from "./publishFeed";
 import type { PublishOverviewOptions } from "./publishOverview";
 import type { PublishStatsOptions } from "./publishStats";
@@ -656,6 +657,10 @@ export const queryKeys = {
   publishFeed: {
     feed: (options: PublishFeedOptions = {}) =>
       ["publish-feed", "feed", options.projectId ?? "all", options.limit ?? "all"] as const,
+  },
+  publishCalendar: {
+    calendar: (options: PublishCalendarOptions = {}) =>
+      ["publish-calendar", "calendar", options.projectId ?? "all", options.limit ?? "all"] as const,
   },
   publishOverview: {
     detail: (assetId: string, options: PublishOverviewOptions = {}) =>

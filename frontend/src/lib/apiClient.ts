@@ -67,6 +67,7 @@ import type { ProjectOverviewOptions } from "./projectOverview";
 import type { ProjectStatsOptions } from "./projectStats";
 import type { ProviderFeedOptions } from "./providerFeed";
 import type { ProviderStatsOptions } from "./providerStats";
+import type { PublishCalendarOptions } from "./publishCalendar";
 import type { PublishFeedOptions } from "./publishFeed";
 import type { PublishOverviewOptions } from "./publishOverview";
 import type { PublishStatsOptions } from "./publishStats";
@@ -169,6 +170,7 @@ import type {
   ProviderFeed,
   ProviderOverview,
   ProviderStats,
+  PublishCalendar,
   PublishFeed,
   PublishOverview,
   PublishStats,
@@ -670,6 +672,12 @@ export interface ApiClient {
   /** Newest-first authoritative publish feed derived by `/publishes`, optionally project-scoped (C125). */
   getPublishFeed(options?: PublishFeedOptions): Promise<PublishFeed>;
   /**
+   * Authoritative publish calendar from `/publishes/calendar`, a newest-first page
+   * of active UTC days optionally scoped by project. An unknown `projectId` scope
+   * surfaces a normalized 404 `ApiError` on both transports (C398).
+   */
+  getPublishCalendar(options?: PublishCalendarOptions): Promise<PublishCalendar>;
+  /**
    * Authoritative single-publication snapshot (receipt identity, joined project,
    * whole-scope publish counts and same-project siblings) from
    * `/publishes/{id}/overview`; unknown or unpublished assets resolve to
@@ -820,6 +828,7 @@ export const mockApiClient: ApiClient = {
   getVersionOverview: mockApi.fetchVersionOverview,
   getPublishStats: mockApi.fetchPublishStats,
   getPublishFeed: mockApi.fetchPublishFeed,
+  getPublishCalendar: mockApi.fetchPublishCalendar,
   getPublishOverview: mockApi.fetchPublishOverview,
   getTags: mockApi.fetchTags,
   getTagFeed: mockApi.fetchTagFeed,

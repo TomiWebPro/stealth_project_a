@@ -872,6 +872,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the publish calendar key by project and limit", () => {
+    expect(queryKeys.publishCalendar.calendar()).toEqual([
+      "publish-calendar",
+      "calendar",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.publishCalendar.calendar({ projectId: "p1", limit: 5 })).toEqual([
+      "publish-calendar",
+      "calendar",
+      "p1",
+      5,
+    ]);
+  });
+
   it("scopes the publish overview key by asset id and recent limit", () => {
     expect(queryKeys.publishOverview.detail("a1")).toEqual([
       "publish-overview",

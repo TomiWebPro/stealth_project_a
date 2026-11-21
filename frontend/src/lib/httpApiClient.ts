@@ -137,6 +137,8 @@ import { providerFeedQueryParams } from "./providerFeed";
 import type { ProviderFeedOptions } from "./providerFeed";
 import { providerStatsQueryParams } from "./providerStats";
 import type { ProviderStatsOptions } from "./providerStats";
+import { publishCalendarQueryParams } from "./publishCalendar";
+import type { PublishCalendarOptions } from "./publishCalendar";
 import { publishFeedQueryParams } from "./publishFeed";
 import type { PublishFeedOptions } from "./publishFeed";
 import { publishOverviewQueryParams } from "./publishOverview";
@@ -259,6 +261,7 @@ import type {
   ProviderFeed,
   ProviderOverview,
   ProviderStats,
+  PublishCalendar,
   PublishFeed,
   PublishOverview,
   PublishStats,
@@ -1522,6 +1525,11 @@ export function createHttpApiClient(
     /** Newest-first authoritative publish feed derived by the backend `/publishes`. */
     getPublishFeed(options?: PublishFeedOptions): Promise<PublishFeed> {
       return request<PublishFeed>("/publishes", publishFeedQueryParams(options));
+    },
+
+    /** The backend derives the daily publish calendar; the live transport forwards it. */
+    getPublishCalendar(options?: PublishCalendarOptions): Promise<PublishCalendar> {
+      return request<PublishCalendar>("/publishes/calendar", publishCalendarQueryParams(options));
     },
 
     /**
