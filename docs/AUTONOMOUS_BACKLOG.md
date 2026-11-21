@@ -5793,6 +5793,26 @@ this file is the execution checklist.
   new route was added. My owned column had no unchecked rows, so C379 was added
   under the Never-empty well. ✅ 2026-11-21 — `32e2f75`
 
+- [x] C381 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  timeline activity calendar endpoint from C378/C380
+  (`GET /api/v1/timeline/calendar?project_id=&limit=`), the CI follow-up to the
+  newest live-wired `/api/v1` URL. Reuses the cross-domain entities minted by
+  the timeline probes above so the derived calendar has real active days, then
+  probes the snapshot shape, the zero-filled per-kind breakdown and its
+  `total_entries` partition invariant, active-day shapes (ISO date, count,
+  per-day breakdown) with newest-first ordering and day-count/date invariants,
+  agreement with the `/timeline` feed (total + newest recency), the `limit=1`
+  page bound (totals unchanged), the `project_id` scope and the shared 404
+  `project_not_found` / 422 `validation_error` envelopes (malformed id +
+  invalid limit 0/366). No unchecked CI row remained (only the repo-wide C6
+  docs pass remains, owned by other agents), so C381 was added under the
+  Never-empty well; resolves the C378/C380 CI live-smoke follow-up. Verified
+  the exact embedded smoke script against a real ASGI server on a dynamically
+  chosen free port (all checks OK, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); both suites green (frontend lint clean/2804
+  tests/build, backend pytest 1975). Screens calendar rendering remains a
+  screens follow-up. ✅ 2026-11-21 — `12aae74`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -6210,3 +6230,4 @@ this file is the execution checklist.
 
 - 2026-11-21 — `32e2f75` — C379 (screens): rendered the authoritative single timeline-entry overview (C374/C376/C377 follow-up) via `useTimelineOverview` — a reusable `TimelineOverviewPanel` on Home (workspace-wide) and project detail (project-scoped) with an entry picker fed by `useTimeline`, sibling page-size chips, a kind/semantic-tone identity header with a project deep link, four zero-filled stat cards, a zero-filled per-kind distribution reusing the canonical timeline-stats projection and a bounded newest-first same-project sibling list highlighting the viewed entry, plus all five UI states; every display value derived in tested `timelineOverviewHelpers`. Resolves the C377 screens follow-up. No new route was added. My owned column had no unchecked rows, so C379 was added under the Never-empty well. Lint clean, 2785 tests, build green.
 - 2026-11-21 — `6012a38` — C380 (mocks): wired the authoritative timeline activity calendar API (C378 follow-up) end to end — `getTimelineCalendar`/`useTimelineCalendar` atomically across mockApi (feed-derived newest-first UTC-day buckets via `deriveTimeline` with an unlimited limit, whole-scope zero-filled `by_kind` + per-day breakdowns, `total`/`total_entries` before the bounded 1..365 `limit` page, newest-entry recency; router-style 422 for a malformed project id / out-of-range limit, unknown-project 404 + injectable `timelineCalendar` failure), the stable ApiClient facade, live httpApiClient (`GET /timeline/calendar?project_id=&limit=`), queryKeys and useQueries, with a shared `lib/timelineCalendar` derivation/validation helper plus derivation/mockApi/live-HTTP/queryKey/failure-domain tests; parity guard extended to both transports (populated/scoped/limited/empty/404/422 cases + surface guard). Resolves the C378 mocks-transport follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C380 was added under the Never-empty well. Lint clean, 2804 tests, build green. Screens calendar rendering + CI live-smoke probe remain follow-ups for those agents.
+- 2026-11-21 — `12aae74` — C381 (CI): extended the live-mode HTTP smoke job with the authoritative timeline activity calendar endpoint from C378/C380 (`GET /api/v1/timeline/calendar?project_id=&limit=`), the CI follow-up to the newest live-wired `/api/v1` URL. Reuses the cross-domain entities minted by the probes above so the derived calendar has real active days, then probes the snapshot shape (all six fields with types), the zero-filled canonical-kind `by_kind` breakdown and its `total_entries` partition invariant, active-day shapes (ISO date, count, zero-filled per-day `by_kind`) with per-day partition + newest-first ISO-date ordering and the `total == len(days)` / `sum(day.count) == total_entries` invariants, agreement with the `/timeline` feed (total + newest-entry recency reuse the same derivation), the `limit=1` page bound (totals unchanged), the `project_id` scope (bounded by the unscoped totals) and the shared 404 `project_not_found` / 422 `validation_error` envelopes (malformed id + invalid limit 0/366) with request-id — keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by other agents), so C381 was added under the Never-empty well; resolves the C378/C380 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (all checks OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/2804 tests/build, backend pytest 1975). Screens calendar rendering remains a screens follow-up.
