@@ -16,6 +16,7 @@ import { ExportPanel } from "../export/ExportPanel";
 import { EventFeedPanel } from "../jobs/EventFeedPanel";
 import { EventOverviewPanel } from "../jobs/EventOverviewPanel";
 import { EventStatsPanel } from "../jobs/EventStatsPanel";
+import { JobCalendarPanel } from "../jobs/JobCalendarPanel";
 import { JobFeedPanel } from "../jobs/JobFeedPanel";
 import { JobLogConsole } from "../jobs/JobLogConsole";
 import { JobOverviewPanel } from "../jobs/JobOverviewPanel";
@@ -358,6 +359,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project job stats"
         description="Authoritative execution metrics scoped to this project."
+      />
+      <JobCalendarPanel
+        projectId={projectId}
+        title="Project job calendar"
+        description="Authoritative job days for this project, with status and day filters."
       />
       <OperationExecutionStatsPanel
         operations={operationCatalog?.operations ?? []}

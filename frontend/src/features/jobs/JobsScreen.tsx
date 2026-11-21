@@ -9,6 +9,7 @@ import { EmptyState, Skeleton } from "../../ui/Feedback";
 import { EventFeedPanel } from "./EventFeedPanel";
 import { EventOverviewPanel } from "./EventOverviewPanel";
 import { EventStatsPanel } from "./EventStatsPanel";
+import { JobCalendarPanel } from "./JobCalendarPanel";
 import { JobFeedPanel } from "./JobFeedPanel";
 import { JobLogConsole } from "./JobLogConsole";
 import { JobOverviewPanel } from "./JobOverviewPanel";
@@ -78,6 +79,11 @@ export function JobsScreen() {
       <JobStatsPanel
         title="Global job execution stats"
         description="Authoritative workspace-wide lifecycle, outcome and timing metrics."
+      />
+
+      <JobCalendarPanel
+        title="Global job calendar"
+        description="Authoritative job days from the workspace job feed, with status and day filters."
       />
 
       <OperationStatsPanel />

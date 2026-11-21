@@ -233,7 +233,7 @@ export function calendarIntensity(count: number, max: number): number {
 }
 
 /** Map a canonical kind tone to a heatmap intensity for stacked-day bars. */
-const SEGMENT_TONE_INTENSITY: Readonly<Record<BadgeTone, number>> = {
+export const SEGMENT_TONE_INTENSITY: Readonly<Record<BadgeTone, number>> = {
   neutral: 1,
   accent: 2,
   info: 3,
