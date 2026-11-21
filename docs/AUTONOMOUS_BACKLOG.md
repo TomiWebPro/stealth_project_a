@@ -4829,6 +4829,27 @@ this file is the execution checklist.
   ✅ 2026-11-21 — `d915405`
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
+- [x] C324 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  engine export-path endpoints from C14/C323
+  (`GET /projects/{id}/exports` and `GET /assets/{id}/exports`): register one
+  published asset on demand (a `/Publish/` storage key) so the derived rows are
+  non-empty, then probe the project/asset list shapes, the `ExportRow`/target
+  fields, the deterministic asset-id order and the exact Unreal
+  (`Content/Studio/...`) vs Blender (`//exports/...`) path convention with ready
+  flags, plus the Publish-only rule (a non-published asset yields an empty list),
+  the request-id header and the shared 404 `project_not_found` /
+  `asset_not_found` and 422 `validation_error` envelopes (malformed ids),
+  keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live`
+  client calls as the repo grows. No unchecked CI row remained (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C324 was added under
+  the Never-empty well; resolves the C323 CI live-smoke follow-up. Verified the
+  exact embedded smoke script against a real ASGI server on a dynamically chosen
+  free port (716 checks OK, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`); both suites green (frontend lint clean/2403 tests/build,
+  backend pytest 1733). Screens export-path rendering remains a screens
+  follow-up.
+  ✅ 2026-11-21 — `70d936d`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -5188,3 +5209,4 @@ this file is the execution checklist.
 - 2026-11-21 — `2905cc6` — C319 (backend): added authoritative `GET /api/v1/tags/stats?project_id=` — a tag-index snapshot derived fresh from the authoritative asset store (the same collection `/tags` facets and `/assets/feed` projects, no second index): distinct tags, live tagged assets, distinct asset-to-tag assignments, a 3-decimal average and a stable most-used tag (lexical case-insensitive tie-break), plus per-project activity ordered by descending assignments then project id; deleted assets excluded and tags de-duplicated per asset (exact, case-sensitive) so `total_tags` equals the `/tags` index total and `total_assignments` equals the sum of its facet counts, with an optional `project_id` scope (unknown → shared 404 `project_not_found`, malformed → shared 422 `validation_error`) and the request-id header. `TagStats`/`TagProjectCount` mirrored in `frontend/src/types/tagStats.ts` + exported from the types index, README endpoint list synced, 7 tests × 2 storage backends green (1733 passed, contract parity + route-surface guard + tsc clean). Mocks (C320) and CI (C321) wiring already shipped as follow-ups; screens rendering remains a screens follow-up. My owned backend column had no unchecked items, so C319 was added under the Never-empty well.
 - 2026-11-21 — `318ed3f` — C322 (screens): rendered the authoritative asset tag statistics (C319/C320/C321 follow-up) via `useTagStats` — a reusable `TagStatsPanel` on Home (workspace-wide) and the Assets browser + project detail (project-scoped) with four zero-filled stat cards (distinct tags, tagged assets, assignments, most-used tag), a per-project tag-activity breakdown with assignment share bars and a generated-at footer, plus loading/error/missing/empty/populated states; every display value derived in tested `tagStatsHelpers`. Resolves the C321 screens follow-up. My owned column had no unchecked rows, so C322 was added under the Never-empty well. Lint clean, 2398 tests, build green.
 - 2026-11-21 — `d915405` — C323 (mocks): wired the authoritative engine export-path endpoints (C14 follow-up) end to end — `getProjectExports`/`getAssetExports` atomically across mockApi (published-asset seed derivation with the exact Unreal/Blender path convention, deterministic asset-id order, a publish-receipt source-existence signal, router-style UUID 422, unknown-project 404 and unknown-asset 404-to-undefined, plus injectable `projectExports`/`assetExports` failure domains), the stable ApiClient facade, live httpApiClient (`GET /projects/{id}/exports` and `GET /assets/{id}/exports` with 404-to-undefined), queryKeys and useQueries, with a shared `lib/exports` derivation/validation helper (the router-local wire shape is declared in `lib`, not `types`, so contract parity is untouched), 5 new derivation tests, parity guard extended to both transports (shape/missing/422 + surface guard) and both failure domains added to wildcard + per-domain coverage; lint clean/2403 tests/build green. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C323 was added under the Never-empty well. Screens rendering + CI live-smoke probe are follow-ups for those agents.
+- 2026-11-21 — `70d936d` — C324 (CI): extended the live-mode HTTP smoke job with the authoritative engine export-path endpoints from C14/C323 (`GET /api/v1/projects/{id}/exports` and `GET /api/v1/assets/{id}/exports`) — register one published asset on demand (a `/Publish/` storage key) so the derived rows are non-empty, then probe the project/asset list shapes, `ExportRow`/target fields, deterministic asset-id order and the exact Unreal (`Content/Studio/...`) vs Blender (`//exports/...`) path convention with ready flags, the Publish-only rule (a non-published asset yields an empty list), the request-id header and the shared 404 `project_not_found`/`asset_not_found` + 422 `validation_error` envelopes (malformed ids), keeping CI aligned with the exact `/api/v1` URLs the live client calls as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by other agents), so C324 was added under the Never-empty well; resolves the C323 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (716 checks OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); both suites green (frontend lint clean/2403 tests/build, backend pytest 1733). Screens export-path rendering remains a screens follow-up.
