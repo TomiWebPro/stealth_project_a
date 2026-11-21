@@ -373,6 +373,11 @@ All paths are prefixed with `/api/v1`.
   and bounded newest-first projects/comments) derived fresh from the
   authoritative stores; shared 404 `organization_not_found` / `user_not_found` /
   `membership_not_found` and 422 envelopes
+  `GET /memberships/feed?org_id=&role=&limit=` — authoritative newest-first feed
+  of org memberships (joined org identity, user identity/avatar, canonical role,
+  join date, whole-scope total before the `limit` page) derived from the auth
+  store with a deterministic `(joined_at, org_id, user_id)` tie-break; optional
+  `org_id`/`role` scopes and shared 422 envelope
 - **Extensions:** `GET /extensions/registry`, `GET /extensions`,
   `POST /extensions/install`, `GET /extensions/{id}`,
   `POST /extensions/{id}/enable|disable`, `DELETE /extensions/{id}`,

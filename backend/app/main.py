@@ -119,6 +119,7 @@ from .routers import (
     user_feed,
     user_overview,
     user_stats,
+    membership_feed,
     membership_overview,
     version_feed,
     version_stats,
@@ -459,6 +460,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/users/{user_id}/overview" is a nested single-user profile view; mount it
     # beside the auth/organization routers so its literal suffix stays explicit.
     app.include_router(user_overview.router, prefix=API_PREFIX)
+    # "/memberships/feed" is a literal top-level path with no templated sibling;
+    # register it beside the membership routers so its path stays explicit.
+    app.include_router(membership_feed.router, prefix=API_PREFIX)
     # "/orgs/{org_id}/members/{user_id}/overview" is a nested single-membership
     # view; mount it beside the auth/organization routers so its literal suffix
     # stays explicit.

@@ -474,6 +474,10 @@ from .user_overview import (
 from .user_stats import (
     UserStats,
 )
+from .membership_feed import (
+    MembershipFeed,
+    MembershipFeedItem,
+)
 from .membership_overview import (
     MembershipOverview,
     MembershipOverviewCounts,
@@ -884,6 +888,9 @@ __all__ = [
     "UserFeedItem",
     # user stats
     "UserStats",
+    # membership feed
+    "MembershipFeed",
+    "MembershipFeedItem",
     # membership overview
     "MembershipOverview",
     "MembershipOverviewCounts",
