@@ -230,6 +230,8 @@ export type {
   TagProjectCount,
   TagStats,
   Timeline,
+  TimelineCalendar,
+  TimelineCalendarDay,
   TimelineEntry,
   TimelineKind,
   TimelineKindCount,

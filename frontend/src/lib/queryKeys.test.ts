@@ -35,6 +35,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the timeline calendar key by project and limit", () => {
+    expect(queryKeys.timelineCalendar.calendar()).toEqual([
+      "timeline-calendar",
+      "calendar",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.timelineCalendar.calendar({ projectId: "p1", limit: 7 })).toEqual([
+      "timeline-calendar",
+      "calendar",
+      "p1",
+      7,
+    ]);
+  });
+
   it("scopes the timeline stats key by project", () => {
     expect(queryKeys.timelineStats.summary()).toEqual(["timeline-stats", "summary", "all"]);
     expect(queryKeys.timelineStats.summary({ projectId: "p1" })).toEqual([

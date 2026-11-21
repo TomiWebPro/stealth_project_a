@@ -121,6 +121,7 @@ import {
   fetchTagOverview,
   fetchTagStats,
   fetchTimeline,
+  fetchTimelineCalendar,
   fetchTimelineOverview,
   fetchTimelineStats,
   fetchUploadFeed,
@@ -182,6 +183,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchTagFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTagStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTimeline()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchTimelineCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTimelineStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTimelineOverview(`project:${projectId}`)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchConversationFeed()).rejects.toBeInstanceOf(ApiError);
@@ -780,6 +782,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchProjectOverview(overviewProjectId)).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the timeline calendar domain", async () => {
+    setMockFailure("timelineCalendar");
+
+    await expect(fetchTimelineCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchTimelineCalendar()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the timeline stats domain", async () => {
     setMockFailure("timelineStats");
 
@@ -1276,6 +1290,7 @@ describe("mock error-state fakes", () => {
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],
         ["timeline", () => fetchTimeline()],
+        ["timelineCalendar", () => fetchTimelineCalendar()],
         ["timelineStats", () => fetchTimelineStats()],
         ["timelineOverview", () => fetchTimelineOverview(`project:${projectId}`)],
         ["messageFeed", () => fetchMessageFeed()],

@@ -2314,6 +2314,90 @@ describe("createHttpApiClient timeline statistics (C369)", () => {
   });
 });
 
+describe("createHttpApiClient timeline activity calendar (C378)", () => {
+  const calendar = {
+    days: [
+      {
+        date: "2026-01-07",
+        count: 1,
+        by_kind: [
+          { kind: "project", count: 0 },
+          { kind: "asset", count: 0 },
+          { kind: "job", count: 0 },
+          { kind: "conversation", count: 0 },
+          { kind: "message", count: 0 },
+          { kind: "comment", count: 0 },
+          { kind: "upload", count: 1 },
+        ],
+      },
+    ],
+    total: 1,
+    total_entries: 1,
+    by_kind: [
+      { kind: "project", count: 0 },
+      { kind: "asset", count: 0 },
+      { kind: "job", count: 0 },
+      { kind: "conversation", count: 0 },
+      { kind: "message", count: 0 },
+      { kind: "comment", count: 0 },
+      { kind: "upload", count: 1 },
+    ],
+    newest_entry_at: "2026-01-07T00:00:00Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /timeline/calendar with filters and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/timeline/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getTimelineCalendar({ projectId: project.id, limit: 7 }),
+    ).resolves.toEqual(calendar);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/timeline/calendar`);
+    expect(url.searchParams.get("project_id")).toBe(project.id);
+    expect(url.searchParams.get("limit")).toBe("7");
+  });
+
+  it("omits unset filters from the query string", async () => {
+    const { fetchImpl, calls } = router({ "/timeline/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getTimelineCalendar()).resolves.toEqual(calendar);
+    const url = new URL(calls[0] ?? "");
+    expect(url.searchParams.has("project_id")).toBe(false);
+    expect(url.searchParams.has("limit")).toBe(false);
+  });
+
+  it("surfaces normalized 404 and 422 failures", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "not_found", message: "missing" } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(missing.getTimelineCalendar({ projectId: project.id })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad limit" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getTimelineCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad limit",
+    });
+  });
+});
+
 describe("createHttpApiClient single timeline-entry overview (C374)", () => {
   const entryKey = `project:${project.id}`;
   const overview = {

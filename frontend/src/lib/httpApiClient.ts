@@ -4,6 +4,8 @@ import { activityQueryParams } from "./activity";
 import type { ActivityOptions } from "./activity";
 import { timelineQueryParams } from "./timeline";
 import type { TimelineOptions } from "./timeline";
+import { timelineCalendarQueryParams } from "./timelineCalendar";
+import type { TimelineCalendarOptions } from "./timelineCalendar";
 import { timelineStatsQueryParams } from "./timelineStats";
 import type { TimelineStatsOptions } from "./timelineStats";
 import { timelineOverviewQueryParams } from "./timelineOverview";
@@ -265,6 +267,7 @@ import type {
   TagOverview,
   TagStats,
   Timeline,
+  TimelineCalendar,
   TimelineOverview,
   TimelineStats,
   UploadFeed,
@@ -459,6 +462,11 @@ export function createHttpApiClient(
     /** The backend derives the unified timeline; the live transport forwards it. */
     getTimeline(options?: TimelineOptions): Promise<Timeline> {
       return request<Timeline>("/timeline", timelineQueryParams(options));
+    },
+
+    /** The backend derives the daily activity calendar; the live transport forwards it. */
+    getTimelineCalendar(options?: TimelineCalendarOptions): Promise<TimelineCalendar> {
+      return request<TimelineCalendar>("/timeline/calendar", timelineCalendarQueryParams(options));
     },
 
     /** The backend derives the timeline snapshot; the live transport forwards it. */

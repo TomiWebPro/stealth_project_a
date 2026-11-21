@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useApiClient } from "../app/apiContext";
 import type { ActivityOptions } from "../lib/activity";
 import type { TimelineOptions } from "../lib/timeline";
+import type { TimelineCalendarOptions } from "../lib/timelineCalendar";
 import type { TimelineOverviewOptions } from "../lib/timelineOverview";
 import type { TimelineStatsOptions } from "../lib/timelineStats";
 import type { ActivityOverviewOptions } from "../lib/activityOverview";
@@ -185,6 +186,7 @@ import type {
   TagOverview,
   TagStats,
   Timeline,
+  TimelineCalendar,
   TimelineOverview,
   TimelineStats,
   UploadFeed,
@@ -220,6 +222,17 @@ export function useTimeline(options?: TimelineOptions): UseQueryResult<Timeline>
   return useQuery({
     queryKey: queryKeys.timeline.feed(options),
     queryFn: () => api.getTimeline(options),
+  });
+}
+
+/** Authoritative timeline activity calendar from `/timeline/calendar`, optionally project-scoped (C378). */
+export function useTimelineCalendar(
+  options?: TimelineCalendarOptions,
+): UseQueryResult<TimelineCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.timelineCalendar.calendar(options),
+    queryFn: () => api.getTimelineCalendar(options),
   });
 }
 

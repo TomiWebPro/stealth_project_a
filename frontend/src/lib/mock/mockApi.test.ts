@@ -114,6 +114,7 @@ import {
   fetchStorageStats,
   fetchTagOverview,
   fetchTimeline,
+  fetchTimelineCalendar,
   fetchTimelineOverview,
   fetchTimelineStats,
   fetchUploadFeed,
@@ -323,6 +324,78 @@ describe("mock API timeline statistics (C369 follow-up)", () => {
       code: "mock_failure",
     });
     clearMockFailures();
+  });
+});
+
+describe("mock API timeline activity calendar (C378 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a newest-first day page that agrees with the timeline feed", async () => {
+    // Ask for every active day so the whole-scope day counts can be compared to
+    // the feed total; the 30-day default page is checked separately below.
+    const calendar = await fetchTimelineCalendar({ limit: 365 });
+    const feed = await fetchTimeline();
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.total_entries).toBe(feed.total);
+    expect((calendar.days ?? []).reduce((sum, day) => sum + day.count, 0)).toBe(
+      calendar.total_entries,
+    );
+    expect(calendar.by_kind?.map((bucket) => bucket.kind)).toEqual([
+      "project",
+      "asset",
+      "job",
+      "conversation",
+      "message",
+      "comment",
+      "upload",
+    ]);
+    expect((calendar.by_kind ?? []).reduce((sum, bucket) => sum + bucket.count, 0)).toBe(
+      calendar.total_entries,
+    );
+    const dates = (calendar.days ?? []).map((day) => day.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+    for (const day of calendar.days ?? []) {
+      expect(day.by_kind?.map((bucket) => bucket.kind)).toEqual(calendar.by_kind?.map((b) => b.kind));
+    }
+  });
+
+  it("bounds only the page and scopes by project", async () => {
+    const scoped = await fetchTimelineCalendar({ projectId: filmId });
+    expect((scoped.days ?? []).length).toBeLessThanOrEqual(scoped.total);
+    const full = await fetchTimelineCalendar();
+    const limited = await fetchTimelineCalendar({ limit: 1 });
+    expect(limited.days).toEqual(full.days?.slice(0, 1));
+    expect(limited.total).toBe(full.total);
+    expect(limited.total_entries).toBe(full.total_entries);
+    expect(limited.by_kind).toEqual(full.by_kind);
+  });
+
+  it("mirrors router validation, unknown-project 404 and the injected failure", async () => {
+    await expect(fetchTimelineCalendar({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+    await expect(fetchTimelineCalendar({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchTimelineCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchTimelineCalendar({ limit: 366 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+
+    setMockFailure("timelineCalendar");
+    await expect(fetchTimelineCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+    await expect(fetchTimelineCalendar()).resolves.toBeDefined();
   });
 });
 

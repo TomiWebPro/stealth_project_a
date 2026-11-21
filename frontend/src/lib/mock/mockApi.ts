@@ -3,6 +3,8 @@ import { deriveActivityFeed, validateActivityArgs } from "../activity";
 import type { ActivityOptions } from "../activity";
 import { deriveTimeline, validateTimelineArgs } from "../timeline";
 import type { TimelineOptions } from "../timeline";
+import { deriveTimelineCalendar, validateTimelineCalendarArgs } from "../timelineCalendar";
+import type { TimelineCalendarOptions } from "../timelineCalendar";
 import { deriveTimelineStats, validateTimelineStatsArgs } from "../timelineStats";
 import type { TimelineStatsOptions } from "../timelineStats";
 import { deriveTimelineOverview, validateTimelineOverviewArgs } from "../timelineOverview";
@@ -347,6 +349,7 @@ import type {
   TagIndex,
   TagOverview,
   TagStats,
+  TimelineCalendar,
   TimelineOverview,
   TimelineStats,
   UploadFeed,
@@ -418,7 +421,7 @@ function delay<T>(value: T): Promise<T> {
  * `eventOverview`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `jobLogs`, `jobFeed`, `jobQueue`, `projectExports` and
- * `assetExports`, `timeline`, `timelineStats` and `timelineOverview`.
+ * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats` and `timelineOverview`.
  * Always reset with {@link clearMockFailures} afterwards.
  */
 const activeFailures = new Set<string>();
@@ -1402,6 +1405,42 @@ export async function fetchTimeline(options?: TimelineOptions) {
   }
   return delay(
     deriveTimeline(
+      {
+        projects: PROJECTS,
+        assets: ASSETS.map(withAssetOverrides),
+        jobs: JOBS,
+        conversations: CONVERSATIONS,
+        messages: MESSAGES,
+        comments: COMMENTS,
+        uploads: UPLOADS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative timeline activity calendar (C378 follow-up) derived by reusing
+ * the same timeline feed derivation as the live `/timeline/calendar` endpoint.
+ * Router-style 422 validation, a normalized 404 for an unknown project scope and
+ * the injectable `"timelineCalendar"` failure domain keep error and empty states
+ * at parity.
+ */
+export async function fetchTimelineCalendar(
+  options?: TimelineCalendarOptions,
+): Promise<TimelineCalendar> {
+  failIfEnabled("timelineCalendar");
+  validateTimelineCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveTimelineCalendar(
       {
         projects: PROJECTS,
         assets: ASSETS.map(withAssetOverrides),
