@@ -193,6 +193,10 @@ from .message_overview import (
     MessageOverview,
     MessageOverviewCounts,
 )
+from .message_feed import (
+    MessageFeed,
+    MessageFeedItem,
+)
 from .collaboration_stats import (
     CollaborationProjectCount,
     CollaborationStats,
@@ -667,6 +671,9 @@ __all__ = [
     # message overview
     "MessageOverview",
     "MessageOverviewCounts",
+    # message feed
+    "MessageFeed",
+    "MessageFeedItem",
     # collaboration stats
     "CollaborationProjectCount",
     "CollaborationStats",

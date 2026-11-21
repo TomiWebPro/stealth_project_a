@@ -38,6 +38,7 @@ from .routers import (
     conversation_stats,
     conversation_overview,
     message_overview,
+    message_feed,
     collaboration_stats,
     collaboration_feed,
     collaboration_overview,
@@ -317,6 +318,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # nested single-message view; mount it beside the conversation routers and
     # before conversations so its literal suffix stays explicit.
     app.include_router(message_overview.router, prefix=API_PREFIX)
+    # "/messages/feed" is a literal top-level path with no templated sibling;
+    # mount it beside the conversation routers so its path stays explicit.
+    app.include_router(message_feed.router, prefix=API_PREFIX)
     app.include_router(conversations.router, prefix=API_PREFIX)
     # "/collaboration/stats" has no templated sibling; register it directly.
     app.include_router(collaboration_stats.router, prefix=API_PREFIX)

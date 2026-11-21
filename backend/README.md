@@ -93,7 +93,14 @@ All paths are prefixed with `/api/v1`.
   position, conversation-wide zero-filled role/status counts and a bounded
   newest-first sibling page, derived fresh from the authoritative stores (no
   second index; shared 404 `conversation_not_found` / `message_not_found` and 422
-  envelopes)
+  envelopes);
+  `GET /messages/feed?conversation_id=&project_id=&role=&limit=` — authoritative
+  newest-first workspace message feed (message identity/content preview plus
+  joined conversation/project context, role/status/attachment count; whole-scope
+  `total` before the `limit` page, deterministic `(created_at, message_id)`
+  tie-break, orphan messages skipped) derived fresh from the message/conversation
+  stores; unknown conversation/project → shared 404, invalid `role`/`limit` →
+  shared 422 envelope
 - **Assets:** `GET /assets`, `POST /assets/register`,
   `GET|PATCH|DELETE /assets/{id}`,
   `GET|POST /assets/{id}/versions`, `GET /assets/{id}/relationships|lineage|download|content`,
