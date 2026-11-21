@@ -1,4 +1,4 @@
-import { useProjectDetail } from "../../hooks/useQueries";
+import { useOperations, useProjectDetail } from "../../hooks/useQueries";
 import { errorMessage } from "../../lib/errors";
 import { PageHeader } from "../../layout/AppLayout";
 import { useUiStore } from "../../stores/uiStore";
@@ -33,6 +33,7 @@ import { ConversationStatsPanel } from "../chat/ConversationStatsPanel";
 import { MessageFeedPanel } from "../chat/MessageFeedPanel";
 import { MessageStatsPanel } from "../chat/MessageStatsPanel";
 import { AuditFeedPanel } from "../lineage/AuditFeedPanel";
+import { OperationExecutionStatsPanel } from "../operations/OperationExecutionStatsPanel";
 import { LineageFeedPanel } from "../lineage/LineageFeedPanel";
 import { LineageGraph } from "../lineage/LineageGraph";
 import { LineageOverviewPanel } from "../lineage/LineageOverviewPanel";
@@ -71,6 +72,7 @@ import { formatProjectUpdatedAtLong } from "./helpers";
 function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
   const selectProject = useUiStore((s) => s.selectProject);
   const { data, isPending, isError, error, refetch } = useProjectDetail(projectId);
+  const { data: operationCatalog } = useOperations();
 
   if (isPending) {
     return (
@@ -325,6 +327,12 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project job stats"
         description="Authoritative execution metrics scoped to this project."
+      />
+      <OperationExecutionStatsPanel
+        operations={operationCatalog?.operations ?? []}
+        projectId={projectId}
+        title="Project operation execution stats"
+        description="Select a catalog operation to inspect its authoritative execution history in this project."
       />
       <ConversationStatsPanel
         projectId={projectId}

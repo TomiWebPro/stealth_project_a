@@ -22,6 +22,7 @@ import { RunOverviewPanel } from "./RunOverviewPanel";
 import { RetryFeedPanel } from "./RetryFeedPanel";
 import { RetryOverviewPanel } from "./RetryOverviewPanel";
 import { RetryStatsPanel } from "./RetryStatsPanel";
+import { OperationExecutionStatsPanel } from "../operations/OperationExecutionStatsPanel";
 import { OperationFeedPanel } from "../operations/OperationFeedPanel";
 import { OperationOverviewPanel } from "../operations/OperationOverviewPanel";
 import { OperationStatsPanel } from "../operations/OperationStatsPanel";
@@ -89,6 +90,12 @@ export function JobsScreen() {
         operations={operationCatalog?.operations ?? []}
         title="Global operation overview"
         description="Select a catalog operation to inspect its shape, provider bindings and schema drift."
+      />
+
+      <OperationExecutionStatsPanel
+        operations={operationCatalog?.operations ?? []}
+        title="Global operation execution stats"
+        description="Select a catalog operation to inspect its authoritative job history, outcomes and timing."
       />
 
       <OrchestrationStatsPanel
