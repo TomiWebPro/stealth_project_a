@@ -8051,6 +8051,112 @@ jobs:
                     and bool(ojblbody.get("error", {}).get("request_id")),
                     oj_bad_limit_res.text)
 
+          # Authoritative cross-domain search autocomplete (C353 backend + C355
+          # mocks) is the newest /api/v1 URL the live client calls via
+          # searchSuggest (GET /search/suggest?q=&kind=&limit=): compact
+          # suggestions derived fresh from the project/asset/conversation
+          # stores /search ranks, reusing its exact scoring so a suggestion
+          # always expands into the same full result. Reuse the on-demand
+          # "CI smoke" project/asset/conversation created above so the derived
+          # page has real items. Probe the snapshot shape, item shapes,
+          # best-first score order, the agree-with-/search invariant, the
+          # total-before-page bound, the kind filter, a whitespace-only query,
+          # the request-id header and the shared 422 envelope.
+          sug_q = "CI smoke"
+          sug = httpx.get(f"{base}/search/suggest", params={"q": sug_q}, timeout=5)
+          sugb = sug.json() if sug.status_code == 200 else {}
+          check("search/suggest 200 snapshot shape",
+                sug.status_code == 200
+                and sugb.get("query") == sug_q
+                and isinstance(sugb.get("suggestions"), list)
+                and isinstance(sugb.get("total"), int) and sugb.get("total", -1) >= 0,
+                sug.text)
+          check("search/suggest item shape",
+                sug.status_code == 200
+                and all(all(k in i for k in ("kind", "id", "label", "score"))
+                        and i.get("kind") in {"project", "asset", "conversation"}
+                        and isinstance(i.get("score"), (int, float))
+                        and 0.0 <= i.get("score", -1) <= 1.0
+                        and bool(i.get("label"))
+                        for i in sugb.get("suggestions", [])),
+                sug.text)
+          check("search/suggest derives on-demand entities",
+                sug.status_code == 200
+                and sugb.get("total", 0) >= 1
+                and len(sugb.get("suggestions", [])) >= 1,
+                sug.text)
+          sug_scores = [i.get("score") for i in sugb.get("suggestions", [])]
+          check("search/suggest best-first score order",
+                sug.status_code == 200
+                and sug_scores == sorted(sug_scores, reverse=True),
+                sug.text)
+          check("search/suggest request-id header",
+                "x-request-id" in {k.lower() for k in sug.headers},
+                str(dict(sug.headers)))
+          # Every suggestion must expand into the same full /search result:
+          # both endpoints reuse _score/_KIND_ORDER/insertion-order verbatim.
+          sug_full = httpx.get(f"{base}/search", params={"q": sug_q}, timeout=5)
+          sugfbody = sug_full.json() if sug_full.status_code == 200 else {}
+          sug_full_keys = {(r.get("kind"), r.get("id"))
+                           for r in sugfbody.get("results", [])}
+          check("search/suggest agrees with full /search results",
+                sug.status_code == 200 and sug_full.status_code == 200
+                and all((i.get("kind"), i.get("id")) in sug_full_keys
+                        for i in sugb.get("suggestions", [])),
+                sug.text + " | " + sug_full.text)
+          sug_limited = httpx.get(
+              f"{base}/search/suggest", params={"q": sug_q, "limit": 1}, timeout=5)
+          sglbody = sug_limited.json() if sug_limited.status_code == 200 else {}
+          check("search/suggest limit bounds page not total",
+                sug_limited.status_code == 200
+                and len(sglbody.get("suggestions", [])) <= 1
+                and sglbody.get("total") == sugb.get("total"),
+                sug_limited.text)
+          sug_kind = httpx.get(
+              f"{base}/search/suggest", params={"q": sug_q, "kind": "project"}, timeout=5)
+          sgkbody = sug_kind.json() if sug_kind.status_code == 200 else {}
+          check("search/suggest kind filter 200",
+                sug_kind.status_code == 200
+                and sgkbody.get("query") == sug_q
+                and all(i.get("kind") == "project"
+                        for i in sgkbody.get("suggestions", []))
+                and 0 <= sgkbody.get("total", -1) <= sugb.get("total", 0),
+                sug_kind.text)
+          sug_whitespace = httpx.get(
+              f"{base}/search/suggest", params={"q": "   "}, timeout=5)
+          sgwbody = sug_whitespace.json() if sug_whitespace.status_code == 200 else {}
+          check("search/suggest whitespace query empty page",
+                sug_whitespace.status_code == 200
+                and sgwbody.get("suggestions") == []
+                and sgwbody.get("total") == 0,
+                sug_whitespace.text)
+          sug_bad_kind = httpx.get(
+              f"{base}/search/suggest", params={"q": sug_q, "kind": "mystery"}, timeout=5)
+          sgbkb = sug_bad_kind.json() if sug_bad_kind.status_code == 422 else {}
+          check("search/suggest 422 invalid kind envelope",
+                sug_bad_kind.status_code == 422
+                and sgbkb.get("error", {}).get("code") == "validation_error"
+                and bool(sgbkb.get("error", {}).get("request_id")),
+                sug_bad_kind.text)
+          for sug_bad_limit in (0, 51):
+              sug_bad_limit_res = httpx.get(
+                  f"{base}/search/suggest",
+                  params={"q": sug_q, "limit": sug_bad_limit}, timeout=5)
+              sgblbody = (sug_bad_limit_res.json()
+                          if sug_bad_limit_res.status_code == 422 else {})
+              check(f"search/suggest 422 invalid limit {sug_bad_limit} envelope",
+                    sug_bad_limit_res.status_code == 422
+                    and sgblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(sgblbody.get("error", {}).get("request_id")),
+                    sug_bad_limit_res.text)
+          sug_empty_q = httpx.get(f"{base}/search/suggest", params={"q": ""}, timeout=5)
+          sgebbody = sug_empty_q.json() if sug_empty_q.status_code == 422 else {}
+          check("search/suggest 422 blank query envelope",
+                sug_empty_q.status_code == 422
+                and sgebbody.get("error", {}).get("code") == "validation_error"
+                and bool(sgebbody.get("error", {}).get("request_id")),
+                sug_empty_q.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
