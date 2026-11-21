@@ -42,6 +42,7 @@ import { ProjectStatsPanel } from "../projects/ProjectStatsPanel";
 import { SearchFeedPanel } from "../search/SearchFeedPanel";
 import { SearchOverviewPanel } from "../search/SearchOverviewPanel";
 import { SearchStatsPanel } from "../search/SearchStatsPanel";
+import { UploadCalendarPanel } from "../uploads/UploadCalendarPanel";
 import { UploadFeedPanel } from "../uploads/UploadFeedPanel";
 import { UploadOverviewPanel } from "../uploads/UploadOverviewPanel";
 import { UploadStatsPanel } from "../uploads/UploadStatsPanel";
@@ -334,6 +335,10 @@ export function HomeScreen() {
         <UploadOverviewPanel
           title="Workspace upload overview"
           description="Select an upload ticket to inspect its byte accounting and whole-project activity."
+        />
+        <UploadCalendarPanel
+          title="Workspace upload calendar"
+          description="Authoritative upload-ticket days across every project, shown as a UTC heatmap."
         />
 
         {isPending ? <HomeSkeleton /> : null}

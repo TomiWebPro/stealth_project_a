@@ -72,6 +72,7 @@ import { ProjectOverviewPanel } from "./ProjectOverviewPanel";
 import { SearchFeedPanel } from "../search/SearchFeedPanel";
 import { SearchOverviewPanel } from "../search/SearchOverviewPanel";
 import { SearchStatsPanel } from "../search/SearchStatsPanel";
+import { UploadCalendarPanel } from "../uploads/UploadCalendarPanel";
 import { UploadFeedPanel } from "../uploads/UploadFeedPanel";
 import { UploadOverviewPanel } from "../uploads/UploadOverviewPanel";
 import { UploadStatsPanel } from "../uploads/UploadStatsPanel";
@@ -358,6 +359,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project upload overview"
         description="Select an upload ticket in this project to inspect its byte accounting and whole-project activity."
+      />
+      <UploadCalendarPanel
+        projectId={projectId}
+        title="Project upload calendar"
+        description="Authoritative upload-ticket days for this project, shown as a UTC heatmap with per-day composition."
       />
       <LineageStatsPanel
         projectId={projectId}
