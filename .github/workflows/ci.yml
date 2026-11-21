@@ -8273,6 +8273,123 @@ jobs:
                     and bool(mbfblbody.get("error", {}).get("request_id")),
                     mbf_bad_limit_res.text)
 
+          # Authoritative membership statistics (C361 backend + C363 mocks) is the
+          # newest /api/v1 URL the live client calls via getMembershipStats
+          # (GET /memberships/stats?org_id=&role=): a zero-filled workspace
+          # membership snapshot derived fresh from the authoritative MEMBERS and
+          # ORGANIZATIONS stores — the same collections /memberships/feed reads
+          # and /orgs/stats and /users/stats aggregate. Reuse the on-demand org id
+          # and users/stats snapshot from earlier probes so the three views can be
+          # cross-checked. Probe the full snapshot shape, the zero-filled canonical
+          # role/per-organization breakdowns and their partition invariants, the
+          # agreement with /users/stats, the request-id header, the org/role scopes,
+          # an unknown-org zero-fill and the shared 422 envelope (malformed id +
+          # invalid role).
+          mst = httpx.get(f"{base}/memberships/stats", timeout=5)
+          mstb = mst.json() if mst.status_code == 200 else {}
+          check("memberships/stats 200 snapshot shape",
+                mst.status_code == 200 and all(
+                    k in mstb for k in ("total_memberships", "total_organizations",
+                                       "total_users", "by_role", "by_organization",
+                                       "average_memberships_per_user",
+                                       "newest_membership_at", "generated_at"))
+                and isinstance(mstb.get("total_memberships"), int)
+                and isinstance(mstb.get("total_organizations"), int)
+                and isinstance(mstb.get("total_users"), int)
+                and isinstance(mstb.get("by_role"), list)
+                and isinstance(mstb.get("by_organization"), list)
+                and isinstance(mstb.get("average_memberships_per_user"), (int, float))
+                and bool(mstb.get("generated_at")),
+                mst.text)
+          check("memberships/stats breakdown shapes",
+                mst.status_code == 200
+                and all(isinstance(r, dict) and "role" in r and "members" in r
+                        and isinstance(r.get("members"), int)
+                        for r in mstb.get("by_role", []))
+                and all(isinstance(o, dict) and "org_id" in o and "members" in o
+                        and isinstance(o.get("members"), int)
+                        for o in mstb.get("by_organization", [])),
+                mst.text)
+          check("memberships/stats zero-filled roles",
+                mst.status_code == 200
+                and {r.get("role") for r in mstb.get("by_role", [])} >= {
+                    "owner", "admin", "member", "viewer"},
+                mst.text)
+          check("memberships/stats breakdowns partition total",
+                mst.status_code == 200
+                and sum(r.get("members", 0) for r in mstb.get("by_role", []))
+                    == mstb.get("total_memberships")
+                and sum(o.get("members", 0) for o in mstb.get("by_organization", []))
+                    == mstb.get("total_memberships"),
+                mst.text)
+          # Both snapshots read the same authoritative MEMBERS store.
+          check("memberships/stats agrees with users/stats",
+                mst.status_code == 200
+                and mstb.get("total_memberships") == usb.get("total_memberships"),
+                mst.text)
+          check("memberships/stats request-id header",
+                "x-request-id" in {k.lower() for k in mst.headers},
+                str(dict(mst.headers)))
+          if us_org_id:
+              mst_scoped = httpx.get(
+                  f"{base}/memberships/stats", params={"org_id": us_org_id}, timeout=5)
+              msb = mst_scoped.json() if mst_scoped.status_code == 200 else {}
+              check("memberships/stats org scope 200",
+                    mst_scoped.status_code == 200
+                    and msb.get("total_organizations") == 1
+                    and 0 <= msb.get("total_memberships", -1)
+                        <= mstb.get("total_memberships", 0)
+                    and all(o.get("org_id") == us_org_id
+                            for o in msb.get("by_organization", []))
+                    and sum(r.get("members", 0) for r in msb.get("by_role", []))
+                        == msb.get("total_memberships"),
+                    mst_scoped.text)
+          else:
+              check("memberships/stats org scope setup", False,
+                    "no org id available")
+          mst_role = httpx.get(
+              f"{base}/memberships/stats", params={"role": "owner"}, timeout=5)
+          mrb = mst_role.json() if mst_role.status_code == 200 else {}
+          check("memberships/stats role filter 200",
+                mst_role.status_code == 200
+                and any(r.get("role") == "owner" for r in mrb.get("by_role", []))
+                and all(r.get("role") == "owner" or r.get("members", 0) == 0
+                        for r in mrb.get("by_role", []))
+                and sum(r.get("members", 0) for r in mrb.get("by_role", []))
+                    == mrb.get("total_memberships")
+                and 0 <= mrb.get("total_memberships", -1)
+                    <= mstb.get("total_memberships", 0),
+                mst_role.text)
+          mst_unknown = httpx.get(
+              f"{base}/memberships/stats",
+              params={"org_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          mub = mst_unknown.json() if mst_unknown.status_code == 200 else {}
+          check("memberships/stats unknown org zero-fills",
+                mst_unknown.status_code == 200
+                and mub.get("total_memberships") == 0
+                and mub.get("total_organizations") == 0
+                and mub.get("total_users") == 0
+                and mub.get("average_memberships_per_user") == 0.0
+                and all(r.get("members", 0) == 0 for r in mub.get("by_role", []))
+                and mub.get("by_organization") == [],
+                mst_unknown.text)
+          mst_bad_org = httpx.get(
+              f"{base}/memberships/stats", params={"org_id": "not-a-uuid"}, timeout=5)
+          mbob = mst_bad_org.json() if mst_bad_org.status_code == 422 else {}
+          check("memberships/stats 422 malformed org id envelope",
+                mst_bad_org.status_code == 422
+                and mbob.get("error", {}).get("code") == "validation_error"
+                and bool(mbob.get("error", {}).get("request_id")),
+                mst_bad_org.text)
+          mst_bad_role = httpx.get(
+              f"{base}/memberships/stats", params={"role": "mystery"}, timeout=5)
+          mbrb = mst_bad_role.json() if mst_bad_role.status_code == 422 else {}
+          check("memberships/stats 422 invalid role envelope",
+                mst_bad_role.status_code == 422
+                and mbrb.get("error", {}).get("code") == "validation_error"
+                and bool(mbrb.get("error", {}).get("request_id")),
+                mst_bad_role.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
