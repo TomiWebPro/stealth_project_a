@@ -7427,6 +7427,195 @@ jobs:
                     and bool(mfblbody.get("error", {}).get("request_id")),
                     mf_bad_limit.text)
 
+          # Authoritative message statistics (C333 backend + C335 mocks) is the
+          # newest /api/v1 URL the live client calls via getMessageStats
+          # (GET /messages/stats?conversation_id=&project_id=&role=&status=): a
+          # message-level snapshot with zero-filled role/status breakdowns and
+          # per-conversation activity, derived fresh from the same authoritative
+          # MESSAGES/CONVERSATIONS/PROJECTS stores the message feed reads. Reuse
+          # the conversation created in the conversations/feed probe (seed user
+          # message + appended assistant reply) so the derived snapshot has real
+          # counts, then probe the shape, canonical buckets, derived values, the
+          # conversation/project/role/status scopes and the shared 404/422
+          # envelopes, keeping CI aligned with the exact /api/v1 URLs the live
+          # client calls as the repo grows.
+          msg_stats = httpx.get(f"{base}/messages/stats", timeout=5)
+          msbody = msg_stats.json() if msg_stats.status_code == 200 else {}
+          check("messages/stats 200 snapshot shape",
+                msg_stats.status_code == 200 and all(
+                    k in msbody for k in (
+                        "total", "total_conversations", "total_projects",
+                        "by_role", "by_status", "by_conversation",
+                        "total_attachments", "average_content_length",
+                        "newest_message_at", "generated_at"))
+                and isinstance(msbody.get("total"), int)
+                and isinstance(msbody.get("total_conversations"), int)
+                and isinstance(msbody.get("total_projects"), int)
+                and isinstance(msbody.get("total_attachments"), int)
+                and isinstance(msbody.get("by_role"), list)
+                and isinstance(msbody.get("by_status"), list)
+                and isinstance(msbody.get("by_conversation"), list)
+                and isinstance(msbody.get("average_content_length"), (int, float)),
+                msg_stats.text)
+          ms_roles = {
+              r.get("role"): r.get("count")
+              for r in msbody.get("by_role", []) if isinstance(r, dict)}
+          ms_statuses = {
+              s.get("status"): s.get("count")
+              for s in msbody.get("by_status", []) if isinstance(s, dict)}
+          check("messages/stats zero-filled canonical buckets",
+                msg_stats.status_code == 200
+                and set(ms_roles) == {"system", "user", "assistant", "tool"}
+                and set(ms_statuses) == {"pending", "streaming", "complete", "error"}
+                and all(isinstance(c, int) and c >= 0 for c in ms_roles.values())
+                and all(isinstance(c, int) and c >= 0 for c in ms_statuses.values())
+                and sum(ms_roles.values()) == msbody.get("total")
+                and sum(ms_statuses.values()) == msbody.get("total"),
+                msg_stats.text)
+          ms_convs = msbody.get("by_conversation", [])
+          check("messages/stats derived shape",
+                msg_stats.status_code == 200
+                and msbody.get("total", 0) >= 2
+                and msbody.get("total_conversations", 0) >= 1
+                and msbody.get("total_projects", 0) >= 1
+                and msbody.get("average_content_length", 0) > 0
+                and msbody.get("newest_message_at") is not None
+                and len(ms_convs) >= 1
+                and all(isinstance(c, dict) and all(k in c for k in (
+                    "conversation_id", "conversation_title", "count"))
+                    and isinstance(c.get("count"), int) and c.get("count", 0) >= 1
+                    for c in ms_convs)
+                and [c.get("count") for c in ms_convs]
+                == sorted((c.get("count") for c in ms_convs), reverse=True),
+                msg_stats.text)
+          check("messages/stats request-id header",
+                "x-request-id" in {k.lower() for k in msg_stats.headers},
+                str(dict(msg_stats.headers)))
+          if conversation_id:
+              ms_smoke = next(
+                  (c for c in ms_convs if c.get("conversation_id") == conversation_id),
+                  None)
+              check("messages/stats derived seeded conversation",
+                    msg_stats.status_code == 200 and ms_smoke is not None
+                    and ms_smoke.get("conversation_title") == "CI smoke conversation"
+                    and ms_smoke.get("count", 0) >= 2
+                    and ms_roles.get("user", 0) >= 1
+                    and ms_roles.get("assistant", 0) >= 1
+                    and ms_statuses.get("complete", 0) >= 2,
+                    msg_stats.text)
+          else:
+              check("messages/stats seeded conversation setup", False,
+                    "could not obtain a conversation id")
+          if conversation_id:
+              ms_conv = httpx.get(
+                  f"{base}/messages/stats",
+                  params={"conversation_id": conversation_id}, timeout=5)
+              mscbody = ms_conv.json() if ms_conv.status_code == 200 else {}
+              msc_convs = mscbody.get("by_conversation", [])
+              check("messages/stats conversation scope 200",
+                    ms_conv.status_code == 200
+                    and mscbody.get("total", 0) >= 2
+                    and mscbody.get("total_conversations") == 1
+                    and mscbody.get("total_projects") == 1
+                    and len(msc_convs) == 1
+                    and msc_convs[0].get("conversation_id") == conversation_id,
+                    ms_conv.text)
+          else:
+              check("messages/stats conversation scope setup", False,
+                    "could not obtain a conversation id")
+          if project_id:
+              ms_proj = httpx.get(
+                  f"{base}/messages/stats", params={"project_id": project_id}, timeout=5)
+              mspbody = ms_proj.json() if ms_proj.status_code == 200 else {}
+              check("messages/stats project scope 200",
+                    ms_proj.status_code == 200
+                    and mspbody.get("total") == msbody.get("total")
+                    and mspbody.get("total_projects") == 1,
+                    ms_proj.text)
+          else:
+              check("messages/stats project scope setup", False,
+                    "could not obtain a project id")
+          for ms_role in ("user", "assistant"):
+              ms_role_res = httpx.get(
+                  f"{base}/messages/stats", params={"role": ms_role}, timeout=5)
+              msrbody = ms_role_res.json() if ms_role_res.status_code == 200 else {}
+              msr_roles = {
+                  r.get("role"): r.get("count")
+                  for r in msrbody.get("by_role", []) if isinstance(r, dict)}
+              check(f"messages/stats role filter {ms_role}",
+                    ms_role_res.status_code == 200
+                    and msrbody.get("total", 0) >= 1
+                    and sum(msr_roles.values()) == msrbody.get("total")
+                    and msr_roles.get(ms_role) == msrbody.get("total")
+                    and all(c == 0 for r, c in msr_roles.items() if r != ms_role),
+                    ms_role_res.text)
+          ms_complete = httpx.get(
+              f"{base}/messages/stats", params={"status": "complete"}, timeout=5)
+          mscobody = ms_complete.json() if ms_complete.status_code == 200 else {}
+          msco_statuses = {
+              s.get("status"): s.get("count")
+              for s in mscobody.get("by_status", []) if isinstance(s, dict)}
+          check("messages/stats status filter complete",
+                ms_complete.status_code == 200
+                and mscobody.get("total", 0) >= 2
+                and sum(msco_statuses.values()) == mscobody.get("total")
+                and msco_statuses.get("complete") == mscobody.get("total")
+                and all(c == 0 for s, c in msco_statuses.items() if s != "complete"),
+                ms_complete.text)
+          ms_missing_conv = httpx.get(
+              f"{base}/messages/stats",
+              params={"conversation_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          msmbody = ms_missing_conv.json() if ms_missing_conv.status_code == 404 else {}
+          check("messages/stats 404 conversation_not_found envelope",
+                ms_missing_conv.status_code == 404
+                and msmbody.get("error", {}).get("code") == "conversation_not_found"
+                and bool(msmbody.get("error", {}).get("request_id")),
+                ms_missing_conv.text)
+          ms_missing_proj = httpx.get(
+              f"{base}/messages/stats",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          msmpbody = ms_missing_proj.json() if ms_missing_proj.status_code == 404 else {}
+          check("messages/stats 404 project_not_found envelope",
+                ms_missing_proj.status_code == 404
+                and msmpbody.get("error", {}).get("code") == "project_not_found"
+                and bool(msmpbody.get("error", {}).get("request_id")),
+                ms_missing_proj.text)
+          ms_bad_conv = httpx.get(
+              f"{base}/messages/stats",
+              params={"conversation_id": "not-a-uuid"}, timeout=5)
+          msbcbody = ms_bad_conv.json() if ms_bad_conv.status_code == 422 else {}
+          check("messages/stats 422 malformed conversation id envelope",
+                ms_bad_conv.status_code == 422
+                and msbcbody.get("error", {}).get("code") == "validation_error"
+                and bool(msbcbody.get("error", {}).get("request_id")),
+                ms_bad_conv.text)
+          ms_bad_proj = httpx.get(
+              f"{base}/messages/stats", params={"project_id": "not-a-uuid"}, timeout=5)
+          msbpbody = ms_bad_proj.json() if ms_bad_proj.status_code == 422 else {}
+          check("messages/stats 422 malformed project id envelope",
+                ms_bad_proj.status_code == 422
+                and msbpbody.get("error", {}).get("code") == "validation_error"
+                and bool(msbpbody.get("error", {}).get("request_id")),
+                ms_bad_proj.text)
+          ms_bad_role = httpx.get(
+              f"{base}/messages/stats", params={"role": "not-a-role"}, timeout=5)
+          msbrbody = ms_bad_role.json() if ms_bad_role.status_code == 422 else {}
+          check("messages/stats 422 invalid role envelope",
+                ms_bad_role.status_code == 422
+                and msbrbody.get("error", {}).get("code") == "validation_error"
+                and bool(msbrbody.get("error", {}).get("request_id")),
+                ms_bad_role.text)
+          ms_bad_status = httpx.get(
+              f"{base}/messages/stats", params={"status": "not-a-status"}, timeout=5)
+          msbstbody = ms_bad_status.json() if ms_bad_status.status_code == 422 else {}
+          check("messages/stats 422 invalid status envelope",
+                ms_bad_status.status_code == 422
+                and msbstbody.get("error", {}).get("code") == "validation_error"
+                and bool(msbstbody.get("error", {}).get("request_id")),
+                ms_bad_status.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
