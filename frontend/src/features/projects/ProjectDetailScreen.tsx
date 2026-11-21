@@ -40,6 +40,7 @@ import { LineageView } from "../lineage/LineageView";
 import { VersionPanel } from "../assets/VersionPanel";
 import { AssetFeedPanel } from "../assets/AssetFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
+import { TagStatsPanel } from "../tags/TagStatsPanel";
 import { AssetStatsPanel } from "../assets/AssetStatsPanel";
 import { PublishFeedPanel } from "../assets/PublishFeedPanel";
 import { PublishOverviewPanel } from "../assets/PublishOverviewPanel";
@@ -231,6 +232,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project tag overview"
         description="Select a tag in this project to inspect its usage and newest tagged assets."
+      />
+      <TagStatsPanel
+        projectId={projectId}
+        title="Project tag stats"
+        description="Authoritative tag-index metrics scoped to this project."
       />
       <VersionStatsPanel
         projectId={projectId}

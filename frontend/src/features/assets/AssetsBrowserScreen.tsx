@@ -26,6 +26,7 @@ import { VersionStatsPanel } from "./VersionStatsPanel";
 import { VersionPanel } from "./VersionPanel";
 import { TagFacetPanel } from "../tags/TagFacetPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
+import { TagStatsPanel } from "../tags/TagStatsPanel";
 
 type ViewMode = "grid" | "list";
 
@@ -188,6 +189,12 @@ function AssetsContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project tag overview"
         description="Select a tag in this project to inspect its usage and newest tagged assets."
+      />
+
+      <TagStatsPanel
+        projectId={projectId}
+        title="Project tag stats"
+        description="Authoritative tag-index metrics scoped to this project."
       />
 
       <AssetStatsPanel

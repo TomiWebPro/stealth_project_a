@@ -16,6 +16,7 @@ import { CommentOverviewPanel } from "../comments/CommentOverviewPanel";
 import { CommentStatsPanel } from "../comments/CommentStatsPanel";
 import { AssetFeedPanel } from "../assets/AssetFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
+import { TagStatsPanel } from "../tags/TagStatsPanel";
 import { AssetStatsPanel } from "../assets/AssetStatsPanel";
 import { PublishFeedPanel } from "../assets/PublishFeedPanel";
 import { PublishOverviewPanel } from "../assets/PublishOverviewPanel";
@@ -211,6 +212,10 @@ export function HomeScreen() {
         <TagOverviewPanel
           title="Workspace tag overview"
           description="Select any tag to inspect its usage and newest tagged assets across the workspace."
+        />
+        <TagStatsPanel
+          title="Workspace tag stats"
+          description="Authoritative tag-index metrics across every project in the workspace."
         />
         <VersionStatsPanel
           title="Workspace version stats"
