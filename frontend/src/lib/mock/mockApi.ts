@@ -143,6 +143,8 @@ import {
   validateOrganizationStatsArgs,
 } from "../organizationStats";
 import type { OrganizationStatsOptions } from "../organizationStats";
+import { deriveUserStats, validateUserStatsArgs } from "../userStats";
+import type { UserStatsOptions } from "../userStats";
 import {
   deriveOrchestrationFeed,
   validateOrchestrationFeedArgs,
@@ -283,6 +285,7 @@ import type {
   OrganizationFeed,
   OrganizationOverview,
   OrganizationStats,
+  UserStats,
   OrchestrationFeed,
   OrchestrationRun,
   OrchestrationStats,
@@ -379,7 +382,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `commentFeed`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `impact`, `operationStats`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `impact`, `operationStats`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -806,6 +809,24 @@ export async function fetchOrganizationStats(
   validateOrganizationStatsArgs(options);
   return delay(
     deriveOrganizationStats(ORGANIZATIONS, ORGANIZATION_MEMBERS, USERS, REFERENCE_NOW, options),
+  );
+}
+
+/**
+ * Authoritative user/community metrics (C337) derived from the same user/
+ * organization/member seeds as the live `/users/stats` endpoint. Router-style
+ * 422 validation for a malformed org id, a zero-filled membership breakdown for
+ * an unknown (well-formed) org while user totals stay global, and the
+ * `"userStats"` failure domain keep error/empty states at parity with live mode.
+ */
+export async function fetchUserStats(options?: UserStatsOptions): Promise<UserStats> {
+  failIfEnabled("userStats");
+  validateUserStatsArgs(options);
+  return delay(
+    deriveUserStats(
+      { users: USERS, organizations: ORGANIZATIONS, members: ORGANIZATION_MEMBERS, now: REFERENCE_NOW },
+      options,
+    ),
   );
 }
 

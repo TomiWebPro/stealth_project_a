@@ -235,6 +235,7 @@ export type {
   UserMembership,
   UserOverview,
   UserOverviewCounts,
+  UserStats,
   Uuid,
   VersionFeed,
   VersionFeedItem,

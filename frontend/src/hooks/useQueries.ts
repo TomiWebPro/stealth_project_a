@@ -48,6 +48,7 @@ import type { MessageFeedOptions } from "../lib/messageFeed";
 import type { MessageStatsOptions } from "../lib/messageStats";
 import type { UserOverviewOptions } from "../lib/userOverview";
 import type { OrganizationStatsOptions } from "../lib/organizationStats";
+import type { UserStatsOptions } from "../lib/userStats";
 import type { OrchestrationStatsOptions } from "../lib/orchestrationStats";
 import type { OrchestrationFeedOptions } from "../lib/orchestrationFeed";
 import type { PipelineFeedOptions } from "../lib/pipelineFeed";
@@ -136,6 +137,7 @@ import type {
   OrganizationStats,
   MembershipOverview,
   UserOverview,
+  UserStats,
   OrchestrationFeed,
   OrchestrationRun,
   OrchestrationStats,
@@ -477,6 +479,15 @@ export function useOrganizationStats(
   return useQuery({
     queryKey: queryKeys.organizationStats.summary(options),
     queryFn: () => api.getOrganizationStats(options),
+  });
+}
+
+/** Authoritative user/community metrics from `/users/stats`, optionally org-scoped (C337). */
+export function useUserStats(options?: UserStatsOptions): UseQueryResult<UserStats> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.userStats.summary(options),
+    queryFn: () => api.getUserStats(options),
   });
 }
 

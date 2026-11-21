@@ -374,6 +374,15 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the user stats key by organization", () => {
+    expect(queryKeys.userStats.summary()).toEqual(["user-stats", "summary", "all"]);
+    expect(queryKeys.userStats.summary({ orgId: "o1" })).toEqual([
+      "user-stats",
+      "summary",
+      "o1",
+    ]);
+  });
+
   it("scopes the pipeline stats key by project", () => {
     expect(queryKeys.pipelineStats.summary()).toEqual(["pipeline-stats", "summary", "all"]);
     expect(queryKeys.pipelineStats.summary({ projectId: "p1" })).toEqual([

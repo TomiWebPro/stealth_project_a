@@ -77,6 +77,7 @@ import {
   fetchOperationOverview,
   fetchOrganizationOverview,
   fetchOrganizationStats,
+  fetchUserStats,
   fetchPipelineStats,
   fetchProjectOverview,
   openConversationStream,
@@ -3743,5 +3744,53 @@ describe("fetchTagOverview (C282)", () => {
       status: 503,
       code: "mock_failure",
     });
+  });
+});
+
+describe("mock API user stats (C337 follow-up)", () => {
+  const orgId = ORGANIZATIONS.find((org) => org.name.startsWith("Studio Northlight"))?.id ?? "";
+
+  it("derives seed-backed zero-filled metrics with a generated-at stamp", async () => {
+    const stats = await fetchUserStats();
+    expect(stats.generated_at).toBe(REFERENCE_NOW);
+    expect(stats.total_users).toBe(USERS.length);
+    expect(stats.with_avatar).toBeGreaterThan(0);
+    expect(stats.total_memberships).toBe(ORGANIZATION_MEMBERS.length);
+    expect(stats.by_role?.reduce((sum, bucket) => sum + bucket.members, 0)).toBe(
+      stats.total_memberships,
+    );
+    expect(stats.by_organization?.reduce((sum, bucket) => sum + bucket.members, 0)).toBe(
+      stats.total_memberships,
+    );
+    expect(stats.average_memberships_per_user).toBeGreaterThan(0);
+    expect(stats.newest_user_at).toBeTruthy();
+  });
+
+  it("narrows only memberships by org and zero-fills an unknown-but-valid org", async () => {
+    const scoped = await fetchUserStats({ orgId });
+    expect(scoped.total_users).toBe(USERS.length);
+    expect(scoped.total_memberships).toBe(
+      ORGANIZATION_MEMBERS.filter((member) => member.org_id === orgId).length,
+    );
+    const unknown = await fetchUserStats({ orgId: "00000000-0000-4000-8000-000000000000" });
+    expect(unknown).toMatchObject({
+      total_users: USERS.length,
+      total_memberships: 0,
+      by_organization: [],
+      average_memberships_per_user: 0,
+    });
+    expect(unknown.by_role?.every((bucket) => bucket.members === 0)).toBe(true);
+  });
+
+  it("mirrors router validation and surfaces the injected failure", async () => {
+    await expect(fetchUserStats({ orgId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+
+    setMockFailure("userStats");
+    await expect(fetchUserStats()).rejects.toMatchObject({ status: 503, code: "mock_failure" });
+    clearMockFailures();
+    await expect(fetchUserStats()).resolves.toBeDefined();
   });
 });

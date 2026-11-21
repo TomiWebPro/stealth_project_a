@@ -1215,6 +1215,7 @@ export const USERS: readonly User[] = [
     id: "0b5c1e2a-0000-4000-8000-0000000000bb",
     email: "producer@studio.local",
     display_name: "Morgan Producer",
+    avatar_url: "https://picsum.photos/seed/morgan-producer/64/64",
     created_at: isoMinutesAgo(20_000),
   },
   {

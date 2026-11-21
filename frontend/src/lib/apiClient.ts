@@ -46,6 +46,7 @@ import type { OperationFeedOptions } from "./operationFeed";
 import type { OrganizationFeedOptions } from "./organizationFeed";
 import type { OrganizationOverviewOptions } from "./organizationOverview";
 import type { OrganizationStatsOptions } from "./organizationStats";
+import type { UserStatsOptions } from "./userStats";
 import type { OrchestrationStatsOptions } from "./orchestrationStats";
 import type { OrchestrationFeedOptions } from "./orchestrationFeed";
 import type { PipelineFeedOptions } from "./pipelineFeed";
@@ -170,6 +171,7 @@ import type {
   UploadStats,
   User,
   UserOverview,
+  UserStats,
   VersionFeed,
   VersionOverview,
   VersionStats,
@@ -251,6 +253,8 @@ export interface ApiClient {
   getOrganizationFeed(options?: OrganizationFeedOptions): Promise<OrganizationFeed>;
   /** Authoritative organization/membership metrics derived by `/orgs/stats`, optionally org-scoped (C69). */
   getOrganizationStats(options?: OrganizationStatsOptions): Promise<OrganizationStats>;
+  /** Authoritative user/community metrics derived by `/users/stats`, optionally org-scoped (C337). */
+  getUserStats(options?: UserStatsOptions): Promise<UserStats>;
   /**
    * Authoritative single-organization snapshot (identity, whole-scope counts,
    * zero-filled role breakdown and recent members/projects) from
@@ -609,6 +613,7 @@ export const mockApiClient: ApiClient = {
   getExtensionOverview: mockApi.fetchExtensionOverview,
   getOrganizationFeed: mockApi.fetchOrganizationFeed,
   getOrganizationStats: mockApi.fetchOrganizationStats,
+  getUserStats: mockApi.fetchUserStats,
   getOrganizationOverview: mockApi.fetchOrganizationOverview,
   getUserOverview: mockApi.fetchUserOverview,
   getMembershipOverview: mockApi.fetchMembershipOverview,

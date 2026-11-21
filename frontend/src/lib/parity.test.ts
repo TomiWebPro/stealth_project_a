@@ -114,6 +114,8 @@ import {
   deriveOrganizationStats,
   validateOrganizationStatsArgs,
 } from "./organizationStats";
+import { deriveUserStats, validateUserStatsArgs } from "./userStats";
+import type { UserStatsOptions } from "./userStats";
 import type { ImpactOptions } from "./impact";
 import {
   deriveOrchestrationFeed,
@@ -1947,6 +1949,31 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     );
   }
 
+  // Authoritative user/community stats are derived fresh from the auth store;
+  // reproduce the router's 422 validation and the repository derivation over
+  // the shared seeds. Only memberships are narrowed by org_id — user identity
+  // metrics stay global, so an unknown-but-valid org zero-fills breakdowns
+  // without a 404.
+  if (path === "/users/stats") {
+    const org = params.get("org_id") ?? undefined;
+    const options: UserStatsOptions = org ? { orgId: org } : {};
+    try {
+      validateUserStatsArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveUserStats(
+      { users: USERS, organizations: ORGANIZATIONS, members: ORGANIZATION_MEMBERS, now: REFERENCE_NOW },
+      options,
+    );
+  }
+
   // Authoritative production-pipeline stats are derived from the three chain
   // stores on every call; reproduce the router's 422 validation, unknown-project
   // 404 and the repository derivation over the shared chain seeds so live and
@@ -2707,6 +2734,9 @@ describe("live vs mock transport parity", () => {
       ["getOrganizationStats", (api) => api.getOrganizationStats()],
       ["getOrganizationStats scoped", (api) => api.getOrganizationStats({ orgId })],
       ["getOrganizationStats unknown", (api) => api.getOrganizationStats({ orgId: "00000000-0000-4000-8000-000000000000" })],
+      ["getUserStats", (api) => api.getUserStats()],
+      ["getUserStats scoped", (api) => api.getUserStats({ orgId })],
+      ["getUserStats unknown", (api) => api.getUserStats({ orgId: "00000000-0000-4000-8000-000000000000" })],
       ["getOrganizationOverview", (api) => api.getOrganizationOverview(orgId)],
       ["getOrganizationOverview limited", (api) => api.getOrganizationOverview(orgId, { recentLimit: 2 })],
       ["getUserOverview", (api) => api.getUserOverview(CURRENT_USER.id)],
@@ -4481,6 +4511,27 @@ describe("live vs mock transport parity", () => {
     expect(mockOrgStats422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveOrgStats422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // Both transports derive the same user/community snapshot, including the
+    // org-scoped membership breakdowns and the zero-filled unknown-org case,
+    // while user identity totals stay global (C337).
+    const seededUserStats = await mockApiClient.getUserStats();
+    expect(await live.getUserStats()).toEqual(seededUserStats);
+    expect(seededUserStats.total_users).toBeGreaterThan(0);
+    expect(seededUserStats.with_avatar).toBeGreaterThan(0);
+    expect(seededUserStats.by_role?.reduce((sum, bucket) => sum + bucket.members, 0)).toBe(
+      seededUserStats.total_memberships,
+    );
+    expect(await live.getUserStats({ orgId })).toEqual(await mockApiClient.getUserStats({ orgId }));
+    expect(await live.getUserStats({ orgId: missingId })).toEqual(
+      await mockApiClient.getUserStats({ orgId: missingId }),
+    );
+    const [mockUserStats422, liveUserStats422] = await Promise.all([
+      mockApiClient.getUserStats({ orgId: "not-a-uuid" }).catch((cause) => cause),
+      live.getUserStats({ orgId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockUserStats422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveUserStats422).toMatchObject({ status: 422, code: "validation_error" });
+
     // Both zero-fill an empty provider-stats filter and reject invalid filters
     // with the same 422 envelope.
     expect(await live.getProviderStats({ location: "studio" })).toEqual(
@@ -4734,6 +4785,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getExtensionOverview).toBe("function");
     expect(typeof typed.getOrganizationFeed).toBe("function");
     expect(typeof typed.getOrganizationStats).toBe("function");
+    expect(typeof typed.getUserStats).toBe("function");
     expect(typeof typed.getOrganizationOverview).toBe("function");
     expect(typeof typed.getUserOverview).toBe("function");
     expect(typeof typed.getMembershipOverview).toBe("function");
