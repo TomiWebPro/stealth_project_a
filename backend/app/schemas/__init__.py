@@ -418,6 +418,10 @@ from .tags import (
     TagFacet,
     TagIndex,
 )
+from .tag_stats import (
+    TagProjectCount,
+    TagStats,
+)
 from .tag_overview import (
     TagOverview,
     TagOverviewCounts,
@@ -800,6 +804,9 @@ __all__ = [
     # tags
     "TagFacet",
     "TagIndex",
+    # tag stats
+    "TagProjectCount",
+    "TagStats",
     # tag overview
     "TagOverview",
     "TagOverviewCounts",

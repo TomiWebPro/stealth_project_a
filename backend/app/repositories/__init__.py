@@ -81,6 +81,7 @@ from .search_feed import SearchFeedRepository
 from .search_stats import SearchStatsRepository
 from .search_overview import SearchOverviewRepository
 from .tags import TagRepository
+from .tag_stats import TagStatsRepository
 from .tag_overview import TagOverviewRepository
 from .uploads import UploadRepository
 from .upload_feed import UploadFeedRepository
@@ -174,6 +175,7 @@ class Repositories:
     search_overview: SearchOverviewRepository
     dashboard: DashboardRepository
     tags: TagRepository
+    tag_stats: TagStatsRepository
     tag_overview: TagOverviewRepository
     impact: ImpactRepository
     version_feed: VersionFeedRepository
@@ -283,6 +285,7 @@ class Repositories:
             store, activity, projects, clock=clock
         )
         tags = TagRepository(store, projects, clock=clock)
+        tag_stats = TagStatsRepository(store, projects, clock=clock)
         tag_overview = TagOverviewRepository(store, projects, clock=clock)
         impact = ImpactRepository(store, assets, clock=clock)
         version_feed = VersionFeedRepository(store, projects, clock=clock)
@@ -368,6 +371,7 @@ class Repositories:
             search_overview=search_overview,
             dashboard=dashboard,
             tags=tags,
+            tag_stats=tag_stats,
             tag_overview=tag_overview,
             impact=impact,
             version_feed=version_feed,

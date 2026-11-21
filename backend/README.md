@@ -386,6 +386,10 @@ All paths are prefixed with `/api/v1`.
 - **Tags:** `GET /tags?project_id=&prefix=&limit=` — most-used-first asset tag
   facets (count of non-deleted assets per tag) derived from the authoritative
   store; optional case-insensitive prefix filter for autocomplete
+  `GET /tags/stats?project_id=` — tag-index metrics (distinct tags, tagged assets,
+  distinct asset-to-tag assignments, 3-decimal average and most-used tag, plus
+  per-project activity) derived from the same asset store; unknown project uses
+  the shared 404 envelope
   `GET /tags/{tag}/overview?project_id=&recent_limit=` — compact single-tag snapshot
   with whole-scope counts (tagged assets/projects, assets in scope) and a bounded
   newest-first page of tagged assets reusing the canonical `AssetFeedItem` shape;

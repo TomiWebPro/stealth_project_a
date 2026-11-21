@@ -48,6 +48,7 @@ export * from "./searchStats";
 export * from "./searchOverview";
 export * from "./dashboard";
 export * from "./tags";
+export * from "./tagStats";
 export * from "./tagOverview";
 export * from "./impact";
 export * from "./lineageFeed";

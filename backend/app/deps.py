@@ -88,6 +88,7 @@ from .repositories.search_feed import SearchFeedRepository
 from .repositories.search_stats import SearchStatsRepository
 from .repositories.search_overview import SearchOverviewRepository
 from .repositories.tags import TagRepository
+from .repositories.tag_stats import TagStatsRepository
 from .repositories.tag_overview import TagOverviewRepository
 from .repositories.uploads import UploadRepository
 from .repositories.upload_feed import UploadFeedRepository
@@ -657,6 +658,12 @@ def get_tag_repository(
     return repositories.tags
 
 
+def get_tag_stats_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> TagStatsRepository:
+    return repositories.tag_stats
+
+
 def get_tag_overview_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> TagOverviewRepository:
@@ -809,6 +816,7 @@ __all__ = [
     "get_search_stats_repository",
     "get_search_overview_repository",
     "get_tag_repository",
+    "get_tag_stats_repository",
     "get_tag_overview_repository",
     "get_store",
     "get_training_service",
