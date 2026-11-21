@@ -22,6 +22,7 @@ from .conversation_stats import ConversationStatsRepository
 from .conversation_overview import ConversationOverviewRepository
 from .message_overview import MessageOverviewRepository
 from .message_feed import MessageFeedRepository
+from .message_stats import MessageStatsRepository
 from .collaboration_stats import CollaborationStatsRepository
 from .collaboration_feed import CollaborationFeedRepository
 from .collaboration_overview import CollaborationOverviewRepository
@@ -115,6 +116,7 @@ class Repositories:
     conversation_overview: ConversationOverviewRepository
     message_overview: MessageOverviewRepository
     message_feed: MessageFeedRepository
+    message_stats: MessageStatsRepository
     collaboration_stats: CollaborationStatsRepository
     collaboration_feed: CollaborationFeedRepository
     collaboration_overview: CollaborationOverviewRepository
@@ -207,6 +209,7 @@ class Repositories:
         conversation_overview = ConversationOverviewRepository(store, conversations, clock=clock)
         message_overview = MessageOverviewRepository(store, conversations, clock=clock)
         message_feed = MessageFeedRepository(store, conversations, projects, clock=clock)
+        message_stats = MessageStatsRepository(store, conversations, projects, clock=clock)
         collaboration_stats = CollaborationStatsRepository(store, projects, clock=clock)
         collaboration_feed = CollaborationFeedRepository(store, projects, clock=clock)
         collaboration_overview = CollaborationOverviewRepository(
@@ -315,6 +318,7 @@ class Repositories:
             conversation_overview=conversation_overview,
             message_overview=message_overview,
             message_feed=message_feed,
+            message_stats=message_stats,
             collaboration_stats=collaboration_stats,
             collaboration_feed=collaboration_feed,
             collaboration_overview=collaboration_overview,

@@ -100,7 +100,14 @@ All paths are prefixed with `/api/v1`.
   `total` before the `limit` page, deterministic `(created_at, message_id)`
   tie-break, orphan messages skipped) derived fresh from the message/conversation
   stores; unknown conversation/project → shared 404, invalid `role`/`limit` →
-  shared 422 envelope
+  shared 422 envelope;
+  `GET /messages/stats?conversation_id=&project_id=&role=&status=` — authoritative
+  message metrics (zero-filled role/status breakdowns, distinct conversation/project
+  totals, per-conversation counts sorted by descending count, attachment total,
+  average content length and newest-message recency) derived fresh from the
+  message/conversation stores (no second index; orphan messages skipped);
+  unknown conversation/project → shared 404, malformed id / invalid `role`/`status`
+  → shared 422 envelope
 - **Assets:** `GET /assets`, `POST /assets/register`,
   `GET|PATCH|DELETE /assets/{id}`,
   `GET|POST /assets/{id}/versions`, `GET /assets/{id}/relationships|lineage|download|content`,

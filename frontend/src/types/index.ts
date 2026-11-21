@@ -21,6 +21,7 @@ export * from "./conversationStats";
 export * from "./conversationOverview";
 export * from "./messageOverview";
 export * from "./messageFeed";
+export * from "./messageStats";
 export * from "./collaborationStats";
 export * from "./collaborationFeed";
 export * from "./collaborationOverview";

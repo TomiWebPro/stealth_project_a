@@ -197,6 +197,10 @@ from .message_feed import (
     MessageFeed,
     MessageFeedItem,
 )
+from .message_stats import (
+    ConversationMessageCount,
+    MessageStats,
+)
 from .collaboration_stats import (
     CollaborationProjectCount,
     CollaborationStats,
@@ -674,6 +678,8 @@ __all__ = [
     # message feed
     "MessageFeed",
     "MessageFeedItem",
+    "ConversationMessageCount",
+    "MessageStats",
     # collaboration stats
     "CollaborationProjectCount",
     "CollaborationStats",
