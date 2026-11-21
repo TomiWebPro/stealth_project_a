@@ -513,6 +513,10 @@ from .timeline_overview import (
     TimelineOverview,
     TimelineOverviewCounts,
 )
+from .timeline_calendar import (
+    TimelineCalendar,
+    TimelineCalendarDay,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -926,4 +930,7 @@ __all__ = [
     # single timeline entry overview
     "TimelineOverview",
     "TimelineOverviewCounts",
+    # timeline activity calendar
+    "TimelineCalendar",
+    "TimelineCalendarDay",
 ]

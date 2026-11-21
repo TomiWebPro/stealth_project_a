@@ -114,6 +114,7 @@ from .routers import (
     timeline,
     timeline_stats,
     timeline_overview,
+    timeline_calendar,
     tree,
     upload_feed,
     upload_overview,
@@ -526,6 +527,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/timeline" is a literal top-level path with no templated sibling; mount
     # it directly to keep the unified cross-domain stream explicit.
     app.include_router(timeline.router, prefix=API_PREFIX)
+    # "/timeline/calendar" is a literal daily-activity path; register it beside
+    # the stream/aggregate routers so it stays explicit against the nested view.
+    app.include_router(timeline_calendar.router, prefix=API_PREFIX)
     # "/timeline/{entry_key}/overview" is a nested single-entry view; mount it
     # beside the stream/aggregate routers so the literal paths stay explicit.
     app.include_router(timeline_overview.router, prefix=API_PREFIX)

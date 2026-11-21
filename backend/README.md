@@ -75,7 +75,12 @@ All paths are prefixed with `/api/v1`.
   (identity/lifecycle, joined project name, project-scoped zero-filled kind counts
   plus workspace context, and a bounded newest-first sibling page) addressed by a
   stable `<kind>:<uuid>` key; malformed key → shared 422, unknown entry → shared
-  404 `timeline_entry_not_found`
+  404 `timeline_entry_not_found`;
+  `GET /timeline/calendar?project_id=&limit=` — authoritative daily activity
+  calendar (newest-first page of active UTC days, each with a zero-filled per-kind
+  breakdown, whole-scope day/entry totals and newest-entry recency) derived from
+  the same stream; optional project scope with shared 404 `project_not_found` /
+  422 `validation_error` envelopes and the request-id header
 - **Projects:** `GET|POST /projects`, `GET|PATCH|DELETE /projects/{id}`,
   `GET /projects/feed?org_id=&lifecycle=&limit=` — authoritative newest-first
   project feed (org-name join, lifecycle label, whole-scope total before the
