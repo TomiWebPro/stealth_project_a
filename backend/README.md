@@ -66,7 +66,11 @@ All paths are prefixed with `/api/v1`.
   stable id, project context, recency, a display label/detail and a badge tone,
   with a zero-filled `by_kind` breakdown and a whole-scope `total` counted before
   the `limit` page; optional `kind`/`project_id` scopes with shared 404
-  `project_not_found` / 422 `validation_error` envelopes and the request-id header
+  `project_not_found` / 422 `validation_error` envelopes and the request-id header;
+  `GET /timeline/stats?project_id=` — authoritative timeline metrics (zero-filled
+  per-kind breakdown, per-project entry counts, distinct project total and
+  newest-entry recency) derived from the same stream; optional project scope with
+  shared 404/422 envelopes
 - **Projects:** `GET|POST /projects`, `GET|PATCH|DELETE /projects/{id}`,
   `GET /projects/feed?org_id=&lifecycle=&limit=` — authoritative newest-first
   project feed (org-name join, lifecycle label, whole-scope total before the
