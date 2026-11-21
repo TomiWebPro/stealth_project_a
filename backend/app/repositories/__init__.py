@@ -12,6 +12,7 @@ from .activity_stats import ActivityStatsRepository
 from .activity_calendar import ActivityCalendarRepository
 from .activity_overview import ActivityOverviewRepository
 from .assets import AssetRepository
+from .asset_calendar import AssetCalendarRepository
 from .asset_feed import AssetFeedRepository
 from .asset_stats import AssetStatsRepository
 from .asset_overview import AssetOverviewRepository
@@ -121,6 +122,7 @@ class Repositories:
     project_stats: ProjectStatsRepository
     project_overview: ProjectOverviewRepository
     assets: AssetRepository
+    asset_calendar: AssetCalendarRepository
     asset_feed: AssetFeedRepository
     asset_stats: AssetStatsRepository
     asset_overview: AssetOverviewRepository
@@ -227,6 +229,7 @@ class Repositories:
         project_overview = ProjectOverviewRepository(store, projects, clock=clock)
         assets = AssetRepository(store, projects, clock=clock)
         asset_feed = AssetFeedRepository(store, projects, clock=clock)
+        asset_calendar = AssetCalendarRepository(asset_feed, clock=clock)
         asset_stats = AssetStatsRepository(store, projects, clock=clock)
         asset_overview = AssetOverviewRepository(store, assets, projects, clock=clock)
         conversations = ConversationRepository(store, projects, assets, clock=clock)
@@ -349,6 +352,7 @@ class Repositories:
             project_stats=project_stats,
             project_overview=project_overview,
             assets=assets,
+            asset_calendar=asset_calendar,
             asset_feed=asset_feed,
             asset_stats=asset_stats,
             asset_overview=asset_overview,

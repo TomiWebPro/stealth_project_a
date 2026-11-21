@@ -25,6 +25,7 @@ from .routers import (
     activity_calendar,
     activity_overview,
     adapters,
+    asset_calendar,
     asset_feed,
     asset_stats,
     asset_overview,
@@ -364,6 +365,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # beside the comment routers and before the orchestration router (which owns
     # "/comments") so its literal suffix stays explicit.
     app.include_router(comment_overview.router, prefix=API_PREFIX)
+    # "/assets/calendar" is a literal daily-asset path; register it before the
+    # UUID-templated "/assets/{asset_id}" route so "calendar" is never parsed as
+    # an asset id. It reuses the same authoritative feed derivation as the asset
+    # views.
+    app.include_router(asset_calendar.router, prefix=API_PREFIX)
     # "/assets/stats" must be registered before "/assets/{asset_id}" so the
     # literal path wins over the UUID-templated one.
     app.include_router(asset_stats.router, prefix=API_PREFIX)

@@ -30,6 +30,7 @@ export * from "./commentFeed";
 export * from "./commentStats";
 export * from "./commentOverview";
 export * from "./asset";
+export * from "./assetCalendar";
 export * from "./assetOverview";
 export * from "./assetFeed";
 export * from "./assetStats";

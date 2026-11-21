@@ -144,6 +144,11 @@ All paths are prefixed with `/api/v1`.
   identity with joined project name, type/name/status, version, byte size and
   created/updated timestamps; whole-scope `total` before the `limit` page)
   derived from the asset store; deleted assets are excluded
+  `GET /assets/calendar?project_id=&type=&limit=` — authoritative daily asset
+  calendar (newest-first page of active UTC days, each with a zero-filled
+  per-type breakdown, whole-scope day/asset totals and newest-asset recency) derived
+  fresh from the same asset feed; optional project/type scopes with shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id header
   `GET /assets/stats?project_id=` — inventory metrics (zero-filled type/status
   breakdowns, stored bytes, version revisions, recency) derived from the asset
   store; deleted assets are excluded

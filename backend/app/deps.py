@@ -23,6 +23,7 @@ from .repositories.capability_overview import CapabilityOverviewRepository
 from .repositories.capability_stats import CapabilityStatsRepository
 from .repositories.capability_feed import CapabilityFeedRepository
 from .repositories.assets import AssetRepository
+from .repositories.asset_calendar import AssetCalendarRepository
 from .repositories.asset_feed import AssetFeedRepository
 from .repositories.asset_stats import AssetStatsRepository
 from .repositories.asset_overview import AssetOverviewRepository
@@ -228,6 +229,12 @@ def get_asset_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> AssetRepository:
     return repositories.assets
+
+
+def get_asset_calendar_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> AssetCalendarRepository:
+    return repositories.asset_calendar
 
 
 def get_asset_feed_repository(
@@ -848,6 +855,7 @@ __all__ = [
     "get_activity_overview_repository",
     "get_adapter_registry",
     "get_asset_repository",
+    "get_asset_calendar_repository",
     "get_asset_feed_repository",
     "get_asset_stats_repository",
     "get_asset_overview_repository",

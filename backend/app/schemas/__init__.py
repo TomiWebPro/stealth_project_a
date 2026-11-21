@@ -29,6 +29,10 @@ from .audit import (
     AuditTone,
     AuditTrail,
 )
+from .asset_calendar import (
+    AssetCalendar,
+    AssetCalendarDay,
+)
 from .asset_feed import (
     AssetFeed,
     AssetFeedItem,
@@ -606,6 +610,9 @@ __all__ = [
     "AuditEventKind",
     "AuditTone",
     "AuditTrail",
+    # asset calendar
+    "AssetCalendar",
+    "AssetCalendarDay",
     # asset feed
     "AssetFeed",
     "AssetFeedItem",
