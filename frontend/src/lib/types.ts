@@ -214,6 +214,8 @@ export type {
   TagIndex,
   TagOverview,
   TagOverviewCounts,
+  TagProjectCount,
+  TagStats,
   Timestamp,
   UploadFeed,
   UploadFeedItem,

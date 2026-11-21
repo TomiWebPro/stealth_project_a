@@ -186,6 +186,7 @@ import type { SearchOverviewOptions } from "./searchOverview";
 import { deriveSearchStats, validateSearchStatsArgs } from "./searchStats";
 import { deriveTagIndex, validateTagArgs } from "./tags";
 import { deriveTagOverview, validateTagOverviewArgs } from "./tagOverview";
+import { deriveTagStats, validateTagStatsArgs } from "./tagStats";
 import { deriveUploadFeed, validateUploadFeedArgs } from "./uploadFeed";
 import type { UploadFeedOptions } from "./uploadFeed";
 import { deriveUploadOverview, validateUploadOverviewArgs } from "./uploadOverview";
@@ -197,6 +198,7 @@ import type { VersionOverviewOptions } from "./versionOverview";
 import { deriveVersionStats, validateVersionStatsArgs } from "./versionStats";
 import type { TagOptions } from "./tags";
 import type { TagOverviewOptions } from "./tagOverview";
+import type { TagStatsOptions } from "./tagStats";
 
 /**
  * C2 parity guard: the live and mock transports must return identical payloads
@@ -792,6 +794,33 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       },
       options,
     );
+  }
+
+  // Authoritative tag statistics derive a compact snapshot from the same
+  // asset/project stores as `/tags/stats`; mirror the router's 422 project-id
+  // validation and unknown-project 404 over the shared seeds so live and mock
+  // agree exactly (tag-stats follow-up). This literal must precede the `/tags`
+  // index branch below.
+  if (path === "/tags/stats") {
+    const projectId = params.get("project_id") ?? undefined;
+    const options: TagStatsOptions = projectId !== undefined ? { projectId } : {};
+    try {
+      validateTagStatsArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    try {
+      return deriveTagStats({ assets: ASSETS, projects: PROJECTS, now: REFERENCE_NOW }, options);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
+      throw cause;
+    }
   }
 
   // Authoritative single-tag overview derives a compact snapshot from the same
@@ -2700,6 +2729,8 @@ describe("live vs mock transport parity", () => {
       ["getTags", (api) => api.getTags()],
       ["getTags scoped", (api) => api.getTags({ projectId: filmId })],
       ["getTags filtered", (api) => api.getTags({ projectId: filmId, prefix: "lora", limit: 3 })],
+      ["getTagStats", (api) => api.getTagStats()],
+      ["getTagStats scoped", (api) => api.getTagStats({ projectId: filmId })],
       ["getTagOverview", (api) => api.getTagOverview(tagOverviewTag)],
       ["getTagOverview scoped", (api) => api.getTagOverview(tagOverviewTag, { projectId: filmId })],
       ["getTagOverview limited", (api) => api.getTagOverview(tagOverviewTag, { recentLimit: 1 })],
@@ -3006,6 +3037,20 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getTagOverview("no-such-tag-seed")).toBeUndefined();
     expect(await mockApiClient.getTagOverview("no-such-tag-seed")).toBeUndefined();
+    // The tag-stats snapshot agrees across transports, including its scoped
+    // variant and the 404 for an unknown project (tag-stats follow-up).
+    expect(await live.getTagStats()).toEqual(await mockApiClient.getTagStats());
+    expect(await live.getTagStats({ projectId: filmId })).toEqual(
+      await mockApiClient.getTagStats({ projectId: filmId }),
+    );
+    await expect(live.getTagStats({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+    await expect(mockApiClient.getTagStats({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
     // The retry overview returns identity/whole-scope counts and a bounded
     // newest-first same-project sibling page for a seeded retried job, and
     // resolves unknown/unretriable jobs to undefined on both transports (C286).
@@ -4253,6 +4298,13 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockTagErr).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveTagErr).toMatchObject({ status: 422, code: "validation_error" });
+    // Both reject a malformed tag-stats project id with the same 422 envelope.
+    const [mockTagStatsErr, liveTagStatsErr] = await Promise.all([
+      mockApiClient.getTagStats({ projectId: "not-a-uuid" }).catch((cause) => cause),
+      live.getTagStats({ projectId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockTagStatsErr).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveTagStatsErr).toMatchObject({ status: 422, code: "validation_error" });
     // Both reject a malformed tag-overview project id / out-of-range recent
     // limit with the same 422 envelope, and normalize both 404s to undefined.
     for (const bad of [
@@ -4333,6 +4385,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getPublishOverview).toBe("function");
     expect(typeof typed.getTags).toBe("function");
     expect(typeof typed.getTagOverview).toBe("function");
+    expect(typeof typed.getTagStats).toBe("function");
     expect(typeof typed.getAssetImpact).toBe("function");
     expect(typeof typed.getProjectStats).toBe("function");
     expect(typeof typed.getProjectFeed).toBe("function");

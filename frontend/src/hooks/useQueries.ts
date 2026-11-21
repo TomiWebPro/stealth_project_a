@@ -69,6 +69,7 @@ import type { SearchOverviewOptions } from "../lib/searchOverview";
 import type { SearchStatsOptions } from "../lib/searchStats";
 import type { TagOptions } from "../lib/tags";
 import type { TagOverviewOptions } from "../lib/tagOverview";
+import type { TagStatsOptions } from "../lib/tagStats";
 import type { UploadFeedOptions } from "../lib/uploadFeed";
 import type { UploadStatsOptions } from "../lib/uploadStats";
 import type { VersionFeedOptions } from "../lib/versionFeed";
@@ -160,6 +161,7 @@ import type {
   StreamEvent,
   TagIndex,
   TagOverview,
+  TagStats,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -1344,6 +1346,15 @@ export function useTagOverview(
   return useQuery({
     queryKey: queryKeys.tagOverview.detail(tag, options),
     queryFn: () => api.getTagOverview(tag, options),
+  });
+}
+
+/** Authoritative tag-index metrics derived by `/tags/stats`, optionally project-scoped. */
+export function useTagStats(options?: TagStatsOptions): UseQueryResult<TagStats> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.tagStats.summary(options),
+    queryFn: () => api.getTagStats(options),
   });
 }
 

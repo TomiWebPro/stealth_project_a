@@ -62,6 +62,7 @@ import type { SearchOverviewOptions } from "./searchOverview";
 import type { SearchStatsOptions } from "./searchStats";
 import type { TagOptions } from "./tags";
 import type { TagOverviewOptions } from "./tagOverview";
+import type { TagStatsOptions } from "./tagStats";
 import type { UploadFeedOptions } from "./uploadFeed";
 import type { UploadStatsOptions } from "./uploadStats";
 import type { VersionFeedOptions } from "./versionFeed";
@@ -532,6 +533,10 @@ export const queryKeys = {
   tagOverview: {
     detail: (tag: string, options: TagOverviewOptions = {}) =>
       ["tag-overview", "detail", tag, options.projectId ?? "all", options.recentLimit ?? "all"] as const,
+  },
+  tagStats: {
+    summary: (options: TagStatsOptions = {}) =>
+      ["tag-stats", "summary", options.projectId ?? "all"] as const,
   },
   impact: {
     asset: (assetId: string, options: ImpactOptions = {}) =>

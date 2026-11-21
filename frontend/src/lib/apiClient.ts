@@ -67,6 +67,7 @@ import type { SearchOverviewOptions } from "./searchOverview";
 import type { SearchStatsOptions } from "./searchStats";
 import type { TagOptions } from "./tags";
 import type { TagOverviewOptions } from "./tagOverview";
+import type { TagStatsOptions } from "./tagStats";
 import type { UploadFeedOptions } from "./uploadFeed";
 import type { UploadStatsOptions } from "./uploadStats";
 import type { VersionFeedOptions } from "./versionFeed";
@@ -156,6 +157,7 @@ import type {
   StorageStats,
   TagIndex,
   TagOverview,
+  TagStats,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -551,6 +553,8 @@ export interface ApiClient {
     tag: string,
     options?: TagOverviewOptions,
   ): Promise<TagOverview | undefined>;
+  /** Authoritative tag-index metrics derived by `/tags/stats`, optionally project-scoped. */
+  getTagStats(options?: TagStatsOptions): Promise<TagStats>;
   /** Transitive downstream asset impact; unknown roots resolve to undefined (C34). */
   getAssetImpact(assetId: string, options?: ImpactOptions): Promise<AssetImpact | undefined>;
 }
@@ -661,5 +665,6 @@ export const mockApiClient: ApiClient = {
   getPublishOverview: mockApi.fetchPublishOverview,
   getTags: mockApi.fetchTags,
   getTagOverview: mockApi.fetchTagOverview,
+  getTagStats: mockApi.fetchTagStats,
   getAssetImpact: mockApi.fetchAssetImpact,
 };

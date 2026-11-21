@@ -132,6 +132,8 @@ import { tagQueryParams } from "./tags";
 import type { TagOptions } from "./tags";
 import { tagOverviewQueryParams } from "./tagOverview";
 import type { TagOverviewOptions } from "./tagOverview";
+import { tagStatsQueryParams } from "./tagStats";
+import type { TagStatsOptions } from "./tagStats";
 import { uploadFeedQueryParams } from "./uploadFeed";
 import type { UploadFeedOptions } from "./uploadFeed";
 import { uploadStatsQueryParams } from "./uploadStats";
@@ -227,6 +229,7 @@ import type {
   StorageStats,
   TagIndex,
   TagOverview,
+  TagStats,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -1378,6 +1381,11 @@ export function createHttpApiClient(
         if (cause instanceof ApiError && cause.status === 404) return undefined;
         throw cause;
       }
+    },
+
+    /** Authoritative tag-index metrics from GET /tags/stats (unknown project 404s surface to the hook). */
+    getTagStats(options?: TagStatsOptions): Promise<TagStats> {
+      return request<TagStats>("/tags/stats", tagStatsQueryParams(options));
     },
 
     async getAssetImpact(

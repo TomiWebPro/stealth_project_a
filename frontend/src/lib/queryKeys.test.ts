@@ -760,6 +760,15 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the tag-stats summary key by project", () => {
+    expect(queryKeys.tagStats.summary()).toEqual(["tag-stats", "summary", "all"]);
+    expect(queryKeys.tagStats.summary({ projectId: "p1" })).toEqual([
+      "tag-stats",
+      "summary",
+      "p1",
+    ]);
+  });
+
   it("scopes the upload feed key by project and limit", () => {
     expect(queryKeys.uploadFeed.feed()).toEqual(["upload-feed", "feed", "all", "all"]);
     expect(queryKeys.uploadFeed.feed({ projectId: "p1", limit: 5 })).toEqual([
