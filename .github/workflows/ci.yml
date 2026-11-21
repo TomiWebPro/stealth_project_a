@@ -9189,6 +9189,161 @@ jobs:
                     and bool(jcblb.get("error", {}).get("request_id")),
                     jc_bad_limit_res.text)
 
+          # Authoritative asset calendar (C390 backend / C392 mocks) is the
+          # newest /api/v1 URL the live client calls via getAssetCalendar
+          # (GET /assets/calendar?project_id=&type=&limit=): a newest-first page
+          # of active UTC days bucketed from the exact same authoritative asset
+          # feed /assets/feed reads (no second index). Re-fetch the feed now so
+          # the agreement checks see the same store state. Probe the snapshot
+          # shape, the zero-filled per-type breakdown and its partition
+          # invariant, day shapes + newest-first ordering, agreement with the
+          # feed, the type filter, the limit page bound, the project scope and
+          # the shared 404 / 422 envelopes.
+          ac_types = {"image", "video", "audio", "model3d", "splat", "texture",
+                      "dataset", "lora", "scene", "resource"}
+          ac_feed = httpx.get(f"{base}/assets/feed", timeout=5)
+          acfbody = ac_feed.json() if ac_feed.status_code == 200 else {}
+          acal = httpx.get(f"{base}/assets/calendar", timeout=5)
+          acalbody = acal.json() if acal.status_code == 200 else {}
+          check("assets/calendar 200 snapshot shape",
+                acal.status_code == 200 and all(
+                    k in acalbody for k in ("days", "total", "total_assets",
+                                           "by_type", "newest_asset_at", "generated_at"))
+                and isinstance(acalbody.get("days"), list)
+                and isinstance(acalbody.get("total"), int) and acalbody.get("total", -1) >= 0
+                and isinstance(acalbody.get("total_assets"), int)
+                and acalbody.get("total_assets", -1) >= 0
+                and isinstance(acalbody.get("by_type"), list)
+                and bool(acalbody.get("generated_at")),
+                acal.text)
+          check("assets/calendar by_type breakdown shapes",
+                acal.status_code == 200
+                and all(isinstance(tc, dict) and "type" in tc and "count" in tc
+                        and isinstance(tc.get("count"), int) and tc.get("count") >= 0
+                        for tc in acalbody.get("by_type", [])),
+                acal.text)
+          check("assets/calendar zero-filled canonical types",
+                acal.status_code == 200
+                and {tc.get("type") for tc in acalbody.get("by_type", [])} >= ac_types
+                and len(acalbody.get("by_type", [])) == len(ac_types),
+                acal.text)
+          check("assets/calendar by_type partitions total_assets",
+                acal.status_code == 200
+                and sum(tc.get("count", 0) for tc in acalbody.get("by_type", []))
+                    == acalbody.get("total_assets"),
+                acal.text)
+          check("assets/calendar day shapes",
+                acal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_type"), list)
+                        and all(isinstance(tc, dict) and isinstance(tc.get("count"), int)
+                                for tc in day.get("by_type", []))
+                        for day in acalbody.get("days", [])),
+                acal.text)
+          check("assets/calendar day by_type partitions count",
+                acal.status_code == 200
+                and all(sum(tc.get("count", 0) for tc in day.get("by_type", []))
+                        == day.get("count") for day in acalbody.get("days", [])),
+                acal.text)
+          ac_dates = [day.get("date") for day in acalbody.get("days", [])]
+          check("assets/calendar days newest-first",
+                ac_dates == sorted(ac_dates, reverse=True),
+                acal.text)
+          check("assets/calendar totals invariants",
+                acal.status_code == 200
+                and acalbody.get("total") == len(acalbody.get("days", []))
+                and sum(day.get("count", 0) for day in acalbody.get("days", []))
+                    == acalbody.get("total_assets"),
+                acal.text)
+          # Both views reuse the /assets/feed derivation verbatim, so totals and
+          # recency must agree with the feed body re-fetched above.
+          check("assets/calendar agrees with feed total",
+                acal.status_code == 200 and ac_feed.status_code == 200
+                and acalbody.get("total_assets") == acfbody.get("total"),
+                acal.text)
+          check("assets/calendar newest-asset recency",
+                acal.status_code == 200 and ac_feed.status_code == 200
+                and acalbody.get("newest_asset_at")
+                    == max((i.get("created_at") for i in acfbody.get("items", [])),
+                           default=None),
+                acal.text)
+          check("assets/calendar derives active days",
+                acal.status_code == 200 and acalbody.get("total", 0) >= 1
+                and acalbody.get("total_assets", 0) >= 1
+                and len(acalbody.get("days", [])) >= 1,
+                acal.text)
+          check("assets/calendar request-id header",
+                "x-request-id" in {k.lower() for k in acal.headers},
+                str(dict(acal.headers)))
+          ac_limited = httpx.get(f"{base}/assets/calendar", params={"limit": 1}, timeout=5)
+          aclb = ac_limited.json() if ac_limited.status_code == 200 else {}
+          check("assets/calendar limit=1 page bound",
+                ac_limited.status_code == 200 and len(aclb.get("days", [])) <= 1
+                and aclb.get("total") == acalbody.get("total")
+                and aclb.get("total_assets") == acalbody.get("total_assets"),
+                ac_limited.text)
+          ac_type = httpx.get(
+              f"{base}/assets/calendar", params={"type": "image"}, timeout=5)
+          acsb = ac_type.json() if ac_type.status_code == 200 else {}
+          check("assets/calendar type filter 200",
+                ac_type.status_code == 200
+                and 1 <= acsb.get("total_assets", 0) <= acalbody.get("total_assets", 0)
+                and sum(tc.get("count", 0) for tc in acsb.get("by_type", []))
+                    == acsb.get("total_assets")
+                and all(tc.get("count") == 0 for tc in acsb.get("by_type", [])
+                        if tc.get("type") != "image"),
+                ac_type.text)
+          if project_id:
+              ac_scoped = httpx.get(
+                  f"{base}/assets/calendar", params={"project_id": project_id}, timeout=5)
+              acssb = ac_scoped.json() if ac_scoped.status_code == 200 else {}
+              check("assets/calendar project scope 200",
+                    ac_scoped.status_code == 200
+                    and 0 <= acssb.get("total", -1) <= acalbody.get("total", 0)
+                    and 0 <= acssb.get("total_assets", -1) <= acalbody.get("total_assets", 0)
+                    and sum(tc.get("count", 0) for tc in acssb.get("by_type", []))
+                        == acssb.get("total_assets"),
+                    ac_scoped.text)
+          else:
+              check("assets/calendar project scope setup", False, "no project id available")
+          ac_missing = httpx.get(
+              f"{base}/assets/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          ac404 = ac_missing.json() if ac_missing.status_code == 404 else {}
+          check("assets/calendar 404 shared envelope",
+                ac_missing.status_code == 404
+                and ac404.get("error", {}).get("code") == "project_not_found"
+                and bool(ac404.get("error", {}).get("request_id")),
+                ac_missing.text)
+          ac_bad_project = httpx.get(
+              f"{base}/assets/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          acbpb = ac_bad_project.json() if ac_bad_project.status_code == 422 else {}
+          check("assets/calendar 422 malformed project id envelope",
+                ac_bad_project.status_code == 422
+                and acbpb.get("error", {}).get("code") == "validation_error"
+                and bool(acbpb.get("error", {}).get("request_id")),
+                ac_bad_project.text)
+          ac_bad_type = httpx.get(
+              f"{base}/assets/calendar", params={"type": "bogus"}, timeout=5)
+          acbsb = ac_bad_type.json() if ac_bad_type.status_code == 422 else {}
+          check("assets/calendar 422 invalid type envelope",
+                ac_bad_type.status_code == 422
+                and acbsb.get("error", {}).get("code") == "validation_error"
+                and bool(acbsb.get("error", {}).get("request_id")),
+                ac_bad_type.text)
+          for ac_bad_limit in (0, 366):
+              ac_bad_limit_res = httpx.get(
+                  f"{base}/assets/calendar", params={"limit": ac_bad_limit}, timeout=5)
+              acblb = ac_bad_limit_res.json() if ac_bad_limit_res.status_code == 422 else {}
+              check(f"assets/calendar 422 invalid limit {ac_bad_limit} envelope",
+                    ac_bad_limit_res.status_code == 422
+                    and acblb.get("error", {}).get("code") == "validation_error"
+                    and bool(acblb.get("error", {}).get("request_id")),
+                    ac_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
