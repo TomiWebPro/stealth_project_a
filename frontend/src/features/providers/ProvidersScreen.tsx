@@ -19,6 +19,7 @@ import {
   providerOperationIds,
   providerStatusTone,
 } from "./helpers";
+import { CapabilityFeedPanel } from "./CapabilityFeedPanel";
 import { CapabilityOverviewPanel } from "./CapabilityOverviewPanel";
 import { CapabilityStatsPanel } from "./CapabilityStatsPanel";
 import { ProviderFeedPanel } from "./ProviderFeedPanel";
@@ -159,6 +160,13 @@ export function ProvidersScreen() {
           <ProviderOverviewPanel providers={providers} />
 
           <CapabilityStatsPanel />
+
+          <CapabilityFeedPanel
+            location={location === "all" ? undefined : location}
+            status={status === "all" ? undefined : status}
+            onLocationChange={(value) => setLocation(value ?? "all")}
+            onStatusChange={(value) => setStatus(value ?? "all")}
+          />
 
           <CapabilityOverviewPanel />
 

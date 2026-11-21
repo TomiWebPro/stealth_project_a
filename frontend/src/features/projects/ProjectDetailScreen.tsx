@@ -46,6 +46,7 @@ import { AssetFeedPanel } from "../assets/AssetFeedPanel";
 import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
 import { TagStatsPanel } from "../tags/TagStatsPanel";
+import { TimelinePanel } from "../timeline/TimelinePanel";
 import { AssetStatsPanel } from "../assets/AssetStatsPanel";
 import { PublishFeedPanel } from "../assets/PublishFeedPanel";
 import { PublishOverviewPanel } from "../assets/PublishOverviewPanel";
@@ -208,6 +209,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
       </Card>
 
       <ProjectOverviewPanel projectId={projectId} />
+      <TimelinePanel
+        projectId={projectId}
+        title="Project timeline"
+        description="A unified, newest-first stream of this project's assets, jobs, conversations, messages, comments and uploads."
+      />
       <ProjectFeedPanel
         orgId={project.org_id}
         title="Organization project feed"
