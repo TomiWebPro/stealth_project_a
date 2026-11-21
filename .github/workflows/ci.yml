@@ -7721,6 +7721,107 @@ jobs:
                 and bool(usbadbody.get("error", {}).get("request_id")),
                 us_bad_org.text)
 
+          # Authoritative user/account feed (C341/C343) is the newest /api/v1 URL
+          # the live client calls via getUserFeed (GET /users/feed?org_id=&limit=):
+          # a bounded, newest-first feed of registered accounts with a joined
+          # membership-activity count, derived fresh from the authoritative auth
+          # store (no second index). Probe the feed shape, item shapes, newest-first
+          # ordering, the whole-scope total before paging, the limit bound, the
+          # request-id header, the optional org scope (only membership counts narrow
+          # — the account list/total stay global, like /users/stats?org_id=), the
+          # unknown-org zero-fill case and the shared 422 envelope, keeping CI aligned
+          # with the exact /api/v1 URLs the live client calls as the repo grows.
+          us_feed = httpx.get(f"{base}/users/feed", params={"limit": 200}, timeout=5)
+          usfbody = us_feed.json() if us_feed.status_code == 200 else {}
+          check("users/feed 200 feed shape",
+                us_feed.status_code == 200
+                and isinstance(usfbody.get("items"), list)
+                and isinstance(usfbody.get("total"), int)
+                and usfbody.get("total", -1) >= 0
+                and bool(usfbody.get("generated_at")),
+                us_feed.text)
+          check("users/feed item shapes",
+                us_feed.status_code == 200
+                and usfbody.get("total", 0) >= 1
+                and len(usfbody.get("items", [])) >= 1
+                and all(all(k in item for k in (
+                    "user_id", "email", "display_name", "membership_count", "created_at"))
+                    and isinstance(item.get("membership_count"), int)
+                    and item.get("membership_count", -1) >= 0
+                    for item in usfbody["items"]),
+                us_feed.text)
+          check("users/feed request-id header",
+                "x-request-id" in {k.lower() for k in us_feed.headers},
+                str(dict(us_feed.headers)))
+          usf_global_ids = [i.get("user_id") for i in usfbody.get("items", [])]
+          usf_created_times = [i.get("created_at") for i in usfbody.get("items", [])]
+          check("users/feed newest-first order",
+                us_feed.status_code == 200
+                and usf_created_times == sorted(usf_created_times, reverse=True),
+                us_feed.text)
+          check("users/feed membership counts agree with stats",
+                us_feed.status_code == 200
+                and sum(i.get("membership_count", 0) for i in usfbody.get("items", []))
+                == usb.get("total_memberships"),
+                us_feed.text)
+          usf_limited = httpx.get(f"{base}/users/feed", params={"limit": 1}, timeout=5)
+          usflbody = usf_limited.json() if usf_limited.status_code == 200 else {}
+          check("users/feed limit bounds page not total",
+                usf_limited.status_code == 200
+                and len(usflbody.get("items", [])) <= 1
+                and usflbody.get("total") == usfbody.get("total"),
+                usf_limited.text)
+          if us_org_id:
+              usf_scoped = httpx.get(
+                  f"{base}/users/feed", params={"org_id": us_org_id}, timeout=5)
+              usfsbody = usf_scoped.json() if usf_scoped.status_code == 200 else {}
+              usf_scoped_ids = [i.get("user_id") for i in usfsbody.get("items", [])]
+              usf_scoped_memberships = sum(
+                  i.get("membership_count", 0) for i in usfsbody.get("items", []))
+              check("users/feed org scope keeps account list global",
+                    usf_scoped.status_code == 200
+                    and usfsbody.get("total") == usfbody.get("total")
+                    and usf_scoped_ids == usf_global_ids
+                    and usf_scoped_memberships
+                    <= sum(i.get("membership_count", 0) for i in usfbody.get("items", [])),
+                    usf_scoped.text)
+              check("users/feed org scope narrows membership counts",
+                    usf_scoped.status_code == 200
+                    and usf_scoped_memberships == us_org_rows[0].get("members"),
+                    usf_scoped.text)
+          else:
+              check("users/feed org scope setup", False,
+                    "no organization in the users/stats breakdown")
+          usf_unknown = httpx.get(
+              f"{base}/users/feed",
+              params={"org_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          usfubody = usf_unknown.json() if usf_unknown.status_code == 200 else {}
+          check("users/feed unknown org zero-fills membership counts",
+                usf_unknown.status_code == 200
+                and usfubody.get("total") == usfbody.get("total")
+                and [i.get("user_id") for i in usfubody.get("items", [])] == usf_global_ids
+                and all(i.get("membership_count", -1) == 0
+                        for i in usfubody.get("items", [])),
+                usf_unknown.text)
+          usf_bad_org = httpx.get(
+              f"{base}/users/feed", params={"org_id": "not-a-uuid"}, timeout=5)
+          usfbadbody = usf_bad_org.json() if usf_bad_org.status_code == 422 else {}
+          check("users/feed 422 malformed org id envelope",
+                usf_bad_org.status_code == 422
+                and usfbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(usfbadbody.get("error", {}).get("request_id")),
+                usf_bad_org.text)
+          for usf_bad_limit in (0, 201):
+              usf_bad_limit_res = httpx.get(
+                  f"{base}/users/feed", params={"limit": usf_bad_limit}, timeout=5)
+              usfblbody = (usf_bad_limit_res.json()
+                           if usf_bad_limit_res.status_code == 422 else {})
+              check(f"users/feed 422 invalid limit {usf_bad_limit} envelope",
+                    usf_bad_limit_res.status_code == 422
+                    and usfblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(usfblbody.get("error", {}).get("request_id")),
+                    usf_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
