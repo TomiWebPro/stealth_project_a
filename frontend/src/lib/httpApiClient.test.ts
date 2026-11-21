@@ -2314,6 +2314,88 @@ describe("createHttpApiClient timeline statistics (C369)", () => {
   });
 });
 
+describe("createHttpApiClient job calendar (C386)", () => {
+  const calendar = {
+    days: [
+      {
+        date: "2026-01-07",
+        count: 1,
+        by_status: [
+          { status: "queued", count: 0 },
+          { status: "running", count: 0 },
+          { status: "succeeded", count: 1 },
+          { status: "failed", count: 0 },
+          { status: "canceled", count: 0 },
+        ],
+      },
+    ],
+    total: 1,
+    total_jobs: 1,
+    by_status: [
+      { status: "queued", count: 0 },
+      { status: "running", count: 0 },
+      { status: "succeeded", count: 1 },
+      { status: "failed", count: 0 },
+      { status: "canceled", count: 0 },
+    ],
+    newest_job_at: "2026-01-07T00:00:00Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /jobs/calendar with filters and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/jobs/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getJobCalendar({ projectId: project.id, status: "succeeded", limit: 7 }),
+    ).resolves.toEqual(calendar);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/jobs/calendar`);
+    expect(url.searchParams.get("project_id")).toBe(project.id);
+    expect(url.searchParams.get("status")).toBe("succeeded");
+    expect(url.searchParams.get("limit")).toBe("7");
+  });
+
+  it("omits unset filters from the query string", async () => {
+    const { fetchImpl, calls } = router({ "/jobs/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getJobCalendar()).resolves.toEqual(calendar);
+    const url = new URL(calls[0] ?? "");
+    expect(url.searchParams.has("project_id")).toBe(false);
+    expect(url.searchParams.has("status")).toBe(false);
+    expect(url.searchParams.has("limit")).toBe(false);
+  });
+
+  it("surfaces normalized 404 and 422 failures", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "not_found", message: "missing" } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(missing.getJobCalendar({ projectId: project.id })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad limit" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getJobCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad limit",
+    });
+  });
+});
+
 describe("createHttpApiClient activity calendar (C382)", () => {
   const calendar = {
     days: [

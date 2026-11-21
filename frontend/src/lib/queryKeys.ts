@@ -30,6 +30,7 @@ import type { ExtensionFeedOptions } from "./extensionFeed";
 import type { ExtensionStatsOptions } from "./extensionStats";
 import type { ImpactOptions } from "./impact";
 import type { JobFeedOptions } from "./jobFeed";
+import type { JobCalendarOptions } from "./jobCalendar";
 import type { JobLogsOptions } from "./jobLogs";
 import type { JobOverviewOptions } from "./jobOverview";
 import type { JobQueueOptions } from "./jobQueue";
@@ -161,6 +162,16 @@ export const queryKeys = {
       [
         "job-feed",
         "feed",
+        options.projectId ?? "all",
+        options.status ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  jobCalendar: {
+    calendar: (options: JobCalendarOptions = {}) =>
+      [
+        "job-calendar",
+        "calendar",
         options.projectId ?? "all",
         options.status ?? "all",
         options.limit ?? "all",

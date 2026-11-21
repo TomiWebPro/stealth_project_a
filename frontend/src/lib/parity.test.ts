@@ -84,6 +84,8 @@ import type { ExtensionStatsOptions } from "./extensionStats";
 import { deriveAssetImpact, validateImpactArgs } from "./impact";
 import { deriveJobFeed, validateJobFeedArgs } from "./jobFeed";
 import type { JobFeedOptions } from "./jobFeed";
+import { deriveJobCalendar, validateJobCalendarArgs } from "./jobCalendar";
+import type { JobCalendarOptions } from "./jobCalendar";
 import { deriveJobLogs, validateJobLogsArgs } from "./jobLogs";
 import type { JobLogsOptions } from "./jobLogs";
 import { deriveJobOverview, validateJobOverviewArgs } from "./jobOverview";
@@ -1513,6 +1515,34 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveJobFeed(JOBS, PROJECTS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative job calendar buckets the same job-feed projection by UTC day;
+  // reproduce the router's 422 validation, unknown-project 404 and repository
+  // derivation over the shared seeds so live and mock agree exactly (C386). This
+  // must precede the dynamic `/jobs/{id}` lookups below.
+  if (path === "/jobs/calendar") {
+    const projectId = params.get("project_id") ?? undefined;
+    const statusRaw = params.get("status");
+    const limitRaw = params.get("limit");
+    const options: JobCalendarOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(statusRaw ? { status: statusRaw as JobCalendarOptions["status"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateJobCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveJobCalendar(JOBS, PROJECTS, REFERENCE_NOW, options);
   }
 
   // Authoritative single-job overview derives a compact snapshot from the same
@@ -2969,6 +2999,10 @@ describe("live vs mock transport parity", () => {
       ["getActivityCalendar", (api) => api.getActivityCalendar()],
       ["getActivityCalendar scoped", (api) => api.getActivityCalendar({ projectId: filmId })],
       ["getActivityCalendar limited", (api) => api.getActivityCalendar({ limit: 2 })],
+      ["getJobCalendar", (api) => api.getJobCalendar()],
+      ["getJobCalendar scoped", (api) => api.getJobCalendar({ projectId: filmId })],
+      ["getJobCalendar status", (api) => api.getJobCalendar({ status: "failed" })],
+      ["getJobCalendar limited", (api) => api.getJobCalendar({ limit: 2 })],
       ["getActivityStats", (api) => api.getActivityStats()],
       ["getActivityStats scoped", (api) => api.getActivityStats({ projectId: filmId })],
       ["getActivityOverview", (api) => api.getActivityOverview(activityOverviewEventId)],
@@ -3465,6 +3499,9 @@ describe("live vs mock transport parity", () => {
     expect(await live.getActivityCalendar({ projectId: emptyId })).toEqual(
       await mockApiClient.getActivityCalendar({ projectId: emptyId }),
     );
+    expect(await live.getJobCalendar({ projectId: emptyId })).toEqual(
+      await mockApiClient.getJobCalendar({ projectId: emptyId }),
+    );
     expect(await live.getActivityStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getActivityStats({ projectId: emptyId }),
     );
@@ -3527,6 +3564,12 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockActivityCalendar404).toMatchObject({ status: 404, code: "not_found" });
     expect(liveActivityCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockJobCalendar404, liveJobCalendar404] = await Promise.all([
+      mockApiClient.getJobCalendar({ projectId: missingId }).catch((cause) => cause),
+      live.getJobCalendar({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockJobCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveJobCalendar404).toMatchObject({ status: 404, code: "not_found" });
     const [mockTimeline404, liveTimeline404] = await Promise.all([
       mockApiClient.getTimeline({ projectId: missingId }).catch((cause) => cause),
       live.getTimeline({ projectId: missingId }).catch((cause) => cause),
@@ -4142,6 +4185,20 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockActivityCalendarLimit422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveActivityCalendarLimit422).toMatchObject({ status: 422, code: "validation_error" });
+
+    // Both transports reject a malformed job-calendar project scope/status and
+    // an out-of-range day limit with the same 422 envelope.
+    for (const options of [
+      { projectId: "not-a-uuid" },
+      { status: "unknown" as never },
+      { limit: 0 },
+      { limit: 366 },
+    ]) {
+      const mockError = await mockApiClient.getJobCalendar(options).catch((cause) => cause);
+      const liveError = await live.getJobCalendar(options).catch((cause) => cause);
+      expect(mockError).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveError).toMatchObject({ status: 422, code: "validation_error" });
+    }
 
     // Both transports 404 identically for an unknown search-feed project scope
     // and reject a malformed id, invalid kind and page bound with the same 422
@@ -5409,6 +5466,33 @@ describe("live vs mock transport parity", () => {
     }
   });
 
+  it("keeps the job calendar validation in lockstep", async () => {
+    expect(await live.getJobCalendar()).toEqual(await mockApiClient.getJobCalendar());
+    expect(await live.getJobCalendar({ projectId: filmId, status: "failed", limit: 2 })).toEqual(
+      await mockApiClient.getJobCalendar({ projectId: filmId, status: "failed", limit: 2 }),
+    );
+    // A well-formed unknown project 404s and a malformed id/status/out-of-range
+    // page surface the same shared envelopes on both transports.
+    const missing = "00000000-0000-4000-8000-000000000000";
+    const [mockMissing, liveMissing] = await Promise.all([
+      mockApiClient.getJobCalendar({ projectId: missing }).catch((cause) => cause),
+      live.getJobCalendar({ projectId: missing }).catch((cause) => cause),
+    ]);
+    expect(mockMissing).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveMissing).toMatchObject({ status: 404, code: "not_found" });
+    for (const options of [
+      { projectId: "not-a-uuid" },
+      { status: "unknown" as never },
+      { limit: 0 },
+      { limit: 366 },
+    ]) {
+      const liveError = await live.getJobCalendar(options).catch((cause) => cause);
+      const mockError = await mockApiClient.getJobCalendar(options).catch((cause) => cause);
+      expect(liveError).toMatchObject({ status: 422, code: "validation_error" });
+      expect(mockError).toMatchObject({ status: 422, code: "validation_error" });
+    }
+  });
+
   it("keeps the daily activity calendar validation in lockstep", async () => {
     expect(await live.getTimelineCalendar()).toEqual(await mockApiClient.getTimelineCalendar());
     expect(await live.getTimelineCalendar({ projectId: filmId, limit: 2 })).toEqual(
@@ -5449,6 +5533,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getDashboard).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
+    expect(typeof typed.getJobCalendar).toBe("function");
     expect(typeof typed.getJobLogs).toBe("function");
     expect(typeof typed.getJobQueue).toBe("function");
     expect(typeof typed.getAssetStats).toBe("function");

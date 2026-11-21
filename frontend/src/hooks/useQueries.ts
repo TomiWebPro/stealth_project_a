@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useApiClient } from "../app/apiContext";
 import type { ActivityOptions } from "../lib/activity";
 import type { ActivityCalendarOptions } from "../lib/activityCalendar";
+import type { JobCalendarOptions } from "../lib/jobCalendar";
 import type { TimelineOptions } from "../lib/timeline";
 import type { TimelineCalendarOptions } from "../lib/timelineCalendar";
 import type { TimelineOverviewOptions } from "../lib/timelineOverview";
@@ -126,6 +127,7 @@ import type {
   ExtensionOverview,
   ExtensionStats,
   Job,
+  JobCalendar,
   JobFeed,
   JobLogFrame,
   JobOverview,
@@ -327,6 +329,15 @@ export function useJobFeed(options?: JobFeedOptions): UseQueryResult<JobFeed> {
   return useQuery({
     queryKey: queryKeys.jobFeed.feed(options),
     queryFn: () => api.getJobFeed(options),
+  });
+}
+
+/** Authoritative job calendar from `/jobs/calendar`, optionally project/status-scoped (C386). */
+export function useJobCalendar(options?: JobCalendarOptions): UseQueryResult<JobCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.jobCalendar.calendar(options),
+    queryFn: () => api.getJobCalendar(options),
   });
 }
 

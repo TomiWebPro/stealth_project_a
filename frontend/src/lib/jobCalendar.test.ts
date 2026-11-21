@@ -1,0 +1,178 @@
+import { describe, expect, it } from "vitest";
+
+import type { Job, Project } from "./types";
+import {
+  DEFAULT_CALENDAR_LIMIT,
+  deriveJobCalendar,
+  jobCalendarQueryParams,
+  validateJobCalendarArgs,
+} from "./jobCalendar";
+import { REFERENCE_NOW } from "./mock/data";
+
+const P1 = "0b5c1e2a-1000-4000-8000-000000000001";
+const P2 = "0b5c1e2a-1000-4000-8000-000000000002";
+const QUIET = "0b5c1e2a-1000-4000-8000-000000000009";
+const ACTOR = "0b5c1e2a-0000-4000-8000-0000000000aa";
+
+function project(id: string, name: string): Project {
+  return {
+    id,
+    name,
+    org_id: "0b5c1e2a-0000-4000-8000-000000000001",
+    created_by: ACTOR,
+    archived: false,
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+}
+
+function job(id: string, projectId: string, created_at: string, status: Job["status"]): Job {
+  return {
+    id,
+    project_id: projectId,
+    operation_id: "dataset-prep",
+    schema_version: "v1",
+    status,
+    attempt: 1,
+    created_by: ACTOR,
+    created_at,
+  };
+}
+
+function seeds() {
+  const projects = [project(P1, "Film One"), project(P2, "Film Two")];
+  const jobs: Job[] = [
+    job("0b5c1e2a-3000-4000-8000-000000000001", P1, "2026-01-02T00:00:00.000Z", "succeeded"),
+    job("0b5c1e2a-3000-4000-8000-000000000002", P1, "2026-01-02T09:00:00.000Z", "failed"),
+    job("0b5c1e2a-3000-4000-8000-000000000003", P1, "2026-01-03T00:00:00.000Z", "running"),
+    job("0b5c1e2a-3000-4000-8000-000000000004", P2, "2026-01-04T00:00:00.000Z", "queued"),
+  ];
+  return { jobs, projects, now: REFERENCE_NOW };
+}
+
+describe("deriveJobCalendar", () => {
+  it("buckets jobs into active UTC days ordered newest-first", () => {
+    const s = seeds();
+    const calendar = deriveJobCalendar(s.jobs, s.projects, s.now);
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.days?.map((day) => day.date)).toEqual([
+      "2026-01-04",
+      "2026-01-03",
+      "2026-01-02",
+    ]);
+    expect(calendar.total).toBe(3);
+    expect(calendar.total_jobs).toBe(4);
+    expect((calendar.days ?? []).reduce((sum, day) => sum + day.count, 0)).toBe(
+      calendar.total_jobs,
+    );
+    expect(calendar.newest_job_at).toBe("2026-01-04T00:00:00.000Z");
+  });
+
+  it("zero-fills each day's per-status breakdown over the canonical lifecycle order", () => {
+    const s = seeds();
+    const calendar = deriveJobCalendar(s.jobs, s.projects, s.now);
+    const statuses = calendar.by_status?.map((bucket) => bucket.status);
+    expect(statuses).toEqual(["queued", "running", "succeeded", "failed", "canceled"]);
+    const jan2 = calendar.days?.find((day) => day.date === "2026-01-02");
+    expect(jan2?.count).toBe(2);
+    expect(jan2?.by_status?.map((bucket) => bucket.status)).toEqual(statuses);
+    expect(jan2?.by_status?.find((bucket) => bucket.status === "succeeded")?.count).toBe(1);
+    expect(jan2?.by_status?.find((bucket) => bucket.status === "failed")?.count).toBe(1);
+    expect(jan2?.by_status?.find((bucket) => bucket.status === "queued")?.count).toBe(0);
+    expect(calendar.days?.find((day) => day.date === "2026-01-03")?.by_status?.find((b) => b.status === "running")?.count).toBe(1);
+  });
+
+  it("keeps whole-scope by_status in lockstep with the job feed", () => {
+    const s = seeds();
+    const calendar = deriveJobCalendar(s.jobs, s.projects, s.now);
+    expect((calendar.by_status ?? []).reduce((sum, bucket) => sum + bucket.count, 0)).toBe(
+      calendar.total_jobs,
+    );
+    const byStatus = new Map((calendar.by_status ?? []).map((bucket) => [bucket.status, bucket.count]));
+    expect(byStatus.get("succeeded")).toBe(1);
+    expect(byStatus.get("failed")).toBe(1);
+    expect(byStatus.get("running")).toBe(1);
+    expect(byStatus.get("queued")).toBe(1);
+    expect(byStatus.get("canceled")).toBe(0);
+  });
+
+  it("scopes to one project", () => {
+    const s = seeds();
+    const calendar = deriveJobCalendar(s.jobs, s.projects, s.now, { projectId: P2 });
+    expect(calendar.days?.map((day) => day.date)).toEqual(["2026-01-04"]);
+    expect(calendar.total_jobs).toBe(1);
+    expect(calendar.by_status?.find((b) => b.status === "queued")?.count).toBe(1);
+    expect(calendar.by_status?.find((b) => b.status === "succeeded")?.count).toBe(0);
+  });
+
+  it("filters by a canonical status", () => {
+    const s = seeds();
+    const calendar = deriveJobCalendar(s.jobs, s.projects, s.now, { status: "failed" });
+    expect(calendar.total_jobs).toBe(1);
+    expect(calendar.days?.map((day) => day.date)).toEqual(["2026-01-02"]);
+    expect(calendar.by_status?.find((b) => b.status === "failed")?.count).toBe(1);
+    expect(calendar.by_status?.find((b) => b.status === "succeeded")?.count).toBe(0);
+  });
+
+  it("bounds only the day page, leaving totals and by_status untouched", () => {
+    const s = seeds();
+    const full = deriveJobCalendar(s.jobs, s.projects, s.now);
+    const limited = deriveJobCalendar(s.jobs, s.projects, s.now, { limit: 2 });
+    expect(limited.days).toEqual(full.days?.slice(0, 2));
+    expect(limited.total).toBe(full.total);
+    expect(limited.total_jobs).toBe(full.total_jobs);
+    expect(limited.by_status).toEqual(full.by_status);
+  });
+
+  it("returns a zero-filled calendar for a quiet scope", () => {
+    const s = seeds();
+    const calendar = deriveJobCalendar(s.jobs, s.projects, s.now, { projectId: QUIET });
+    expect(calendar.days).toEqual([]);
+    expect(calendar.total).toBe(0);
+    expect(calendar.total_jobs).toBe(0);
+    expect(calendar.by_status?.every((bucket) => bucket.count === 0)).toBe(true);
+    expect(calendar.newest_job_at).toBeNull();
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("defaults the page to 30 active days", () => {
+    expect(DEFAULT_CALENDAR_LIMIT).toBe(30);
+  });
+});
+
+describe("validateJobCalendarArgs", () => {
+  it("accepts valid, omitted and boundary scopes", () => {
+    expect(() => validateJobCalendarArgs()).not.toThrow();
+    expect(() => validateJobCalendarArgs({ projectId: P1, status: "failed", limit: 1 })).not.toThrow();
+    expect(() => validateJobCalendarArgs({ limit: 365 })).not.toThrow();
+  });
+
+  it("mirrors the router's 422 validation for malformed filters and out-of-range limits", () => {
+    expect(() => validateJobCalendarArgs({ projectId: "not-a-uuid" })).toThrowError(
+      expect.objectContaining({ status: 422, code: "validation_error" }),
+    );
+    expect(() => validateJobCalendarArgs({ status: "unknown" as Job["status"] })).toThrowError(
+      expect.objectContaining({ status: 422, code: "validation_error" }),
+    );
+    for (const limit of [0, 366, -1, 1.5]) {
+      expect(() => validateJobCalendarArgs({ limit })).toThrowError(
+        expect.objectContaining({ status: 422, code: "validation_error" }),
+      );
+    }
+  });
+});
+
+describe("jobCalendarQueryParams", () => {
+  it("maps the filters onto the live request query string", () => {
+    expect(jobCalendarQueryParams()).toEqual({
+      project_id: undefined,
+      status: undefined,
+      limit: undefined,
+    });
+    expect(jobCalendarQueryParams({ projectId: P1, status: "failed", limit: 5 })).toEqual({
+      project_id: P1,
+      status: "failed",
+      limit: 5,
+    });
+  });
+});

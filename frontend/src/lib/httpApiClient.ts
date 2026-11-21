@@ -74,6 +74,8 @@ import { impactQueryParams } from "./impact";
 import type { ImpactOptions } from "./impact";
 import { jobFeedQueryParams } from "./jobFeed";
 import type { JobFeedOptions } from "./jobFeed";
+import { jobCalendarQueryParams } from "./jobCalendar";
+import type { JobCalendarOptions } from "./jobCalendar";
 import { jobLogsQueryParams } from "./jobLogs";
 import type { JobLogsOptions } from "./jobLogs";
 import { jobOverviewQueryParams } from "./jobOverview";
@@ -211,6 +213,7 @@ import type {
   ExtensionOverview,
   ExtensionStats,
   Job,
+  JobCalendar,
   JobFeed,
   JobLogFrame,
   JobOverview,
@@ -540,6 +543,11 @@ export function createHttpApiClient(
     /** Newest-first authoritative job feed derived by the backend `/jobs/feed` (C141). */
     getJobFeed(options?: JobFeedOptions): Promise<JobFeed> {
       return request<JobFeed>("/jobs/feed", jobFeedQueryParams(options));
+    },
+
+    /** The backend derives the daily job calendar; the live transport forwards it. */
+    getJobCalendar(options?: JobCalendarOptions): Promise<JobCalendar> {
+      return request<JobCalendar>("/jobs/calendar", jobCalendarQueryParams(options));
     },
 
     /** Authoritative active dispatch queue derived by the backend `/jobs/queue` (C121). */

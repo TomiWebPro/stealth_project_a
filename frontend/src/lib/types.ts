@@ -91,6 +91,8 @@ export type {
   ExtensionTypeCount,
   ImpactNode,
   Job,
+  JobCalendar,
+  JobCalendarDay,
   JobEvent,
   JobEventType,
   JobFeed,

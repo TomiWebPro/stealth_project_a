@@ -119,6 +119,8 @@ import type { ImpactOptions } from "../impact";
 import { deriveAssetImpact, validateImpactArgs } from "../impact";
 import { deriveJobFeed, validateJobFeedArgs } from "../jobFeed";
 import type { JobFeedOptions } from "../jobFeed";
+import { deriveJobCalendar, validateJobCalendarArgs } from "../jobCalendar";
+import type { JobCalendarOptions } from "../jobCalendar";
 import { deriveJobLogs, validateJobLogsArgs } from "../jobLogs";
 import type { JobLogsOptions } from "../jobLogs";
 import {
@@ -292,6 +294,7 @@ import type {
   ExtensionOverview,
   ExtensionStats,
   Job,
+  JobCalendar,
   JobFeed,
   JobLogFrame,
   JobOverview,
@@ -423,7 +426,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
- * `membershipOverview`, `membershipFeed`, `jobLogs`, `jobFeed`, `jobQueue`, `projectExports` and
+ * `membershipOverview`, `membershipFeed`, `jobLogs`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats` and `timelineOverview`.
  * Always reset with {@link clearMockFailures} afterwards.
  */
@@ -2046,6 +2049,28 @@ export async function fetchJobFeed(options?: JobFeedOptions): Promise<JobFeed> {
     });
   }
   return delay(deriveJobFeed(JOBS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative job calendar (C386 follow-up) derived by reusing the same
+ * job-feed derivation as the live `/jobs/calendar` endpoint. Each job is bucketed
+ * by its own UTC calendar day. Router-style 422 validation, a normalized 404 for
+ * an unknown project scope and the injectable `"jobCalendar"` failure domain
+ * keep error and empty states at parity.
+ */
+export async function fetchJobCalendar(
+  options?: JobCalendarOptions,
+): Promise<JobCalendar> {
+  failIfEnabled("jobCalendar");
+  validateJobCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(deriveJobCalendar(JOBS, PROJECTS, REFERENCE_NOW, options));
 }
 
 export async function fetchProvider(providerId: string): Promise<Provider | undefined> {

@@ -168,6 +168,19 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the job calendar key by project, status and limit", () => {
+    expect(queryKeys.jobCalendar.calendar()).toEqual([
+      "job-calendar",
+      "calendar",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.jobCalendar.calendar({ projectId: "p1", status: "failed", limit: 7 }),
+    ).toEqual(["job-calendar", "calendar", "p1", "failed", 7]);
+  });
+
   it("scopes the conversation feed key by project and limit", () => {
     expect(queryKeys.conversationFeed.feed()).toEqual(["conversation-feed", "feed", "all", "all"]);
     expect(queryKeys.conversationFeed.feed({ projectId: "p1", limit: 5 })).toEqual([

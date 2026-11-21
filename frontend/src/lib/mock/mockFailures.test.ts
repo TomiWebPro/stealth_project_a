@@ -66,6 +66,7 @@ import {
   fetchHomeSummary,
   fetchJob,
   fetchJobFeed,
+  fetchJobCalendar,
   fetchJobLogs,
   fetchJobOverview,
   fetchJobQueue,
@@ -193,6 +194,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchCommentOverview("0b5c1e2a-6200-4000-8000-000000000001")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchJobs()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchJobFeed()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchJobCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchJobLogs(JOBS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchJobQueue()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchJobStats()).rejects.toBeInstanceOf(ApiError);
@@ -820,6 +822,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchTimelineOverview(entryKey)).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the job calendar domain", async () => {
+    setMockFailure("jobCalendar");
+
+    await expect(fetchJobCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchJobCalendar()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the activity calendar domain", async () => {
     setMockFailure("activityCalendar");
 
@@ -1303,6 +1317,7 @@ describe("mock error-state fakes", () => {
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],
         ["activityCalendar", () => fetchActivityCalendar()],
+        ["jobCalendar", () => fetchJobCalendar()],
         ["timeline", () => fetchTimeline()],
         ["timelineCalendar", () => fetchTimelineCalendar()],
         ["timelineStats", () => fetchTimelineStats()],
