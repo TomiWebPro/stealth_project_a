@@ -18,6 +18,7 @@ export * from "./projectStats";
 export * from "./projectOverview";
 export * from "./conversation";
 export * from "./conversationFeed";
+export * from "./conversationCalendar";
 export * from "./conversationStats";
 export * from "./conversationOverview";
 export * from "./messageOverview";

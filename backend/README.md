@@ -108,6 +108,10 @@ All paths are prefixed with `/api/v1`.
   and a last-message role/excerpt preview) derived from the authoritative
   conversation/message stores, with a whole-scope `total` before the `limit` page
   and a deterministic `(updated_at, conversation_id)` tie-break;
+  `GET /conversations/calendar?project_id=&limit=` — newest-first page of active
+  UTC days (conversations bucketed by creation day with a zero-filled
+  last-message-role breakdown, whole-scope totals and newest-conversation recency;
+  shared 404/422 envelopes);
   `GET /conversations/stats?project_id=` — authoritative conversation metrics
   (zero-filled role/status breakdowns, totals, average and recency) derived from
   the conversation/message stores; optional project scope with shared 404/422

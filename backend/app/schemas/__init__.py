@@ -192,6 +192,10 @@ from .conversation_feed import (
     ConversationFeed,
     ConversationFeedItem,
 )
+from .conversation_calendar import (
+    ConversationCalendar,
+    ConversationCalendarDay,
+)
 from .conversation_stats import (
     ConversationStats,
     RoleMessageCount,
@@ -748,6 +752,9 @@ __all__ = [
     # conversation feed
     "ConversationFeed",
     "ConversationFeedItem",
+    # conversation calendar
+    "ConversationCalendar",
+    "ConversationCalendarDay",
     # conversation stats
     "ConversationStats",
     "RoleMessageCount",

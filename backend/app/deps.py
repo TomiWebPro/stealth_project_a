@@ -30,6 +30,7 @@ from .repositories.asset_overview import AssetOverviewRepository
 from .repositories.audit import AuditRepository
 from .repositories.conversations import ConversationRepository
 from .repositories.conversation_feed import ConversationFeedRepository
+from .repositories.conversation_calendar import ConversationCalendarRepository
 from .repositories.conversation_stats import ConversationStatsRepository
 from .repositories.conversation_overview import ConversationOverviewRepository
 from .repositories.message_overview import MessageOverviewRepository
@@ -269,6 +270,12 @@ def get_conversation_feed_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> ConversationFeedRepository:
     return repositories.conversation_feed
+
+
+def get_conversation_calendar_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> ConversationCalendarRepository:
+    return repositories.conversation_calendar
 
 
 def get_conversation_stats_repository(
@@ -902,6 +909,7 @@ __all__ = [
     "get_comment_overview_repository",
     "get_conversation_repository",
     "get_conversation_feed_repository",
+    "get_conversation_calendar_repository",
     "get_conversation_stats_repository",
     "get_conversation_overview_repository",
     "get_message_overview_repository",

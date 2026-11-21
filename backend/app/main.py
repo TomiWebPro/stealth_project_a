@@ -37,6 +37,7 @@ from .routers import (
     capability_feed,
     conversations,
     conversation_feed,
+    conversation_calendar,
     conversation_stats,
     conversation_overview,
     message_overview,
@@ -336,6 +337,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # UUID-templated "/conversations/{conversation_id}" route so "feed" is never
     # parsed as a conversation id.
     app.include_router(conversation_feed.router, prefix=API_PREFIX)
+    # "/conversations/calendar" is a literal path; register it beside the other
+    # literal conversation siblings so it is never parsed as a conversation id.
+    app.include_router(conversation_calendar.router, prefix=API_PREFIX)
     # "/conversations/{id}/overview" is a nested single-conversation view; mount
     # it beside the conversation routers and before the conversations router so
     # its literal suffix stays explicit.

@@ -20,6 +20,7 @@ from .audit import AuditRepository
 from .auth import AuthRepository
 from .conversations import ConversationRepository
 from .conversation_feed import ConversationFeedRepository
+from .conversation_calendar import ConversationCalendarRepository
 from .conversation_stats import ConversationStatsRepository
 from .conversation_overview import ConversationOverviewRepository
 from .message_overview import MessageOverviewRepository
@@ -132,6 +133,7 @@ class Repositories:
     asset_overview: AssetOverviewRepository
     conversations: ConversationRepository
     conversation_feed: ConversationFeedRepository
+    conversation_calendar: ConversationCalendarRepository
     conversation_stats: ConversationStatsRepository
     conversation_overview: ConversationOverviewRepository
     message_overview: MessageOverviewRepository
@@ -242,6 +244,7 @@ class Repositories:
         asset_overview = AssetOverviewRepository(store, assets, projects, clock=clock)
         conversations = ConversationRepository(store, projects, assets, clock=clock)
         conversation_feed = ConversationFeedRepository(store, projects, clock=clock)
+        conversation_calendar = ConversationCalendarRepository(conversation_feed, clock=clock)
         conversation_stats = ConversationStatsRepository(store, projects, clock=clock)
         conversation_overview = ConversationOverviewRepository(store, conversations, clock=clock)
         message_overview = MessageOverviewRepository(store, conversations, clock=clock)
@@ -370,6 +373,7 @@ class Repositories:
             asset_overview=asset_overview,
             conversations=conversations,
             conversation_feed=conversation_feed,
+            conversation_calendar=conversation_calendar,
             conversation_stats=conversation_stats,
             conversation_overview=conversation_overview,
             message_overview=message_overview,
