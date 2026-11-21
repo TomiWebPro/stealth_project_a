@@ -4583,3 +4583,48 @@ describe("createHttpApiClient tag stats (tag-stats follow-up)", () => {
     }
   });
 });
+
+describe("createHttpApiClient tag feed (C325 follow-up)", () => {
+  const feed = {
+    items: [
+      {
+        tag: "lora",
+        asset_count: 4,
+        project_count: 2,
+        newest_asset_at: "2026-03-18T10:30:00.000Z",
+      },
+    ],
+    total: 1,
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /tags/feed with the optional project scope and limit", async () => {
+    const { fetchImpl, calls } = router({ "/tags/feed": feed });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+    const projectId = "0b5c1e2a-1000-4000-8000-000000000001";
+
+    await expect(api.getTagFeed()).resolves.toEqual(feed);
+    await expect(api.getTagFeed({ projectId, limit: 5 })).resolves.toEqual(feed);
+
+    const first = new URL(calls[0] ?? "");
+    expect(first.pathname).toBe(`${API_PREFIX}/tags/feed`);
+    expect(first.searchParams.get("project_id")).toBeNull();
+    expect(first.searchParams.get("limit")).toBeNull();
+    const second = new URL(calls[1] ?? "");
+    expect(second.searchParams.get("project_id")).toBe(projectId);
+    expect(second.searchParams.get("limit")).toBe("5");
+  });
+
+  it("surfaces 404 and 422 envelopes instead of swallowing them", async () => {
+    for (const [status, code] of [
+      [404, "project_not_found"],
+      [422, "validation_error"],
+    ] as const) {
+      const failing = createHttpApiClient("http://localhost:8000", {
+        fetchImpl: (async () =>
+          jsonResponse({ error: { code, message: "failed" } }, { status })) as typeof fetch,
+      });
+      await expect(failing.getTagFeed()).rejects.toMatchObject({ status, code });
+    }
+  });
+});

@@ -66,6 +66,7 @@ import type { SearchOptions } from "./search";
 import type { SearchFeedOptions } from "./searchFeed";
 import type { SearchOverviewOptions } from "./searchOverview";
 import type { SearchStatsOptions } from "./searchStats";
+import type { TagFeedOptions } from "./tagFeed";
 import type { TagOptions } from "./tags";
 import type { TagOverviewOptions } from "./tagOverview";
 import type { TagStatsOptions } from "./tagStats";
@@ -156,6 +157,7 @@ import type {
   SearchResultKind,
   SearchStats,
   StorageStats,
+  TagFeed,
   TagIndex,
   TagOverview,
   TagStats,
@@ -557,6 +559,8 @@ export interface ApiClient {
   ): Promise<PublishOverview | undefined>;
   /** Most-used-first asset tag facets, optionally scoped/filtered (C33). */
   getTags(options?: TagOptions): Promise<TagIndex>;
+  /** Newest-first authoritative tag feed derived by `/tags/feed`, optionally project-scoped (C325). */
+  getTagFeed(options?: TagFeedOptions): Promise<TagFeed>;
   /**
    * Authoritative single-tag snapshot (identity, joined project scope,
    * whole-scope counts and a bounded newest-first tagged-asset page) from
@@ -679,6 +683,7 @@ export const mockApiClient: ApiClient = {
   getPublishFeed: mockApi.fetchPublishFeed,
   getPublishOverview: mockApi.fetchPublishOverview,
   getTags: mockApi.fetchTags,
+  getTagFeed: mockApi.fetchTagFeed,
   getTagOverview: mockApi.fetchTagOverview,
   getTagStats: mockApi.fetchTagStats,
   getAssetImpact: mockApi.fetchAssetImpact,

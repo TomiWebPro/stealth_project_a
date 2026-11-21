@@ -211,6 +211,8 @@ export type {
   StreamEvent,
   StreamEventType,
   TagFacet,
+  TagFeed,
+  TagFeedItem,
   TagIndex,
   TagOverview,
   TagOverviewCounts,

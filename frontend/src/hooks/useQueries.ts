@@ -68,6 +68,7 @@ import type { SearchOptions } from "../lib/search";
 import type { SearchFeedOptions } from "../lib/searchFeed";
 import type { SearchOverviewOptions } from "../lib/searchOverview";
 import type { SearchStatsOptions } from "../lib/searchStats";
+import type { TagFeedOptions } from "../lib/tagFeed";
 import type { TagOptions } from "../lib/tags";
 import type { TagOverviewOptions } from "../lib/tagOverview";
 import type { TagStatsOptions } from "../lib/tagStats";
@@ -160,6 +161,7 @@ import type {
   SearchStats,
   StorageStats,
   StreamEvent,
+  TagFeed,
   TagIndex,
   TagOverview,
   TagStats,
@@ -1347,6 +1349,15 @@ export function useTagOverview(
   return useQuery({
     queryKey: queryKeys.tagOverview.detail(tag, options),
     queryFn: () => api.getTagOverview(tag, options),
+  });
+}
+
+/** Newest-first authoritative tag feed derived by `/tags/feed`, optionally project-scoped (C325). */
+export function useTagFeed(options?: TagFeedOptions): UseQueryResult<TagFeed> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.tagFeed.feed(options),
+    queryFn: () => api.getTagFeed(options),
   });
 }
 

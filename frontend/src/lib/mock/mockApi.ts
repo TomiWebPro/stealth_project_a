@@ -205,6 +205,8 @@ import { deriveSearchOverview, validateSearchOverviewArgs } from "../searchOverv
 import type { SearchOverviewOptions } from "../searchOverview";
 import { deriveSearchStats, validateSearchStatsArgs } from "../searchStats";
 import type { SearchStatsOptions } from "../searchStats";
+import { deriveTagFeed, validateTagFeedArgs } from "../tagFeed";
+import type { TagFeedOptions } from "../tagFeed";
 import { deriveTagIndex, validateTagArgs } from "../tags";
 import type { TagOptions } from "../tags";
 import { deriveTagOverview, validateTagOverviewArgs } from "../tagOverview";
@@ -304,6 +306,7 @@ import type {
   SearchStats,
   StorageStats,
   StreamEvent,
+  TagFeed,
   TagIndex,
   TagOverview,
   TagStats,
@@ -370,7 +373,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `commentFeed`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `tagOverview`, `tagStats`, `impact`, `operationStats`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `impact`, `operationStats`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -2486,6 +2489,24 @@ export async function fetchTagOverview(
     if (cause instanceof ApiError && cause.status === 404) return delay(undefined);
     throw cause;
   }
+}
+
+/**
+ * Authoritative tag feed (C325 follow-up) derived from the same asset/project
+ * seeds as the live `/tags/feed` endpoint. Router-style 422 validation, a
+ * normalized 404 for an unknown project scope and the injectable `"tagFeed"`
+ * failure domain keep empty/error states at parity with live mode. Asset
+ * patches are consulted so the feed agrees with `/tags` after an edit.
+ */
+export async function fetchTagFeed(options?: TagFeedOptions): Promise<TagFeed> {
+  failIfEnabled("tagFeed");
+  validateTagFeedArgs(options);
+  return delay(
+    deriveTagFeed(
+      { assets: ASSETS.map(withAssetOverrides), projects: PROJECTS, now: REFERENCE_NOW },
+      options,
+    ),
+  );
 }
 
 /**

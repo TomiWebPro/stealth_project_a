@@ -190,6 +190,8 @@ import type { SearchFeedOptions } from "./searchFeed";
 import { deriveSearchOverview, validateSearchOverviewArgs } from "./searchOverview";
 import type { SearchOverviewOptions } from "./searchOverview";
 import { deriveSearchStats, validateSearchStatsArgs } from "./searchStats";
+import { deriveTagFeed, validateTagFeedArgs } from "./tagFeed";
+import type { TagFeedOptions } from "./tagFeed";
 import { deriveTagIndex, validateTagArgs } from "./tags";
 import { deriveTagOverview, validateTagOverviewArgs } from "./tagOverview";
 import { deriveTagStats, validateTagStatsArgs } from "./tagStats";
@@ -800,6 +802,37 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       },
       options,
     );
+  }
+
+  // Authoritative tag feed derives the same newest-first distinct-tag view as
+  // the `/tags/feed` endpoint from the shared asset/project seeds; mirror its
+  // 422 validation, unknown-project 404 and page bound over those seeds so live
+  // and mock agree exactly (C325). This literal must precede the `/tags` index
+  // branch below.
+  if (path === "/tags/feed") {
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: TagFeedOptions = {
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateTagFeedArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    try {
+      return deriveTagFeed({ assets: ASSETS, projects: PROJECTS, now: REFERENCE_NOW }, options);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
+      throw cause;
+    }
   }
 
   // Authoritative tag statistics derive a compact snapshot from the same
@@ -2782,6 +2815,10 @@ describe("live vs mock transport parity", () => {
       ["getTags", (api) => api.getTags()],
       ["getTags scoped", (api) => api.getTags({ projectId: filmId })],
       ["getTags filtered", (api) => api.getTags({ projectId: filmId, prefix: "lora", limit: 3 })],
+      ["getTagFeed", (api) => api.getTagFeed()],
+      ["getTagFeed scoped", (api) => api.getTagFeed({ projectId: filmId })],
+      ["getTagFeed limited", (api) => api.getTagFeed({ limit: 2 })],
+      ["getTagFeed scoped and limited", (api) => api.getTagFeed({ projectId: filmId, limit: 1 })],
       ["getTagStats", (api) => api.getTagStats()],
       ["getTagStats scoped", (api) => api.getTagStats({ projectId: filmId })],
       ["getTagOverview", (api) => api.getTagOverview(tagOverviewTag)],
@@ -3090,6 +3127,23 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getTagOverview("no-such-tag-seed")).toBeUndefined();
     expect(await mockApiClient.getTagOverview("no-such-tag-seed")).toBeUndefined();
+    // The tag feed agrees across transports, including scoped/limited variants
+    // and the 404 for an unknown project (C325).
+    const seededTagFeed = await mockApiClient.getTagFeed();
+    expect(await live.getTagFeed()).toEqual(seededTagFeed);
+    expect(seededTagFeed.total).toBeGreaterThan(0);
+    expect(seededTagFeed.items?.length).toBeGreaterThan(0);
+    expect(await live.getTagFeed({ projectId: filmId, limit: 1 })).toEqual(
+      await mockApiClient.getTagFeed({ projectId: filmId, limit: 1 }),
+    );
+    await expect(live.getTagFeed({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+    await expect(mockApiClient.getTagFeed({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
     // The tag-stats snapshot agrees across transports, including its scoped
     // variant and the 404 for an unknown project (tag-stats follow-up).
     expect(await live.getTagStats()).toEqual(await mockApiClient.getTagStats());
@@ -4358,6 +4412,26 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockTagStatsErr).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveTagStatsErr).toMatchObject({ status: 422, code: "validation_error" });
+    // Both reject a malformed tag-feed project id / out-of-range limit with the
+    // same 422 envelope, and an unknown project with the same 404 (C325).
+    for (const bad of [
+      { projectId: "not-a-uuid" },
+      { limit: 0 },
+      { limit: 201 },
+    ]) {
+      const [mockTagFeedErr, liveTagFeedErr] = await Promise.all([
+        mockApiClient.getTagFeed(bad).catch((cause) => cause),
+        live.getTagFeed(bad).catch((cause) => cause),
+      ]);
+      expect(mockTagFeedErr).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveTagFeedErr).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    const [mockTagFeed404, liveTagFeed404] = await Promise.all([
+      mockApiClient.getTagFeed({ projectId: "00000000-0000-4000-8000-000000000000" }).catch((cause) => cause),
+      live.getTagFeed({ projectId: "00000000-0000-4000-8000-000000000000" }).catch((cause) => cause),
+    ]);
+    expect(mockTagFeed404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveTagFeed404).toMatchObject({ status: 404, code: "not_found" });
     // Both reject a malformed tag-overview project id / out-of-range recent
     // limit with the same 422 envelope, and normalize both 404s to undefined.
     for (const bad of [
@@ -4439,6 +4513,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getPublishFeed).toBe("function");
     expect(typeof typed.getPublishOverview).toBe("function");
     expect(typeof typed.getTags).toBe("function");
+    expect(typeof typed.getTagFeed).toBe("function");
     expect(typeof typed.getTagOverview).toBe("function");
     expect(typeof typed.getTagStats).toBe("function");
     expect(typeof typed.getAssetImpact).toBe("function");

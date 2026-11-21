@@ -109,6 +109,7 @@ import {
   fetchSearchOverview,
   fetchSearchStats,
   fetchStorageStats,
+  fetchTagFeed,
   fetchTags,
   fetchTagOverview,
   fetchTagStats,
@@ -165,6 +166,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchPublishFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPublishOverview(ASSETS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTagOverview("lora")).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchTagFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTagStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchConversationFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCommentFeed()).rejects.toBeInstanceOf(ApiError);
@@ -262,6 +264,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchCapabilityFeed()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the tag feed domain", async () => {
+    setMockFailure("tagFeed");
+
+    await expect(fetchTagFeed()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchTagFeed()).resolves.toBeDefined();
   });
 
   it("can be switched off per domain without clearing the rest", async () => {
@@ -1127,6 +1141,7 @@ describe("mock error-state fakes", () => {
             ),
         ],
         ["tagOverview", () => fetchTagOverview("lora")],
+        ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],
         ["projectExports", () => fetchProjectExports(projectId)],
         ["assetExports", () => fetchAssetExports(assetId)],
