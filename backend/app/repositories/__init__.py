@@ -91,6 +91,7 @@ from .upload_feed import UploadFeedRepository
 from .upload_overview import UploadOverviewRepository
 from .upload_stats import UploadStatsRepository
 from .user_overview import UserOverviewRepository
+from .user_stats import UserStatsRepository
 from .membership_overview import MembershipOverviewRepository
 from .version_feed import VersionFeedRepository
 from .version_stats import VersionStatsRepository
@@ -128,6 +129,7 @@ class Repositories:
     upload_overview: UploadOverviewRepository
     upload_stats: UploadStatsRepository
     user_overview: UserOverviewRepository
+    user_stats: UserStatsRepository
     membership_overview: MembershipOverviewRepository
     jobs: JobRepository
     job_stats: JobStatsRepository
@@ -225,6 +227,7 @@ class Repositories:
         upload_overview = UploadOverviewRepository(store, projects, clock=clock)
         upload_stats = UploadStatsRepository(store, projects, clock=clock)
         user_overview = UserOverviewRepository(store, clock=clock)
+        user_stats = UserStatsRepository(store, clock=clock)
         membership_overview = MembershipOverviewRepository(store, clock=clock)
         jobs = JobRepository(store, projects, clock=clock)
         job_stats = JobStatsRepository(store, projects, clock=clock)
@@ -330,6 +333,7 @@ class Repositories:
             upload_overview=upload_overview,
             upload_stats=upload_stats,
             user_overview=user_overview,
+            user_stats=user_stats,
             membership_overview=membership_overview,
             jobs=jobs,
             job_stats=job_stats,

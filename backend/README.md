@@ -342,6 +342,11 @@ All paths are prefixed with `/api/v1`.
   organization/project/conversation/comment/presence counts and bounded
   newest-first projects/comments) derived fresh from the authoritative stores;
   shared 404 `user_not_found` / 422 envelopes
+  `GET /users/stats?org_id=` — authoritative user/community metrics (global
+  account/avatar totals, zero-filled role and per-organization membership
+  breakdowns, 3-decimal average and newest-account recency) derived from the
+  auth store; reuses the `/orgs/stats` canonical membership contracts; optional
+  org scope narrows only the membership breakdowns, with a shared 422 envelope
   `GET /orgs/{org_id}/members/{user_id}/overview?recent_limit=` — authoritative
   single-membership snapshot (joined org/user identity, role + join date,
   whole-scope project/conversation/comment/presence activity scoped to the org,

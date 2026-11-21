@@ -457,6 +457,9 @@ from .user_overview import (
     UserOverview,
     UserOverviewCounts,
 )
+from .user_stats import (
+    UserStats,
+)
 from .membership_overview import (
     MembershipOverview,
     MembershipOverviewCounts,
@@ -855,6 +858,8 @@ __all__ = [
     "UserMembership",
     "UserOverview",
     "UserOverviewCounts",
+    # user stats
+    "UserStats",
     # membership overview
     "MembershipOverview",
     "MembershipOverviewCounts",
