@@ -478,6 +478,9 @@ from .membership_feed import (
     MembershipFeed,
     MembershipFeedItem,
 )
+from .membership_stats import (
+    MembershipStats,
+)
 from .membership_overview import (
     MembershipOverview,
     MembershipOverviewCounts,
@@ -891,6 +894,8 @@ __all__ = [
     # membership feed
     "MembershipFeed",
     "MembershipFeedItem",
+    # membership stats
+    "MembershipStats",
     # membership overview
     "MembershipOverview",
     "MembershipOverviewCounts",

@@ -104,6 +104,7 @@ from .repositories.user_feed import UserFeedRepository
 from .repositories.user_overview import UserOverviewRepository
 from .repositories.user_stats import UserStatsRepository
 from .repositories.membership_feed import MembershipFeedRepository
+from .repositories.membership_stats import MembershipStatsRepository
 from .repositories.membership_overview import MembershipOverviewRepository
 from .repositories.version_feed import VersionFeedRepository
 from .repositories.version_stats import VersionStatsRepository
@@ -365,6 +366,12 @@ def get_membership_feed_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> MembershipFeedRepository:
     return repositories.membership_feed
+
+
+def get_membership_stats_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> MembershipStatsRepository:
+    return repositories.membership_stats
 
 
 def get_membership_overview_repository(
@@ -897,6 +904,7 @@ __all__ = [
     "get_user_overview_repository",
     "get_user_stats_repository",
     "get_membership_feed_repository",
+    "get_membership_stats_repository",
     "get_membership_overview_repository",
     "get_version_feed_repository",
     "get_version_stats_repository",

@@ -83,6 +83,7 @@ export * from "./userOverview";
 export * from "./userFeed";
 export * from "./userStats";
 export * from "./membershipFeed";
+export * from "./membershipStats";
 export * from "./membershipOverview";
 export * from "./eventFeed";
 export * from "./eventStats";

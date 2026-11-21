@@ -378,6 +378,12 @@ All paths are prefixed with `/api/v1`.
   join date, whole-scope total before the `limit` page) derived from the auth
   store with a deterministic `(joined_at, org_id, user_id)` tie-break; optional
   `org_id`/`role` scopes and shared 422 envelope
+  `GET /memberships/stats?org_id=&role=` — authoritative workspace membership
+  metrics (zero-filled role/per-organization breakdowns, distinct user/organization
+  totals, 3-decimal average and newest-membership recency) derived fresh from the
+  auth store, reusing the `/orgs/stats` canonical contracts so the views cannot
+  drift; optional `org_id`/`role` scopes, unknown-org zero-filled 200 and shared
+  422 envelope
 - **Extensions:** `GET /extensions/registry`, `GET /extensions`,
   `POST /extensions/install`, `GET /extensions/{id}`,
   `POST /extensions/{id}/enable|disable`, `DELETE /extensions/{id}`,
