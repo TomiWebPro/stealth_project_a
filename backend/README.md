@@ -196,6 +196,13 @@ All paths are prefixed with `/api/v1`.
   `GET /operations/stats` — authoritative catalog metrics (total/streaming/
   provider coverage, setting counts and zero-free asset-type breakdowns) derived
   from the operation catalog
+  `GET /operations/{operation_id}/stats?project_id=` — authoritative single-operation
+  execution metrics (zero-filled lifecycle status breakdown reusing the
+  `/jobs/stats` buckets, per-status totals, terminal success rate, in-flight/
+  completed counts, mean duration and newest-job recency) derived fresh from the
+  job store; optional project scope; unknown operation → shared 404
+  `operation_not_found`, unknown project → `project_not_found`, malformed id →
+  shared 422 envelope
   `GET|POST /jobs`, `GET /jobs/{id}`, `GET /jobs/{id}/events`,
   `POST /jobs/{id}/cancel|retry|run`,
   `GET /jobs/{id}/events/stream` (SSE, `since`/`idle_timeout`)

@@ -60,6 +60,7 @@ from .repositories.jobs import JobRepository
 from .repositories.operation_feed import OperationFeedRepository
 from .repositories.operation_overview import OperationOverviewRepository
 from .repositories.operation_stats import OperationStatsRepository
+from .repositories.operation_execution_stats import OperationExecutionStatsRepository
 from .repositories.pipeline_stats import PipelineStatsRepository
 from .repositories.pipeline_feed import PipelineFeedRepository
 from .repositories.chain_overview import ChainOverviewRepository
@@ -433,6 +434,12 @@ def get_operation_stats_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> OperationStatsRepository:
     return repositories.operation_stats
+
+
+def get_operation_execution_stats_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> OperationExecutionStatsRepository:
+    return repositories.operation_execution_stats
 
 
 def get_pipeline_stats_repository(
@@ -817,6 +824,7 @@ __all__ = [
     "get_operation_feed_repository",
     "get_operation_overview_repository",
     "get_operation_stats_repository",
+    "get_operation_execution_stats_repository",
     "get_pipeline_stats_repository",
     "get_pipeline_feed_repository",
     "get_chain_overview_repository",

@@ -53,6 +53,7 @@ from .capability_feed import CapabilityFeedRepository
 from .operation_feed import OperationFeedRepository
 from .operation_overview import OperationOverviewRepository
 from .operation_stats import OperationStatsRepository
+from .operation_execution_stats import OperationExecutionStatsRepository
 from .pipeline_stats import PipelineStatsRepository
 from .pipeline_feed import PipelineFeedRepository
 from .chain_overview import ChainOverviewRepository
@@ -145,6 +146,7 @@ class Repositories:
     operation_feed: OperationFeedRepository
     operation_overview: OperationOverviewRepository
     operation_stats: OperationStatsRepository
+    operation_execution_stats: OperationExecutionStatsRepository
     pipeline_stats: PipelineStatsRepository
     pipeline_feed: PipelineFeedRepository
     chain_overview: ChainOverviewRepository
@@ -243,6 +245,7 @@ class Repositories:
         lineage_overview = LineageOverviewRepository(store, projects, clock=clock)
         operation_feed = OperationFeedRepository(store, clock=clock)
         operation_stats = OperationStatsRepository(store, clock=clock)
+        operation_execution_stats = OperationExecutionStatsRepository(store, projects, clock=clock)
         pipeline_stats = PipelineStatsRepository(store, projects, clock=clock)
         pipeline_feed = PipelineFeedRepository(store, projects, clock=clock)
         chain_overview = ChainOverviewRepository(store, projects, clock=clock)
@@ -351,6 +354,7 @@ class Repositories:
             operation_feed=operation_feed,
             operation_overview=operation_overview,
             operation_stats=operation_stats,
+            operation_execution_stats=operation_execution_stats,
             pipeline_stats=pipeline_stats,
             pipeline_feed=pipeline_feed,
             chain_overview=chain_overview,

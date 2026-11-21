@@ -261,6 +261,9 @@ from .operation_stats import (
     OperationStats,
     OperationTypeCount,
 )
+from .operation_execution_stats import (
+    OperationExecutionStats,
+)
 from .organization_feed import (
     OrganizationFeed,
     OrganizationFeedItem,
@@ -736,6 +739,8 @@ __all__ = [
     # operation stats
     "OperationStats",
     "OperationTypeCount",
+    # operation execution stats
+    "OperationExecutionStats",
     # organization feed
     "OrganizationFeed",
     "OrganizationFeedItem",
