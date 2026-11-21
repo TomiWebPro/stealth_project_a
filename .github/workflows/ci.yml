@@ -10206,6 +10206,163 @@ jobs:
                     and bool(mcblb.get("error", {}).get("request_id")),
                     mc_bad_limit_res.text)
 
+          # Authoritative job event calendar (C418 backend / C420 mocks) is the
+          # newest /api/v1 URL the live client calls via getEventCalendar
+          # (GET /events/calendar?project_id=&type=&limit=): a newest-first page
+          # of active UTC days bucketed by each event's timestamp from the exact
+          # same authoritative event feed /events/feed reads (no second index;
+          # orphans skipped, so the two cannot drift). Re-fetch the feed now so
+          # the agreement checks see the same store state. Probe the snapshot
+          # shape, the zero-filled event-type breakdown and its partition
+          # invariant, day shapes + newest-first ordering, agreement with the
+          # feed, the project/type scopes, the limit page bound and the shared
+          # 404/422 envelopes.
+          ec_feed = httpx.get(f"{base}/events/feed", params={"limit": 200}, timeout=5)
+          ecfbody = ec_feed.json() if ec_feed.status_code == 200 else {}
+          ecal = httpx.get(f"{base}/events/calendar", timeout=5)
+          ecalbody = ecal.json() if ecal.status_code == 200 else {}
+          check("events/calendar 200 snapshot shape",
+                ecal.status_code == 200 and all(
+                    k in ecalbody for k in ("days", "total", "total_events",
+                                           "by_type", "newest_event_at", "generated_at"))
+                and isinstance(ecalbody.get("days"), list)
+                and isinstance(ecalbody.get("total"), int) and ecalbody.get("total", -1) >= 0
+                and isinstance(ecalbody.get("total_events"), int)
+                and ecalbody.get("total_events", -1) >= 0
+                and isinstance(ecalbody.get("by_type"), list)
+                and bool(ecalbody.get("generated_at")),
+                ecal.text)
+          check("events/calendar by_type breakdown shapes",
+                ecal.status_code == 200
+                and all(isinstance(t, dict) and "type" in t and "count" in t
+                        and isinstance(t.get("type"), str) and isinstance(t.get("count"), int)
+                        and t.get("count") >= 0
+                        for t in ecalbody.get("by_type", [])),
+                ecal.text)
+          ec_types = {t.get("type") for t in ecalbody.get("by_type", [])}
+          check("events/calendar by_type zero-filled canonical types",
+                ecal.status_code == 200
+                and ec_types >= {"status", "progress", "intermediate",
+                                 "result", "error", "log"},
+                ecal.text)
+          check("events/calendar by_type partitions total_events",
+                ecal.status_code == 200
+                and sum(t.get("count", 0) for t in ecalbody.get("by_type", []))
+                    == ecalbody.get("total_events"),
+                ecal.text)
+          check("events/calendar day shapes",
+                ecal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_type"), list)
+                        and all(isinstance(t, dict) and isinstance(t.get("type"), str)
+                                and isinstance(t.get("count"), int)
+                                for t in day.get("by_type", []))
+                        for day in ecalbody.get("days", [])),
+                ecal.text)
+          check("events/calendar day by_type partitions count",
+                ecal.status_code == 200
+                and all(sum(t.get("count", 0) for t in day.get("by_type", []))
+                        == day.get("count") for day in ecalbody.get("days", [])),
+                ecal.text)
+          ec_dates = [day.get("date") for day in ecalbody.get("days", [])]
+          check("events/calendar days newest-first",
+                ec_dates == sorted(ec_dates, reverse=True),
+                ecal.text)
+          check("events/calendar totals invariants",
+                ecal.status_code == 200
+                and ecalbody.get("total") == len(ecalbody.get("days", []))
+                and sum(day.get("count", 0) for day in ecalbody.get("days", []))
+                    == ecalbody.get("total_events"),
+                ecal.text)
+          check("events/calendar agrees with feed total",
+                ecal.status_code == 200 and ec_feed.status_code == 200
+                and ecalbody.get("total_events") == ecfbody.get("total"),
+                ecal.text)
+          check("events/calendar newest-event recency",
+                ecal.status_code == 200 and ec_feed.status_code == 200
+                and ecalbody.get("newest_event_at")
+                    == max((i.get("timestamp") for i in ecfbody.get("items", [])),
+                           default=None),
+                ecal.text)
+          check("events/calendar derives active days",
+                ecal.status_code == 200 and ecalbody.get("total", 0) >= 1
+                and ecalbody.get("total_events", 0) >= 1
+                and len(ecalbody.get("days", [])) >= 1,
+                ecal.text)
+          check("events/calendar request-id header",
+                "x-request-id" in {k.lower() for k in ecal.headers},
+                str(dict(ecal.headers)))
+          ec_limited = httpx.get(f"{base}/events/calendar", params={"limit": 1}, timeout=5)
+          eclb = ec_limited.json() if ec_limited.status_code == 200 else {}
+          check("events/calendar limit=1 page bound",
+                ec_limited.status_code == 200 and len(eclb.get("days", [])) <= 1
+                and eclb.get("total") == ecalbody.get("total")
+                and eclb.get("total_events") == ecalbody.get("total_events"),
+                ec_limited.text)
+          if project_id:
+              ec_proj = httpx.get(
+                  f"{base}/events/calendar", params={"project_id": project_id}, timeout=5)
+              ecpb = ec_proj.json() if ec_proj.status_code == 200 else {}
+              check("events/calendar project scope 200",
+                    ec_proj.status_code == 200
+                    and 0 <= ecpb.get("total", -1) <= ecalbody.get("total", 0)
+                    and 0 <= ecpb.get("total_events", -1) <= ecalbody.get("total_events", 0)
+                    and sum(t.get("count", 0) for t in ecpb.get("by_type", []))
+                        == ecpb.get("total_events"),
+                    ec_proj.text)
+          else:
+              check("events/calendar project scope setup", False, "no project id available")
+          ec_type_feed = httpx.get(f"{base}/events/feed", params={"type": "status"}, timeout=5)
+          ectfbody = ec_type_feed.json() if ec_type_feed.status_code == 200 else {}
+          ec_type = httpx.get(f"{base}/events/calendar", params={"type": "status"}, timeout=5)
+          ectb = ec_type.json() if ec_type.status_code == 200 else {}
+          check("events/calendar type filter 200",
+                ec_type.status_code == 200
+                and ectb.get("total_events", -1) >= 1
+                and ectb.get("total_events") == ectfbody.get("total")
+                and sum(t.get("count", 0) for t in ectb.get("by_type", []))
+                    == ectb.get("total_events")
+                and all(t.get("count", 0) == 0 for t in ectb.get("by_type", [])
+                        if t.get("type") != "status"),
+                ec_type.text)
+          ec_missing_proj = httpx.get(
+              f"{base}/events/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          ecmp = ec_missing_proj.json() if ec_missing_proj.status_code == 404 else {}
+          check("events/calendar 404 project_not_found envelope",
+                ec_missing_proj.status_code == 404
+                and ecmp.get("error", {}).get("code") == "project_not_found"
+                and bool(ecmp.get("error", {}).get("request_id")),
+                ec_missing_proj.text)
+          ec_bad_proj = httpx.get(
+              f"{base}/events/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          ecbp = ec_bad_proj.json() if ec_bad_proj.status_code == 422 else {}
+          check("events/calendar 422 malformed project id envelope",
+                ec_bad_proj.status_code == 422
+                and ecbp.get("error", {}).get("code") == "validation_error"
+                and bool(ecbp.get("error", {}).get("request_id")),
+                ec_bad_proj.text)
+          ec_bad_type = httpx.get(
+              f"{base}/events/calendar", params={"type": "not-a-type"}, timeout=5)
+          ecbt = ec_bad_type.json() if ec_bad_type.status_code == 422 else {}
+          check("events/calendar 422 invalid type envelope",
+                ec_bad_type.status_code == 422
+                and ecbt.get("error", {}).get("code") == "validation_error"
+                and bool(ecbt.get("error", {}).get("request_id")),
+                ec_bad_type.text)
+          for ec_bad_limit in (0, 366):
+              ec_bad_limit_res = httpx.get(
+                  f"{base}/events/calendar", params={"limit": ec_bad_limit}, timeout=5)
+              ecblb = ec_bad_limit_res.json() if ec_bad_limit_res.status_code == 422 else {}
+              check(f"events/calendar 422 invalid limit {ec_bad_limit} envelope",
+                    ec_bad_limit_res.status_code == 422
+                    and ecblb.get("error", {}).get("code") == "validation_error"
+                    and bool(ecblb.get("error", {}).get("request_id")),
+                    ec_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
