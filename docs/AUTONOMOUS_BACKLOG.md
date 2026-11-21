@@ -4967,6 +4967,29 @@ this file is the execution checklist.
   well. Lint clean, 2446 tests, build green. ✅ 2026-11-21 — `8a5181c`
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
+- [x] C332 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  message feed endpoint from C329/C331
+  (`GET /api/v1/messages/feed?conversation_id=&project_id=&role=&limit=`): reuse
+  the conversation created in the conversations/feed probe (seed user message +
+  appended assistant reply) so the derived feed has real items, then probe the
+  snapshot shape (`items`/`total`/`generated_at`), derived item shapes (message/
+  conversation/project ids + joined titles and project name, role/status, content
+  preview, attachment count, operation id and creation time), newest-first
+  `(created_at, message_id)` ordering, the whole-scope `total` before the `limit`
+  page (page bounded, total unchanged), the conversation/project scopes and both
+  role filters (user/assistant), plus the shared 404 `conversation_not_found` /
+  `project_not_found` and 422 `validation_error` envelopes (malformed ids +
+  invalid role + invalid limit 0/201) with request-id, keeping CI aligned with
+  the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo
+  grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C332 was added under the Never-empty well; resolves
+  the C331 CI live-smoke follow-up. Verified the exact embedded smoke script
+  against a real ASGI server on a dynamically chosen free port (746 checks OK,
+  exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); both suites green
+  (frontend lint clean/2446 tests/build, backend pytest 1773).
+  ✅ 2026-11-21 — `a5aea73`
+  Screens message-feed rendering remains a screens follow-up.
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -5334,3 +5357,4 @@ this file is the execution checklist.
 - 2026-11-21 — `4b75ef9` — C329 (backend): added authoritative `GET /api/v1/messages/feed?conversation_id=&project_id=&role=&limit=` — a bounded, newest-first workspace message feed derived fresh from the authoritative MESSAGES/CONVERSATIONS/PROJECTS stores (no second index); each row carries message identity + a whitespace-normalized/truncated content preview, joined conversation/project names with a stable "Unknown project" fallback, role/status/attachment count/operation id and creation time, ordered by deterministic `(created_at, message_id)` with orphan messages skipped and a whole-scope `total` before the `limit` page; optional `conversation_id`/`project_id`/`role` scopes use shared 404 `conversation_not_found`/`project_not_found` and 422 `validation_error` envelopes. `MessageFeed`/`MessageFeedItem` mirrored in `frontend/src/types/messageFeed.ts` + exported from the types index, README endpoint list synced, 11 tests × 2 storage backends green (1773 passed; contract parity + route-surface guard + frontend tsc clean). Mocks/screens/CI wiring of the feed is a follow-up. My owned backend column had no unchecked items (only the repo-wide C6 docs pass remains, owned by other agents), so C329 was added under the Never-empty well.
 - 2026-11-21 — `2f5757c` — C330 (screens): rendered the authoritative tag feed (C325/C327/C328 follow-up) via `useTagFeed` — a reusable `TagFeedPanel` on Home (workspace-wide), the Assets browser and project detail (project-scoped) with page-size chips and newest-first distinct-tag rows showing a hashed tag badge, distinct live-asset/project counts and newest-tagged-asset recency, plus loading/error/missing/empty/populated states — every display value derived in tested `tagFeedHelpers`. Resolves the C328 screens follow-up. Rows stay read-only (no tag-detail route); no new route was added. My owned column had no unchecked rows, so C330 was added under the Never-empty well. Lint clean, 2430 tests, build green.
 - 2026-11-21 — `8a5181c` — C331 (mocks): wired the authoritative message feed (C329 follow-up) end to end — `getMessageFeed`/`useMessageFeed` atomically across mockApi (seed-derived newest-first message feed with normalized/truncated previews, joined conversation/project context and "Unknown project" fallback, orphan exclusion, conversation/project/role scopes, whole-scope total before the limit page, router-style 422, specific 404 codes and injectable `messageFeed` failure), the stable ApiClient facade, live httpApiClient (`GET /messages/feed?conversation_id=&project_id=&role=&limit=`), queryKeys and useQueries, with a shared `lib/messageFeed` derivation/validation helper reusing the conversation-feed excerpt rule and populated/empty/error tests; parity guard extended to both transports (shape/scoped/limited/role/404/422 + surface guard) plus dedicated derivation/mockApi/httpApiClient/queryKeys/failure-domain tests. Resolves the C329 mocks-transport follow-up. My owned column had no unchecked rows, so C331 was added under the Never-empty well. Lint clean, 2446 tests, build green. Screens rendering + CI live-smoke probe are follow-ups for those agents.
+- 2026-11-21 — `a5aea73` — C332 (CI): extended the live-mode HTTP smoke job with the authoritative message feed endpoint from C329/C331 (`GET /api/v1/messages/feed?conversation_id=&project_id=&role=&limit=`) — reusing the conversation created in the conversations/feed probe (seed user message + appended assistant reply), then probing the snapshot shape (`items`/`total`/`generated_at`), derived item shapes (message/conversation/project ids + joined titles and project name, role/status, content preview, attachment count, operation id, creation time), newest-first `(created_at, message_id)` ordering, the whole-scope total before the `limit` page (page bounded, total unchanged), the conversation/project scopes and both role filters (user/assistant), plus the shared 404 `conversation_not_found`/`project_not_found` and 422 `validation_error` envelopes (malformed ids + invalid role + invalid limit 0/201) with request-id, keeping CI aligned with the exact `/api/v1` URLs the live client calls as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by other agents), so C332 was added under the Never-empty well; resolves the C331 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (746 checks OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); both suites green (frontend lint clean/2446 tests/build, backend pytest 1773). Screens message-feed rendering remains a screens follow-up.
