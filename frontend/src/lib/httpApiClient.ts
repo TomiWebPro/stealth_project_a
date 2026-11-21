@@ -86,6 +86,8 @@ import { userOverviewQueryParams } from "./userOverview";
 import type { UserOverviewOptions } from "./userOverview";
 import { organizationStatsQueryParams } from "./organizationStats";
 import type { OrganizationStatsOptions } from "./organizationStats";
+import { userFeedQueryParams } from "./userFeed";
+import type { UserFeedOptions } from "./userFeed";
 import { userStatsQueryParams } from "./userStats";
 import type { UserStatsOptions } from "./userStats";
 import { orchestrationFeedQueryParams } from "./orchestrationFeed";
@@ -246,6 +248,7 @@ import type {
   UploadOverview,
   UploadStats,
   User,
+  UserFeed,
   UserOverview,
   UserStats,
   VersionFeed,
@@ -613,6 +616,11 @@ export function createHttpApiClient(
     /** Authoritative user/community metrics derived by `/users/stats` (C337). */
     getUserStats(options?: UserStatsOptions): Promise<UserStats> {
       return request<UserStats>("/users/stats", userStatsQueryParams(options));
+    },
+
+    /** Newest-first authoritative account feed derived by `/users/feed` (C341). */
+    getUserFeed(options?: UserFeedOptions): Promise<UserFeed> {
+      return request<UserFeed>("/users/feed", userFeedQueryParams(options));
     },
 
     /**

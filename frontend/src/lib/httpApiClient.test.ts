@@ -4802,3 +4802,51 @@ describe("createHttpApiClient user stats", () => {
     });
   });
 });
+
+describe("getUserFeed", () => {
+  const feed = {
+    items: [
+      {
+        user_id: "11111111-1111-4111-8111-111111111111",
+        email: "dev@studio.local",
+        display_name: "Dev User",
+        avatar_url: null,
+        membership_count: 2,
+        created_at: "2026-01-06T00:00:00Z",
+      },
+    ],
+    total: 1,
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /users/feed with the org scope and page bound and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/users/feed": feed });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getUserFeed()).resolves.toEqual(feed);
+    await expect(api.getUserFeed({ orgId: "11111111-1111-4111-8111-111111111111", limit: 1 })).resolves.toEqual(feed);
+
+    const first = new URL(calls[0] ?? "");
+    expect(first.pathname).toBe(`${API_PREFIX}/users/feed`);
+    expect(first.searchParams.get("org_id")).toBeNull();
+    expect(first.searchParams.get("limit")).toBeNull();
+    const second = new URL(calls[1] ?? "");
+    expect(second.searchParams.get("org_id")).toBe("11111111-1111-4111-8111-111111111111");
+    expect(second.searchParams.get("limit")).toBe("1");
+  });
+
+  it("surfaces the shared validation envelope instead of swallowing it", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Feed limit must be between 1 and 200." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getUserFeed({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Feed limit must be between 1 and 200.",
+    });
+  });
+});

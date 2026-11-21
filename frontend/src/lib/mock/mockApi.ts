@@ -143,6 +143,8 @@ import {
   validateOrganizationStatsArgs,
 } from "../organizationStats";
 import type { OrganizationStatsOptions } from "../organizationStats";
+import { deriveUserFeed, validateUserFeedArgs } from "../userFeed";
+import type { UserFeedOptions } from "../userFeed";
 import { deriveUserStats, validateUserStatsArgs } from "../userStats";
 import type { UserStatsOptions } from "../userStats";
 import {
@@ -285,6 +287,7 @@ import type {
   OrganizationFeed,
   OrganizationOverview,
   OrganizationStats,
+  UserFeed,
   UserStats,
   OrchestrationFeed,
   OrchestrationRun,
@@ -827,6 +830,21 @@ export async function fetchUserStats(options?: UserStatsOptions): Promise<UserSt
       { users: USERS, organizations: ORGANIZATIONS, members: ORGANIZATION_MEMBERS, now: REFERENCE_NOW },
       options,
     ),
+  );
+}
+
+/**
+ * Authoritative account feed (C341) derived from the same user/organization/
+ * member seeds as the live `/users/feed` endpoint. Router-style 422 validation
+ * for a malformed org id / out-of-range limit, an org scope that narrows only
+ * membership counts while the account list stays global, and the `"userFeed"`
+ * failure domain keep error/empty states at parity with live mode.
+ */
+export async function fetchUserFeed(options?: UserFeedOptions): Promise<UserFeed> {
+  failIfEnabled("userFeed");
+  validateUserFeedArgs(options);
+  return delay(
+    deriveUserFeed(USERS, ORGANIZATIONS, ORGANIZATION_MEMBERS, REFERENCE_NOW, options),
   );
 }
 

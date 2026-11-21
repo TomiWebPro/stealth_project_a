@@ -383,6 +383,16 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the user feed key by organization and page bound", () => {
+    expect(queryKeys.userFeed.feed()).toEqual(["user-feed", "feed", "all", "all"]);
+    expect(queryKeys.userFeed.feed({ orgId: "o1", limit: 5 })).toEqual([
+      "user-feed",
+      "feed",
+      "o1",
+      5,
+    ]);
+  });
+
   it("scopes the pipeline stats key by project", () => {
     expect(queryKeys.pipelineStats.summary()).toEqual(["pipeline-stats", "summary", "all"]);
     expect(queryKeys.pipelineStats.summary({ projectId: "p1" })).toEqual([

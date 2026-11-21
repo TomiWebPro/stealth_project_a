@@ -114,6 +114,8 @@ import {
   deriveOrganizationStats,
   validateOrganizationStatsArgs,
 } from "./organizationStats";
+import { deriveUserFeed, validateUserFeedArgs } from "./userFeed";
+import type { UserFeedOptions } from "./userFeed";
 import { deriveUserStats, validateUserStatsArgs } from "./userStats";
 import type { UserStatsOptions } from "./userStats";
 import type { ImpactOptions } from "./impact";
@@ -1974,6 +1976,32 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     );
   }
 
+  // Authoritative account feed derives the same newest-first view as the
+  // `/users/feed` endpoint from the shared auth seeds; reproduce the router's
+  // 422 validation, page bound and repository derivation so live and mock
+  // agree exactly. Only membership counts are narrowed by org_id — the account
+  // list and total stay global, matching `/users/stats?org_id=`.
+  if (path === "/users/feed") {
+    const org = params.get("org_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: UserFeedOptions = {
+      ...(org ? { orgId: org } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateUserFeedArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveUserFeed(USERS, ORGANIZATIONS, ORGANIZATION_MEMBERS, REFERENCE_NOW, options);
+  }
+
   // Authoritative production-pipeline stats are derived from the three chain
   // stores on every call; reproduce the router's 422 validation, unknown-project
   // 404 and the repository derivation over the shared chain seeds so live and
@@ -2737,6 +2765,10 @@ describe("live vs mock transport parity", () => {
       ["getUserStats", (api) => api.getUserStats()],
       ["getUserStats scoped", (api) => api.getUserStats({ orgId })],
       ["getUserStats unknown", (api) => api.getUserStats({ orgId: "00000000-0000-4000-8000-000000000000" })],
+      ["getUserFeed", (api) => api.getUserFeed()],
+      ["getUserFeed scoped", (api) => api.getUserFeed({ orgId })],
+      ["getUserFeed limited", (api) => api.getUserFeed({ limit: 2 })],
+      ["getUserFeed unknown", (api) => api.getUserFeed({ orgId: "00000000-0000-4000-8000-000000000000" })],
       ["getOrganizationOverview", (api) => api.getOrganizationOverview(orgId)],
       ["getOrganizationOverview limited", (api) => api.getOrganizationOverview(orgId, { recentLimit: 2 })],
       ["getUserOverview", (api) => api.getUserOverview(CURRENT_USER.id)],
@@ -4532,6 +4564,34 @@ describe("live vs mock transport parity", () => {
     expect(mockUserStats422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveUserStats422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // Both transports derive the same newest-first account feed, narrowing only
+    // membership counts under an org scope and zero-filling them for an unknown
+    // org while the account list and total stay global (C341).
+    const seededUserFeed = await mockApiClient.getUserFeed();
+    expect(await live.getUserFeed()).toEqual(seededUserFeed);
+    expect(seededUserFeed.total).toBeGreaterThan(0);
+    expect(seededUserFeed.items?.length).toBe(seededUserFeed.total);
+    expect(
+      seededUserFeed.items?.every((item) => item.membership_count >= 0),
+    ).toBe(true);
+    expect(await live.getUserFeed({ orgId })).toEqual(await mockApiClient.getUserFeed({ orgId }));
+    expect(await live.getUserFeed({ limit: 1 })).toEqual(await mockApiClient.getUserFeed({ limit: 1 }));
+    expect(await live.getUserFeed({ orgId: missingId })).toEqual(
+      await mockApiClient.getUserFeed({ orgId: missingId }),
+    );
+    const [mockUserFeed422, liveUserFeed422] = await Promise.all([
+      mockApiClient.getUserFeed({ orgId: "not-a-uuid" }).catch((cause) => cause),
+      live.getUserFeed({ orgId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockUserFeed422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveUserFeed422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockUserFeedLimit422, liveUserFeedLimit422] = await Promise.all([
+      mockApiClient.getUserFeed({ limit: 0 }).catch((cause) => cause),
+      live.getUserFeed({ limit: 0 }).catch((cause) => cause),
+    ]);
+    expect(mockUserFeedLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveUserFeedLimit422).toMatchObject({ status: 422, code: "validation_error" });
+
     // Both zero-fill an empty provider-stats filter and reject invalid filters
     // with the same 422 envelope.
     expect(await live.getProviderStats({ location: "studio" })).toEqual(
@@ -4786,6 +4846,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getOrganizationFeed).toBe("function");
     expect(typeof typed.getOrganizationStats).toBe("function");
     expect(typeof typed.getUserStats).toBe("function");
+    expect(typeof typed.getUserFeed).toBe("function");
     expect(typeof typed.getOrganizationOverview).toBe("function");
     expect(typeof typed.getUserOverview).toBe("function");
     expect(typeof typed.getMembershipOverview).toBe("function");

@@ -232,6 +232,8 @@ export type {
   UploadStatus,
   UploadStatusCount,
   User,
+  UserFeed,
+  UserFeedItem,
   UserMembership,
   UserOverview,
   UserOverviewCounts,

@@ -48,6 +48,7 @@ import type { MessageFeedOptions } from "../lib/messageFeed";
 import type { MessageStatsOptions } from "../lib/messageStats";
 import type { UserOverviewOptions } from "../lib/userOverview";
 import type { OrganizationStatsOptions } from "../lib/organizationStats";
+import type { UserFeedOptions } from "../lib/userFeed";
 import type { UserStatsOptions } from "../lib/userStats";
 import type { OrchestrationStatsOptions } from "../lib/orchestrationStats";
 import type { OrchestrationFeedOptions } from "../lib/orchestrationFeed";
@@ -136,6 +137,7 @@ import type {
   OrganizationOverview,
   OrganizationStats,
   MembershipOverview,
+  UserFeed,
   UserOverview,
   UserStats,
   OrchestrationFeed,
@@ -488,6 +490,15 @@ export function useUserStats(options?: UserStatsOptions): UseQueryResult<UserSta
   return useQuery({
     queryKey: queryKeys.userStats.summary(options),
     queryFn: () => api.getUserStats(options),
+  });
+}
+
+/** Newest-first authoritative account feed from `/users/feed`, optionally org-scoped/limited (C341). */
+export function useUserFeed(options?: UserFeedOptions): UseQueryResult<UserFeed> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.userFeed.feed(options),
+    queryFn: () => api.getUserFeed(options),
   });
 }
 
