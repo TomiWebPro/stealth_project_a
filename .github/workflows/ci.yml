@@ -118,6 +118,7 @@ jobs:
           python - <<'PY'
           import sys
           import httpx
+          from urllib.parse import quote
 
           base = "http://127.0.0.1:8000/api/v1"
           failures = []
@@ -8628,6 +8629,142 @@ jobs:
                 and tspb.get("error", {}).get("code") == "validation_error"
                 and bool(tspb.get("error", {}).get("request_id")),
                 ts_bad_project.text)
+
+          # Authoritative single timeline-entry overview (C374 backend + C376
+          # mocks) is the newest /api/v1 URL the live client calls via
+          # getTimelineOverview (GET /timeline/{entry_key}/overview?recent_limit=),
+          # where entry_key is the stable '<kind>:<uuid>' composite id from the
+          # timeline feed (URL-encoded by the live client). Reuse a real feed entry
+          # minted by the probes above, then probe the snapshot shape, agreement
+          # with the feed entry, the joined project context, the project-scoped
+          # zero-filled counts + whole-workspace total, the bounded newest-first
+          # sibling page (counts never bounded by the page), the request-id
+          # header and the shared 404 / 422 envelopes.
+          tlo_target = next((i for i in tlbody.get("items", [])
+                             if i.get("kind") in tl_kinds and i.get("id")), None)
+          if tlo_target:
+              tlo_key = f"{tlo_target['kind']}:{tlo_target['id']}"
+              tlo_res = httpx.get(
+                  f"{base}/timeline/{quote(tlo_key, safe='')}/overview", timeout=5)
+              tlo_body = tlo_res.json() if tlo_res.status_code == 200 else {}
+              check("timeline/{key}/overview 200 snapshot shape",
+                    tlo_res.status_code == 200 and all(
+                        k in tlo_body for k in ("entry_key", "kind", "entry_id",
+                                                "project_id", "project_name", "occurred_at",
+                                                "label", "detail", "tone", "counts",
+                                                "recent_entries", "generated_at"))
+                    and isinstance(tlo_body.get("entry_key"), str)
+                    and bool(tlo_body.get("entry_key"))
+                    and tlo_body.get("kind") in tl_kinds
+                    and isinstance(tlo_body.get("entry_id"), str)
+                    and isinstance(tlo_body.get("project_name"), str)
+                    and bool(tlo_body.get("occurred_at"))
+                    and isinstance(tlo_body.get("label"), str)
+                    and bool(tlo_body.get("label"))
+                    and isinstance(tlo_body.get("counts"), dict)
+                    and isinstance(tlo_body.get("recent_entries"), list)
+                    and bool(tlo_body.get("generated_at")),
+                    tlo_res.text)
+              check("timeline/{key}/overview agrees with feed entry",
+                    tlo_res.status_code == 200
+                    and tlo_body.get("entry_key") == tlo_key
+                    and tlo_body.get("kind") == tlo_target.get("kind")
+                    and tlo_body.get("entry_id") == tlo_target.get("id")
+                    and tlo_body.get("occurred_at") == tlo_target.get("occurred_at")
+                    and tlo_body.get("label") == tlo_target.get("label"),
+                    tlo_res.text)
+              tlo_counts = tlo_body.get("counts", {})
+              check("timeline/{key}/overview counts shapes",
+                    tlo_res.status_code == 200
+                    and isinstance(tlo_counts.get("project_entries"), int)
+                    and tlo_counts.get("project_entries", -1) >= 0
+                    and isinstance(tlo_counts.get("project_kinds"), int)
+                    and tlo_counts.get("project_kinds", -1) >= 0
+                    and isinstance(tlo_counts.get("workspace_entries"), int)
+                    and tlo_counts.get("workspace_entries", -1) >= 0
+                    and isinstance(tlo_counts.get("by_kind"), list),
+                    tlo_res.text)
+              check("timeline/{key}/overview zero-filled canonical kinds",
+                    tlo_res.status_code == 200
+                    and {kc.get("kind") for kc in tlo_counts.get("by_kind", [])} >= tl_kinds
+                    and len(tlo_counts.get("by_kind", [])) == len(tl_kinds),
+                    tlo_res.text)
+              check("timeline/{key}/overview by_kind partitions project_entries",
+                    tlo_res.status_code == 200
+                    and sum(kc.get("count", 0) for kc in tlo_counts.get("by_kind", []))
+                        == tlo_counts.get("project_entries"),
+                    tlo_res.text)
+              check("timeline/{key}/overview project_kinds invariant",
+                    tlo_res.status_code == 200
+                    and tlo_counts.get("project_kinds")
+                        == sum(1 for kc in tlo_counts.get("by_kind", [])
+                               if kc.get("count", 0) > 0),
+                    tlo_res.text)
+              check("timeline/{key}/overview workspace total agrees with feed",
+                    tlo_res.status_code == 200
+                    and tlo_counts.get("workspace_entries") == tlbody.get("total"),
+                    tlo_res.text)
+              check("timeline/{key}/overview recent_entries shapes",
+                    tlo_res.status_code == 200
+                    and all(isinstance(item, dict) and item.get("kind") in tl_kinds
+                            and isinstance(item.get("id"), str) and bool(item.get("id"))
+                            and bool(item.get("occurred_at"))
+                            and isinstance(item.get("label"), str)
+                            and item.get("tone") in tl_tones
+                            for item in tlo_body.get("recent_entries", [])),
+                    tlo_res.text)
+              tlo_keys = [(i.get("occurred_at"), i.get("kind"), str(i.get("id")))
+                          for i in tlo_body.get("recent_entries", [])]
+              check("timeline/{key}/overview recent_entries bounded + newest-first",
+                    tlo_res.status_code == 200 and len(tlo_keys) <= 5
+                    and tlo_keys == sorted(tlo_keys, reverse=True),
+                    tlo_res.text)
+              tlo_limited = httpx.get(
+                  f"{base}/timeline/{quote(tlo_key, safe='')}/overview",
+                  params={"recent_limit": 1}, timeout=5)
+              tlo_lbody = tlo_limited.json() if tlo_limited.status_code == 200 else {}
+              check("timeline/{key}/overview recent_limit=1 bounds page not counts",
+                    tlo_limited.status_code == 200
+                    and len(tlo_lbody.get("recent_entries", [])) <= 1
+                    and tlo_lbody.get("counts") == tlo_counts,
+                    tlo_limited.text)
+              check("timeline/{key}/overview request-id header",
+                    "x-request-id" in {k.lower() for k in tlo_res.headers},
+                    str(dict(tlo_res.headers)))
+          else:
+              check("timeline/{key}/overview target setup", False,
+                    "no timeline feed entry available")
+
+          tlo_unknown_key = "project:00000000-0000-4000-8000-000000000000"
+          tlo_missing = httpx.get(
+              f"{base}/timeline/{quote(tlo_unknown_key, safe='')}/overview", timeout=5)
+          tlo404 = tlo_missing.json() if tlo_missing.status_code == 404 else {}
+          check("timeline/{key}/overview 404 shared envelope",
+                tlo_missing.status_code == 404
+                and tlo404.get("error", {}).get("code") == "timeline_entry_not_found"
+                and bool(tlo404.get("error", {}).get("request_id")),
+                tlo_missing.text)
+          tlo_bad_keys = ("bogus-key", "mystery:00000000-0000-4000-8000-000000000001",
+                          "project:not-a-uuid")
+          for tlo_bad_key in tlo_bad_keys:
+              tlo_bad = httpx.get(
+                  f"{base}/timeline/{quote(tlo_bad_key, safe='')}/overview", timeout=5)
+              tlo_bad_body = tlo_bad.json() if tlo_bad.status_code == 422 else {}
+              check(f"timeline/{{key}}/overview 422 malformed key envelope [{tlo_bad_key}]",
+                    tlo_bad.status_code == 422
+                    and tlo_bad_body.get("error", {}).get("code") == "validation_error"
+                    and bool(tlo_bad_body.get("error", {}).get("request_id")),
+                    tlo_bad.text)
+          for tlo_bad_limit in (0, 51):
+              tlo_bad_limit_res = httpx.get(
+                  f"{base}/timeline/{quote(tlo_unknown_key, safe='')}/overview",
+                  params={"recent_limit": tlo_bad_limit}, timeout=5)
+              tlo_limit_body = tlo_bad_limit_res.json() if tlo_bad_limit_res.status_code == 422 else {}
+              check(f"timeline/{{key}}/overview 422 invalid recent_limit={tlo_bad_limit} envelope",
+                    tlo_bad_limit_res.status_code == 422
+                    and tlo_limit_body.get("error", {}).get("code") == "validation_error"
+                    and bool(tlo_limit_body.get("error", {}).get("request_id")),
+                    tlo_bad_limit_res.text)
 
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
