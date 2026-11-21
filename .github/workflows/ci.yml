@@ -7822,6 +7822,107 @@ jobs:
                     and bool(usfblbody.get("error", {}).get("request_id")),
                     usf_bad_limit_res.text)
 
+          # Authoritative per-operation execution statistics (C345 backend +
+          # C347 mocks) is the newest /api/v1 URL the live client calls via
+          # getOperationExecutionStats
+          # (GET /operations/{operation_id}/stats?project_id=): one catalog
+          # operation's execution history derived fresh from the authoritative
+          # job store (the same collection /jobs writes and /jobs/stats
+          # aggregates), reusing the canonical job-status buckets. Probe the
+          # snapshot shape, the zero-filled-by-status breakdown and its partition
+          # invariants, the derived success/duration values, the request-id
+          # header, the optional project scope, and the shared 404 (unknown
+          # operation / unknown project) and 422 envelopes, keeping CI aligned
+          # with the exact /api/v1 URLs the live client calls as the repo grows.
+          oe_op = "text-to-image"
+          oe_stats = httpx.get(f"{base}/operations/{oe_op}/stats", timeout=5)
+          oeb = oe_stats.json() if oe_stats.status_code == 200 else {}
+          check("operations/{id}/stats 200 snapshot shape",
+                oe_stats.status_code == 200 and all(
+                    k in oeb for k in (
+                        "operation_id", "total", "by_status", "succeeded", "failed",
+                        "canceled", "success_rate", "in_flight", "completed",
+                        "average_duration_seconds", "newest_job_at", "generated_at"))
+                and oeb.get("operation_id") == oe_op
+                and isinstance(oeb.get("total"), int) and oeb.get("total", -1) >= 0
+                and isinstance(oeb.get("by_status"), list)
+                and all(isinstance(s, dict) and "status" in s and "count" in s
+                        for s in oeb.get("by_status", []))
+                and all(isinstance(oeb.get(k), int) and oeb.get(k, -1) >= 0
+                        for k in ("succeeded", "failed", "canceled", "in_flight", "completed"))
+                and isinstance(oeb.get("success_rate"), (int, float)),
+                oe_stats.text)
+          oe_status = {
+              s.get("status"): s.get("count")
+              for s in oeb.get("by_status", []) if isinstance(s, dict)}
+          check("operations/{id}/stats canonical status buckets",
+                oe_stats.status_code == 200
+                and set(oe_status) == {"queued", "running", "succeeded", "failed", "canceled"}
+                and all(isinstance(c, int) and c >= 0 for c in oe_status.values()),
+                oe_stats.text)
+          check("operations/{id}/stats breakdown partition invariants",
+                oe_stats.status_code == 200
+                and sum(oe_status.values()) == oeb.get("total")
+                and oeb.get("in_flight")
+                == oe_status.get("queued", 0) + oe_status.get("running", 0)
+                and oeb.get("completed")
+                == oeb.get("succeeded", 0) + oeb.get("failed", 0) + oeb.get("canceled", 0),
+                oe_stats.text)
+          check("operations/{id}/stats derived success rate and counters",
+                oe_stats.status_code == 200
+                and 0.0 <= oeb.get("success_rate", -1) <= 1.0
+                and all(0 <= oeb.get(k, -1) <= oeb.get("total", 0)
+                        for k in ("succeeded", "failed", "canceled")),
+                oe_stats.text)
+          check("operations/{id}/stats request-id header",
+                "x-request-id" in {k.lower() for k in oe_stats.headers},
+                str(dict(oe_stats.headers)))
+          check("operations/{id}/stats derives submitted jobs",
+                oe_stats.status_code == 200
+                and oeb.get("total", 0) >= 1
+                and bool(oeb.get("generated_at")),
+                oe_stats.text)
+          if project_id:
+              oe_scoped = httpx.get(
+                  f"{base}/operations/{oe_op}/stats",
+                  params={"project_id": project_id}, timeout=5)
+              oesb = oe_scoped.json() if oe_scoped.status_code == 200 else {}
+              check("operations/{id}/stats project scope 200",
+                    oe_scoped.status_code == 200
+                    and oesb.get("operation_id") == oe_op
+                    and isinstance(oesb.get("total"), int)
+                    and 0 <= oesb.get("total", -1) <= oeb.get("total", 0),
+                    oe_scoped.text)
+          else:
+              check("operations/{id}/stats project scope setup", False,
+                    "no project id available")
+          oe_unknown = httpx.get(
+              f"{base}/operations/definitely-not-a-real-operation-ci/stats", timeout=5)
+          oeub = oe_unknown.json() if oe_unknown.status_code == 404 else {}
+          check("operations/{id}/stats unknown operation 404 envelope",
+                oe_unknown.status_code == 404
+                and oeub.get("error", {}).get("code") == "operation_not_found"
+                and bool(oeub.get("error", {}).get("request_id")),
+                oe_unknown.text)
+          oe_missing_project = httpx.get(
+              f"{base}/operations/{oe_op}/stats",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          oemb = oe_missing_project.json() if oe_missing_project.status_code == 404 else {}
+          check("operations/{id}/stats unknown project 404 envelope",
+                oe_missing_project.status_code == 404
+                and oemb.get("error", {}).get("code") == "project_not_found"
+                and bool(oemb.get("error", {}).get("request_id")),
+                oe_missing_project.text)
+          oe_bad_project = httpx.get(
+              f"{base}/operations/{oe_op}/stats",
+              params={"project_id": "not-a-uuid"}, timeout=5)
+          oebb = oe_bad_project.json() if oe_bad_project.status_code == 422 else {}
+          check("operations/{id}/stats 422 malformed project id envelope",
+                oe_bad_project.status_code == 422
+                and oebb.get("error", {}).get("code") == "validation_error"
+                and bool(oebb.get("error", {}).get("request_id")),
+                oe_bad_project.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
