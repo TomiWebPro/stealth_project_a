@@ -114,6 +114,7 @@ import {
   fetchStorageStats,
   fetchTagOverview,
   fetchTimeline,
+  fetchTimelineStats,
   fetchUploadFeed,
   fetchUploadOverview,
   fetchUploadStats,
@@ -254,6 +255,69 @@ describe("mock API unified timeline (C365 follow-up)", () => {
 
     setMockFailure("timeline");
     await expect(fetchTimeline()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+  });
+});
+
+describe("mock API timeline statistics (C369 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated snapshot that agrees with the timeline feed", async () => {
+    const stats = await fetchTimelineStats();
+    const feed = await fetchTimeline();
+    expect(stats.total_entries).toBe(feed.total);
+    expect(stats.generated_at).toBe(REFERENCE_NOW);
+    expect(stats.by_kind?.map((entry) => entry.kind)).toEqual([
+      "project",
+      "asset",
+      "job",
+      "conversation",
+      "message",
+      "comment",
+      "upload",
+    ]);
+    expect((stats.by_kind ?? []).reduce((sum, entry) => sum + entry.count, 0)).toBe(
+      stats.total_entries,
+    );
+    expect((stats.by_project ?? []).reduce((sum, entry) => sum + entry.entries, 0)).toBe(
+      stats.total_entries,
+    );
+    expect(stats.total_projects).toBe((stats.by_project ?? []).length);
+  });
+
+  it("honors project scope and zero-fills the quiet scope's buckets", async () => {
+    const scoped = await fetchTimelineStats({ projectId: filmId });
+    expect((scoped.by_project ?? []).every((entry) => entry.project_id === filmId)).toBe(true);
+    expect(scoped.total_projects).toBe(1);
+
+    // The seeded "Blank Slate" project carries only its own project row and an
+    // empty conversation — no assets, jobs, messages, comments or uploads.
+    const quiet = await fetchTimelineStats({ projectId: emptyId });
+    expect((quiet.by_project ?? []).every((entry) => entry.project_id === emptyId)).toBe(true);
+    expect(quiet.total_projects).toBe(1);
+    for (const kind of ["asset", "job", "message", "comment", "upload"] as const) {
+      expect(quiet.by_kind?.find((entry) => entry.kind === kind)?.count).toBe(0);
+    }
+    expect(quiet.newest_entry_at).not.toBeNull();
+  });
+
+  it("mirrors router validation, unknown-project 404 and the injected failure", async () => {
+    await expect(fetchTimelineStats({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+    await expect(fetchTimelineStats({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+
+    setMockFailure("timelineStats");
+    await expect(fetchTimelineStats()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

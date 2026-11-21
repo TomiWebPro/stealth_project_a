@@ -233,6 +233,8 @@ export type {
   TimelineEntry,
   TimelineKind,
   TimelineKindCount,
+  TimelineProjectCount,
+  TimelineStats,
   TimelineTone,
   Timestamp,
   UploadFeed,

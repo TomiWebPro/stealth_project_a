@@ -35,6 +35,15 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the timeline stats key by project", () => {
+    expect(queryKeys.timelineStats.summary()).toEqual(["timeline-stats", "summary", "all"]);
+    expect(queryKeys.timelineStats.summary({ projectId: "p1" })).toEqual([
+      "timeline-stats",
+      "summary",
+      "p1",
+    ]);
+  });
+
   it("scopes the dashboard snapshot key by recent_limit", () => {
     expect(queryKeys.dashboard.summary()).toEqual(["dashboard", "summary", "all"]);
     expect(queryKeys.dashboard.summary({ recentLimit: 10 })).toEqual([

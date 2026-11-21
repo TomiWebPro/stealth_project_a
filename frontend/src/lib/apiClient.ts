@@ -80,6 +80,7 @@ import type { TagOptions } from "./tags";
 import type { TagOverviewOptions } from "./tagOverview";
 import type { TagStatsOptions } from "./tagStats";
 import type { TimelineOptions } from "./timeline";
+import type { TimelineStatsOptions } from "./timelineStats";
 import type { UploadFeedOptions } from "./uploadFeed";
 import type { UploadStatsOptions } from "./uploadStats";
 import type { VersionFeedOptions } from "./versionFeed";
@@ -178,6 +179,7 @@ import type {
   TagOverview,
   TagStats,
   Timeline,
+  TimelineStats,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -212,6 +214,12 @@ export interface ApiClient {
    * normalized 404 `ApiError` on both transports (C365).
    */
   getTimeline(options?: TimelineOptions): Promise<Timeline>;
+  /**
+   * Authoritative timeline metrics derived by `/timeline/stats`, optionally
+   * project-scoped. An unknown `projectId` scope surfaces a normalized 404
+   * `ApiError` on both transports (C369).
+   */
+  getTimelineStats(options?: TimelineStatsOptions): Promise<TimelineStats>;
   /** Authoritative activity metrics derived by `/activity/stats`, optionally project-scoped (C89). */
   getActivityStats(options?: ActivityStatsOptions): Promise<ActivityStats>;
   /**
@@ -641,6 +649,7 @@ export const mockApiClient: ApiClient = {
   getHomeSummary: mockApi.fetchHomeSummary,
   getActivity: mockApi.fetchActivity,
   getTimeline: mockApi.fetchTimeline,
+  getTimelineStats: mockApi.fetchTimelineStats,
   getActivityStats: mockApi.fetchActivityStats,
   getActivityOverview: mockApi.fetchActivityOverview,
   getDashboard: mockApi.fetchDashboard,

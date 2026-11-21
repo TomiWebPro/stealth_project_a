@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useApiClient } from "../app/apiContext";
 import type { ActivityOptions } from "../lib/activity";
 import type { TimelineOptions } from "../lib/timeline";
+import type { TimelineStatsOptions } from "../lib/timelineStats";
 import type { ActivityOverviewOptions } from "../lib/activityOverview";
 import type { ActivityStatsOptions } from "../lib/activityStats";
 import type { AssetFeedOptions } from "../lib/assetFeed";
@@ -183,6 +184,7 @@ import type {
   TagOverview,
   TagStats,
   Timeline,
+  TimelineStats,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -216,6 +218,17 @@ export function useTimeline(options?: TimelineOptions): UseQueryResult<Timeline>
   return useQuery({
     queryKey: queryKeys.timeline.feed(options),
     queryFn: () => api.getTimeline(options),
+  });
+}
+
+/** Authoritative timeline metrics from `/timeline/stats`, optionally project-scoped (C369). */
+export function useTimelineStats(
+  options?: TimelineStatsOptions,
+): UseQueryResult<TimelineStats> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.timelineStats.summary(options),
+    queryFn: () => api.getTimelineStats(options),
   });
 }
 

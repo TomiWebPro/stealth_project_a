@@ -3,6 +3,8 @@ import { deriveActivityFeed, validateActivityArgs } from "../activity";
 import type { ActivityOptions } from "../activity";
 import { deriveTimeline, validateTimelineArgs } from "../timeline";
 import type { TimelineOptions } from "../timeline";
+import { deriveTimelineStats, validateTimelineStatsArgs } from "../timelineStats";
+import type { TimelineStatsOptions } from "../timelineStats";
 import {
   deriveActivityOverview,
   validateActivityOverviewArgs,
@@ -343,6 +345,7 @@ import type {
   TagIndex,
   TagOverview,
   TagStats,
+  TimelineStats,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -412,7 +415,7 @@ function delay<T>(value: T): Promise<T> {
  * `eventOverview`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `jobLogs`, `jobFeed`, `jobQueue`, `projectExports` and
- * `assetExports` and `timeline`.
+ * `assetExports`, `timeline` and `timelineStats`.
  * Always reset with {@link clearMockFailures} afterwards.
  */
 const activeFailures = new Set<string>();
@@ -1396,6 +1399,41 @@ export async function fetchTimeline(options?: TimelineOptions) {
   }
   return delay(
     deriveTimeline(
+      {
+        projects: PROJECTS,
+        assets: ASSETS.map(withAssetOverrides),
+        jobs: JOBS,
+        conversations: CONVERSATIONS,
+        messages: MESSAGES,
+        comments: COMMENTS,
+        uploads: UPLOADS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative timeline metrics (C369) derived by reusing the same timeline
+ * feed derivation as the live `/timeline/stats` endpoint. Router-style 422
+ * validation, a normalized 404 for an unknown project scope and the
+ * `"timelineStats"` failure domain keep error and empty states at parity.
+ */
+export async function fetchTimelineStats(
+  options?: TimelineStatsOptions,
+): Promise<TimelineStats> {
+  failIfEnabled("timelineStats");
+  validateTimelineStatsArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveTimelineStats(
       {
         projects: PROJECTS,
         assets: ASSETS.map(withAssetOverrides),

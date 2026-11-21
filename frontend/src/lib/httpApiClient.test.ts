@@ -2256,6 +2256,64 @@ describe("createHttpApiClient unified timeline (C365)", () => {
   });
 });
 
+describe("createHttpApiClient timeline statistics (C369)", () => {
+  const stats = {
+    total_entries: 2,
+    total_projects: 1,
+    by_kind: [
+      { kind: "project", count: 1 },
+      { kind: "asset", count: 0 },
+      { kind: "job", count: 0 },
+      { kind: "conversation", count: 0 },
+      { kind: "message", count: 0 },
+      { kind: "comment", count: 0 },
+      { kind: "upload", count: 1 },
+    ],
+    by_project: [{ project_id: project.id, entries: 2 }],
+    newest_entry_at: "2026-01-07T00:00:00Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /timeline/stats with the project scope and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/timeline/stats": stats });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getTimelineStats({ projectId: project.id })).resolves.toEqual(stats);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/timeline/stats`);
+    expect(url.searchParams.get("project_id")).toBe(project.id);
+    expect(url.searchParams.has("limit")).toBe(false);
+  });
+
+  it("surfaces normalized 404 and 422 failures", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "not_found", message: "missing" } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(missing.getTimelineStats({ projectId: project.id })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad project id" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getTimelineStats({ projectId: "bad" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad project id",
+    });
+  });
+});
+
 describe("createHttpApiClient dashboard", () => {
   const snapshot = {
     counts: {
