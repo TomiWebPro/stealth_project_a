@@ -10021,6 +10021,191 @@ jobs:
                     and bool(cvblb.get("error", {}).get("request_id")),
                     cv_bad_limit_res.text)
 
+          # Authoritative message calendar (C414 backend / C416 mocks) is the
+          # newest /api/v1 URL the live client calls via getMessageCalendar
+          # (GET /messages/calendar?conversation_id=&project_id=&role=&limit=): a
+          # newest-first page of active UTC days bucketed by each message's
+          # created_at from the exact same authoritative message feed /messages/feed
+          # reads (no second index; orphans skipped, so the two cannot drift).
+          # Re-fetch the feed now so the agreement checks see the same store state.
+          # Probe the snapshot shape, the zero-filled message-role breakdown and
+          # its partition invariant, day shapes + newest-first ordering, agreement
+          # with the feed, the role/conversation/project scopes, the limit page
+          # bound and the shared 404/422 envelopes.
+          mc_feed = httpx.get(f"{base}/messages/feed", params={"limit": 200}, timeout=5)
+          mcfbody = mc_feed.json() if mc_feed.status_code == 200 else {}
+          mcal = httpx.get(f"{base}/messages/calendar", timeout=5)
+          mcalbody = mcal.json() if mcal.status_code == 200 else {}
+          check("messages/calendar 200 snapshot shape",
+                mcal.status_code == 200 and all(
+                    k in mcalbody for k in ("days", "total", "total_messages",
+                                           "by_role", "newest_message_at", "generated_at"))
+                and isinstance(mcalbody.get("days"), list)
+                and isinstance(mcalbody.get("total"), int) and mcalbody.get("total", -1) >= 0
+                and isinstance(mcalbody.get("total_messages"), int)
+                and mcalbody.get("total_messages", -1) >= 0
+                and isinstance(mcalbody.get("by_role"), list)
+                and bool(mcalbody.get("generated_at")),
+                mcal.text)
+          check("messages/calendar by_role breakdown shapes",
+                mcal.status_code == 200
+                and all(isinstance(r, dict) and "role" in r and "count" in r
+                        and isinstance(r.get("role"), str) and isinstance(r.get("count"), int)
+                        and r.get("count") >= 0
+                        for r in mcalbody.get("by_role", [])),
+                mcal.text)
+          mc_roles = {r.get("role") for r in mcalbody.get("by_role", [])}
+          check("messages/calendar by_role zero-filled canonical roles",
+                mcal.status_code == 200
+                and mc_roles >= {"system", "user", "assistant", "tool"},
+                mcal.text)
+          # Every message carries a role, so the role buckets partition the total.
+          check("messages/calendar by_role partitions total_messages",
+                mcal.status_code == 200
+                and sum(r.get("count", 0) for r in mcalbody.get("by_role", []))
+                    == mcalbody.get("total_messages"),
+                mcal.text)
+          check("messages/calendar day shapes",
+                mcal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_role"), list)
+                        and all(isinstance(r, dict) and isinstance(r.get("role"), str)
+                                and isinstance(r.get("count"), int)
+                                for r in day.get("by_role", []))
+                        for day in mcalbody.get("days", [])),
+                mcal.text)
+          check("messages/calendar day by_role partitions count",
+                mcal.status_code == 200
+                and all(sum(r.get("count", 0) for r in day.get("by_role", []))
+                        == day.get("count") for day in mcalbody.get("days", [])),
+                mcal.text)
+          mc_dates = [day.get("date") for day in mcalbody.get("days", [])]
+          check("messages/calendar days newest-first",
+                mc_dates == sorted(mc_dates, reverse=True),
+                mcal.text)
+          check("messages/calendar totals invariants",
+                mcal.status_code == 200
+                and mcalbody.get("total") == len(mcalbody.get("days", []))
+                and sum(day.get("count", 0) for day in mcalbody.get("days", []))
+                    == mcalbody.get("total_messages"),
+                mcal.text)
+          check("messages/calendar agrees with feed total",
+                mcal.status_code == 200 and mc_feed.status_code == 200
+                and mcalbody.get("total_messages") == mcfbody.get("total"),
+                mcal.text)
+          check("messages/calendar newest-message recency",
+                mcal.status_code == 200 and mc_feed.status_code == 200
+                and mcalbody.get("newest_message_at")
+                    == max((i.get("created_at") for i in mcfbody.get("items", [])),
+                           default=None),
+                mcal.text)
+          check("messages/calendar derives active days",
+                mcal.status_code == 200 and mcalbody.get("total", 0) >= 1
+                and mcalbody.get("total_messages", 0) >= 1
+                and len(mcalbody.get("days", [])) >= 1,
+                mcal.text)
+          check("messages/calendar request-id header",
+                "x-request-id" in {k.lower() for k in mcal.headers},
+                str(dict(mcal.headers)))
+          mc_limited = httpx.get(f"{base}/messages/calendar", params={"limit": 1}, timeout=5)
+          mclb = mc_limited.json() if mc_limited.status_code == 200 else {}
+          check("messages/calendar limit=1 page bound",
+                mc_limited.status_code == 200 and len(mclb.get("days", [])) <= 1
+                and mclb.get("total") == mcalbody.get("total")
+                and mclb.get("total_messages") == mcalbody.get("total_messages"),
+                mc_limited.text)
+          if conversation_id:
+              mc_conv = httpx.get(
+                  f"{base}/messages/calendar", params={"conversation_id": conversation_id}, timeout=5)
+              mcsb = mc_conv.json() if mc_conv.status_code == 200 else {}
+              check("messages/calendar conversation scope 200",
+                    mc_conv.status_code == 200
+                    and 0 <= mcsb.get("total", -1) <= mcalbody.get("total", 0)
+                    and 0 <= mcsb.get("total_messages", -1) <= mcalbody.get("total_messages", 0)
+                    and sum(r.get("count", 0) for r in mcsb.get("by_role", []))
+                        == mcsb.get("total_messages"),
+                    mc_conv.text)
+          else:
+              check("messages/calendar conversation scope setup", False, "no conversation id available")
+          if project_id:
+              mc_proj = httpx.get(
+                  f"{base}/messages/calendar", params={"project_id": project_id}, timeout=5)
+              mcpb = mc_proj.json() if mc_proj.status_code == 200 else {}
+              check("messages/calendar project scope 200",
+                    mc_proj.status_code == 200
+                    and 0 <= mcpb.get("total", -1) <= mcalbody.get("total", 0)
+                    and 0 <= mcpb.get("total_messages", -1) <= mcalbody.get("total_messages", 0),
+                    mc_proj.text)
+          else:
+              check("messages/calendar project scope setup", False, "no project id available")
+          mc_role_feed = httpx.get(f"{base}/messages/feed", params={"role": "assistant"}, timeout=5)
+          mcrfbody = mc_role_feed.json() if mc_role_feed.status_code == 200 else {}
+          mc_role = httpx.get(f"{base}/messages/calendar", params={"role": "assistant"}, timeout=5)
+          mcrb = mc_role.json() if mc_role.status_code == 200 else {}
+          check("messages/calendar role filter 200",
+                mc_role.status_code == 200
+                and mcrb.get("total_messages", -1) >= 1
+                and mcrb.get("total_messages") == mcrfbody.get("total")
+                and sum(r.get("count", 0) for r in mcrb.get("by_role", []))
+                    == mcrb.get("total_messages")
+                and all(r.get("count", 0) == 0 for r in mcrb.get("by_role", [])
+                        if r.get("role") != "assistant"),
+                mc_role.text)
+          mc_missing_conv = httpx.get(
+              f"{base}/messages/calendar",
+              params={"conversation_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          mcmc = mc_missing_conv.json() if mc_missing_conv.status_code == 404 else {}
+          check("messages/calendar 404 conversation_not_found envelope",
+                mc_missing_conv.status_code == 404
+                and mcmc.get("error", {}).get("code") == "conversation_not_found"
+                and bool(mcmc.get("error", {}).get("request_id")),
+                mc_missing_conv.text)
+          mc_missing_proj = httpx.get(
+              f"{base}/messages/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          mcpm = mc_missing_proj.json() if mc_missing_proj.status_code == 404 else {}
+          check("messages/calendar 404 project_not_found envelope",
+                mc_missing_proj.status_code == 404
+                and mcpm.get("error", {}).get("code") == "project_not_found"
+                and bool(mcpm.get("error", {}).get("request_id")),
+                mc_missing_proj.text)
+          mc_bad_conv = httpx.get(
+              f"{base}/messages/calendar", params={"conversation_id": "not-a-uuid"}, timeout=5)
+          mcbc = mc_bad_conv.json() if mc_bad_conv.status_code == 422 else {}
+          check("messages/calendar 422 malformed conversation id envelope",
+                mc_bad_conv.status_code == 422
+                and mcbc.get("error", {}).get("code") == "validation_error"
+                and bool(mcbc.get("error", {}).get("request_id")),
+                mc_bad_conv.text)
+          mc_bad_proj = httpx.get(
+              f"{base}/messages/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          mcbp = mc_bad_proj.json() if mc_bad_proj.status_code == 422 else {}
+          check("messages/calendar 422 malformed project id envelope",
+                mc_bad_proj.status_code == 422
+                and mcbp.get("error", {}).get("code") == "validation_error"
+                and bool(mcbp.get("error", {}).get("request_id")),
+                mc_bad_proj.text)
+          mc_bad_role = httpx.get(
+              f"{base}/messages/calendar", params={"role": "not-a-role"}, timeout=5)
+          mcbr = mc_bad_role.json() if mc_bad_role.status_code == 422 else {}
+          check("messages/calendar 422 invalid role envelope",
+                mc_bad_role.status_code == 422
+                and mcbr.get("error", {}).get("code") == "validation_error"
+                and bool(mcbr.get("error", {}).get("request_id")),
+                mc_bad_role.text)
+          for mc_bad_limit in (0, 366):
+              mc_bad_limit_res = httpx.get(
+                  f"{base}/messages/calendar", params={"limit": mc_bad_limit}, timeout=5)
+              mcblb = mc_bad_limit_res.json() if mc_bad_limit_res.status_code == 422 else {}
+              check(f"messages/calendar 422 invalid limit {mc_bad_limit} envelope",
+                    mc_bad_limit_res.status_code == 422
+                    and mcblb.get("error", {}).get("code") == "validation_error"
+                    and bool(mcblb.get("error", {}).get("request_id")),
+                    mc_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
