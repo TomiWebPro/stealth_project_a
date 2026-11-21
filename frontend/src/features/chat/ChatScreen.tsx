@@ -20,6 +20,7 @@ import { ConversationOverviewPanel } from "./ConversationOverviewPanel";
 import { ConversationStatsPanel } from "./ConversationStatsPanel";
 import { MessageFeedPanel } from "./MessageFeedPanel";
 import { MessageOverviewPanel } from "./MessageOverviewPanel";
+import { MessageStatsPanel } from "./MessageStatsPanel";
 import {
   buildConversationRows,
   buildMessageRows,
@@ -335,6 +336,11 @@ export function ChatScreen() {
             title="Project message feed"
             description="Newest-first messages scoped to the selected project."
           />
+          <MessageStatsPanel
+            projectId={selectedProjectId}
+            title="Project message stats"
+            description="Authoritative message metrics scoped to the selected project."
+          />
           {conversationId ? (
             <ConversationOverviewPanel
               conversationId={conversationId}
@@ -347,6 +353,13 @@ export function ChatScreen() {
               conversationId={conversationId}
               title="Message overview"
               description="Authoritative snapshot of one message in the selected conversation, derived from the conversation stores."
+            />
+          ) : null}
+          {conversationId ? (
+            <MessageStatsPanel
+              conversationId={conversationId}
+              title="Conversation message stats"
+              description="Authoritative message metrics scoped to the selected conversation."
             />
           ) : null}
           <div className="grid min-h-[34rem] gap-4 lg:grid-cols-[minmax(15rem,20rem)_1fr]">

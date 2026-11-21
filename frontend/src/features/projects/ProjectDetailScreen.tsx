@@ -31,6 +31,7 @@ import { RetryStatsPanel } from "../jobs/RetryStatsPanel";
 import { ConversationFeedPanel } from "../chat/ConversationFeedPanel";
 import { ConversationStatsPanel } from "../chat/ConversationStatsPanel";
 import { MessageFeedPanel } from "../chat/MessageFeedPanel";
+import { MessageStatsPanel } from "../chat/MessageStatsPanel";
 import { AuditFeedPanel } from "../lineage/AuditFeedPanel";
 import { LineageFeedPanel } from "../lineage/LineageFeedPanel";
 import { LineageGraph } from "../lineage/LineageGraph";
@@ -339,6 +340,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project messages"
         description="Newest-first messages scoped to this project."
+      />
+      <MessageStatsPanel
+        projectId={projectId}
+        title="Project message stats"
+        description="Authoritative message metrics scoped to this project."
       />
       <CommentFeedPanel
         projectId={projectId}
