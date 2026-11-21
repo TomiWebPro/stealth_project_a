@@ -30,6 +30,7 @@ import { RetryOverviewPanel } from "../jobs/RetryOverviewPanel";
 import { RetryStatsPanel } from "../jobs/RetryStatsPanel";
 import { ConversationFeedPanel } from "../chat/ConversationFeedPanel";
 import { ConversationStatsPanel } from "../chat/ConversationStatsPanel";
+import { MessageFeedPanel } from "../chat/MessageFeedPanel";
 import { AuditFeedPanel } from "../lineage/AuditFeedPanel";
 import { LineageFeedPanel } from "../lineage/LineageFeedPanel";
 import { LineageGraph } from "../lineage/LineageGraph";
@@ -333,6 +334,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project conversations"
         description="Newest-first conversations scoped to this project."
+      />
+      <MessageFeedPanel
+        projectId={projectId}
+        title="Project messages"
+        description="Newest-first messages scoped to this project."
       />
       <CommentFeedPanel
         projectId={projectId}

@@ -18,6 +18,7 @@ import { AudioPanel } from "../audio/AudioPanel";
 import { formatRelative } from "../home/format";
 import { ConversationOverviewPanel } from "./ConversationOverviewPanel";
 import { ConversationStatsPanel } from "./ConversationStatsPanel";
+import { MessageFeedPanel } from "./MessageFeedPanel";
 import { MessageOverviewPanel } from "./MessageOverviewPanel";
 import {
   buildConversationRows,
@@ -328,6 +329,11 @@ export function ChatScreen() {
             projectId={selectedProjectId}
             title="Project conversation stats"
             description="Authoritative message metrics scoped to the selected project."
+          />
+          <MessageFeedPanel
+            projectId={selectedProjectId}
+            title="Project message feed"
+            description="Newest-first messages scoped to the selected project."
           />
           {conversationId ? (
             <ConversationOverviewPanel

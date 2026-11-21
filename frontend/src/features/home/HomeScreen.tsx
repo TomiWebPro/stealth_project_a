@@ -27,6 +27,7 @@ import { VersionOverviewPanel } from "../assets/VersionOverviewPanel";
 import { VersionStatsPanel } from "../assets/VersionStatsPanel";
 import { ConversationFeedPanel } from "../chat/ConversationFeedPanel";
 import { ConversationStatsPanel } from "../chat/ConversationStatsPanel";
+import { MessageFeedPanel } from "../chat/MessageFeedPanel";
 import { ProjectStatsPanel } from "../projects/ProjectStatsPanel";
 import { SearchFeedPanel } from "../search/SearchFeedPanel";
 import { SearchOverviewPanel } from "../search/SearchOverviewPanel";
@@ -189,6 +190,10 @@ export function HomeScreen() {
         <ConversationFeedPanel
           title="Workspace conversations"
           description="Newest-first conversations across every project in the workspace."
+        />
+        <MessageFeedPanel
+          title="Workspace messages"
+          description="Newest-first messages across every conversation in the workspace."
         />
         <CommentFeedPanel
           title="Workspace comments"
