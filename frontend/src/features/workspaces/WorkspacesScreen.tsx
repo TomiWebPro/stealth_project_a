@@ -16,6 +16,7 @@ import { OrganizationFeedPanel } from "./OrganizationFeedPanel";
 import { OrganizationOverviewPanel } from "./OrganizationOverviewPanel";
 import { OrganizationStatsPanel } from "./OrganizationStatsPanel";
 import { UserOverviewPanel } from "./UserOverviewPanel";
+import { UserStatsPanel } from "./UserStatsPanel";
 
 export function WorkspacesScreen() {
   const { data, isPending, isError, error, refetch } = useAssets();
@@ -55,6 +56,12 @@ export function WorkspacesScreen() {
         orgId={orgId}
         title="Organization membership stats"
         description="Authoritative membership metrics scoped to this organization."
+      />
+
+      <UserStatsPanel
+        orgId={orgId}
+        title="Organization user stats"
+        description="Authoritative community metrics; membership breakdowns scoped to this organization."
       />
 
       <CollaborationStatsPanel

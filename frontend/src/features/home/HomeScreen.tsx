@@ -37,6 +37,7 @@ import { UploadFeedPanel } from "../uploads/UploadFeedPanel";
 import { UploadOverviewPanel } from "../uploads/UploadOverviewPanel";
 import { UploadStatsPanel } from "../uploads/UploadStatsPanel";
 import { OrganizationStatsPanel } from "../workspaces/OrganizationStatsPanel";
+import { UserStatsPanel } from "../workspaces/UserStatsPanel";
 import { DashboardPanel } from "./DashboardPanel";
 import {
   assetTypeTone,
@@ -183,6 +184,10 @@ export function HomeScreen() {
         <OrganizationStatsPanel
           title="Workspace organization stats"
           description="Authoritative membership metrics across every organization in the workspace."
+        />
+        <UserStatsPanel
+          title="Workspace user stats"
+          description="Authoritative account and membership metrics across the whole workspace."
         />
         <ConversationStatsPanel
           title="Workspace conversation stats"
