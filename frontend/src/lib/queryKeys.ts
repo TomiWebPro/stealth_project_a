@@ -66,6 +66,7 @@ import type { SearchOptions } from "./search";
 import type { SearchFeedOptions } from "./searchFeed";
 import type { SearchOverviewOptions } from "./searchOverview";
 import type { SearchStatsOptions } from "./searchStats";
+import type { SearchSuggestOptions } from "./searchSuggest";
 import type { TagOptions } from "./tags";
 import type { TagOverviewOptions } from "./tagOverview";
 import type { TagStatsOptions } from "./tagStats";
@@ -510,6 +511,10 @@ export const queryKeys = {
   searchStats: {
     summary: (options: SearchStatsOptions = {}) =>
       ["search-stats", "summary", options.projectId ?? "all"] as const,
+  },
+  searchSuggest: {
+    suggestions: (query: string, options: SearchSuggestOptions = {}) =>
+      ["search-suggest", "suggestions", query, options.kind ?? "all", options.limit ?? "all"] as const,
   },
   uploadStats: {
     summary: (options: UploadStatsOptions = {}) =>

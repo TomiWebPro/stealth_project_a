@@ -114,6 +114,7 @@ import {
   fetchSearchFeed,
   fetchSearchOverview,
   fetchSearchStats,
+  fetchSearchSuggest,
   fetchStorageStats,
   fetchTagFeed,
   fetchTags,
@@ -160,6 +161,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchSearchFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchOverview("project", PROJECTS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchStats()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchSearchSuggest("moon")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchUploadStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchUploadFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchUploadOverview("0b5c1e2a-7000-4000-8000-000000000001")).rejects.toBeInstanceOf(ApiError);
@@ -834,6 +836,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchSearchStats()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the search suggest domain", async () => {
+    setMockFailure("searchSuggest");
+
+    await expect(fetchSearchSuggest("moon")).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchSearchSuggest("moon")).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the upload stats domain", async () => {
     setMockFailure("uploadStats");
 
@@ -1227,6 +1241,7 @@ describe("mock error-state fakes", () => {
         ["extensionStats", () => fetchExtensionStats()],
         ["operations", () => fetchOperations()],
         ["capabilities", () => fetchCapabilities()],
+        ["searchSuggest", () => fetchSearchSuggest("moon")],
         ["conversations", () => fetchConversation(conversationId)],
         ["auth", () => fetchCurrentUser()],
         ["auth", () => fetchOrganizations()],

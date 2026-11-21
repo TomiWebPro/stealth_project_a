@@ -141,6 +141,8 @@ import { searchOverviewQueryParams } from "./searchOverview";
 import type { SearchOverviewOptions } from "./searchOverview";
 import { searchStatsQueryParams } from "./searchStats";
 import type { SearchStatsOptions } from "./searchStats";
+import { searchSuggestQueryParams } from "./searchSuggest";
+import type { SearchSuggestOptions } from "./searchSuggest";
 import { tagFeedQueryParams } from "./tagFeed";
 import type { TagFeedOptions } from "./tagFeed";
 import { tagQueryParams } from "./tags";
@@ -245,6 +247,7 @@ import type {
   SearchResponse,
   SearchResultKind,
   SearchStats,
+  SearchSuggestResponse,
   StorageStats,
   TagFeed,
   TagIndex,
@@ -1304,6 +1307,11 @@ export function createHttpApiClient(
 
     search(query: string, options?: SearchOptions): Promise<SearchResponse> {
       return request<SearchResponse>("/search", searchQueryParams(query, options));
+    },
+
+    /** Compact cross-domain autocomplete suggestions derived by `/search/suggest` (C353). */
+    searchSuggest(query: string, options?: SearchSuggestOptions): Promise<SearchSuggestResponse> {
+      return request<SearchSuggestResponse>("/search/suggest", searchSuggestQueryParams(query, options));
     },
 
     /** Newest-first authoritative searchable-document feed derived by `/search/feed` (C302). */

@@ -211,6 +211,8 @@ export type {
   SearchResult,
   SearchResultKind,
   SearchStats,
+  SearchSuggestItem,
+  SearchSuggestResponse,
   StorageRef,
   StorageStats,
   StatusMessageCount,

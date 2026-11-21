@@ -72,6 +72,7 @@ import type { SearchOptions } from "./search";
 import type { SearchFeedOptions } from "./searchFeed";
 import type { SearchOverviewOptions } from "./searchOverview";
 import type { SearchStatsOptions } from "./searchStats";
+import type { SearchSuggestOptions } from "./searchSuggest";
 import type { TagFeedOptions } from "./tagFeed";
 import type { TagOptions } from "./tags";
 import type { TagOverviewOptions } from "./tagOverview";
@@ -166,6 +167,7 @@ import type {
   SearchResponse,
   SearchResultKind,
   SearchStats,
+  SearchSuggestResponse,
   StorageStats,
   TagFeed,
   TagIndex,
@@ -536,6 +538,11 @@ export interface ApiClient {
   getExtension(extensionId: string): Promise<Extension | undefined>;
   /** Ranked cross-domain (project/asset/conversation) matches (C22). */
   search(query: string, options?: SearchOptions): Promise<SearchResponse>;
+  /**
+   * Compact cross-domain autocomplete suggestions from `/search/suggest`,
+   * ranked identically to `/search`; optionally kind-filtered and page-bounded (C353).
+   */
+  searchSuggest(query: string, options?: SearchSuggestOptions): Promise<SearchSuggestResponse>;
   /** Newest-first authoritative searchable-document feed derived by `/search/feed`, optionally project/kind-scoped (C302). */
   getSearchFeed(options?: SearchFeedOptions): Promise<SearchFeed>;
   /**
@@ -709,6 +716,7 @@ export const mockApiClient: ApiClient = {
   listExtensions: mockApi.fetchExtensions,
   getExtension: mockApi.fetchExtension,
   search: mockApi.fetchSearch,
+  searchSuggest: mockApi.fetchSearchSuggest,
   getSearchFeed: mockApi.fetchSearchFeed,
   getSearchOverview: mockApi.fetchSearchOverview,
   getSearchStats: mockApi.fetchSearchStats,

@@ -200,6 +200,8 @@ import type { SearchFeedOptions } from "./searchFeed";
 import { deriveSearchOverview, validateSearchOverviewArgs } from "./searchOverview";
 import type { SearchOverviewOptions } from "./searchOverview";
 import { deriveSearchStats, validateSearchStatsArgs } from "./searchStats";
+import { deriveSearchSuggest, validateSearchSuggestArgs } from "./searchSuggest";
+import type { SearchSuggestOptions } from "./searchSuggest";
 import { deriveTagFeed, validateTagFeedArgs } from "./tagFeed";
 import type { TagFeedOptions } from "./tagFeed";
 import { deriveMessageFeed, validateMessageFeedArgs } from "./messageFeed";
@@ -786,6 +788,31 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       throw cause;
     }
     return deriveSearchResponse(q, PROJECTS, ASSETS, CONVERSATIONS, options);
+  }
+
+  // Authoritative cross-domain autocomplete derives compact suggestions from
+  // the same document stores and ranking as `/search`; reproduce the router's
+  // 422 validation over the shared seeds so live and mock agree exactly.
+  if (path === "/search/suggest") {
+    const q = params.get("q") ?? "";
+    const kindRaw = params.get("kind");
+    const limitRaw = params.get("limit");
+    const options: SearchSuggestOptions = {
+      ...(kindRaw ? { kind: kindRaw as SearchSuggestOptions["kind"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateSearchSuggestArgs(q, options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveSearchSuggest(q, PROJECTS, ASSETS, CONVERSATIONS, options);
   }
 
   // Authoritative dashboard summary is derived from the same stores on every
@@ -2942,6 +2969,13 @@ describe("live vs mock transport parity", () => {
       ["getExtension", (api) => api.getExtension(extensionId)],
       ["search", (api) => api.search("moon")],
       ["search filtered", (api) => api.search("moon", { kind: "asset", limit: 3 })],
+      ["searchSuggest", (api) => api.searchSuggest("moon")],
+      ["searchSuggest filtered", (api) => api.searchSuggest("moon", { kind: "conversation" })],
+      ["searchSuggest limited", (api) => api.searchSuggest("moon", { limit: 2 })],
+      [
+        "searchSuggest filtered and limited",
+        (api) => api.searchSuggest("moon", { kind: "asset", limit: 1 }),
+      ],
       ["getSearchFeed", (api) => api.getSearchFeed()],
       ["getSearchFeed scoped", (api) => api.getSearchFeed({ projectId: filmId })],
       ["getSearchFeed kind filtered", (api) => api.getSearchFeed({ kind: "asset" })],
@@ -3681,6 +3715,24 @@ describe("live vs mock transport parity", () => {
     expect(await live.search("zzzz-no-such-thing")).toEqual(
       await mockApiClient.search("zzzz-no-such-thing"),
     );
+    // Autocomplete shares the full-search ranking but has its own limit bound
+    // (1..50) and a kind filter; both transports agree on empty and 422 cases.
+    expect(await live.searchSuggest("zzzz-no-such-thing")).toEqual(
+      await mockApiClient.searchSuggest("zzzz-no-such-thing"),
+    );
+    for (const bad of [
+      { query: "", options: undefined },
+      { query: "moon", options: { kind: "mystery" as never } },
+      { query: "moon", options: { limit: 0 } },
+      { query: "moon", options: { limit: 51 } },
+    ]) {
+      const [mockSuggest422, liveSuggest422] = await Promise.all([
+        mockApiClient.searchSuggest(bad.query, bad.options).catch((cause) => cause),
+        live.searchSuggest(bad.query, bad.options).catch((cause) => cause),
+      ]);
+      expect(mockSuggest422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveSuggest422).toMatchObject({ status: 422, code: "validation_error" });
+    }
     // Both transports reject the same out-of-range dashboard limit identically.
     const [mockErr, liveErr] = await Promise.all([
       mockApiClient.getDashboard({ recentLimit: 0 }).catch((cause) => cause),

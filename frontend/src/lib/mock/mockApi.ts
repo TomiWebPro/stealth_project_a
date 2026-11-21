@@ -214,6 +214,11 @@ import { deriveRetryStats, validateRetryStatsArgs } from "../retryStats";
 import type { RetryStatsOptions } from "../retryStats";
 import { deriveSearchResponse, validateSearchArgs } from "../search";
 import type { SearchOptions } from "../search";
+import {
+  deriveSearchSuggest,
+  validateSearchSuggestArgs,
+} from "../searchSuggest";
+import type { SearchSuggestOptions } from "../searchSuggest";
 import { deriveSearchFeed, validateSearchFeedArgs } from "../searchFeed";
 import type { SearchFeedOptions } from "../searchFeed";
 import { deriveSearchOverview, validateSearchOverviewArgs } from "../searchOverview";
@@ -325,6 +330,7 @@ import type {
   SearchResponse,
   SearchResultKind,
   SearchStats,
+  SearchSuggestResponse,
   StorageStats,
   StreamEvent,
   TagFeed,
@@ -392,7 +398,7 @@ function delay<T>(value: T): Promise<T> {
  * `assetStats`, `assetFeed`, `conversationStats`, `projectStats`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `commentFeed`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
- * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchFeed`,
+ * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
  * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
@@ -2227,6 +2233,29 @@ export async function fetchSearch(
   validateSearchArgs(query, options);
   return delay(
     deriveSearchResponse(
+      query,
+      PROJECTS,
+      ASSETS.map(withAssetOverrides),
+      CONVERSATIONS,
+      options,
+    ),
+  );
+}
+
+/**
+ * Compact cross-domain autocomplete suggestions (C353) derived from the same
+ * authoritative document seeds and ranking as the live `/search/suggest`
+ * endpoint. Router-style 422 validation and the `"searchSuggest"` failure
+ * domain keep error and empty states at parity with live mode.
+ */
+export async function fetchSearchSuggest(
+  query: string,
+  options?: SearchSuggestOptions,
+): Promise<SearchSuggestResponse> {
+  failIfEnabled("searchSuggest");
+  validateSearchSuggestArgs(query, options);
+  return delay(
+    deriveSearchSuggest(
       query,
       PROJECTS,
       ASSETS.map(withAssetOverrides),

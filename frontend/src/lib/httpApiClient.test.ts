@@ -3114,6 +3114,63 @@ describe("createHttpApiClient /search/feed", () => {
   });
 });
 
+describe("createHttpApiClient /search/suggest", () => {
+  const suggestions = {
+    query: "moon",
+    suggestions: [
+      {
+        kind: "project",
+        id: "0b5c1e2a-1000-4000-8000-000000000005",
+        label: "Moonshot — Short Film",
+        sublabel: "A short film",
+        score: 0.8,
+      },
+    ],
+    total: 1,
+  };
+
+  it("GETs /search/suggest with q, kind and limit and forwards the page untouched", async () => {
+    const { fetchImpl, calls } = router({ "/search/suggest": suggestions });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.searchSuggest("moon", { kind: "project", limit: 5 })).resolves.toEqual(
+      suggestions,
+    );
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/search/suggest`);
+    expect(url.searchParams.get("q")).toBe("moon");
+    expect(url.searchParams.get("kind")).toBe("project");
+    expect(url.searchParams.get("limit")).toBe("5");
+  });
+
+  it("omits kind and limit when no filters are supplied", async () => {
+    const { fetchImpl, calls } = router({ "/search/suggest": suggestions });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.searchSuggest("moon")).resolves.toEqual(suggestions);
+    const url = new URL(calls[0] ?? "");
+    expect(url.searchParams.get("q")).toBe("moon");
+    expect(url.searchParams.has("kind")).toBe(false);
+    expect(url.searchParams.has("limit")).toBe(false);
+  });
+
+  it("normalizes a backend validation failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Suggestion limit must be between 1 and 50." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.searchSuggest("moon", { limit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Suggestion limit must be between 1 and 50.",
+    });
+  });
+});
+
 describe("createHttpApiClient /search/{kind}/{id}/overview", () => {
   const overview = {
     kind: "asset",

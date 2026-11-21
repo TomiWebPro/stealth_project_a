@@ -74,6 +74,7 @@ import type { SearchOptions } from "../lib/search";
 import type { SearchFeedOptions } from "../lib/searchFeed";
 import type { SearchOverviewOptions } from "../lib/searchOverview";
 import type { SearchStatsOptions } from "../lib/searchStats";
+import type { SearchSuggestOptions } from "../lib/searchSuggest";
 import type { TagFeedOptions } from "../lib/tagFeed";
 import type { TagOptions } from "../lib/tags";
 import type { TagOverviewOptions } from "../lib/tagOverview";
@@ -171,6 +172,7 @@ import type {
   SearchResponse,
   SearchResultKind,
   SearchStats,
+  SearchSuggestResponse,
   StorageStats,
   StreamEvent,
   TagFeed,
@@ -1211,6 +1213,19 @@ export function useSearch(
   return useQuery({
     queryKey: queryKeys.search.results(query, options),
     queryFn: () => api.search(query, options),
+    enabled: query.trim().length > 0,
+  });
+}
+
+/** Compact cross-domain autocomplete suggestions from `/search/suggest`; disabled until the query has non-space text (C353). */
+export function useSearchSuggest(
+  query: string,
+  options?: SearchSuggestOptions,
+): UseQueryResult<SearchSuggestResponse> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.searchSuggest.suggestions(query, options),
+    queryFn: () => api.searchSuggest(query, options),
     enabled: query.trim().length > 0,
   });
 }
