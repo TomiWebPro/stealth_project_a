@@ -9748,6 +9748,141 @@ jobs:
                     and bool(ccblb.get("error", {}).get("request_id")),
                     cc_bad_limit_res.text)
 
+          # Authoritative upload calendar (C406 backend / C408 mocks) is the
+          # newest /api/v1 URL the live client calls via getUploadCalendar
+          # (GET /uploads/calendar?project_id=&limit=): a newest-first page of
+          # active UTC days bucketed by each ticket's created_at from the exact
+          # same authoritative upload feed /uploads/feed reads (no second index).
+          # Re-fetch the feed now so the agreement checks see the same store state
+          # (the early feed probe ran before the ticket minted below existed).
+          # Probe the snapshot shape, the zero-filled per-status breakdown and
+          # its partition invariant, day shapes + newest-first ordering, agreement
+          # with the feed, the limit page bound, the project scope and the shared
+          # 404/422 envelopes.
+          uc_feed = httpx.get(f"{base}/uploads/feed", params={"limit": 200}, timeout=5)
+          ucfbody = uc_feed.json() if uc_feed.status_code == 200 else {}
+          ucal = httpx.get(f"{base}/uploads/calendar", timeout=5)
+          ucalbody = ucal.json() if ucal.status_code == 200 else {}
+          check("uploads/calendar 200 snapshot shape",
+                ucal.status_code == 200 and all(
+                    k in ucalbody for k in ("days", "total", "total_uploads",
+                                           "by_status", "newest_upload_at", "generated_at"))
+                and isinstance(ucalbody.get("days"), list)
+                and isinstance(ucalbody.get("total"), int) and ucalbody.get("total", -1) >= 0
+                and isinstance(ucalbody.get("total_uploads"), int)
+                and ucalbody.get("total_uploads", -1) >= 0
+                and isinstance(ucalbody.get("by_status"), list)
+                and bool(ucalbody.get("generated_at")),
+                ucal.text)
+          check("uploads/calendar by_status breakdown shapes",
+                ucal.status_code == 200
+                and all(isinstance(s, dict) and "status" in s and "count" in s
+                        and isinstance(s.get("status"), str) and isinstance(s.get("count"), int)
+                        and s.get("count") >= 0
+                        for s in ucalbody.get("by_status", [])),
+                ucal.text)
+          uc_statuses = {s.get("status") for s in ucalbody.get("by_status", [])}
+          check("uploads/calendar by_status zero-filled canonical statuses",
+                ucal.status_code == 200
+                and uc_statuses >= {"pending", "complete"},
+                ucal.text)
+          check("uploads/calendar by_status partitions total_uploads",
+                ucal.status_code == 200
+                and sum(s.get("count", 0) for s in ucalbody.get("by_status", []))
+                    == ucalbody.get("total_uploads"),
+                ucal.text)
+          check("uploads/calendar day shapes",
+                ucal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_status"), list)
+                        and all(isinstance(s, dict) and isinstance(s.get("status"), str)
+                                and isinstance(s.get("count"), int)
+                                for s in day.get("by_status", []))
+                        for day in ucalbody.get("days", [])),
+                ucal.text)
+          check("uploads/calendar day by_status partitions count",
+                ucal.status_code == 200
+                and all(sum(s.get("count", 0) for s in day.get("by_status", []))
+                        == day.get("count") for day in ucalbody.get("days", [])),
+                ucal.text)
+          uc_dates = [day.get("date") for day in ucalbody.get("days", [])]
+          check("uploads/calendar days newest-first",
+                uc_dates == sorted(uc_dates, reverse=True),
+                ucal.text)
+          check("uploads/calendar totals invariants",
+                ucal.status_code == 200
+                and ucalbody.get("total") == len(ucalbody.get("days", []))
+                and sum(day.get("count", 0) for day in ucalbody.get("days", []))
+                    == ucalbody.get("total_uploads"),
+                ucal.text)
+          check("uploads/calendar agrees with feed total",
+                ucal.status_code == 200 and uc_feed.status_code == 200
+                and ucalbody.get("total_uploads") == ucfbody.get("total"),
+                ucal.text)
+          check("uploads/calendar newest-upload recency",
+                ucal.status_code == 200 and uc_feed.status_code == 200
+                and ucalbody.get("newest_upload_at")
+                    == max((i.get("created_at") for i in ucfbody.get("items", [])),
+                           default=None),
+                ucal.text)
+          check("uploads/calendar derives active days",
+                ucal.status_code == 200 and ucalbody.get("total", 0) >= 1
+                and ucalbody.get("total_uploads", 0) >= 1
+                and len(ucalbody.get("days", [])) >= 1,
+                ucal.text)
+          check("uploads/calendar request-id header",
+                "x-request-id" in {k.lower() for k in ucal.headers},
+                str(dict(ucal.headers)))
+          uc_limited = httpx.get(f"{base}/uploads/calendar", params={"limit": 1}, timeout=5)
+          uclb = uc_limited.json() if uc_limited.status_code == 200 else {}
+          check("uploads/calendar limit=1 page bound",
+                uc_limited.status_code == 200 and len(uclb.get("days", [])) <= 1
+                and uclb.get("total") == ucalbody.get("total")
+                and uclb.get("total_uploads") == ucalbody.get("total_uploads"),
+                uc_limited.text)
+          if project_id:
+              uc_scoped = httpx.get(
+                  f"{base}/uploads/calendar", params={"project_id": project_id}, timeout=5)
+              ucsb = uc_scoped.json() if uc_scoped.status_code == 200 else {}
+              check("uploads/calendar project scope 200",
+                    uc_scoped.status_code == 200
+                    and 0 <= ucsb.get("total", -1) <= ucalbody.get("total", 0)
+                    and 0 <= ucsb.get("total_uploads", -1) <= ucalbody.get("total_uploads", 0)
+                    and sum(s.get("count", 0) for s in ucsb.get("by_status", []))
+                        == ucsb.get("total_uploads"),
+                    uc_scoped.text)
+          else:
+              check("uploads/calendar project scope setup", False, "no project id available")
+          uc_missing = httpx.get(
+              f"{base}/uploads/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          uc404 = uc_missing.json() if uc_missing.status_code == 404 else {}
+          check("uploads/calendar 404 shared envelope",
+                uc_missing.status_code == 404
+                and uc404.get("error", {}).get("code") == "project_not_found"
+                and bool(uc404.get("error", {}).get("request_id")),
+                uc_missing.text)
+          uc_bad_project = httpx.get(
+              f"{base}/uploads/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          ucbpb = uc_bad_project.json() if uc_bad_project.status_code == 422 else {}
+          check("uploads/calendar 422 malformed project id envelope",
+                uc_bad_project.status_code == 422
+                and ucbpb.get("error", {}).get("code") == "validation_error"
+                and bool(ucbpb.get("error", {}).get("request_id")),
+                uc_bad_project.text)
+          for uc_bad_limit in (0, 366):
+              uc_bad_limit_res = httpx.get(
+                  f"{base}/uploads/calendar", params={"limit": uc_bad_limit}, timeout=5)
+              ucblb = uc_bad_limit_res.json() if uc_bad_limit_res.status_code == 422 else {}
+              check(f"uploads/calendar 422 invalid limit {uc_bad_limit} envelope",
+                    uc_bad_limit_res.status_code == 422
+                    and ucblb.get("error", {}).get("code") == "validation_error"
+                    and bool(ucblb.get("error", {}).get("request_id")),
+                    uc_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
