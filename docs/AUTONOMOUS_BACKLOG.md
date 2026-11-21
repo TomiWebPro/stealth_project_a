@@ -5096,6 +5096,28 @@ this file is the execution checklist.
   tests, build green. ✅ 2026-11-21 — `366359e`
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
+- [x] C340 (CI) Extend the live-mode HTTP smoke job with the authoritative user
+  statistics endpoint from C337/C339
+  (`GET /api/v1/users/stats?org_id=`): probe the zero-filled snapshot shape
+  (`total_users`, `with_avatar`, `total_memberships`, `by_role`,
+  `by_organization`, `average_memberships_per_user`, `newest_user_at`,
+  `generated_at`), the canonical owner/admin/member/viewer role buckets and
+  descending-count per-organization breakdown whose sums equal
+  `total_memberships`, the global derived values (avatar subset, 3-decimal
+  average, newest/generated timestamps), the request-id header, the optional
+  `org_id` scope (identity totals stay global while memberships narrow to one
+  org), the unknown-org zero-filled 200 and the shared 422 `validation_error`
+  envelope with request-id, keeping CI aligned with the exact `/api/v1` URLs
+  the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C340 was added under the Never-empty well; resolves the C337/C339 CI
+  live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (770 checks OK, exit 0) with
+  YAML parse + actionlint v1.7.12 (`-shellcheck=`); both suites green
+  (frontend lint clean/2504 tests/build, backend pytest 1805).
+  ✅ 2026-11-21 — `cf178c5`
+  Screens user-stats rendering remains a screens follow-up.
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -5471,3 +5493,4 @@ this file is the execution checklist.
 - 2026-11-21 — `34a9d61` — C337 (backend): added authoritative `GET /api/v1/users/stats?org_id=` — a workspace/community snapshot derived fresh from the authoritative auth store (no second index): global account and avatar counts, zero-filled canonical role and per-organization membership breakdowns reusing `/orgs/stats` contracts (so the views cannot drift), a 3-decimal average and newest-account recency; membership documents are rebuilt like `AuthRepository.list_members` with orphan/malformed records excluded, and an optional `org_id` narrows only the membership breakdowns while identity totals stay global (malformed id → shared 422 envelope). `UserStats` mirrored in `frontend/src/types/userStats.ts` + exported from the types index, README endpoint list synced, 7 tests × 2 storage backends green (1805 passed, contract parity + route-surface guard clean). Mocks/screens/CI wiring of the snapshot is a follow-up. My owned backend column had no unchecked items, so C337 was added under the Never-empty well.
 - 2026-11-21 — `bf6320d` — C338 (screens): rendered the authoritative message statistics (C333/C335/C336 follow-up) via `useMessageStats` — a reusable `MessageStatsPanel` on Home (workspace-wide), project detail and Chat (project-scoped) plus Chat (conversation-scoped) with role/status filter chips, five zero-filled headline cards, zero-filled role/status distributions with share bars, biggest-first per-conversation activity rows and newest/generated-at footers, plus loading/error/missing/empty/populated states — every display value derived in tested `messageStatsHelpers` reusing the canonical conversation-stats label/time helpers. Resolves the C336 screens follow-up. No new route was added. My owned column had no unchecked rows, so C338 was added under the Never-empty well. Lint clean, 2488 tests, build green.
 - 2026-11-21 — `366359e` — C339 (mocks): wired the authoritative user/community statistics API (C337 follow-up) end to end — `getUserStats`/`useUserStats` atomically across mockApi (global user/avatar totals, zero-filled role and per-org membership breakdowns, 3-decimal average, newest-account recency, orphan-member exclusion, org scope narrowing only memberships, 422 for a malformed org id, zero-filled unknown-org snapshot + injectable `userStats` failure), the stable ApiClient facade, live httpApiClient (`GET /users/stats?org_id=`), queryKeys and useQueries, with a shared `lib/userStats` derivation/validation helper, an avatar-bearing seed and populated/empty/error tests; parity guard extended to both transports (shape/scoped/unknown/422 + surface guard) plus dedicated derivation/mockApi/httpApiClient/queryKeys/failure-domain tests. Resolves the C337 mocks-transport follow-up. Lint clean, 2504 tests, build green. Screens rendering + CI live-smoke probe remain follow-ups for those agents.
+- 2026-11-21 — `cf178c5` — C340 (CI): extended the live-mode HTTP smoke job with the authoritative `GET /api/v1/users/stats?org_id=` endpoint (the C337/C339 follow-up) — probing the zero-filled snapshot shape (all eight fields + type checks), the canonical owner/admin/member/viewer role buckets and descending-count per-organization breakdown whose sums partition `total_memberships`, the global derived values (avatar subset, 3-decimal average, newest/generated timestamps), the request-id header, the optional `org_id` scope (user identity totals stay global while memberships narrow to one org), the unknown-but-valid org zero-filled 200 and the shared 422 `validation_error` envelope (malformed org id) with request-id, keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by other agents), so C340 was added under the Never-empty well; resolves the C337/C339 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (770 checks OK, exit 0, 8 new users/stats checks green) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/2504 tests/build, backend pytest 1805). Screens user-stats rendering remains a screens follow-up.
