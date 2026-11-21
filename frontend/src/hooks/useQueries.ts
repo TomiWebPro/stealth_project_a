@@ -57,6 +57,7 @@ import type { MembershipOverviewOptions } from "../lib/membershipOverview";
 import type { MembershipFeed, MembershipFeedOptions } from "../lib/membershipFeed";
 import type { MembershipStats, MembershipStatsOptions } from "../lib/membershipStats";
 import type { MessageOverviewOptions } from "../lib/messageOverview";
+import type { MessageCalendarOptions } from "../lib/messageCalendar";
 import type { MessageFeedOptions } from "../lib/messageFeed";
 import type { MessageStatsOptions } from "../lib/messageStats";
 import type { UserOverviewOptions } from "../lib/userOverview";
@@ -146,6 +147,7 @@ import type {
   LineageOverview,
   LineageStats,
   Message,
+  MessageCalendar,
   MessageCreate,
   MessageFeed,
   MessageOverview,
@@ -417,6 +419,17 @@ export function useMessageFeed(options?: MessageFeedOptions): UseQueryResult<Mes
   return useQuery({
     queryKey: queryKeys.messageFeed.feed(options),
     queryFn: () => api.getMessageFeed(options),
+  });
+}
+
+/** Authoritative message calendar from `/messages/calendar`, optionally conversation/project/role scoped (C414). */
+export function useMessageCalendar(
+  options?: MessageCalendarOptions,
+): UseQueryResult<MessageCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.messageCalendar.calendar(options),
+    queryFn: () => api.getMessageCalendar(options),
   });
 }
 

@@ -45,6 +45,7 @@ import type { LineageStatsOptions } from "./lineageStats";
 import type { MembershipOverviewOptions } from "./membershipOverview";
 import type { MembershipFeed, MembershipFeedOptions } from "./membershipFeed";
 import type { MembershipStatsOptions } from "./membershipStats";
+import type { MessageCalendarOptions } from "./messageCalendar";
 import type { MessageFeedOptions } from "./messageFeed";
 import type { MessageStatsOptions } from "./messageStats";
 import type { MessageOverviewOptions } from "./messageOverview";
@@ -146,6 +147,7 @@ import type {
   MembershipOverview,
   MembershipStats,
   Message,
+  MessageCalendar,
   MessageCreate,
   MessageFeed,
   MessageOverview,
@@ -524,6 +526,13 @@ export interface ApiClient {
   ): Promise<MessageOverview | undefined>;
   /** Newest-first authoritative message feed derived by `/messages/feed`, optionally conversation/project/role scoped (C329). */
   getMessageFeed(options?: MessageFeedOptions): Promise<MessageFeed>;
+  /**
+   * Authoritative message calendar from `/messages/calendar`, a newest-first page of
+   * active UTC days optionally scoped by conversation/project/role. An unknown
+   * conversation/project scope surfaces a normalized 404 `ApiError` on both
+   * transports (C414).
+   */
+  getMessageCalendar(options?: MessageCalendarOptions): Promise<MessageCalendar>;
   /** Authoritative message metrics derived by `/messages/stats`, optionally conversation/project/role/status scoped (C333). */
   getMessageStats(options?: MessageStatsOptions): Promise<MessageStats>;
   /**
@@ -802,6 +811,7 @@ export const mockApiClient: ApiClient = {
   getConversationOverview: mockApi.fetchConversationOverview,
   getMessageOverview: mockApi.fetchMessageOverview,
   getMessageFeed: mockApi.fetchMessageFeed,
+  getMessageCalendar: mockApi.fetchMessageCalendar,
   getMessageStats: mockApi.fetchMessageStats,
   getJobOverview: mockApi.fetchJobOverview,
   getEventOverview: mockApi.fetchEventOverview,

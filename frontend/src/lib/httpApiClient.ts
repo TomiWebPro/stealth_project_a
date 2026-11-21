@@ -55,6 +55,8 @@ import { conversationOverviewQueryParams } from "./conversationOverview";
 import type { ConversationOverviewOptions } from "./conversationOverview";
 import { messageOverviewQueryParams } from "./messageOverview";
 import type { MessageOverviewOptions } from "./messageOverview";
+import { messageCalendarQueryParams } from "./messageCalendar";
+import type { MessageCalendarOptions } from "./messageCalendar";
 import { messageFeedQueryParams } from "./messageFeed";
 import type { MessageFeedOptions } from "./messageFeed";
 import { messageStatsQueryParams } from "./messageStats";
@@ -240,6 +242,7 @@ import type {
   MembershipOverview,
   MembershipStats,
   Message,
+  MessageCalendar,
   MessageCreate,
   MessageFeed,
   MessageOverview,
@@ -612,6 +615,11 @@ export function createHttpApiClient(
     /** Newest-first authoritative message feed derived by `/messages/feed` (C329). */
     getMessageFeed(options?: MessageFeedOptions): Promise<MessageFeed> {
       return request<MessageFeed>("/messages/feed", messageFeedQueryParams(options));
+    },
+
+    /** Authoritative message calendar derived by the backend `/messages/calendar` (C414). */
+    getMessageCalendar(options?: MessageCalendarOptions): Promise<MessageCalendar> {
+      return request<MessageCalendar>("/messages/calendar", messageCalendarQueryParams(options));
     },
 
     /** Authoritative message metrics derived by `/messages/stats` (C333). */

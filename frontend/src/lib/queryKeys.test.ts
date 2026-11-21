@@ -974,6 +974,25 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the message-calendar key by conversation, project, role and limit", () => {
+    expect(queryKeys.messageCalendar.calendar()).toEqual([
+      "message-calendar",
+      "calendar",
+      "all",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.messageCalendar.calendar({
+        conversationId: "c1",
+        projectId: "p1",
+        role: "user",
+        limit: 5,
+      }),
+    ).toEqual(["message-calendar", "calendar", "c1", "p1", "user", 5]);
+  });
+
   it("scopes the message-feed key by conversation, project, role and limit", () => {
     expect(queryKeys.messageFeed.feed()).toEqual([
       "message-feed",

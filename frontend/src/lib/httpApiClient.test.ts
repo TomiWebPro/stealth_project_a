@@ -5983,3 +5983,88 @@ describe("createHttpApiClient conversation calendar (C410)", () => {
     });
   });
 });
+
+describe("createHttpApiClient message calendar (C414)", () => {
+  const project = { id: "0b5c1e2a-1000-4000-8000-000000000001" };
+  const conversation = { id: "0b5c1e2a-5200-4000-8000-000000000001" };
+  const calendar = {
+    days: [
+      {
+        date: "2026-01-02",
+        count: 2,
+        by_role: [
+          { role: "user", count: 1 },
+          { role: "assistant", count: 1 },
+        ],
+      },
+    ],
+    total: 1,
+    total_messages: 2,
+    by_role: [
+      { role: "user", count: 1 },
+      { role: "assistant", count: 1 },
+    ],
+    newest_message_at: "2026-01-02T09:00:00Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /messages/calendar with filters and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/messages/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getMessageCalendar({
+        conversationId: conversation.id,
+        projectId: project.id,
+        role: "user",
+        limit: 7,
+      }),
+    ).resolves.toEqual(calendar);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/messages/calendar`);
+    expect(url.searchParams.get("conversation_id")).toBe(conversation.id);
+    expect(url.searchParams.get("project_id")).toBe(project.id);
+    expect(url.searchParams.get("role")).toBe("user");
+    expect(url.searchParams.get("limit")).toBe("7");
+  });
+
+  it("omits unset filters from the query string", async () => {
+    const { fetchImpl, calls } = router({ "/messages/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getMessageCalendar()).resolves.toEqual(calendar);
+    const url = new URL(calls[0] ?? "");
+    expect(url.searchParams.has("conversation_id")).toBe(false);
+    expect(url.searchParams.has("project_id")).toBe(false);
+    expect(url.searchParams.has("role")).toBe(false);
+    expect(url.searchParams.has("limit")).toBe(false);
+  });
+
+  it("surfaces normalized 404 and 422 failures", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "not_found", message: "missing" } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(missing.getMessageCalendar({ projectId: project.id })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad limit" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getMessageCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad limit",
+    });
+  });
+});

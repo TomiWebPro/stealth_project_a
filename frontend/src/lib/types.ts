@@ -126,6 +126,8 @@ export type {
   MembershipOverviewCounts,
   MembershipStats,
   Message,
+  MessageCalendar,
+  MessageCalendarDay,
   MessageCreate,
   MessageFeed,
   MessageFeedItem,

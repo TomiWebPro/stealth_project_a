@@ -80,6 +80,8 @@ import {
   validateMessageOverviewArgs,
 } from "../messageOverview";
 import type { MessageOverviewOptions } from "../messageOverview";
+import { deriveMessageCalendar, validateMessageCalendarArgs } from "../messageCalendar";
+import type { MessageCalendarOptions } from "../messageCalendar";
 import { deriveMessageFeed, validateMessageFeedArgs } from "../messageFeed";
 import type { MessageFeedOptions } from "../messageFeed";
 import { deriveMessageStats, validateMessageStatsArgs } from "../messageStats";
@@ -323,6 +325,7 @@ import type {
   LineageStats,
   MembershipOverview,
   Message,
+  MessageCalendar,
   MessageCreate,
   MessageFeed,
   MessageOverview,
@@ -442,7 +445,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -716,6 +719,27 @@ export async function fetchMessageFeed(options?: MessageFeedOptions): Promise<Me
     options,
   );
   return delay(feed);
+}
+
+/**
+ * Authoritative message calendar (C414 follow-up) derived by reusing the same
+ * message-feed derivation as the live `/messages/calendar` endpoint. Messages are
+ * bucketed by their own UTC creation day with a zero-filled role breakdown.
+ * Router-style 422 validation, normalized 404s for unknown conversation/project
+ * scopes and the injectable `"messageCalendar"` failure domain keep error and
+ * empty states at parity.
+ */
+export async function fetchMessageCalendar(
+  options?: MessageCalendarOptions,
+): Promise<MessageCalendar> {
+  failIfEnabled("messageCalendar");
+  validateMessageCalendarArgs(options);
+  return delay(
+    deriveMessageCalendar(
+      { conversations: CONVERSATIONS, messages: MESSAGES, projects: PROJECTS, now: REFERENCE_NOW },
+      options,
+    ),
+  );
 }
 
 /**

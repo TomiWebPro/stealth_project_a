@@ -227,6 +227,8 @@ import { deriveSearchSuggest, validateSearchSuggestArgs } from "./searchSuggest"
 import type { SearchSuggestOptions } from "./searchSuggest";
 import { deriveTagFeed, validateTagFeedArgs } from "./tagFeed";
 import type { TagFeedOptions } from "./tagFeed";
+import { deriveMessageCalendar, validateMessageCalendarArgs } from "./messageCalendar";
+import type { MessageCalendarOptions } from "./messageCalendar";
 import { deriveMessageFeed, validateMessageFeedArgs } from "./messageFeed";
 import type { MessageFeedOptions } from "./messageFeed";
 import { deriveMessageStats, validateMessageStatsArgs } from "./messageStats";
@@ -2139,6 +2141,50 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     );
   }
 
+  // Authoritative message calendar buckets the message-feed projection by UTC
+  // creation day; reproduce the router's 422 validation and the feed's specific
+  // 404 codes (`conversation_not_found` / `project_not_found`) over the shared
+  // seeds so live and mock agree exactly (C414). This literal path must precede
+  // the dynamic /messages branches.
+  if (path === "/messages/calendar") {
+    const conversationId = params.get("conversation_id") ?? undefined;
+    const projectId = params.get("project_id") ?? undefined;
+    const roleRaw = params.get("role");
+    const options: MessageCalendarOptions = {
+      conversationId,
+      projectId,
+      role: roleRaw === null ? undefined : (roleRaw as MessageCalendarOptions["role"]),
+      limit: params.get("limit") === null ? undefined : Number(params.get("limit")),
+    };
+    try {
+      validateMessageCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (
+      conversationId &&
+      !CONVERSATIONS.some((conversation) => conversation.id === conversationId)
+    ) {
+      return jsonResponse(
+        { error: { code: "conversation_not_found", message: "conversation not found" } },
+        404,
+      );
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) {
+      return jsonResponse({ error: { code: "project_not_found", message: "project not found" } }, 404);
+    }
+    return deriveMessageCalendar(
+      { conversations: CONVERSATIONS, messages: MESSAGES, projects: PROJECTS, now: REFERENCE_NOW },
+      options,
+    );
+  }
+
   // Authoritative message feed derives newest-first from the message/conversation/
   // project stores; mirror the router's 422 validation and the specific 404 codes
   // (`conversation_not_found` / `project_not_found`) over the shared seeds. This
@@ -3598,6 +3644,11 @@ describe("live vs mock transport parity", () => {
       ["getTagFeed scoped", (api) => api.getTagFeed({ projectId: filmId })],
       ["getTagFeed limited", (api) => api.getTagFeed({ limit: 2 })],
       ["getTagFeed scoped and limited", (api) => api.getTagFeed({ projectId: filmId, limit: 1 })],
+      ["getMessageCalendar", (api) => api.getMessageCalendar()],
+      ["getMessageCalendar scoped", (api) => api.getMessageCalendar({ projectId: filmId })],
+      ["getMessageCalendar by conversation", (api) => api.getMessageCalendar({ conversationId })],
+      ["getMessageCalendar by role", (api) => api.getMessageCalendar({ role: "assistant" })],
+      ["getMessageCalendar limited", (api) => api.getMessageCalendar({ limit: 2 })],
       ["getMessageFeed", (api) => api.getMessageFeed()],
       ["getMessageFeed scoped", (api) => api.getMessageFeed({ projectId: filmId })],
       ["getMessageFeed by conversation", (api) => api.getMessageFeed({ conversationId })],
@@ -3989,6 +4040,38 @@ describe("live vs mock transport parity", () => {
     await expect(mockApiClient.getTagFeed({ projectId: missingId })).rejects.toMatchObject({
       status: 404,
       code: "not_found",
+    });
+    // The message calendar agrees across transports, including scoped/limited/
+    // role variants and the feed's specific 404 codes for an unknown
+    // conversation/project (C414).
+    const seededMessageCalendar = await mockApiClient.getMessageCalendar();
+    expect(await live.getMessageCalendar()).toEqual(seededMessageCalendar);
+    expect(seededMessageCalendar.total).toBeGreaterThan(0);
+    expect(seededMessageCalendar.total_messages).toBeGreaterThan(0);
+    expect(
+      seededMessageCalendar.by_role?.reduce((sum, bucket) => sum + bucket.count, 0),
+    ).toBe(seededMessageCalendar.total_messages);
+    expect(await live.getMessageCalendar({ conversationId, limit: 1 })).toEqual(
+      await mockApiClient.getMessageCalendar({ conversationId, limit: 1 }),
+    );
+    expect(await live.getMessageCalendar({ projectId: filmId, role: "assistant" })).toEqual(
+      await mockApiClient.getMessageCalendar({ projectId: filmId, role: "assistant" }),
+    );
+    await expect(live.getMessageCalendar({ conversationId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "conversation_not_found",
+    });
+    await expect(mockApiClient.getMessageCalendar({ conversationId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "conversation_not_found",
+    });
+    await expect(live.getMessageCalendar({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "project_not_found",
+    });
+    await expect(mockApiClient.getMessageCalendar({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "project_not_found",
     });
     // The message feed agrees across transports, including scoped/limited/role
     // variants and the specific 404 codes for an unknown conversation/project
@@ -5645,6 +5728,22 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockTagFeed404).toMatchObject({ status: 404, code: "not_found" });
     expect(liveTagFeed404).toMatchObject({ status: 404, code: "not_found" });
+    // Both reject a malformed message-calendar conversation/project id, an
+    // invalid role or an out-of-range day limit with the same 422 envelope (C414).
+    for (const bad of [
+      { conversationId: "not-a-uuid" },
+      { projectId: "not-a-uuid" },
+      { role: "author" as never },
+      { limit: 0 },
+      { limit: 366 },
+    ]) {
+      const [mockMessageCalendarErr, liveMessageCalendarErr] = await Promise.all([
+        mockApiClient.getMessageCalendar(bad).catch((cause) => cause),
+        live.getMessageCalendar(bad).catch((cause) => cause),
+      ]);
+      expect(mockMessageCalendarErr).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveMessageCalendarErr).toMatchObject({ status: 422, code: "validation_error" });
+    }
     // Both reject a malformed message-feed conversation/project id, an invalid
     // role or an out-of-range limit with the same 422 envelope (C329).
     for (const bad of [
@@ -5700,7 +5799,9 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockImpactErr).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveImpactErr).toMatchObject({ status: 422, code: "validation_error" });
-  }, 45_000);
+    // Message-calendar parity checks add scoped/limited/role + 404/422 probes to
+    // this test (C414); raise the safety cap in step with the extra latency.
+  }, 120_000);
 
   it("still normalizes a backend failure into an ApiError in live mode", async () => {
     const failing: ApiClient = createHttpApiClient("http://localhost:8000", {
@@ -5978,6 +6079,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getPublishOverview).toBe("function");
     expect(typeof typed.getTags).toBe("function");
     expect(typeof typed.getTagFeed).toBe("function");
+    expect(typeof typed.getMessageCalendar).toBe("function");
     expect(typeof typed.getMessageFeed).toBe("function");
     expect(typeof typed.getMessageStats).toBe("function");
     expect(typeof typed.getTagOverview).toBe("function");

@@ -49,6 +49,7 @@ import type { OrganizationOverviewOptions } from "./organizationOverview";
 import type { MembershipOverviewOptions } from "./membershipOverview";
 import type { MembershipFeedOptions } from "./membershipFeed";
 import type { MembershipStatsOptions } from "./membershipStats";
+import type { MessageCalendarOptions } from "./messageCalendar";
 import type { MessageFeedOptions } from "./messageFeed";
 import type { MessageStatsOptions } from "./messageStats";
 import type { MessageOverviewOptions } from "./messageOverview";
@@ -227,6 +228,17 @@ export const queryKeys = {
         "conversation-calendar",
         "calendar",
         options.projectId ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  messageCalendar: {
+    calendar: (options: MessageCalendarOptions = {}) =>
+      [
+        "message-calendar",
+        "calendar",
+        options.conversationId ?? "all",
+        options.projectId ?? "all",
+        options.role ?? "all",
         options.limit ?? "all",
       ] as const,
   },
