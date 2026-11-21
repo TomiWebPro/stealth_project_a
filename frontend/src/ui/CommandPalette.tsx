@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  resultEntries,
+  matchCountLabel,
+  resultEntriesExcept,
   screenEntries,
+  suggestionEntries,
   type PaletteEntry,
 } from "../features/search/quickFinderHelpers";
-import { useSearch } from "../hooks/useQueries";
+import { useSearch, useSearchSuggest } from "../hooks/useQueries";
 import { errorMessage } from "../lib/errors";
 import { useUiStore } from "../stores/uiStore";
 import { Badge } from "./Badge";
@@ -20,13 +22,29 @@ function PaletteDialog({ onClose }: { readonly onClose: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const hasQuery = query.trim().length > 0;
-  // Hook is gated on non-blank text inside useSearch; blank queries never fetch.
-  const search = useSearch(query.trim(), { limit: 8 });
+  // Both hooks are gated on non-blank text; blank queries never fetch.
+  // Suggestions are the compact, bounded autocomplete page (C353); the full
+  // search supplies richer matches beyond that page.
+  const suggest = useSearchSuggest(query.trim(), { limit: 5 });
+  const search = useSearch(query.trim(), { limit: 10 });
 
   const screens = useMemo(() => screenEntries(query), [query]);
-  const results = useMemo(() => resultEntries(search.data?.results), [search.data]);
-  // Flat list drives roving keyboard focus across both sections.
-  const entries = useMemo(() => [...screens, ...results], [screens, results]);
+  const suggestions = useMemo(
+    () => suggestionEntries(suggest.data?.suggestions),
+    [suggest.data],
+  );
+  // Both endpoints share one ranking, so drop full-search rows already shown
+  // as compact suggestions to keep each entity to a single row.
+  const results = useMemo(
+    () => resultEntriesExcept(search.data?.results, suggestions),
+    [search.data, suggestions],
+  );
+  const countLabel = matchCountLabel(suggest.data?.total, suggestions.length);
+  // Flat list drives roving keyboard focus across every section.
+  const entries = useMemo(
+    () => [...screens, ...suggestions, ...results],
+    [screens, suggestions, results],
+  );
   const activeIndex = Math.min(selected, Math.max(entries.length - 1, 0));
 
   useEffect(() => {
@@ -68,14 +86,16 @@ function PaletteDialog({ onClose }: { readonly onClose: () => void }) {
   }
 
   // Search section states: hint (blank), searching, error, empty, populated.
+  // Suggest is the primary autocomplete signal; full results still fill any
+  // rows beyond the suggestion page (and gracefully stand in on suggest error).
   let searchStatus: string | null = null;
   if (!hasQuery) {
     searchStatus = "Type to search projects, assets and conversations";
-  } else if (search.isPending) {
+  } else if (suggest.isPending) {
     searchStatus = "Searching…";
-  } else if (search.isError) {
-    searchStatus = `Search unavailable — ${errorMessage(search.error)}`;
-  } else if (results.length === 0) {
+  } else if (suggest.isError) {
+    searchStatus = `Search unavailable — ${errorMessage(suggest.error)}`;
+  } else if (suggestions.length === 0 && results.length === 0) {
     searchStatus = "No matching projects, assets or conversations";
   }
 
@@ -128,15 +148,30 @@ function PaletteDialog({ onClose }: { readonly onClose: () => void }) {
           ) : null}
           {screens.map((entry, index) => row(entry, index))}
 
-          {hasQuery ? (
+          {hasQuery && suggestions.length > 0 ? (
             <li
               role="presentation"
               className="mt-1 border-t border-line px-3 pb-1 pt-2 text-2xs font-semibold uppercase tracking-wide text-content-subtle"
             >
-              Search results
+              Suggestions
             </li>
           ) : null}
-          {results.map((entry, index) => row(entry, screens.length + index))}
+          {suggestions.map((entry, index) => row(entry, screens.length + index))}
+
+          {hasQuery && results.length > 0 ? (
+            <li
+              role="presentation"
+              className="mt-1 border-t border-line px-3 pb-1 pt-2 text-2xs font-semibold uppercase tracking-wide text-content-subtle"
+            >
+              {suggestions.length > 0 ? "More results" : "Search results"}
+            </li>
+          ) : null}
+          {results.map((entry, index) => row(entry, screens.length + suggestions.length + index))}
+          {countLabel ? (
+            <li role="presentation" className="px-3 pt-1 text-2xs text-content-subtle">
+              {countLabel}
+            </li>
+          ) : null}
           {searchStatus ? (
             <li role="presentation" className="px-3 py-3 text-center text-xs text-content-muted">
               {searchStatus}
@@ -152,9 +187,10 @@ function PaletteDialog({ onClose }: { readonly onClose: () => void }) {
 }
 
 /**
- * Cmd/Ctrl+K quick switcher. Screens come from the static nav model and
- * cross-domain results come from `useSearch` (ApiClient hooks only); navigation
- * goes through the UI store, so no screen/route changes.
+ * Cmd/Ctrl+K quick switcher. Screens come from the static nav model, compact
+ * autocomplete suggestions from `useSearchSuggest`, and further cross-domain
+ * matches from `useSearch` (ApiClient hooks only); navigation goes through the
+ * UI store, so no screen/route changes.
  */
 export function CommandPalette() {
   const open = useUiStore((state) => state.commandPaletteOpen);

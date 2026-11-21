@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { SearchResult } from "../../types";
+import type { SearchResult, SearchSuggestItem } from "../../types";
 import {
+  matchCountLabel,
   resultEntries,
+  resultEntriesExcept,
   resultIcon,
   resultKindLabel,
   resultNavigation,
   screenEntries,
+  suggestionEntries,
+  suggestionNavigation,
 } from "./quickFinderHelpers";
 
 function result(overrides: Partial<SearchResult> = {}): SearchResult {
@@ -130,6 +134,92 @@ describe("quickFinderHelpers (C23 follow-up)", () => {
         result({ kind: "conversation", id: "same" }),
       ]);
       expect(new Set(entries.map((entry) => entry.key)).size).toBe(3);
+    });
+  });
+
+  describe("suggestion helpers (C353 screens follow-up)", () => {
+    function suggestion(overrides: Partial<SearchSuggestItem> = {}): SearchSuggestItem {
+      return {
+        kind: "project",
+        id: "p1",
+        label: "Moonlight",
+        sublabel: "Short film",
+        score: 0.9,
+        ...overrides,
+      };
+    }
+
+    it("deep-links every suggestion kind to the same route a full result uses", () => {
+      expect(suggestionNavigation(suggestion({ kind: "project", id: "p7" }))).toEqual({
+        route: "projects",
+        params: { projectId: "p7" },
+      });
+      expect(suggestionNavigation(suggestion({ kind: "asset", id: "a9" }))).toEqual({
+        route: "assets",
+        params: { assetId: "a9" },
+      });
+      expect(suggestionNavigation(suggestion({ kind: "conversation", id: "c2" }))).toEqual({
+        route: "chat",
+        params: { conversationId: "c2" },
+      });
+    });
+
+    it("treats missing or empty suggestions as no rows", () => {
+      expect(suggestionEntries(undefined)).toEqual([]);
+      expect(suggestionEntries([])).toEqual([]);
+    });
+
+    it("maps ranked suggestions to render-ready rows in order", () => {
+      const entries = suggestionEntries([
+        suggestion({ kind: "project", id: "p1", label: "Moon", sublabel: " film " }),
+        suggestion({ kind: "asset", id: "a2", label: "Frame", sublabel: null }),
+      ]);
+      expect(entries).toHaveLength(2);
+      expect(entries[0]).toMatchObject({
+        key: "suggest:project:p1",
+        section: "Suggestions",
+        label: "Moon",
+        subtitle: "film",
+        icon: "projects",
+        badge: "Project",
+      });
+      expect(entries[1]).toMatchObject({
+        key: "suggest:asset:a2",
+        subtitle: "",
+        icon: "assets",
+        badge: "Asset",
+      });
+    });
+
+    it("drops full-search results already shown as suggestions", () => {
+      const suggestions = suggestionEntries([
+        suggestion({ kind: "project", id: "p1" }),
+        suggestion({ kind: "asset", id: "a2" }),
+      ]);
+      const rest = resultEntriesExcept(
+        [
+          result({ kind: "project", id: "p1" }), // duplicate of a suggestion
+          result({ kind: "asset", id: "a2" }), // duplicate of a suggestion
+          result({ kind: "conversation", id: "c3", title: "Chat" }),
+        ],
+        suggestions,
+      );
+      expect(rest).toHaveLength(1);
+      expect(rest[0]?.key).toBe("result:conversation:c3");
+    });
+
+    it("keeps every full result when there are no suggestions to exclude", () => {
+      expect(
+        resultEntriesExcept([result({ kind: "project", id: "p1" })], []),
+      ).toHaveLength(1);
+    });
+
+    it("derives a singular/plural match-count footer hint", () => {
+      expect(matchCountLabel(undefined, 0)).toBeNull();
+      expect(matchCountLabel(0, 0)).toBeNull();
+      expect(matchCountLabel(12, 0)).toBeNull();
+      expect(matchCountLabel(1, 1)).toBe("Showing 1 of 1 match");
+      expect(matchCountLabel(12, 5)).toBe("Showing 5 of 12 matches");
     });
   });
 });
