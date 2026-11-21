@@ -8766,6 +8766,138 @@ jobs:
                     and bool(tlo_limit_body.get("error", {}).get("request_id")),
                     tlo_bad_limit_res.text)
 
+          # Authoritative timeline activity calendar (C378 backend + C380
+          # mocks) is the newest /api/v1 URL the live client calls via
+          # getTimelineCalendar (GET /timeline/calendar?project_id=&limit=):
+          # a newest-first page of active UTC days bucketed from the exact same
+          # cross-domain /timeline stream (no second index). Reuse the entities
+          # minted by the probes above so the calendar has real active days.
+          # Probe the snapshot shape, the zero-filled per-kind breakdown and
+          # its partition invariant, day shapes + newest-first ordering,
+          # agreement with the feed, the limit page bound, the project scope
+          # and the shared 404 / 422 envelopes.
+          tcal = httpx.get(f"{base}/timeline/calendar", timeout=5)
+          tcbody = tcal.json() if tcal.status_code == 200 else {}
+          check("timeline/calendar 200 snapshot shape",
+                tcal.status_code == 200 and all(
+                    k in tcbody for k in ("days", "total", "total_entries",
+                                         "by_kind", "newest_entry_at", "generated_at"))
+                and isinstance(tcbody.get("days"), list)
+                and isinstance(tcbody.get("total"), int) and tcbody.get("total", -1) >= 0
+                and isinstance(tcbody.get("total_entries"), int)
+                and tcbody.get("total_entries", -1) >= 0
+                and isinstance(tcbody.get("by_kind"), list)
+                and bool(tcbody.get("generated_at")),
+                tcal.text)
+          check("timeline/calendar by_kind breakdown shapes",
+                tcal.status_code == 200
+                and all(isinstance(kc, dict) and "kind" in kc and "count" in kc
+                        and isinstance(kc.get("count"), int) and kc.get("count") >= 0
+                        for kc in tcbody.get("by_kind", [])),
+                tcal.text)
+          check("timeline/calendar zero-filled canonical kinds",
+                tcal.status_code == 200
+                and {kc.get("kind") for kc in tcbody.get("by_kind", [])} >= tl_kinds
+                and len(tcbody.get("by_kind", [])) == len(tl_kinds),
+                tcal.text)
+          check("timeline/calendar by_kind partitions total_entries",
+                tcal.status_code == 200
+                and sum(kc.get("count", 0) for kc in tcbody.get("by_kind", []))
+                    == tcbody.get("total_entries"),
+                tcal.text)
+          check("timeline/calendar day shapes",
+                tcal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_kind"), list)
+                        and all(isinstance(kc, dict) and isinstance(kc.get("count"), int)
+                                for kc in day.get("by_kind", []))
+                        for day in tcbody.get("days", [])),
+                tcal.text)
+          check("timeline/calendar day by_kind partitions count",
+                tcal.status_code == 200
+                and all(sum(kc.get("count", 0) for kc in day.get("by_kind", []))
+                        == day.get("count") for day in tcbody.get("days", [])),
+                tcal.text)
+          tc_dates = [day.get("date") for day in tcbody.get("days", [])]
+          check("timeline/calendar days newest-first",
+                tc_dates == sorted(tc_dates, reverse=True),
+                tcal.text)
+          check("timeline/calendar totals invariants",
+                tcal.status_code == 200
+                and tcbody.get("total") == len(tcbody.get("days", []))
+                and sum(day.get("count", 0) for day in tcbody.get("days", []))
+                    == tcbody.get("total_entries"),
+                tcal.text)
+          # Both views reuse the /timeline derivation verbatim, so totals and
+          # recency must agree with the feed body probed above.
+          check("timeline/calendar agrees with feed total",
+                tcal.status_code == 200
+                and tcbody.get("total_entries") == tlbody.get("total"),
+                tcal.text)
+          check("timeline/calendar newest-entry recency",
+                tcal.status_code == 200
+                and tcbody.get("newest_entry_at")
+                    == max((i.get("occurred_at") for i in tlbody.get("items", [])),
+                           default=None),
+                tcal.text)
+          check("timeline/calendar derives active days",
+                tcal.status_code == 200 and tcbody.get("total", 0) >= 1
+                and tcbody.get("total_entries", 0) >= 1
+                and len(tcbody.get("days", [])) >= 1,
+                tcal.text)
+          check("timeline/calendar request-id header",
+                "x-request-id" in {k.lower() for k in tcal.headers},
+                str(dict(tcal.headers)))
+          tc_limited = httpx.get(f"{base}/timeline/calendar", params={"limit": 1}, timeout=5)
+          tclb = tc_limited.json() if tc_limited.status_code == 200 else {}
+          check("timeline/calendar limit=1 page bound",
+                tc_limited.status_code == 200 and len(tclb.get("days", [])) <= 1
+                and tclb.get("total") == tcbody.get("total")
+                and tclb.get("total_entries") == tcbody.get("total_entries"),
+                tc_limited.text)
+          if project_id:
+              tc_scoped = httpx.get(
+                  f"{base}/timeline/calendar", params={"project_id": project_id}, timeout=5)
+              tcsb = tc_scoped.json() if tc_scoped.status_code == 200 else {}
+              check("timeline/calendar project scope 200",
+                    tc_scoped.status_code == 200
+                    and 0 <= tcsb.get("total", -1) <= tcbody.get("total", 0)
+                    and 0 <= tcsb.get("total_entries", -1) <= tcbody.get("total_entries", 0)
+                    and sum(kc.get("count", 0) for kc in tcsb.get("by_kind", []))
+                        == tcsb.get("total_entries"),
+                    tc_scoped.text)
+          else:
+              check("timeline/calendar project scope setup", False, "no project id available")
+          tc_missing = httpx.get(
+              f"{base}/timeline/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          tc404 = tc_missing.json() if tc_missing.status_code == 404 else {}
+          check("timeline/calendar 404 shared envelope",
+                tc_missing.status_code == 404
+                and tc404.get("error", {}).get("code") == "project_not_found"
+                and bool(tc404.get("error", {}).get("request_id")),
+                tc_missing.text)
+          tc_bad_project = httpx.get(
+              f"{base}/timeline/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          tcbpb = tc_bad_project.json() if tc_bad_project.status_code == 422 else {}
+          check("timeline/calendar 422 malformed project id envelope",
+                tc_bad_project.status_code == 422
+                and tcbpb.get("error", {}).get("code") == "validation_error"
+                and bool(tcbpb.get("error", {}).get("request_id")),
+                tc_bad_project.text)
+          for tc_bad_limit in (0, 366):
+              tc_bad_limit_res = httpx.get(
+                  f"{base}/timeline/calendar", params={"limit": tc_bad_limit}, timeout=5)
+              tcblb = tc_bad_limit_res.json() if tc_bad_limit_res.status_code == 422 else {}
+              check(f"timeline/calendar 422 invalid limit {tc_bad_limit} envelope",
+                    tc_bad_limit_res.status_code == 422
+                    and tcblb.get("error", {}).get("code") == "validation_error"
+                    and bool(tcblb.get("error", {}).get("request_id")),
+                    tc_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
