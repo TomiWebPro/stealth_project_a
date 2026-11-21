@@ -5525,6 +5525,27 @@ this file is the execution checklist.
   membership-stats rendering remains a screens follow-up.
   ✅ 2026-11-21 — `522bd7f`
 
+- [x] C365 (backend) Authoritative unified workspace timeline API:
+  `GET /api/v1/timeline?kind=&project_id=&limit=` derives a bounded, deterministic
+  newest-first cross-domain stream merging projects/assets/jobs/conversations/
+  messages/comments/uploads fresh from the same authoritative stores the
+  individual feeds read (no second index) — each entry carries its canonical
+  `kind`, stable entity `id`, joined project context, domain recency
+  (`occurred_at`), display `label`/`detail` and a badge `tone`; soft-deleted assets
+  and orphan messages are excluded, entries sort by `(occurred_at, kind, id)`
+  newest-first with a stable cross-backend tie-break, and a zero-filled `by_kind`
+  breakdown plus a whole-scope `total` are counted before the `limit` page.
+  Optional `kind`/`project_id` scopes (unknown project → shared 404
+  `project_not_found`) and shared 422 `validation_error` envelopes for an invalid
+  kind/id/limit, request-id on all paths; `Timeline`/`TimelineEntry`/
+  `TimelineKind`/`TimelineKindCount`/`TimelineTone` mirrored in
+  `frontend/src/types/timeline.ts` + exported from the types index, README endpoint
+  list synced, 8 tests × 2 storage backends green (16 new; 1931 passed, contract
+  parity + route-surface guard clean). Mocks/screens/CI wiring of the stream is a
+  follow-up. My owned backend column had no unchecked items (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C365 was added under the
+  Never-empty well. ✅ 2026-11-21 — `f6a38ba`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -5925,3 +5946,4 @@ this file is the execution checklist.
 - 2026-11-21 — `26fddb2` — C362 (screens): rendered the authoritative membership feed (C358/C359/C360 follow-up) on the Workspaces screen via `useMembershipFeed`, with a reusable `MembershipFeedPanel` carrying org/role/page-size filters, newest-first member rows (avatar initial, name/email, joined org name/@slug, role badge, join recency) and loading/error/missing/empty/populated states. Every display value is derived in tested `membershipFeedHelpers` that reuse canonical member-role labels/tones; rows stay read-only (no membership-detail route) and no new route was added. Resolves the C360 screens follow-up. Lint clean, 2655 tests, build green. My owned column had no unchecked rows, so C362 was added under the Never-empty well.
 - 2026-11-21 — `f32648a` — C363 (mocks): wired the authoritative membership statistics API (C361 follow-up) end to end — `getMembershipStats`/`useMembershipStats` atomically across mockApi (seed-derived zero-filled role buckets and per-organization member counts, distinct in-scope users, 3-decimal average, newest-joined recency, orphan exclusion, org/role scopes, router-style 422 + unknown-org zero-fill + injectable `membershipStats` failure), the stable ApiClient facade, live httpApiClient (`GET /memberships/stats?org_id=&role=`), queryKeys and useQueries, with a shared `lib/membershipStats` derivation/validation helper and populated/empty/scoped/filtered/error tests; parity guard extended to both transports (shape/scoped/filtered/unknown/422 + surface guard) plus dedicated derivation/mockApi/live-HTTP/queryKey/failure-domain tests. Resolves the C361 mocks-transport follow-up. Lint clean, 2671 tests, build green.
 - 2026-11-21 — `522bd7f` — C364 (CI): extended the live-mode HTTP smoke job with the authoritative membership statistics endpoint from C361/C363 (`GET /api/v1/memberships/stats?org_id=&role=`), the CI follow-up to the newest live-wired `/api/v1` URL. Reuses the on-demand org id and users/stats snapshot from earlier probes, then probes the full snapshot shape with type checks, the zero-filled canonical owner/admin/member/viewer role buckets and per-organization rows whose sums each partition `total_memberships`, the agreement with `/users/stats` (both read the authoritative MEMBERS store), the request-id header, the `org_id` scope (one organization, all rows that org, sums preserved), the `role` filter, an unknown-but-valid org zero-fill and the shared 422 `validation_error` envelopes (malformed id + invalid role). No unchecked CI row remained, so C364 was added under the Never-empty well; resolves the C361/C363 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (all checks OK, exit 0, 11 new memberships/stats probes green) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/2671 tests/build, backend pytest 1915). Screens membership-stats rendering remains a screens follow-up.
+- 2026-11-21 — `f6a38ba` — C365 (backend): added authoritative `GET /api/v1/timeline?kind=&project_id=&limit=` — a bounded, deterministic newest-first unified workspace stream merging projects/assets/jobs/conversations/messages/comments/uploads freshly from the same authoritative stores the individual feeds read (no second index) — each entry carrying kind/stable id/project context/recency/display label+detail/badge tone, soft-deleted assets + orphan messages excluded, `(occurred_at, kind, id)` newest-first tie-break, zero-filled `by_kind` and whole-scope `total` before the page; optional kind/project scopes (unknown → shared 404 `project_not_found`), shared 422 for invalid kind/id/limit + request-id; `Timeline`/`TimelineEntry`/`TimelineKind`/`TimelineKindCount`/`TimelineTone` mirrored in TS + exported from the types index, README endpoint list synced, 8 tests × 2 backends green (16 new; 1931 passed, contract parity + route-surface guard clean). Mocks/screens/CI wiring of the stream is a follow-up. My owned backend column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C365 was added under the Never-empty well.
