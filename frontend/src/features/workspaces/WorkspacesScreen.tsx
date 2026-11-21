@@ -13,6 +13,7 @@ import { CollaborationStatsPanel } from "./CollaborationStatsPanel";
 import { buildWorkflowTemplateCards, templateDescription } from "./helpers";
 import { MembershipFeedPanel } from "./MembershipFeedPanel";
 import { MembershipOverviewPanel } from "./MembershipOverviewPanel";
+import { MembershipStatsPanel } from "./MembershipStatsPanel";
 import { OrganizationFeedPanel } from "./OrganizationFeedPanel";
 import { OrganizationOverviewPanel } from "./OrganizationOverviewPanel";
 import { OrganizationStatsPanel } from "./OrganizationStatsPanel";
@@ -70,6 +71,11 @@ export function WorkspacesScreen() {
         orgId={orgId}
         title="Organization user stats"
         description="Authoritative community metrics; membership breakdowns scoped to this organization."
+      />
+
+      <MembershipStatsPanel
+        title="Workspace membership stats"
+        description="Authoritative membership metrics across every organization and member."
       />
 
       <UserFeedPanel
