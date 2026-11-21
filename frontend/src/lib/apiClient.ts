@@ -43,6 +43,7 @@ import type { MessageStatsOptions } from "./messageStats";
 import type { MessageOverviewOptions } from "./messageOverview";
 import type { UserOverviewOptions } from "./userOverview";
 import type { OperationFeedOptions } from "./operationFeed";
+import type { OperationExecutionStatsOptions } from "./operationExecutionStats";
 import type { OrganizationFeedOptions } from "./organizationFeed";
 import type { OrganizationOverviewOptions } from "./organizationOverview";
 import type { OrganizationStatsOptions } from "./organizationStats";
@@ -128,6 +129,7 @@ import type {
   MessageOverview,
   MessageStats,
   OperationCatalog,
+  OperationExecutionStats,
   OperationFeed,
   OperationOverview,
   OperationStats,
@@ -479,6 +481,15 @@ export interface ApiClient {
   /** Authoritative catalog metrics derived by `/operations/stats` (C65). */
   getOperationStats(): Promise<OperationStats>;
   /**
+   * Authoritative per-operation execution metrics from `/operations/{id}/stats`,
+   * optionally project-scoped; an unknown operation surfaces a normalized 404
+   * `ApiError` (C345).
+   */
+  getOperationExecutionStats(
+    operationId: string,
+    options?: OperationExecutionStatsOptions,
+  ): Promise<OperationExecutionStats>;
+  /**
    * Authoritative single-operation snapshot (catalog identity, shape and
    * declared/actual provider bindings) from `/operations/{id}/overview`;
    * unknown operations resolve to `undefined` (C230).
@@ -666,6 +677,7 @@ export const mockApiClient: ApiClient = {
   getOperations: mockApi.fetchOperations,
   getOperationFeed: mockApi.fetchOperationFeed,
   getOperationStats: mockApi.fetchOperationStats,
+  getOperationExecutionStats: mockApi.fetchOperationExecutionStats,
   getOperationOverview: mockApi.fetchOperationOverview,
   getCapabilityOverview: mockApi.fetchCapabilityOverview,
   getCapabilityStats: mockApi.fetchCapabilityStats,

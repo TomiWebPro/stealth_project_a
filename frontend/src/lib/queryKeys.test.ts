@@ -904,6 +904,18 @@ describe("queryKeys", () => {
   it("scopes the new catalog, conversation and message keys", () => {
     expect(queryKeys.operations.catalog()).toEqual(["operations", "catalog"]);
     expect(queryKeys.operationStats.summary()).toEqual(["operation-stats", "summary"]);
+    expect(queryKeys.operationExecutionStats.detail("lora-train")).toEqual([
+      "operation-execution-stats",
+      "detail",
+      "lora-train",
+      "all",
+    ]);
+    expect(queryKeys.operationExecutionStats.detail("lora-train", { projectId: "p1" })).toEqual([
+      "operation-execution-stats",
+      "detail",
+      "lora-train",
+      "p1",
+    ]);
     expect(queryKeys.capabilityStats.summary()).toEqual(["capability-stats", "summary"]);
     expect(queryKeys.operationOverview.detail("text-to-image")).toEqual([
       "operation-overview",

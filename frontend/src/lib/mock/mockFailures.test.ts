@@ -74,6 +74,7 @@ import {
   fetchLineageOverview,
   fetchLineageStats,
   fetchOperations,
+  fetchOperationExecutionStats,
   fetchOperationFeed,
   fetchOperationOverview,
   fetchOperationStats,
@@ -189,6 +190,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchProviderStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchExtensionStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOperationStats()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchOperationExecutionStats("text-to-image")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCapabilityStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOperationFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrganizationStats()).rejects.toBeInstanceOf(ApiError);
@@ -498,6 +500,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchOperationStats()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the operation execution stats domain", async () => {
+    setMockFailure("operationExecutionStats");
+
+    await expect(fetchOperationExecutionStats("text-to-image")).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchOperationExecutionStats("text-to-image")).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the operation overview domain", async () => {
@@ -1158,6 +1172,7 @@ describe("mock error-state fakes", () => {
         ["capabilityStats", () => fetchCapabilityStats()],
         ["capabilityFeed", () => fetchCapabilityFeed()],
         ["operationOverview", () => fetchOperationOverview("text-to-image")],
+        ["operationExecutionStats", () => fetchOperationExecutionStats("text-to-image")],
         ["chainOverview", () => fetchChainOverview(PIPELINE_CHAINS[0]?.id ?? "")],
         ["planOverview", () => fetchPlanOverview(ORCHESTRATION_PLANS[0]?.plan_id ?? "")],
         ["runOverview", () => fetchRunOverview(ORCHESTRATION_RUNS[0]?.run_id ?? "")],

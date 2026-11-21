@@ -93,6 +93,8 @@ import type { UserStatsOptions } from "./userStats";
 import { orchestrationFeedQueryParams } from "./orchestrationFeed";
 import { operationFeedQueryParams } from "./operationFeed";
 import type { OperationFeedOptions } from "./operationFeed";
+import { operationExecutionStatsQueryParams } from "./operationExecutionStats";
+import type { OperationExecutionStatsOptions } from "./operationExecutionStats";
 import type { OrchestrationFeedOptions } from "./orchestrationFeed";
 import { orchestrationStatsQueryParams } from "./orchestrationStats";
 import type { OrchestrationStatsOptions } from "./orchestrationStats";
@@ -205,6 +207,7 @@ import type {
   MessageOverview,
   MessageStats,
   OperationCatalog,
+  OperationExecutionStats,
   OperationFeed,
   OperationOverview,
   OperationStats,
@@ -1110,6 +1113,17 @@ export function createHttpApiClient(
 
     /** Authoritative catalog metrics derived by the backend `/operations/stats`. */
     getOperationStats: () => request<OperationStats>("/operations/stats"),
+
+    /** Authoritative per-operation execution metrics derived by the backend `/operations/{id}/stats` (C345). */
+    getOperationExecutionStats(
+      operationId: string,
+      options?: OperationExecutionStatsOptions,
+    ): Promise<OperationExecutionStats> {
+      return request<OperationExecutionStats>(
+        `/operations/${encodeURIComponent(operationId)}/stats`,
+        operationExecutionStatsQueryParams(options),
+      );
+    },
 
     /**
      * Authoritative single-operation overview; the backend 404s on an unknown

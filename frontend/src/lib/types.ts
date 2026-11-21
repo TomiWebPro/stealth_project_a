@@ -126,6 +126,7 @@ export type {
   OperationFeed,
   OperationFeedItem,
   OperationOverview,
+  OperationExecutionStats,
   OperationOverviewCounts,
   OperationProviderBinding,
   OperationSpec,

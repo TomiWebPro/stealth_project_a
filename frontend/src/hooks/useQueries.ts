@@ -40,6 +40,7 @@ import type { LineageFeedOptions } from "../lib/lineageFeed";
 import type { LineageOverviewOptions } from "../lib/lineageOverview";
 import type { LineageStatsOptions } from "../lib/lineageStats";
 import type { OperationFeedOptions } from "../lib/operationFeed";
+import type { OperationExecutionStatsOptions } from "../lib/operationExecutionStats";
 import type { OrganizationFeedOptions } from "../lib/organizationFeed";
 import type { OrganizationOverviewOptions } from "../lib/organizationOverview";
 import type { MembershipOverviewOptions } from "../lib/membershipOverview";
@@ -129,6 +130,7 @@ import type {
   MessageOverview,
   MessageStats,
   OperationCatalog,
+  OperationExecutionStats,
   OperationFeed,
   OperationOverview,
   OperationStats,
@@ -1019,6 +1021,18 @@ export function useOperationStats(): UseQueryResult<OperationStats> {
   return useQuery({
     queryKey: queryKeys.operationStats.summary(),
     queryFn: () => api.getOperationStats(),
+  });
+}
+
+/** Authoritative single-operation execution metrics from `/operations/{id}/stats` (C345). */
+export function useOperationExecutionStats(
+  operationId: string,
+  options?: OperationExecutionStatsOptions,
+): UseQueryResult<OperationExecutionStats> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.operationExecutionStats.detail(operationId, options),
+    queryFn: () => api.getOperationExecutionStats(operationId, options),
   });
 }
 

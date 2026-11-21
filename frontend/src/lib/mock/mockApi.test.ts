@@ -74,6 +74,7 @@ import {
   fetchLineageOverview,
   fetchMessages,
   fetchOperations,
+  fetchOperationExecutionStats,
   fetchOperationOverview,
   fetchOrganizationOverview,
   fetchOrganizationStats,
@@ -2752,6 +2753,50 @@ describe("mock API operation overview (C230 follow-up)", () => {
       status: 503,
       code: "mock_failure",
     });
+  });
+});
+
+describe("mock API operation execution stats (C345 follow-up)", () => {
+  const operationId = OPERATION_CATALOG.operations?.[0]?.id ?? "";
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+
+  it("derives a populated snapshot for a catalog operation", async () => {
+    const stats = await fetchOperationExecutionStats(operationId);
+    expect(stats.operation_id).toBe(operationId);
+    expect(stats.generated_at).toBe(REFERENCE_NOW);
+    expect(stats.total).toBe(JOBS.filter((job) => job.operation_id === operationId).length);
+    expect((stats.by_status ?? []).reduce((sum, entry) => sum + entry.count, 0)).toBe(stats.total);
+    expect(stats.success_rate).toBeGreaterThanOrEqual(0);
+  });
+
+  it("scopes to a project and rejects an unknown project or malformed id", async () => {
+    const scoped = await fetchOperationExecutionStats(operationId, { projectId: filmId });
+    expect(scoped.total).toBe(
+      JOBS.filter((job) => job.operation_id === operationId && job.project_id === filmId).length,
+    );
+    await expect(
+      fetchOperationExecutionStats(operationId, {
+        projectId: "00000000-0000-4000-8000-000000000000",
+      }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+    await expect(
+      fetchOperationExecutionStats(operationId, { projectId: "not-a-uuid" }),
+    ).rejects.toMatchObject({ status: 422, code: "validation_error" });
+  });
+
+  it("404s for an unknown operation and injects a failure", async () => {
+    await expect(fetchOperationExecutionStats("missing-operation")).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    setMockFailure("operationExecutionStats");
+    await expect(fetchOperationExecutionStats(operationId)).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+    await expect(fetchOperationExecutionStats(operationId)).resolves.toBeDefined();
   });
 });
 
