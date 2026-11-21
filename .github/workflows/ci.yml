@@ -9478,6 +9478,142 @@ jobs:
                     and bool(vcblb.get("error", {}).get("request_id")),
                     vc_bad_limit_res.text)
 
+          # Authoritative publish calendar (C398 backend / C400 mocks) is the
+          # newest /api/v1 URL the live client calls via getPublishCalendar
+          # (GET /publishes/calendar?project_id=&limit=): a newest-first page of
+          # active UTC days bucketed by each receipt's published_at from the exact
+          # same authoritative publish feed /publishes reads (no second index).
+          # Re-fetch the feed now so the agreement checks see the same store state.
+          # Probe the snapshot shape, the zero-filled per-asset-type breakdown and
+          # its partition invariant, day shapes + newest-first ordering, agreement
+          # with the feed, the limit page bound, the project scope and the shared
+          # 404/422 envelopes.
+          pc_feed = httpx.get(f"{base}/publishes", params={"limit": 200}, timeout=5)
+          pcfbody = pc_feed.json() if pc_feed.status_code == 200 else {}
+          pcal = httpx.get(f"{base}/publishes/calendar", timeout=5)
+          pcalbody = pcal.json() if pcal.status_code == 200 else {}
+          check("publishes/calendar 200 snapshot shape",
+                pcal.status_code == 200 and all(
+                    k in pcalbody for k in ("days", "total", "total_published",
+                                           "by_type", "newest_published_at", "generated_at"))
+                and isinstance(pcalbody.get("days"), list)
+                and isinstance(pcalbody.get("total"), int) and pcalbody.get("total", -1) >= 0
+                and isinstance(pcalbody.get("total_published"), int)
+                and pcalbody.get("total_published", -1) >= 0
+                and isinstance(pcalbody.get("by_type"), list)
+                and bool(pcalbody.get("generated_at")),
+                pcal.text)
+          check("publishes/calendar by_type breakdown shapes",
+                pcal.status_code == 200
+                and all(isinstance(t, dict) and "type" in t and "count" in t
+                        and isinstance(t.get("type"), str) and isinstance(t.get("count"), int)
+                        and t.get("count") >= 0
+                        for t in pcalbody.get("by_type", [])),
+                pcal.text)
+          pc_types = {t.get("type") for t in pcalbody.get("by_type", [])}
+          check("publishes/calendar by_type zero-filled canonical types",
+                pcal.status_code == 200
+                and pc_types >= {"image", "video", "audio", "model3d", "splat",
+                                 "texture", "dataset", "lora", "scene", "resource"},
+                pcal.text)
+          check("publishes/calendar by_type partitions total_published",
+                pcal.status_code == 200
+                and sum(t.get("count", 0) for t in pcalbody.get("by_type", []))
+                    == pcalbody.get("total_published"),
+                pcal.text)
+          check("publishes/calendar day shapes",
+                pcal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_type"), list)
+                        and all(isinstance(t, dict) and isinstance(t.get("type"), str)
+                                and isinstance(t.get("count"), int)
+                                for t in day.get("by_type", []))
+                        for day in pcalbody.get("days", [])),
+                pcal.text)
+          check("publishes/calendar day by_type partitions count",
+                pcal.status_code == 200
+                and all(sum(t.get("count", 0) for t in day.get("by_type", []))
+                        == day.get("count") for day in pcalbody.get("days", [])),
+                pcal.text)
+          pc_dates = [day.get("date") for day in pcalbody.get("days", [])]
+          check("publishes/calendar days newest-first",
+                pc_dates == sorted(pc_dates, reverse=True),
+                pcal.text)
+          check("publishes/calendar totals invariants",
+                pcal.status_code == 200
+                and pcalbody.get("total") == len(pcalbody.get("days", []))
+                and sum(day.get("count", 0) for day in pcalbody.get("days", []))
+                    == pcalbody.get("total_published"),
+                pcal.text)
+          check("publishes/calendar agrees with feed total",
+                pcal.status_code == 200 and pc_feed.status_code == 200
+                and pcalbody.get("total_published") == pcfbody.get("total"),
+                pcal.text)
+          check("publishes/calendar newest-publish recency",
+                pcal.status_code == 200 and pc_feed.status_code == 200
+                and pcalbody.get("newest_published_at")
+                    == max((i.get("published_at") for i in pcfbody.get("items", [])),
+                           default=None),
+                pcal.text)
+          check("publishes/calendar derives active days",
+                pcal.status_code == 200 and pcalbody.get("total", 0) >= 1
+                and pcalbody.get("total_published", 0) >= 1
+                and len(pcalbody.get("days", [])) >= 1
+                and any(day.get("date") == "2026-11-19" for day in pcalbody.get("days", [])),
+                pcal.text)
+          check("publishes/calendar request-id header",
+                "x-request-id" in {k.lower() for k in pcal.headers},
+                str(dict(pcal.headers)))
+          pc_limited = httpx.get(f"{base}/publishes/calendar", params={"limit": 1}, timeout=5)
+          pclb = pc_limited.json() if pc_limited.status_code == 200 else {}
+          check("publishes/calendar limit=1 page bound",
+                pc_limited.status_code == 200 and len(pclb.get("days", [])) <= 1
+                and pclb.get("total") == pcalbody.get("total")
+                and pclb.get("total_published") == pcalbody.get("total_published"),
+                pc_limited.text)
+          if project_id:
+              pc_scoped = httpx.get(
+                  f"{base}/publishes/calendar", params={"project_id": project_id}, timeout=5)
+              pcsb = pc_scoped.json() if pc_scoped.status_code == 200 else {}
+              check("publishes/calendar project scope 200",
+                    pc_scoped.status_code == 200
+                    and 0 <= pcsb.get("total", -1) <= pcalbody.get("total", 0)
+                    and 0 <= pcsb.get("total_published", -1) <= pcalbody.get("total_published", 0)
+                    and sum(t.get("count", 0) for t in pcsb.get("by_type", []))
+                        == pcsb.get("total_published"),
+                    pc_scoped.text)
+          else:
+              check("publishes/calendar project scope setup", False, "no project id available")
+          pc_missing = httpx.get(
+              f"{base}/publishes/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          pc404 = pc_missing.json() if pc_missing.status_code == 404 else {}
+          check("publishes/calendar 404 shared envelope",
+                pc_missing.status_code == 404
+                and pc404.get("error", {}).get("code") == "project_not_found"
+                and bool(pc404.get("error", {}).get("request_id")),
+                pc_missing.text)
+          pc_bad_project = httpx.get(
+              f"{base}/publishes/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          pcbpb = pc_bad_project.json() if pc_bad_project.status_code == 422 else {}
+          check("publishes/calendar 422 malformed project id envelope",
+                pc_bad_project.status_code == 422
+                and pcbpb.get("error", {}).get("code") == "validation_error"
+                and bool(pcbpb.get("error", {}).get("request_id")),
+                pc_bad_project.text)
+          for pc_bad_limit in (0, 366):
+              pc_bad_limit_res = httpx.get(
+                  f"{base}/publishes/calendar", params={"limit": pc_bad_limit}, timeout=5)
+              pcblb = pc_bad_limit_res.json() if pc_bad_limit_res.status_code == 422 else {}
+              check(f"publishes/calendar 422 invalid limit {pc_bad_limit} envelope",
+                    pc_bad_limit_res.status_code == 422
+                    and pcblb.get("error", {}).get("code") == "validation_error"
+                    and bool(pcblb.get("error", {}).get("request_id")),
+                    pc_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
