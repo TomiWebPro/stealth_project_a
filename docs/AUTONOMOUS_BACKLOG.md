@@ -5642,6 +5642,23 @@ this file is the execution checklist.
   so C371 was added under the Never-empty well.
   ✅ 2026-11-21 — `8b43590`
 
+- [x] C372 (mocks) Wire the authoritative unified timeline statistics API (C369
+  follow-up) end to end: expose `getTimelineStats` / `useTimelineStats` atomically
+  across mockApi (feed-derived snapshot via `deriveTimeline` with an unlimited
+  limit — zero-filled `by_kind` shared with the feed, `by_project` sorted by
+  descending entries then project id, distinct project total and newest-entry
+  `(occurred_at, id)` recency; router-style 422 for a malformed project id,
+  unknown-project 404 + injectable `timelineStats` failure), the stable `ApiClient`
+  facade, live `httpApiClient` (`GET /timeline/stats?project_id=`), `queryKeys`
+  and `useQueries`, with a shared `lib/timelineStats` derivation/validation helper
+  and populated/scoped/empty/404/422/error tests; parity guard extended to both
+  transports (shape/scoped/empty/404/422 cases + surface guard), plus dedicated
+  derivation/mockApi/live-HTTP/queryKey/failure-domain tests. Resolves the C369
+  mocks-transport follow-up. My owned column had no unchecked rows (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C372 was added under
+  the Never-empty well. Lint clean, 2735 tests, build green.
+  ✅ 2026-11-21 — `1ca7dc5`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -6049,3 +6066,4 @@ this file is the execution checklist.
 - 2026-11-21 — `9b15eba` — C369 (backend): added authoritative `GET /api/v1/timeline/stats?project_id=` — a compact cross-domain metrics snapshot derived fresh from the same authoritative `/timeline` feed derivation (no second index; soft-deleted assets and orphan messages excluded, so the two views cannot drift), reusing the feed's canonical `TimelineKindCount` for a zero-filled `by_kind` breakdown and adding `by_project` entry counts (descending entries then project id), a distinct-project total and newest-entry recency; optional `project_id` scope (unknown → shared 404 `project_not_found`, malformed → shared 422) with request-id on both paths. `TimelineProjectCount`/`TimelineStats` mirrored in `frontend/src/types/timelineStats.ts` + exported from the types index, README endpoint list synced, 6 tests × 2 storage backends green (1943 passed, contract parity + route-surface guard clean). Mocks/screens/CI wiring of the snapshot is a follow-up. My owned backend column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C369 was added under the Never-empty well.
 - 2026-11-21 — `8b43590` — C370 (screens): rendered the authoritative unified workspace timeline (C365/C367/C368 follow-up) via `useTimeline` — a reusable `TimelinePanel` on Home (workspace-wide) and project detail (project-scoped) with kind/page-size filter chips, zero-filled per-kind breakdown chips, newest-first cross-domain entries with semantic tone badges, relative-time labels and deep links (assets scope the browser to their project first; entity kinds without a detail route open the owning project), plus loading/error/missing/empty/populated states — every display value derived in tested `timelineHelpers` (11 new cases). Resolves the C368 screens follow-up. My owned column had no unchecked rows, so C370 was added under the Never-empty well. Lint clean, 2720 tests, build green.
 - 2026-11-21 — `8b43590` — C371 (screens): rendered the authoritative capability feed (C315/C316/C317 follow-up) via `useCapabilityFeed` — a reusable `CapabilityFeedPanel` on the Providers screen with location/status filters synced to the existing selects, page-size chips and ascending-operation rows with catalog/provider-only, schema-match/drift, provider-count and per-health badges, plus loading/error/missing/empty/populated states — every display value derived in tested `capabilityFeedHelpers` (8 new cases). Rows stay read-only (no capability-detail route); resolves the C316 screens follow-up. My owned column had no unchecked rows, so C371 was added under the Never-empty well. Lint clean, 2720 tests, build green.
+- 2026-11-21 — `1ca7dc5` — C372 (mocks): wired the authoritative unified timeline statistics API (C369 follow-up) end to end — `getTimelineStats`/`useTimelineStats` atomically across mockApi (feed-derived snapshot reusing `deriveTimeline` with an unlimited limit, zero-filled `by_kind` shared with the feed, `by_project` sorted by descending entries then project id, distinct project total and newest-entry recency; router-style 422 for a malformed project id, unknown-project 404 + injectable `timelineStats` failure), the stable ApiClient facade, live httpApiClient (`GET /timeline/stats?project_id=`), queryKeys and useQueries, with a shared `lib/timelineStats` derivation/validation helper plus derivation/mockApi/live-HTTP/queryKey/failure-domain tests; parity guard extended to both transports (shape/scoped/empty/404/422 + surface guard). Resolves the C369 mocks-transport follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C372 was added under the Never-empty well. Lint clean, 2735 tests, build green.
