@@ -43,7 +43,8 @@ export interface ActivityProjectRow {
 
 const KIND_ORDER: readonly ActivityKind[] = ["asset", "publish", "job", "comment"];
 
-const KIND_TONE: Readonly<Record<ActivityKind, BadgeTone>> = {
+/** Canonical activity-kind tones shared with the activity calendar view. */
+export const ACTIVITY_KIND_TONES: Readonly<Record<ActivityKind, BadgeTone>> = {
   asset: "accent",
   publish: "success",
   job: "warning",
@@ -120,7 +121,7 @@ export function activityKindRows(stats?: ActivityStats): ActivityKindRow[] {
       count,
       fraction,
       percent: Math.round(fraction * 100),
-      tone: KIND_TONE[kind] ?? "neutral",
+      tone: ACTIVITY_KIND_TONES[kind] ?? "neutral",
     };
   });
 }

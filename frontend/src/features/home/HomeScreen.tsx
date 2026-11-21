@@ -8,6 +8,7 @@ import { Button } from "../../ui/Button";
 import { Card, SectionHeader } from "../../ui/Card";
 import { EmptyState, Skeleton } from "../../ui/Feedback";
 import { ProgressBar } from "../../ui/ProgressBar";
+import { ActivityCalendarPanel } from "../activity/ActivityCalendarPanel";
 import { ActivityFeedPanel } from "../activity/ActivityFeedPanel";
 import { ActivityOverviewPanel } from "../activity/ActivityOverviewPanel";
 import { ActivityStatsPanel } from "../activity/ActivityStatsPanel";
@@ -193,6 +194,10 @@ export function HomeScreen() {
         <ActivityStatsPanel
           title="Workspace activity stats"
           description="Authoritative event metrics across every project in the workspace."
+        />
+        <ActivityCalendarPanel
+          title="Workspace activity calendar"
+          description="Authoritative activity days from the workspace event stream, shown as a UTC heatmap with per-day composition."
         />
         <ActivityOverviewPanel
           title="Workspace activity overview"

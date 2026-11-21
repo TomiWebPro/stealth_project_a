@@ -6,6 +6,7 @@ import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { Card, SectionHeader } from "../../ui/Card";
 import { EmptyState, Skeleton } from "../../ui/Feedback";
+import { ActivityCalendarPanel } from "../activity/ActivityCalendarPanel";
 import { ActivityOverviewPanel } from "../activity/ActivityOverviewPanel";
 import { ActivityStatsPanel } from "../activity/ActivityStatsPanel";
 import { CommentFeedPanel } from "../comments/CommentFeedPanel";
@@ -242,6 +243,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project activity stats"
         description="Authoritative event metrics scoped to this project."
+      />
+      <ActivityCalendarPanel
+        projectId={projectId}
+        title="Project activity calendar"
+        description="Authoritative activity days for this project, shown as a UTC heatmap with per-day composition."
       />
       <ActivityOverviewPanel
         projectId={projectId}
