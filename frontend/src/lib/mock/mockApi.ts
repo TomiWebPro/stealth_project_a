@@ -1,6 +1,8 @@
 import { ApiError } from "../../api/client";
 import { deriveActivityFeed, validateActivityArgs } from "../activity";
 import type { ActivityOptions } from "../activity";
+import { deriveTimeline, validateTimelineArgs } from "../timeline";
+import type { TimelineOptions } from "../timeline";
 import {
   deriveActivityOverview,
   validateActivityOverviewArgs,
@@ -410,7 +412,7 @@ function delay<T>(value: T): Promise<T> {
  * `eventOverview`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `jobLogs`, `jobFeed`, `jobQueue`, `projectExports` and
- * `assetExports`.
+ * `assetExports` and `timeline`.
  * Always reset with {@link clearMockFailures} afterwards.
  */
 const activeFailures = new Set<string>();
@@ -1374,6 +1376,39 @@ export async function fetchActivity(options?: ActivityOptions) {
     });
   }
   return delay(deriveActivityFeed(ASSETS.map(withAssetOverrides), JOBS, COMMENTS, options));
+}
+
+/**
+ * Authoritative unified workspace timeline (C365) derived from the same
+ * project/asset/job/conversation/message/comment/upload seeds as the live
+ * endpoint. Router-style 422 validation, a 404 for an unknown project scope and
+ * the `"timeline"` failure domain keep error and empty states at parity.
+ */
+export async function fetchTimeline(options?: TimelineOptions) {
+  failIfEnabled("timeline");
+  validateTimelineArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveTimeline(
+      {
+        projects: PROJECTS,
+        assets: ASSETS.map(withAssetOverrides),
+        jobs: JOBS,
+        conversations: CONVERSATIONS,
+        messages: MESSAGES,
+        comments: COMMENTS,
+        uploads: UPLOADS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
 }
 
 /**

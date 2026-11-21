@@ -9,6 +9,8 @@ import { deriveEventOverview, validateEventOverviewArgs } from "./eventOverview"
 import type { EventOverviewOptions } from "./eventOverview";
 import { deriveActivityFeed, validateActivityArgs } from "./activity";
 import type { ActivityOptions } from "./activity";
+import { deriveTimeline, validateTimelineArgs } from "./timeline";
+import type { TimelineOptions } from "./timeline";
 import {
   deriveActivityOverview,
   validateActivityOverviewArgs,
@@ -357,6 +359,47 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       return NOT_FOUND;
     }
     return deriveActivityFeed(ASSETS, JOBS, COMMENTS, options);
+  }
+
+  // Authoritative unified timeline is derived from the same stores the individual
+  // feeds read; reproduce the router's 422 validation and unknown-project 404
+  // over the shared seeds so live and mock agree exactly (C365).
+  if (path === "/timeline") {
+    const projectId = params.get("project_id") ?? undefined;
+    const kindRaw = params.get("kind");
+    const limitRaw = params.get("limit");
+    const options: TimelineOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(kindRaw ? { kind: kindRaw as TimelineOptions["kind"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateTimelineArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (options.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+      return NOT_FOUND;
+    }
+    return deriveTimeline(
+      {
+        projects: PROJECTS,
+        assets: ASSETS,
+        jobs: JOBS,
+        conversations: CONVERSATIONS,
+        messages: MESSAGES,
+        comments: COMMENTS,
+        uploads: UPLOADS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    );
   }
 
   // Authoritative search index stats count the same document stores the search
@@ -2794,6 +2837,9 @@ describe("live vs mock transport parity", () => {
       ],
       ["getActivity scoped", (api) => api.getActivity({ projectId: filmId })],
       ["getActivity filtered", (api) => api.getActivity({ projectId: filmId, kind: "job", limit: 3 })],
+      ["getTimeline", (api) => api.getTimeline()],
+      ["getTimeline scoped", (api) => api.getTimeline({ projectId: filmId })],
+      ["getTimeline filtered", (api) => api.getTimeline({ projectId: filmId, kind: "job", limit: 3 })],
       ["getDashboard", (api) => api.getDashboard()],
       ["getDashboard limited", (api) => api.getDashboard({ recentLimit: 3 })],
       ["getJobStats", (api) => api.getJobStats()],
@@ -3258,6 +3304,9 @@ describe("live vs mock transport parity", () => {
     expect(await live.getActivityStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getActivityStats({ projectId: emptyId }),
     );
+    expect(await live.getTimeline({ projectId: emptyId })).toEqual(
+      await mockApiClient.getTimeline({ projectId: emptyId }),
+    );
     expect(await live.getSearchFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getSearchFeed({ projectId: emptyId }),
     );
@@ -3302,6 +3351,12 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mock404).toMatchObject({ status: 404, code: "not_found" });
     expect(live404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockTimeline404, liveTimeline404] = await Promise.all([
+      mockApiClient.getTimeline({ projectId: missingId }).catch((cause) => cause),
+      live.getTimeline({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockTimeline404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveTimeline404).toMatchObject({ status: 404, code: "not_found" });
     expect(await live.getProject("00000000-0000-4000-8000-000000000000")).toBeUndefined();
     expect(await mockApiClient.getProject("00000000-0000-4000-8000-000000000000")).toBeUndefined();
     expect(await live.getProjectAudit(emptyId)).toEqual(await mockApiClient.getProjectAudit(emptyId));
@@ -3830,6 +3885,21 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockActivityErr).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveActivityErr).toMatchObject({ status: 422, code: "validation_error" });
+
+    // Both transports reject the same out-of-range timeline limit / bad kind
+    // identically.
+    const [mockTimelineErr, liveTimelineErr] = await Promise.all([
+      mockApiClient.getTimeline({ limit: 0 }).catch((cause) => cause),
+      live.getTimeline({ limit: 0 }).catch((cause) => cause),
+    ]);
+    expect(mockTimelineErr).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveTimelineErr).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockTimelineKindErr, liveTimelineKindErr] = await Promise.all([
+      mockApiClient.getTimeline({ kind: "bogus" as never }).catch((cause) => cause),
+      live.getTimeline({ kind: "bogus" as never }).catch((cause) => cause),
+    ]);
+    expect(mockTimelineKindErr).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveTimelineKindErr).toMatchObject({ status: 422, code: "validation_error" });
 
     // Both transports 404 identically for an unknown activity-stats project
     // scope and reject a malformed project id with the same 422 envelope.
@@ -5069,6 +5139,7 @@ describe("live vs mock transport parity", () => {
     const typed: Queries = live as unknown as Queries;
     expect(typeof typed.getHomeSummary).toBe("function");
     expect(typeof typed.getActivity).toBe("function");
+    expect(typeof typed.getTimeline).toBe("function");
     expect(typeof typed.getActivityStats).toBe("function");
     expect(typeof typed.getActivityOverview).toBe("function");
     expect(typeof typed.getDashboard).toBe("function");

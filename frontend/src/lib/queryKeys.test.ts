@@ -24,6 +24,17 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the unified timeline key by project, kind and limit", () => {
+    expect(queryKeys.timeline.feed()).toEqual(["timeline", "feed", "all", "all", "all"]);
+    expect(queryKeys.timeline.feed({ projectId: "p1", kind: "job", limit: 10 })).toEqual([
+      "timeline",
+      "feed",
+      "p1",
+      "job",
+      10,
+    ]);
+  });
+
   it("scopes the dashboard snapshot key by recent_limit", () => {
     expect(queryKeys.dashboard.summary()).toEqual(["dashboard", "summary", "all"]);
     expect(queryKeys.dashboard.summary({ recentLimit: 10 })).toEqual([

@@ -120,6 +120,7 @@ import {
   fetchTags,
   fetchTagOverview,
   fetchTagStats,
+  fetchTimeline,
   fetchUploadFeed,
   fetchUploadOverview,
   fetchUploadStats,
@@ -178,6 +179,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchTagOverview("lora")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTagFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTagStats()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchTimeline()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchConversationFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCommentFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCommentStats()).rejects.toBeInstanceOf(ApiError);
@@ -1244,6 +1246,7 @@ describe("mock error-state fakes", () => {
         ["tagOverview", () => fetchTagOverview("lora")],
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],
+        ["timeline", () => fetchTimeline()],
         ["messageFeed", () => fetchMessageFeed()],
         ["messageStats", () => fetchMessageStats()],
         ["userStats", () => fetchUserStats()],

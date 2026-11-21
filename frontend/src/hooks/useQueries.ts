@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useApiClient } from "../app/apiContext";
 import type { ActivityOptions } from "../lib/activity";
+import type { TimelineOptions } from "../lib/timeline";
 import type { ActivityOverviewOptions } from "../lib/activityOverview";
 import type { ActivityStatsOptions } from "../lib/activityStats";
 import type { AssetFeedOptions } from "../lib/assetFeed";
@@ -181,6 +182,7 @@ import type {
   TagIndex,
   TagOverview,
   TagStats,
+  Timeline,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -205,6 +207,15 @@ export function useActivity(options?: ActivityOptions): UseQueryResult<ActivityF
   return useQuery({
     queryKey: queryKeys.activity.feed(options),
     queryFn: () => api.getActivity(options),
+  });
+}
+
+/** Newest-first authoritative unified workspace timeline (C365). */
+export function useTimeline(options?: TimelineOptions): UseQueryResult<Timeline> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.timeline.feed(options),
+    queryFn: () => api.getTimeline(options),
   });
 }
 

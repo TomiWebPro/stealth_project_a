@@ -1,4 +1,5 @@
 import type { ActivityOptions } from "./activity";
+import type { TimelineOptions } from "./timeline";
 import type { ActivityOverviewOptions } from "./activityOverview";
 import type { CollaborationOverviewOptions } from "./collaborationOverview";
 import type { ActivityStatsOptions } from "./activityStats";
@@ -93,6 +94,16 @@ export const queryKeys = {
     feed: (options: ActivityOptions = {}) =>
       [
         "activity",
+        "feed",
+        options.projectId ?? "all",
+        options.kind ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  timeline: {
+    feed: (options: TimelineOptions = {}) =>
+      [
+        "timeline",
         "feed",
         options.projectId ?? "all",
         options.kind ?? "all",

@@ -2187,6 +2187,75 @@ describe("createHttpApiClient workspace activity (C29)", () => {
   });
 });
 
+describe("createHttpApiClient unified timeline (C365)", () => {
+  const timeline = {
+    items: [
+      {
+        kind: "job",
+        id: "0b5c1e2a-3000-4000-8000-000000000001",
+        project_id: project.id,
+        occurred_at: "2026-01-05T00:00:00Z",
+        label: "dataset-prep",
+        detail: "attempt 1",
+        tone: "info",
+      },
+    ],
+    total: 1,
+    by_kind: [
+      { kind: "project", count: 0 },
+      { kind: "asset", count: 0 },
+      { kind: "job", count: 1 },
+      { kind: "conversation", count: 0 },
+      { kind: "message", count: 0 },
+      { kind: "comment", count: 0 },
+      { kind: "upload", count: 0 },
+    ],
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /timeline with filters and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/timeline": timeline });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getTimeline({ projectId: project.id, kind: "job", limit: 5 }),
+    ).resolves.toEqual(timeline);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/timeline`);
+    expect(url.searchParams.get("project_id")).toBe(project.id);
+    expect(url.searchParams.get("kind")).toBe("job");
+    expect(url.searchParams.get("limit")).toBe("5");
+  });
+
+  it("surfaces normalized 404 and 422 failures", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "not_found", message: "missing" } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(missing.getTimeline({ projectId: project.id })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad filter" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getTimeline({ limit: 999 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad filter",
+    });
+  });
+});
+
 describe("createHttpApiClient dashboard", () => {
   const snapshot = {
     counts: {

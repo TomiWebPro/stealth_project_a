@@ -2,6 +2,8 @@ import { ApiError } from "../api/client";
 import { parseStreamEvent } from "../api/conversations";
 import { activityQueryParams } from "./activity";
 import type { ActivityOptions } from "./activity";
+import { timelineQueryParams } from "./timeline";
+import type { TimelineOptions } from "./timeline";
 import { activityOverviewQueryParams } from "./activityOverview";
 import type { ActivityOverviewOptions } from "./activityOverview";
 import { activityStatsQueryParams } from "./activityStats";
@@ -258,6 +260,7 @@ import type {
   TagIndex,
   TagOverview,
   TagStats,
+  Timeline,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -445,6 +448,11 @@ export function createHttpApiClient(
     /** The backend derives the feed; the live transport just forwards it. */
     getActivity(options?: ActivityOptions): Promise<ActivityFeed> {
       return request<ActivityFeed>("/activity", activityQueryParams(options));
+    },
+
+    /** The backend derives the unified timeline; the live transport forwards it. */
+    getTimeline(options?: TimelineOptions): Promise<Timeline> {
+      return request<Timeline>("/timeline", timelineQueryParams(options));
     },
 
     /** Authoritative activity metrics derived by the backend `/activity/stats`. */

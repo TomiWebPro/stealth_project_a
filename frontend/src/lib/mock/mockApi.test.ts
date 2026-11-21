@@ -113,6 +113,7 @@ import {
   fetchSearchStats,
   fetchStorageStats,
   fetchTagOverview,
+  fetchTimeline,
   fetchUploadFeed,
   fetchUploadOverview,
   fetchUploadStats,
@@ -201,6 +202,62 @@ describe("mock API workspace activity (C29)", () => {
       status: 503,
       code: "mock_failure",
     });
+  });
+});
+
+describe("mock API unified timeline (C365 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated newest-first timeline from the authoritative seeds", async () => {
+    const timeline = await fetchTimeline();
+    expect((timeline.items ?? []).length).toBeGreaterThan(0);
+    expect((timeline.items ?? []).length).toBeLessThanOrEqual(50);
+    expect(timeline.total).toBeGreaterThanOrEqual((timeline.items ?? []).length);
+    expect(timeline.generated_at).toBe(REFERENCE_NOW);
+    expect(timeline.by_kind?.map((entry) => entry.kind)).toEqual([
+      "project",
+      "asset",
+      "job",
+      "conversation",
+      "message",
+      "comment",
+      "upload",
+    ]);
+  });
+
+  it("honors project scope, empty scopes and the unknown-project 404", async () => {
+    const scoped = await fetchTimeline({ projectId: filmId });
+    expect((scoped.items ?? []).every((entry) => entry.project_id === filmId)).toBe(true);
+
+    // The seeded "Blank Slate" project carries only its own project row and an
+    // empty conversation — no assets, jobs, messages, comments or uploads.
+    const empty = await fetchTimeline({ projectId: emptyId });
+    expect((empty.items ?? []).every((entry) => entry.project_id === emptyId)).toBe(true);
+    for (const kind of ["asset", "job", "message", "comment", "upload"] as const) {
+      expect(empty.by_kind?.find((entry) => entry.kind === kind)?.count).toBe(0);
+    }
+
+    await expect(fetchTimeline({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+  });
+
+  it("mirrors router validation and surfaces the injected failure state", async () => {
+    await expect(fetchTimeline({ kind: "bogus" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchTimeline({ limit: 101 })).rejects.toMatchObject({ status: 422 });
+
+    setMockFailure("timeline");
+    await expect(fetchTimeline()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
   });
 });
 
