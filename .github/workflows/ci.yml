@@ -7041,6 +7041,121 @@ jobs:
                 and tsbadbody.get("error", {}).get("code") == "validation_error"
                 and bool(tsbadbody.get("error", {}).get("request_id")), ts_bad.text)
 
+          # Authoritative engine export paths (C14 backend + C323 mocks) are the
+          # /api/v1 URLs the live client calls for the export panel:
+          # GET /projects/{id}/exports and GET /assets/{id}/exports. Export rows
+          # only appear for assets whose storage key contains "/Publish/", so
+          # register one published asset on demand, then probe both shapes, the
+          # Unreal/Blender path convention, deterministic ordering and the shared
+          # 404/422 envelopes, keeping CI aligned with the exact URLs the live
+          # client calls as the repo grows.
+          export_asset_id = None
+          if project_id:
+              exported = httpx.post(
+                  f"{base}/assets/register",
+                  json={
+                      "project_id": project_id,
+                      "type": "image",
+                      "name": "CI smoke export root",
+                      "tags": [],
+                      "storage": {
+                          "backend": "local",
+                          "key": "Projects/Default/Assets/Char/ci-smoke-export/Ver_001/Dataset/Publish/ci-smoke-export_v001.png",
+                          "size_bytes": 1,
+                          "content_type": "image/png",
+                      },
+                  },
+                  timeout=5)
+              export_asset_id = exported.json().get("id") if exported.status_code == 201 else None
+          if project_id and export_asset_id:
+              project_exports = httpx.get(f"{base}/projects/{project_id}/exports", timeout=5)
+              pebody = project_exports.json() if project_exports.status_code == 200 else []
+              check("exports project 200 list + request-id",
+                    project_exports.status_code == 200 and isinstance(pebody, list)
+                    and "x-request-id" in {k.lower() for k in project_exports.headers},
+                    project_exports.text)
+              export_row = next((r for r in pebody if r.get("asset_id") == export_asset_id), None)
+              check("exports project contains published asset",
+                    export_row is not None
+                    and export_row.get("asset_name") == "CI smoke export root"
+                    and export_row.get("asset_type") == "image"
+                    and "/Publish/" in export_row.get("source_key", ""),
+                    project_exports.text)
+              check("exports row target shapes",
+                    export_row is not None
+                    and {t.get("target") for t in export_row.get("targets", [])} == {"unreal", "blender"}
+                    and all(all(k in t for k in ("target", "label", "path", "ready", "source_exists"))
+                            for t in export_row.get("targets", [])),
+                    project_exports.text)
+              if export_row:
+                  targets = {t["target"]: t for t in export_row["targets"]}
+                  unreal = targets.get("unreal", {})
+                  blender = targets.get("blender", {})
+                  check("exports Unreal/Blender path convention",
+                        str(unreal.get("path", "")).startswith("Content/Studio/")
+                        and str(blender.get("path", "")).startswith("//exports/")
+                        and "/Image/ci_smoke_export_v" in unreal.get("path", "")
+                        and "/Image/ci_smoke_export_v" in blender.get("path", "")
+                        and unreal.get("path", "").rsplit("_v", 1)[-1].isdigit()
+                        and blender.get("path", "").rsplit("_v", 1)[-1].isdigit(),
+                        project_exports.text)
+                  check("exports target flags",
+                        unreal.get("ready") is True and blender.get("ready") is True
+                        and isinstance(unreal.get("source_exists"), bool)
+                        and isinstance(blender.get("source_exists"), bool),
+                        project_exports.text)
+              check("exports project deterministic id order",
+                    pebody == sorted(pebody, key=lambda r: r.get("asset_id", "")),
+                    project_exports.text)
+
+              asset_export = httpx.get(f"{base}/assets/{export_asset_id}/exports", timeout=5)
+              aebody = asset_export.json() if asset_export.status_code == 200 else []
+              check("exports asset 200 list scoped to asset",
+                    asset_export.status_code == 200 and isinstance(aebody, list)
+                    and len(aebody) == 1 and aebody[0].get("asset_id") == export_asset_id,
+                    asset_export.text)
+              if asset_id:
+                  unpublished_export = httpx.get(f"{base}/assets/{asset_id}/exports", timeout=5)
+                  upbody = unpublished_export.json() if unpublished_export.status_code == 200 else []
+                  check("exports non-published asset yields empty list",
+                        unpublished_export.status_code == 200
+                        and isinstance(upbody, list) and len(upbody) == 0,
+                        unpublished_export.text)
+          else:
+              check("exports published-asset setup", False,
+                    "could not register a published asset for the export probes")
+
+          export_project_missing = httpx.get(
+              f"{base}/projects/00000000-0000-4000-8000-000000000000/exports", timeout=5)
+          epm404body = export_project_missing.json() if export_project_missing.status_code == 404 else {}
+          check("exports project 404 shared envelope",
+                export_project_missing.status_code == 404
+                and epm404body.get("error", {}).get("code") == "project_not_found"
+                and bool(epm404body.get("error", {}).get("request_id")),
+                export_project_missing.text)
+          export_asset_missing = httpx.get(
+              f"{base}/assets/00000000-0000-4000-8000-000000000000/exports", timeout=5)
+          eam404body = export_asset_missing.json() if export_asset_missing.status_code == 404 else {}
+          check("exports asset 404 shared envelope",
+                export_asset_missing.status_code == 404
+                and eam404body.get("error", {}).get("code") == "asset_not_found"
+                and bool(eam404body.get("error", {}).get("request_id")),
+                export_asset_missing.text)
+          export_project_bad = httpx.get(f"{base}/projects/not-a-uuid/exports", timeout=5)
+          epb422body = export_project_bad.json() if export_project_bad.status_code == 422 else {}
+          check("exports project 422 validation envelope",
+                export_project_bad.status_code == 422
+                and epb422body.get("error", {}).get("code") == "validation_error"
+                and bool(epb422body.get("error", {}).get("request_id")),
+                export_project_bad.text)
+          export_asset_bad = httpx.get(f"{base}/assets/not-a-uuid/exports", timeout=5)
+          eab422body = export_asset_bad.json() if export_asset_bad.status_code == 422 else {}
+          check("exports asset 422 validation envelope",
+                export_asset_bad.status_code == 422
+                and eab422body.get("error", {}).get("code") == "validation_error"
+                and bool(eab422body.get("error", {}).get("request_id")),
+                export_asset_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
