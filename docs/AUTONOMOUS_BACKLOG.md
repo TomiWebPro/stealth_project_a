@@ -6272,7 +6272,28 @@ this file is the execution checklist.
   checks, exit 0) with actionlint v1.7.12 (`-shellcheck=`, no findings) + YAML
   parse; both suites green (frontend lint clean/3006 tests/build, backend
   pytest 2069). Screens upload-calendar rendering remains a screens follow-up.
+- 2026-11-21 — `41c468a` — C410 (backend): added authoritative `GET /api/v1/conversations/calendar?project_id=&limit=` — a newest-first page of active UTC days derived fresh from the same conversation feed `/conversations/feed` reads (no second index), each day with an ISO date, conversation count and a zero-filled canonical last-message-role breakdown (system/user/assistant/tool, reusing `RoleMessageCount`), plus whole-scope day/conversation totals, an overall `by_role` and newest-conversation (creation) recency; empty conversations count toward the day but carry no role bucket. Only active days emitted, newest-first ISO ordering and `total`/`total_conversations` before the bounded 1..365 page; optional `project_id` scope (unknown → shared 404 `project_not_found`, malformed → shared 422) with request-id on all paths. `ConversationCalendar`/`ConversationCalendarDay` mirrored in `frontend/src/types/conversationCalendar.ts` + exported from the types index, README endpoint list synced, 7 tests × 2 storage backends green (14 new; 2083 passed, contract parity + route-surface guard clean). Mocks/screens/CI wiring is a follow-up. My owned backend column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C410 was added under the Never-empty well.
   ✅ 2026-11-21 — `f3a94e9`
+
+- [x] C410 (backend) Authoritative conversation calendar API:
+  `GET /api/v1/conversations/calendar?project_id=&limit=` derives a newest-first
+  page of active UTC days from the same authoritative conversation feed
+  `/conversations/feed` reads (no second index; conversations bucketed by UTC
+  creation day, last-message roles from the message store, so the calendar agrees
+  with the feed and `/conversations/stats`) — each day with an ISO date, conversation
+  count and a zero-filled canonical last-message-role breakdown, plus whole-scope
+  day/conversation totals, an overall `by_role` and newest-conversation recency;
+  empty conversations count toward the day but carry no role bucket. Only active
+  days emitted, newest-first ISO ordering and `total`/`total_conversations` before
+  the bounded 1..365 page; optional `project_id` scope (unknown → shared 404
+  `project_not_found`, malformed → shared 422) with request-id on all paths.
+  `ConversationCalendar`/`ConversationCalendarDay` mirrored in
+  `frontend/src/types/conversationCalendar.ts` + exported from the types index,
+  README endpoint list synced, 7 tests × 2 storage backends green (14 new; 2083
+  passed, contract parity + route-surface guard clean). Mocks/screens/CI wiring
+  is a follow-up. My owned backend column had no unchecked items (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C410 was added under
+  the Never-empty well. ✅ 2026-11-21 — `41c468a`
 
 ## Log (append one line per completed item)
 
