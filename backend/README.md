@@ -422,6 +422,11 @@ All paths are prefixed with `/api/v1`.
    bounded newest-first sibling page reusing the `SearchFeedItem` shape); unknown
    document uses the shared 404 `search_document_not_found` envelope, bad path/limit
    uses the shared 422 envelope
+   `GET /search/suggest?q=&kind=&limit=` — compact autocomplete suggestions (kind,
+   stable id, display/sub labels and score) reusing the exact `/search` ranking so
+   a suggestion always expands into the same full result; whole-scope `total` before
+   the bounded page, soft-deleted assets excluded, optional kind filter and shared
+   422 envelope
 - **Tags:** `GET /tags?project_id=&prefix=&limit=` — most-used-first asset tag
   facets (count of non-deleted assets per tag) derived from the authoritative
   store; optional case-insensitive prefix filter for autocomplete

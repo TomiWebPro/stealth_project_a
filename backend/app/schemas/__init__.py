@@ -428,6 +428,10 @@ from .search_overview import (
     SearchOverview,
     SearchOverviewCounts,
 )
+from .search_suggest import (
+    SearchSuggestItem,
+    SearchSuggestResponse,
+)
 from .tags import (
     TagFacet,
     TagIndex,
@@ -835,6 +839,9 @@ __all__ = [
     # search overview
     "SearchOverview",
     "SearchOverviewCounts",
+    # search autocomplete
+    "SearchSuggestItem",
+    "SearchSuggestResponse",
     # tags
     "TagFacet",
     "TagIndex",
