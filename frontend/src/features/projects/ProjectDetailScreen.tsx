@@ -57,6 +57,7 @@ import { AssetStatsPanel } from "../assets/AssetStatsPanel";
 import { PublishFeedPanel } from "../assets/PublishFeedPanel";
 import { PublishOverviewPanel } from "../assets/PublishOverviewPanel";
 import { PublishStatsPanel } from "../assets/PublishStatsPanel";
+import { VersionCalendarPanel } from "../assets/VersionCalendarPanel";
 import { VersionFeedPanel } from "../assets/VersionFeedPanel";
 import { VersionOverviewPanel } from "../assets/VersionOverviewPanel";
 import { VersionStatsPanel } from "../assets/VersionStatsPanel";
@@ -295,6 +296,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project version feed"
         description="Newest-first asset version records scoped to this project."
+      />
+      <VersionCalendarPanel
+        projectId={projectId}
+        title="Project version calendar"
+        description="Authoritative asset version days for this project, shown as a UTC heatmap with per-day composition."
       />
       <VersionOverviewPanel
         projectId={projectId}

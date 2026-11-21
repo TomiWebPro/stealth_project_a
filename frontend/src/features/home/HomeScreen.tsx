@@ -28,6 +28,7 @@ import { AssetStatsPanel } from "../assets/AssetStatsPanel";
 import { PublishFeedPanel } from "../assets/PublishFeedPanel";
 import { PublishOverviewPanel } from "../assets/PublishOverviewPanel";
 import { PublishStatsPanel } from "../assets/PublishStatsPanel";
+import { VersionCalendarPanel } from "../assets/VersionCalendarPanel";
 import { VersionFeedPanel } from "../assets/VersionFeedPanel";
 import { VersionOverviewPanel } from "../assets/VersionOverviewPanel";
 import { VersionStatsPanel } from "../assets/VersionStatsPanel";
@@ -279,6 +280,10 @@ export function HomeScreen() {
         <VersionFeedPanel
           title="Workspace asset versions"
           description="Newest-first asset version records across every project in the workspace."
+        />
+        <VersionCalendarPanel
+          title="Workspace version calendar"
+          description="Authoritative asset version days across every project, shown as a UTC heatmap."
         />
         <VersionOverviewPanel
           title="Workspace asset version overview"
