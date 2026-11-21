@@ -8522,6 +8522,113 @@ jobs:
                     and bool(tblb.get("error", {}).get("request_id")),
                     tl_bad_limit_res.text)
 
+          # Authoritative unified timeline statistics (C369 backend + C372 mocks)
+          # is the newest /api/v1 URL the live client calls via getTimelineStats
+          # (GET /timeline/stats?project_id=): a snapshot aggregating the exact
+          # same cross-domain stream /timeline reads (no second index) into a
+          # zero-filled per-kind breakdown, per-project entry counts, a distinct
+          # project total and newest-entry recency. Reuse the timeline feed body
+          # probed above so the two views can be checked for agreement.
+          tstats = httpx.get(f"{base}/timeline/stats", timeout=5)
+          tsbody = tstats.json() if tstats.status_code == 200 else {}
+          check("timeline/stats 200 snapshot shape",
+                tstats.status_code == 200 and all(
+                    k in tsbody for k in ("total_entries", "total_projects",
+                                         "by_kind", "by_project", "generated_at"))
+                and isinstance(tsbody.get("total_entries"), int)
+                and tsbody.get("total_entries") >= 0
+                and isinstance(tsbody.get("total_projects"), int)
+                and tsbody.get("total_projects") >= 0
+                and isinstance(tsbody.get("by_kind"), list)
+                and isinstance(tsbody.get("by_project"), list)
+                and "newest_entry_at" in tsbody
+                and bool(tsbody.get("generated_at")),
+                tstats.text)
+          check("timeline/stats by_kind breakdown shapes",
+                tstats.status_code == 200
+                and all(isinstance(kc, dict) and "kind" in kc and "count" in kc
+                        and isinstance(kc.get("count"), int) and kc.get("count") >= 0
+                        for kc in tsbody.get("by_kind", [])),
+                tstats.text)
+          check("timeline/stats zero-filled canonical kinds",
+                tstats.status_code == 200
+                and {kc.get("kind") for kc in tsbody.get("by_kind", [])} >= tl_kinds
+                and len(tsbody.get("by_kind", [])) == len(tl_kinds),
+                tstats.text)
+          check("timeline/stats by_kind partitions total_entries",
+                tstats.status_code == 200
+                and sum(kc.get("count", 0) for kc in tsbody.get("by_kind", []))
+                    == tsbody.get("total_entries"),
+                tstats.text)
+          check("timeline/stats by_project breakdown shapes",
+                tstats.status_code == 200
+                and all(isinstance(pc, dict) and "project_id" in pc and "entries" in pc
+                        and isinstance(pc.get("entries"), int) and pc.get("entries") >= 0
+                        for pc in tsbody.get("by_project", [])),
+                tstats.text)
+          ts_proj_keys = [(pc.get("project_id"), pc.get("entries"))
+                          for pc in tsbody.get("by_project", [])]
+          check("timeline/stats by_project descending order",
+                ts_proj_keys == sorted(ts_proj_keys, key=lambda kv: (-kv[1], str(kv[0]))),
+                tstats.text)
+          check("timeline/stats total_projects invariant",
+                tstats.status_code == 200
+                and tsbody.get("total_projects") == len(tsbody.get("by_project", [])),
+                tstats.text)
+          # The snapshot reuses the /timeline derivation verbatim: the scoped
+          # entry total must agree with the feed and recency with its newest item.
+          check("timeline/stats agrees with feed total",
+                tstats.status_code == 200
+                and tsbody.get("total_entries") == tlbody.get("total"),
+                tstats.text)
+          check("timeline/stats newest-entry recency",
+                tstats.status_code == 200
+                and bool(tsbody.get("newest_entry_at"))
+                and tsbody.get("newest_entry_at")
+                    == max((i.get("occurred_at") for i in tlbody.get("items", [])),
+                           default=None),
+                tstats.text)
+          check("timeline/stats derives cross-domain counts",
+                tstats.status_code == 200 and tsbody.get("total_entries", 0) >= 1
+                and tsbody.get("total_projects", 0) >= 1
+                and sum(1 for kc in tsbody.get("by_kind", [])
+                        if kc.get("count", 0) > 0) >= 3,
+                tstats.text)
+          check("timeline/stats request-id header",
+                "x-request-id" in {k.lower() for k in tstats.headers},
+                str(dict(tstats.headers)))
+          if project_id:
+              ts_scoped = httpx.get(
+                  f"{base}/timeline/stats", params={"project_id": project_id}, timeout=5)
+              tssb = ts_scoped.json() if ts_scoped.status_code == 200 else {}
+              check("timeline/stats project scope 200",
+                    ts_scoped.status_code == 200
+                    and 0 <= tssb.get("total_entries", -1) <= tsbody.get("total_entries", 0)
+                    and all(pc.get("project_id") == project_id
+                            for pc in tssb.get("by_project", []))
+                    and sum(kc.get("count", 0) for kc in tssb.get("by_kind", []))
+                        == tssb.get("total_entries"),
+                    ts_scoped.text)
+          else:
+              check("timeline/stats project scope setup", False, "no project id available")
+          ts_missing = httpx.get(
+              f"{base}/timeline/stats",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          ts404 = ts_missing.json() if ts_missing.status_code == 404 else {}
+          check("timeline/stats 404 shared envelope",
+                ts_missing.status_code == 404
+                and ts404.get("error", {}).get("code") == "project_not_found"
+                and bool(ts404.get("error", {}).get("request_id")),
+                ts_missing.text)
+          ts_bad_project = httpx.get(
+              f"{base}/timeline/stats", params={"project_id": "not-a-uuid"}, timeout=5)
+          tspb = ts_bad_project.json() if ts_bad_project.status_code == 422 else {}
+          check("timeline/stats 422 malformed project id envelope",
+                ts_bad_project.status_code == 422
+                and tspb.get("error", {}).get("code") == "validation_error"
+                and bool(tspb.get("error", {}).get("request_id")),
+                ts_bad_project.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
