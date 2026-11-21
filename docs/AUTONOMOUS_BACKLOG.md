@@ -5245,6 +5245,29 @@ this file is the execution checklist.
   (1835) green.
   ✅ 2026-11-21 — `04231f5`
 
+- [x] C349 (backend) Authoritative per-operation job feed API:
+  `GET /api/v1/operations/{operation_id}/jobs?project_id=&status=&limit=` derives
+  a bounded, newest-first feed of the jobs that executed one catalog operation
+  fresh from the authoritative `JOBS` store (no second index; the same collection
+  the job repository writes, `/jobs/feed` projects and `/jobs/stats` /
+  `/operations/{id}/stats` aggregate) — each item reuses the canonical
+  `JobFeedItem` wire shape with a joined project name ("Unknown project" fallback)
+  and a whole-scope `total` counted before the `limit` page, ordered by a
+  deterministic `(created_at, job_id)` newest-first tie-break. The operation id is
+  validated against the versioned catalog (shared 404 `operation_not_found`), with
+  an optional `project_id` scope (unknown → shared 404 `project_not_found`) and
+  `status` / `limit` filters (invalid → shared 422 `validation_error`) and the
+  request-id header; the total agrees with `/operations/{id}/stats` and the
+  operation's slice of `/jobs/feed`. `OperationJobFeed` mirrored in
+  `frontend/src/types/operationJobFeed.ts` + exported from the types index,
+  README endpoint list synced, 12 tests × 2 storage backends green (24 new;
+  1859 passed, contract parity + route-surface guard + tsc clean). Mocks/screens/
+  CI wiring of the feed is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so C349
+  was added under the Never-empty well. This is a genuine gap — operations had a
+  catalog feed (C189), overview (C230) and execution stats (C345) but no job
+  drill-down. ✅ 2026-11-21 — `3e8727f`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -5629,3 +5652,4 @@ this file is the execution checklist.
 - 2026-11-21 — `86792ca` — C346 (screens): rendered the authoritative user/account feed (C341/C343/C344 follow-up) via `useUserFeed` — a reusable `UserFeedPanel` on Home (workspace-wide) and Workspaces (org-scoped, first organization) with page-size chips, newest-first rows showing an avatar initial, display name/email, a membership-activity badge and account recency, plus loading/error/missing/empty/populated states — every display value derived in tested `userFeedHelpers`. Resolves the C344 screens follow-up; the org scope narrows only membership counts while the account list stays global, matching the `/users/feed?org_id=` contract. Rows stay read-only (no user-detail route); no new route was added. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C346 was added under the Never-empty well. Lint clean, 2547 tests, build green.
 - 2026-11-21 — `03b337c` — C347 (mocks): wired the authoritative per-operation execution statistics API (C345 follow-up) end to end — `getOperationExecutionStats`/`useOperationExecutionStats` atomically across mockApi (job-store seed derivation filtered by operation id + optional project scope, zero-filled canonical status buckets reusing the jobs-stats order, terminal-only success rate, in-flight/completed counters, mean wall-clock duration over jobs with both timing endpoints and newest-job recency; catalog 404 for an unknown operation, router-style 422 for a malformed project id + unknown-project 404 + injectable `operationExecutionStats` failure), the stable ApiClient facade, live httpApiClient (`GET /operations/{operation_id}/stats?project_id=`), queryKeys and useQueries, with a shared `lib/operationExecutionStats` derivation/validation helper and populated/scoped/missing/404/422 tests; parity guard extended to both transports (populated/scoped/404/422 + surface guard) plus dedicated derivation, mockApi, live-HTTP and queryKey tests. Resolves the C345 mocks-transport follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C347 was added under the Never-empty well. Lint clean, 2563 tests, build green. Screens rendering + CI live-smoke probe remain follow-ups for those agents.
 - 2026-11-21 — `04231f5` — C348 (CI): extended the live-mode HTTP smoke job with the authoritative per-operation execution statistics endpoint from C345/C347 (`GET /api/v1/operations/{operation_id}/stats?project_id=`), the CI follow-up to the newest live-wired `/api/v1` URL. Reuses the on-demand `text-to-image` jobs submitted earlier in the smoke so the derived snapshot has real counts, then probes the full snapshot shape (all twelve fields with types), the canonical five lifecycle-status buckets (queued/running/succeeded/failed/canceled) and their partition invariants (`sum(by_status) == total`, `in_flight == queued + running`, `completed == succeeded + failed + canceled`), the derived success-rate/counter bounds, the request-id header, the optional `project_id` scope (bounded by the unscoped total), and the shared 404 envelopes (`operation_not_found` for an unknown operation, `project_not_found` for an unknown project) plus the 422 `validation_error` envelope for a malformed project id — keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained, so C348 was added under the Never-empty well; resolves the C347 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (782 checks OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/2563 tests/build, backend pytest 1835). Screens per-operation-execution-stats rendering remains a screens follow-up.
+- 2026-11-21 — `3e8727f` — C349 (backend): added authoritative `GET /api/v1/operations/{operation_id}/jobs?project_id=&status=&limit=` per-operation job feed — newest-first JOBS-store drill-down reusing the canonical `JobFeedItem` projection with joined project names, a whole-scope `total` before the bounded page and deterministic `(created_at, job_id)` ordering; catalog-validated operation (shared 404 `operation_not_found`), optional project scope (unknown → `project_not_found`), status/limit filters (shared 422) and request-id; `OperationJobFeed` mirrored in `frontend/src/types/operationJobFeed.ts` + exported from the index, README endpoint list synced, 12 tests × 2 backends green (24 new; 1859 passed, contract parity + route guard + tsc clean). Mocks/screens/CI wiring is a follow-up. My owned backend column had no unchecked items, so C349 was added under the Never-empty well.
