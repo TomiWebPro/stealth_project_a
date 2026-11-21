@@ -5659,6 +5659,29 @@ this file is the execution checklist.
   the Never-empty well. Lint clean, 2735 tests, build green.
   ✅ 2026-11-21 — `1ca7dc5`
 
+- [x] C373 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  unified timeline statistics endpoint from C369/C372
+  (`GET /api/v1/timeline/stats?project_id=`), the CI follow-up to the newest
+  live-wired `/api/v1` URL: reuse the timeline feed body probed above so the
+  snapshot can be checked for agreement, then probe the full snapshot shape
+  (`total_entries`/`total_projects`/`by_kind`/`by_project`/`newest_entry_at`/
+  `generated_at`), the zero-filled canonical-kind `by_kind` breakdown and its
+  partition invariant (`sum(counts) == total_entries`), the `by_project` shapes
+  with descending-entries-then-id ordering and `total_projects == len(by_project)`,
+  agreement with the feed (`total_entries == /timeline.total`, recency == newest
+  item's `occurred_at`), derived cross-domain counts, the request-id header, the
+  optional `project_id` scope (all scoped rows carry that project id) and the
+  shared 404 `project_not_found` / 422 `validation_error` envelopes, keeping CI
+  aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as
+  the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C373 was added under the Never-empty well;
+  resolves the C369/C372 CI live-smoke follow-up. Verified the exact embedded
+  smoke script against a real ASGI server on a dynamically chosen free port (875
+  checks OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no
+  findings); both suites green (frontend lint clean/2735 tests/build, backend
+  pytest 1943). Screens timeline-stats rendering remains a screens follow-up.
+  ✅ 2026-11-21 — `1f1761a`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -6067,3 +6090,4 @@ this file is the execution checklist.
 - 2026-11-21 — `8b43590` — C370 (screens): rendered the authoritative unified workspace timeline (C365/C367/C368 follow-up) via `useTimeline` — a reusable `TimelinePanel` on Home (workspace-wide) and project detail (project-scoped) with kind/page-size filter chips, zero-filled per-kind breakdown chips, newest-first cross-domain entries with semantic tone badges, relative-time labels and deep links (assets scope the browser to their project first; entity kinds without a detail route open the owning project), plus loading/error/missing/empty/populated states — every display value derived in tested `timelineHelpers` (11 new cases). Resolves the C368 screens follow-up. My owned column had no unchecked rows, so C370 was added under the Never-empty well. Lint clean, 2720 tests, build green.
 - 2026-11-21 — `8b43590` — C371 (screens): rendered the authoritative capability feed (C315/C316/C317 follow-up) via `useCapabilityFeed` — a reusable `CapabilityFeedPanel` on the Providers screen with location/status filters synced to the existing selects, page-size chips and ascending-operation rows with catalog/provider-only, schema-match/drift, provider-count and per-health badges, plus loading/error/missing/empty/populated states — every display value derived in tested `capabilityFeedHelpers` (8 new cases). Rows stay read-only (no capability-detail route); resolves the C316 screens follow-up. My owned column had no unchecked rows, so C371 was added under the Never-empty well. Lint clean, 2720 tests, build green.
 - 2026-11-21 — `1ca7dc5` — C372 (mocks): wired the authoritative unified timeline statistics API (C369 follow-up) end to end — `getTimelineStats`/`useTimelineStats` atomically across mockApi (feed-derived snapshot reusing `deriveTimeline` with an unlimited limit, zero-filled `by_kind` shared with the feed, `by_project` sorted by descending entries then project id, distinct project total and newest-entry recency; router-style 422 for a malformed project id, unknown-project 404 + injectable `timelineStats` failure), the stable ApiClient facade, live httpApiClient (`GET /timeline/stats?project_id=`), queryKeys and useQueries, with a shared `lib/timelineStats` derivation/validation helper plus derivation/mockApi/live-HTTP/queryKey/failure-domain tests; parity guard extended to both transports (shape/scoped/empty/404/422 + surface guard). Resolves the C369 mocks-transport follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C372 was added under the Never-empty well. Lint clean, 2735 tests, build green.
+- 2026-11-21 — `1f1761a` — C373 (CI): extended the live-mode HTTP smoke job with the authoritative unified timeline statistics endpoint from C369/C372 (`GET /api/v1/timeline/stats?project_id=`), the CI follow-up to the newest live-wired `/api/v1` URL. Reuses the timeline feed body probed above so the snapshot can be checked for agreement, then probes the full snapshot shape (`total_entries`/`total_projects`/`by_kind`/`by_project`/`newest_entry_at`/`generated_at`), the zero-filled canonical-kind `by_kind` breakdown and its partition invariant (`sum(counts) == total_entries`), the `by_project` shapes with descending-entries-then-id ordering and `total_projects == len(by_project)` invariants, agreement with the feed (`total_entries == /timeline.total`, recency == newest item's `occurred_at`), derived cross-domain counts, the request-id header, the optional `project_id` scope (all scoped rows carry that project id) and the shared 404 `project_not_found` / 422 `validation_error` envelopes — keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by other agents), so C373 was added under the Never-empty well; resolves the C369/C372 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (875 checks OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/2735 tests/build, backend pytest 1943). Screens timeline-stats rendering remains a screens follow-up.
