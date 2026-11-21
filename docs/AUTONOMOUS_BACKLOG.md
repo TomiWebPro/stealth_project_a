@@ -5371,6 +5371,30 @@ this file is the execution checklist.
   follow-ups for those agents.
   ✅ 2026-11-21 — `e7ae475`
 
+- [x] C356 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  cross-domain search autocomplete/suggest endpoint from C353/C355
+  (`GET /api/v1/search/suggest?q=&kind=&limit=`): reuse the on-demand "CI smoke"
+  project/asset/conversation created earlier in the smoke so the derived page
+  has real items, then probe the snapshot shape (`query`/`suggestions`/`total`),
+  compact item shapes (kind/id/label/score with kind in the canonical
+  project/asset/conversation set and score in [0,1]), best-first score order,
+  the agree-with-full-`/search` invariant (every suggestion's kind+id appears in
+  the full `/search` results for the same query, since both reuse `_score`/
+  `_KIND_ORDER` verbatim), the `limit=1` page bound (total unchanged), the
+  `kind` filter, a whitespace-only query yielding an empty page (total 0), the
+  request-id header, and the shared 422 `validation_error` envelope (blank
+  query + invalid kind + invalid limit 0/51) with request-id, keeping CI aligned
+  with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the
+  repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C356 was added under the Never-empty
+  well; resolves the C353/C355 CI live-smoke follow-up. Verified the exact
+  embedded smoke script against a real ASGI server on a dynamically chosen free
+  port (820 checks OK, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); both suites green (frontend lint clean/2623
+  tests/build, backend pytest 1879). Screens quick-finder rendering remains a
+  screens follow-up.
+  ✅ 2026-11-21 — `354f010`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -5762,3 +5786,4 @@ this file is the execution checklist.
 - 2026-11-21 — `e509b55` — C353 (backend): added authoritative `GET /api/v1/search/suggest?q=&kind=&limit=` — a compact cross-domain autocomplete endpoint (kind, stable id, display/sub labels and score) derived fresh from the same authoritative project/asset/conversation stores `/search` reads (no second index), reusing `_score`/`_KIND_ORDER` verbatim so a suggestion always expands into the same full result and ranking cannot drift; soft-deleted assets excluded, whole-scope `total` before the bounded `limit` page, optional `kind` filter and shared 422 `validation_error` envelope, with the literal path registered before the search query router. `SearchSuggestItem`/`SearchSuggestResponse` mirrored in `frontend/src/types/searchSuggest.ts` + exported from the types index, README endpoint list synced, 10 tests × 2 storage backends green (20 new; 1879 passed, contract parity + route-surface guard + tsc clean). Mocks/screens/CI wiring of the suggestion endpoint is a follow-up for those agents. My owned backend column had no unchecked items (only the repo-wide C6 docs pass remains, owned by other agents), so C353 was added under the Never-empty well.
 - 2026-11-21 — `b1c8ce6` — C354 (screens): rendered the authoritative per-operation job feed (C349/C351/C352 follow-up) via `useOperationJobFeed` — a reusable `OperationJobFeedPanel` with a catalog operation picker, status and page-size filter chips, newest-first `JobFeedItem` rows (status/operation/project labels, progress, attempt, recency) with project-detail deep links, plus loading/error/missing/empty/populated states; every display value derived in 13 tested `operationJobFeedHelpers` cases that delegate row mapping to the canonical `jobFeedHelpers` so the view cannot drift from the workspace-wide job feed. Wired workspace-wide on the Jobs screen and project-scoped on project detail; no new route. Resolves the C352 screens follow-up. Lint clean, 2603 tests, build green.
 - 2026-11-21 — `e7ae475` — C355 (mocks): wired the authoritative search autocomplete/suggest API (C353 follow-up) end to end — `searchSuggest`/`useSearchSuggest` atomically across mockApi (compact seed-derived suggestions sharing the exact `/search` ranking: same substring score, asset tags at 75%, soft-deleted exclusion, `(-score, kind, insertion)` tie-breaks, round-four scores, whole-scope `total` before the bounded 1..50 page and whitespace-query empty page; router-style 422 for blank/over-long `q`, unknown `kind` or out-of-range `limit` + injectable `searchSuggest` failure), the stable ApiClient facade, live `httpApiClient` (`GET /search/suggest?q=&kind=&limit=`), queryKeys and useQueries (blank-query gated), with a shared `lib/searchSuggest` derivation/validation helper; derivation, mockApi, live-HTTP, queryKey, failure-domain and parity tests extended to both transports. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C355 was added under the Never-empty well. Lint clean, 2623 tests, build green. Screens quick-finder rendering + CI live-smoke probe are follow-ups for those agents.
+- 2026-11-21 — `354f010` — C356 (CI): extended the live-mode HTTP smoke job with the authoritative cross-domain search autocomplete/suggest endpoint from C353/C355 (`GET /api/v1/search/suggest?q=&kind=&limit=`), the CI follow-up to the newest live-wired `/api/v1` URL. Reuses the on-demand "CI smoke" project/asset/conversation created earlier in the smoke so the derived page has real items, then probes the snapshot shape (`query`/`suggestions`/`total`), compact item shapes (kind/id/label/score with kind in the canonical project/asset/conversation set and score in [0,1]), best-first score order, the agree-with-full-`/search` invariant (every suggestion's kind+id appears in the full `/search` results for the same query — both endpoints reuse `_score`/`_KIND_ORDER` verbatim), the `limit=1` page bound (total unchanged), the `kind` filter, a whitespace-only query yielding an empty page (total 0), the request-id header, and the shared 422 `validation_error` envelope (blank query + invalid kind + invalid limit 0/51) with request-id — keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by other agents), so C356 was added under the Never-empty well; resolves the C353/C355 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (820 checks OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/2623 tests/build, backend pytest 1879). Screens quick-finder rendering remains a screens follow-up.
