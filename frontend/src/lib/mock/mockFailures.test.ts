@@ -51,6 +51,7 @@ import {
   fetchConversations,
   fetchConversationStats,
   fetchConversationFeed,
+  fetchConversationCalendar,
   fetchConversationOverview,
   fetchMessageOverview,
   fetchMessageFeed,
@@ -196,6 +197,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchTimelineStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTimelineOverview(`project:${projectId}`)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchConversationFeed()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchConversationCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCommentFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCommentCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchUploadCalendar()).rejects.toBeInstanceOf(ApiError);
@@ -1056,6 +1058,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchConversationFeed()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the conversation calendar domain", async () => {
+    setMockFailure("conversationCalendar");
+
+    await expect(fetchConversationCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchConversationCalendar()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the comment feed domain", async () => {
     setMockFailure("commentFeed");
 
@@ -1391,6 +1405,7 @@ describe("mock error-state fakes", () => {
         ["assetCalendar", () => fetchAssetCalendar()],
         ["versionCalendar", () => fetchVersionCalendar()],
         ["commentCalendar", () => fetchCommentCalendar()],
+        ["conversationCalendar", () => fetchConversationCalendar()],
         ["uploadCalendar", () => fetchUploadCalendar()],
         ["publishCalendar", () => fetchPublishCalendar()],
         ["timeline", () => fetchTimeline()],

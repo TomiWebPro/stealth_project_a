@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { StreamEvent } from "../../types";
 import { ASSET_TYPES } from "../assetStats";
 import { COMMENT_REFERENCES } from "../commentStats";
+import { MESSAGE_ROLES } from "../conversationStats";
 import { buildCollaborationSignalKey } from "../collaborationOverview";
 import { extensionId } from "../extensionFeed";
 import { UPLOAD_STATUSES } from "../uploadStats";
@@ -56,6 +57,7 @@ import {
   fetchConversations,
   fetchConversationStats,
   fetchConversationFeed,
+  fetchConversationCalendar,
   fetchMessageFeed,
   fetchMessageStats,
   fetchConversationOverview,
@@ -4713,5 +4715,79 @@ describe("mock API upload calendar (C406 follow-up)", () => {
     });
     clearMockFailures();
     await expect(fetchUploadCalendar()).resolves.toBeDefined();
+  });
+});
+
+describe("mock API conversation calendar (C410 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const quietId = PROJECTS.find((project) => project.name.startsWith("Northlight"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a newest-first day page with zero-filled per-role buckets", async () => {
+    const calendar = await fetchConversationCalendar({ limit: 365 });
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.by_role?.map((bucket) => bucket.role)).toEqual(MESSAGE_ROLES);
+    expect((calendar.days ?? []).reduce((sum, day) => sum + day.count, 0)).toBe(
+      calendar.total_conversations,
+    );
+    expect(
+      (calendar.by_role ?? []).reduce((sum, bucket) => sum + bucket.count, 0),
+    ).toBeLessThanOrEqual(calendar.total_conversations);
+    const dates = (calendar.days ?? []).map((day) => day.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+    for (const day of calendar.days ?? []) {
+      expect(day.by_role?.map((bucket) => bucket.role)).toEqual(MESSAGE_ROLES);
+      expect((day.by_role ?? []).reduce((sum, bucket) => sum + bucket.count, 0)).toBeLessThanOrEqual(
+        day.count,
+      );
+    }
+    expect(calendar.newest_conversation_at).not.toBeNull();
+  });
+
+  it("bounds only the page, scopes by project and zero-fills a quiet project", async () => {
+    const scoped = await fetchConversationCalendar({ projectId: filmId });
+    expect((scoped.days ?? []).length).toBeLessThanOrEqual(scoped.total);
+    expect(scoped.total_conversations).toBeGreaterThan(0);
+
+    const quiet = await fetchConversationCalendar({ projectId: quietId });
+    expect(quiet.days).toEqual([]);
+    expect(quiet.total).toBe(0);
+    expect(quiet.total_conversations).toBe(0);
+    expect(quiet.by_role?.map((bucket) => bucket.count)).toEqual(MESSAGE_ROLES.map(() => 0));
+    expect(quiet.newest_conversation_at).toBeNull();
+
+    const full = await fetchConversationCalendar();
+    const limited = await fetchConversationCalendar({ limit: 1 });
+    expect(limited.days).toEqual(full.days?.slice(0, 1));
+    expect(limited.total).toBe(full.total);
+    expect(limited.total_conversations).toBe(full.total_conversations);
+    expect(limited.by_role).toEqual(full.by_role);
+  });
+
+  it("mirrors router validation, unknown-project 404 and the injected failure", async () => {
+    await expect(fetchConversationCalendar({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+    await expect(fetchConversationCalendar({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchConversationCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchConversationCalendar({ limit: 366 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+
+    setMockFailure("conversationCalendar");
+    await expect(fetchConversationCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+    await expect(fetchConversationCalendar()).resolves.toBeDefined();
   });
 });

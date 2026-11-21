@@ -47,6 +47,8 @@ import { commentOverviewQueryParams } from "./commentOverview";
 import type { CommentOverviewOptions } from "./commentOverview";
 import { commentStatsQueryParams } from "./commentStats";
 import type { CommentStatsOptions } from "./commentStats";
+import { conversationCalendarQueryParams } from "./conversationCalendar";
+import type { ConversationCalendarOptions } from "./conversationCalendar";
 import { conversationFeedQueryParams } from "./conversationFeed";
 import type { ConversationFeedOptions } from "./conversationFeed";
 import { conversationOverviewQueryParams } from "./conversationOverview";
@@ -213,6 +215,7 @@ import type {
   CommentOverview,
   CommentStats,
   Conversation,
+  ConversationCalendar,
   ConversationFeed,
   ConversationOverview,
   ConversationStats,
@@ -596,6 +599,14 @@ export function createHttpApiClient(
     /** Newest-first authoritative conversation feed derived by `/conversations/feed`. */
     getConversationFeed(options?: ConversationFeedOptions): Promise<ConversationFeed> {
       return request<ConversationFeed>("/conversations/feed", conversationFeedQueryParams(options));
+    },
+
+    /** Authoritative conversation calendar derived by the backend `/conversations/calendar`. */
+    getConversationCalendar(options?: ConversationCalendarOptions): Promise<ConversationCalendar> {
+      return request<ConversationCalendar>(
+        "/conversations/calendar",
+        conversationCalendarQueryParams(options),
+      );
     },
 
     /** Newest-first authoritative message feed derived by `/messages/feed` (C329). */

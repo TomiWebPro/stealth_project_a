@@ -52,6 +52,11 @@ import type { AssetFeedOptions } from "./assetFeed";
 import { deriveAssetOverview, validateAssetOverviewArgs } from "./assetOverview";
 import type { AssetOverviewOptions } from "./assetOverview";
 import { deriveAssetStats, validateAssetStatsArgs } from "./assetStats";
+import {
+  deriveConversationCalendar,
+  validateConversationCalendarArgs,
+} from "./conversationCalendar";
+import type { ConversationCalendarOptions } from "./conversationCalendar";
 import { deriveConversationFeed, validateConversationFeedArgs } from "./conversationFeed";
 import type { ConversationFeedOptions } from "./conversationFeed";
 import {
@@ -2024,6 +2029,33 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveConversationFeed(CONVERSATIONS, MESSAGES, PROJECTS, REFERENCE_NOW, options);
   }
 
+  // Authoritative conversation calendar buckets the same conversation-feed
+  // derivation by UTC creation day; reproduce the router's 422 validation,
+  // unknown-project 404 and repository derivation over the shared seeds so live
+  // and mock agree exactly (C410). This literal path must precede any dynamic
+  // /conversations/{...} branch.
+  if (path === "/conversations/calendar") {
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: ConversationCalendarOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateConversationCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveConversationCalendar(CONVERSATIONS, MESSAGES, PROJECTS, REFERENCE_NOW, options);
+  }
+
   // Authoritative conversation/message stats are derived from the conversation
   // and message stores on every call; reproduce the router's 422 validation,
   // unknown-project 404 and repository derivation over the shared seeds. This
@@ -3212,6 +3244,9 @@ describe("live vs mock transport parity", () => {
         "getConversationFeed scoped and limited",
         (api) => api.getConversationFeed({ projectId: filmId, limit: 1 }),
       ],
+      ["getConversationCalendar", (api) => api.getConversationCalendar()],
+      ["getConversationCalendar scoped", (api) => api.getConversationCalendar({ projectId: filmId })],
+      ["getConversationCalendar limited", (api) => api.getConversationCalendar({ limit: 2 })],
       ["getCommentFeed", (api) => api.getCommentFeed()],
       ["getCommentFeed scoped", (api) => api.getCommentFeed({ projectId: filmId })],
       ["getCommentFeed limited", (api) => api.getCommentFeed({ limit: 2 })],
@@ -4478,6 +4513,23 @@ describe("live vs mock transport parity", () => {
       ]);
       expect(mockConversationFeed422).toMatchObject({ status: 422, code: "validation_error" });
       expect(liveConversationFeed422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
+    // Both transports 404 identically for an unknown conversation-calendar project
+    // scope and reject a malformed id / out-of-range limit with the same 422.
+    const [mockConversationCalendar404, liveConversationCalendar404] = await Promise.all([
+      mockApiClient.getConversationCalendar({ projectId: missingId }).catch((cause) => cause),
+      live.getConversationCalendar({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockConversationCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveConversationCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { limit: 0 }, { limit: 366 }]) {
+      const [mockCalendar422, liveCalendar422] = await Promise.all([
+        mockApiClient.getConversationCalendar(bad).catch((cause) => cause),
+        live.getConversationCalendar(bad).catch((cause) => cause),
+      ]);
+      expect(mockCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveCalendar422).toMatchObject({ status: 422, code: "validation_error" });
     }
 
     // Both transports 404 identically for an unknown comment-feed project scope
@@ -5896,6 +5948,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getAssetCalendar).toBe("function");
     expect(typeof typed.getConversationStats).toBe("function");
     expect(typeof typed.getConversationFeed).toBe("function");
+    expect(typeof typed.getConversationCalendar).toBe("function");
     expect(typeof typed.getCommentFeed).toBe("function");
     expect(typeof typed.getCommentCalendar).toBe("function");
     expect(typeof typed.getCommentStats).toBe("function");

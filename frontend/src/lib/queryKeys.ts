@@ -21,6 +21,7 @@ import type { CommentCalendarOptions } from "./commentCalendar";
 import type { CommentStatsOptions } from "./commentStats";
 import type { CommentFeedOptions } from "./commentFeed";
 import type { CommentOverviewOptions } from "./commentOverview";
+import type { ConversationCalendarOptions } from "./conversationCalendar";
 import type { ConversationFeedOptions } from "./conversationFeed";
 import type { ConversationOverviewOptions } from "./conversationOverview";
 import type { ConversationStatsOptions } from "./conversationStats";
@@ -219,6 +220,15 @@ export const queryKeys = {
   conversationFeed: {
     feed: (options: ConversationFeedOptions = {}) =>
       ["conversation-feed", "feed", options.projectId ?? "all", options.limit ?? "all"] as const,
+  },
+  conversationCalendar: {
+    calendar: (options: ConversationCalendarOptions = {}) =>
+      [
+        "conversation-calendar",
+        "calendar",
+        options.projectId ?? "all",
+        options.limit ?? "all",
+      ] as const,
   },
   messageFeed: {
     feed: (options: MessageFeedOptions = {}) =>

@@ -67,6 +67,8 @@ export type {
   CommentReferenceCount,
   CommentStats,
   Conversation,
+  ConversationCalendar,
+  ConversationCalendarDay,
   ConversationFeed,
   ConversationFeedItem,
   ConversationMessageCount,

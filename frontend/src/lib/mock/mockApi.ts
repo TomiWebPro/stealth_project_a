@@ -61,6 +61,11 @@ import type { CommentStatsOptions } from "../commentStats";
 import { deriveCommentOverview, validateCommentOverviewArgs } from "../commentOverview";
 import type { CommentOverviewOptions } from "../commentOverview";
 import {
+  deriveConversationCalendar,
+  validateConversationCalendarArgs,
+} from "../conversationCalendar";
+import type { ConversationCalendarOptions } from "../conversationCalendar";
+import {
   deriveConversationFeed,
   validateConversationFeedArgs,
 } from "../conversationFeed";
@@ -295,6 +300,7 @@ import type {
   CommentOverview,
   CommentStats,
   Conversation,
+  ConversationCalendar,
   ConversationFeed,
   ConversationOverview,
   ConversationStats,
@@ -433,7 +439,7 @@ function delay<T>(value: T): Promise<T> {
  * `activityCalendar`, `activityStats`, `activityOverview`, `jobStats`,
  * `assetStats`, `assetFeed`, `assetCalendar`, `conversationStats`, `projectStats`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
- * `conversations`, `conversationFeed`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
+ * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
  * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
@@ -668,6 +674,31 @@ export async function fetchConversationFeed(
   }
   return delay(
     deriveConversationFeed(CONVERSATIONS, MESSAGES, PROJECTS, REFERENCE_NOW, options),
+  );
+}
+
+/**
+ * Authoritative conversation calendar (C410 follow-up) derived by reusing the
+ * same conversation-feed derivation as the live `/conversations/calendar`
+ * endpoint. Each conversation is bucketed by its own UTC creation day and its
+ * last-message role (from the authoritative message store). Router-style 422
+ * validation, a normalized 404 for an unknown project scope and the injectable
+ * `"conversationCalendar"` failure domain keep error and empty states at parity.
+ */
+export async function fetchConversationCalendar(
+  options?: ConversationCalendarOptions,
+): Promise<ConversationCalendar> {
+  failIfEnabled("conversationCalendar");
+  validateConversationCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveConversationCalendar(CONVERSATIONS, MESSAGES, PROJECTS, REFERENCE_NOW, options),
   );
 }
 

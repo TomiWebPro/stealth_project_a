@@ -204,6 +204,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the conversation calendar key by project and limit", () => {
+    expect(queryKeys.conversationCalendar.calendar()).toEqual([
+      "conversation-calendar",
+      "calendar",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.conversationCalendar.calendar({ projectId: "p1", limit: 5 })).toEqual([
+      "conversation-calendar",
+      "calendar",
+      "p1",
+      5,
+    ]);
+  });
+
   it("scopes the comment stats key by project", () => {
     expect(queryKeys.commentStats.summary()).toEqual(["comment-stats", "summary", "all"]);
     expect(queryKeys.commentStats.summary({ projectId: "p1" })).toEqual([

@@ -27,6 +27,7 @@ import type { CommentCalendarOptions } from "../lib/commentCalendar";
 import type { CommentStatsOptions } from "../lib/commentStats";
 import type { CommentFeedOptions } from "../lib/commentFeed";
 import type { CommentOverviewOptions } from "../lib/commentOverview";
+import type { ConversationCalendarOptions } from "../lib/conversationCalendar";
 import type { ConversationFeedOptions } from "../lib/conversationFeed";
 import type { ConversationOverviewOptions } from "../lib/conversationOverview";
 import type { ConversationStatsOptions } from "../lib/conversationStats";
@@ -122,6 +123,7 @@ import type {
   CommentOverview,
   CommentStats,
   Conversation,
+  ConversationCalendar,
   ConversationFeed,
   ConversationOverview,
   ConversationStats,
@@ -395,6 +397,17 @@ export function useConversationFeed(options?: ConversationFeedOptions): UseQuery
   return useQuery({
     queryKey: queryKeys.conversationFeed.feed(options),
     queryFn: () => api.getConversationFeed(options),
+  });
+}
+
+/** Authoritative conversation calendar from `/conversations/calendar`, optionally project-scoped (C410). */
+export function useConversationCalendar(
+  options?: ConversationCalendarOptions,
+): UseQueryResult<ConversationCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.conversationCalendar.calendar(options),
+    queryFn: () => api.getConversationCalendar(options),
   });
 }
 

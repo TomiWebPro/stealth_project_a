@@ -18,6 +18,7 @@ import type { CommentCalendarOptions } from "./commentCalendar";
 import type { CommentStatsOptions } from "./commentStats";
 import type { CommentFeedOptions } from "./commentFeed";
 import type { CommentOverviewOptions } from "./commentOverview";
+import type { ConversationCalendarOptions } from "./conversationCalendar";
 import type { ConversationFeedOptions } from "./conversationFeed";
 import type { ConversationOverviewOptions } from "./conversationOverview";
 import type { ConversationStatsOptions } from "./conversationStats";
@@ -120,6 +121,7 @@ import type {
   CommentOverview,
   CommentStats,
   Conversation,
+  ConversationCalendar,
   ConversationFeed,
   ConversationOverview,
   ConversationStats,
@@ -299,6 +301,12 @@ export interface ApiClient {
   getConversationStats(options?: ConversationStatsOptions): Promise<ConversationStats>;
   /** Newest-first authoritative conversation feed derived by `/conversations/feed`, optionally project-scoped (C133). */
   getConversationFeed(options?: ConversationFeedOptions): Promise<ConversationFeed>;
+  /**
+   * Authoritative conversation calendar from `/conversations/calendar`, a newest-first page
+   * of active UTC days optionally scoped by project. An unknown `projectId` scope surfaces a
+   * normalized 404 `ApiError` on both transports (C410).
+   */
+  getConversationCalendar(options?: ConversationCalendarOptions): Promise<ConversationCalendar>;
   /** Newest-first authoritative comment feed derived by `/comments/feed`, optionally project-scoped (C149). */
   getCommentFeed(options?: CommentFeedOptions): Promise<CommentFeed>;
   /**
@@ -742,6 +750,7 @@ export const mockApiClient: ApiClient = {
   getAssetFeed: mockApi.fetchAssetFeed,
   getConversationStats: mockApi.fetchConversationStats,
   getConversationFeed: mockApi.fetchConversationFeed,
+  getConversationCalendar: mockApi.fetchConversationCalendar,
   getCommentFeed: mockApi.fetchCommentFeed,
   getCommentCalendar: mockApi.fetchCommentCalendar,
   getCommentStats: mockApi.fetchCommentStats,
