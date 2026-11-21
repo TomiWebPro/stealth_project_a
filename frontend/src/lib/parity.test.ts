@@ -229,6 +229,8 @@ import { deriveUploadFeed, validateUploadFeedArgs } from "./uploadFeed";
 import type { UploadFeedOptions } from "./uploadFeed";
 import { deriveUploadOverview, validateUploadOverviewArgs } from "./uploadOverview";
 import { deriveUploadStats, validateUploadStatsArgs } from "./uploadStats";
+import { deriveVersionCalendar, validateVersionCalendarArgs } from "./versionCalendar";
+import type { VersionCalendarOptions } from "./versionCalendar";
 import { deriveVersionFeed, validateVersionFeedArgs } from "./versionFeed";
 import type { VersionFeedOptions } from "./versionFeed";
 import { deriveVersionOverview, validateVersionOverviewArgs } from "./versionOverview";
@@ -856,6 +858,32 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveVersionFeed(ASSET_VERSIONS, ASSETS, PROJECTS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative version calendar buckets the same version-feed derivation by
+  // UTC day; reproduce the router's 422 validation, unknown-project 404 and
+  // repository derivation over the shared seeds so live and mock agree exactly
+  // (C394). This must precede any dynamic /versions/{...} branch below.
+  if (path === "/versions/calendar") {
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: VersionCalendarOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateVersionCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveVersionCalendar(ASSET_VERSIONS, ASSETS, PROJECTS, REFERENCE_NOW, options);
   }
 
   // Authoritative asset version statistics derive the same ASSET_VERSIONS
@@ -3405,6 +3433,9 @@ describe("live vs mock transport parity", () => {
         "getVersionFeed scoped and limited",
         (api) => api.getVersionFeed({ projectId: filmId, limit: 1 }),
       ],
+      ["getVersionCalendar", (api) => api.getVersionCalendar()],
+      ["getVersionCalendar scoped", (api) => api.getVersionCalendar({ projectId: filmId })],
+      ["getVersionCalendar limited", (api) => api.getVersionCalendar({ limit: 2 })],
       ["getVersionOverview", (api) => api.getVersionOverview(versionOverviewAssetId, 1)],
       [
         "getVersionOverview limited",
@@ -3580,6 +3611,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getVersionFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getVersionFeed({ projectId: emptyId }),
+    );
+    expect(await live.getVersionCalendar({ projectId: emptyId })).toEqual(
+      await mockApiClient.getVersionCalendar({ projectId: emptyId }),
     );
     expect(await live.getPublishStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getPublishStats({ projectId: emptyId }),
@@ -4480,6 +4514,24 @@ describe("live vs mock transport parity", () => {
       ]);
       expect(mockVersionFeed422).toMatchObject({ status: 422, code: "validation_error" });
       expect(liveVersionFeed422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
+    // Both transports 404 identically for an unknown version-calendar project
+    // scope and reject a malformed id / out-of-range day limit with the same
+    // 422 envelope (C394).
+    const [mockVersionCalendar404, liveVersionCalendar404] = await Promise.all([
+      mockApiClient.getVersionCalendar({ projectId: missingId }).catch((cause) => cause),
+      live.getVersionCalendar({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockVersionCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveVersionCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { limit: 0 }, { limit: 366 }]) {
+      const [mockVersionCalendar422, liveVersionCalendar422] = await Promise.all([
+        mockApiClient.getVersionCalendar(bad).catch((cause) => cause),
+        live.getVersionCalendar(bad).catch((cause) => cause),
+      ]);
+      expect(mockVersionCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveVersionCalendar422).toMatchObject({ status: 422, code: "validation_error" });
     }
 
     // Both transports resolve an unknown asset/version to undefined for the
@@ -5578,6 +5630,26 @@ describe("live vs mock transport parity", () => {
     }
   });
 
+  it("keeps the version calendar validation in lockstep", async () => {
+    expect(await live.getVersionCalendar()).toEqual(await mockApiClient.getVersionCalendar());
+    expect(
+      await live.getVersionCalendar({ projectId: filmId, limit: 2 }),
+    ).toEqual(await mockApiClient.getVersionCalendar({ projectId: filmId, limit: 2 }));
+    const missing = "00000000-0000-4000-8000-000000000000";
+    const [mockMissing, liveMissing] = await Promise.all([
+      mockApiClient.getVersionCalendar({ projectId: missing }).catch((cause) => cause),
+      live.getVersionCalendar({ projectId: missing }).catch((cause) => cause),
+    ]);
+    expect(mockMissing).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveMissing).toMatchObject({ status: 404, code: "not_found" });
+    for (const options of [{ projectId: "not-a-uuid" }, { limit: 0 }, { limit: 366 }]) {
+      const liveError = await live.getVersionCalendar(options).catch((cause) => cause);
+      const mockError = await mockApiClient.getVersionCalendar(options).catch((cause) => cause);
+      expect(liveError).toMatchObject({ status: 422, code: "validation_error" });
+      expect(mockError).toMatchObject({ status: 422, code: "validation_error" });
+    }
+  });
+
   it("keeps the daily activity calendar validation in lockstep", async () => {
     expect(await live.getTimelineCalendar()).toEqual(await mockApiClient.getTimelineCalendar());
     expect(await live.getTimelineCalendar({ projectId: filmId, limit: 2 })).toEqual(
@@ -5645,6 +5717,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getRetryFeed).toBe("function");
     expect(typeof typed.getVersionStats).toBe("function");
     expect(typeof typed.getVersionFeed).toBe("function");
+    expect(typeof typed.getVersionCalendar).toBe("function");
     expect(typeof typed.getVersionOverview).toBe("function");
     expect(typeof typed.getPublishStats).toBe("function");
     expect(typeof typed.getPublishFeed).toBe("function");

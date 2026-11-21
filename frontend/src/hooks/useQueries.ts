@@ -90,6 +90,7 @@ import type { TagOverviewOptions } from "../lib/tagOverview";
 import type { TagStatsOptions } from "../lib/tagStats";
 import type { UploadFeedOptions } from "../lib/uploadFeed";
 import type { UploadStatsOptions } from "../lib/uploadStats";
+import type { VersionCalendarOptions } from "../lib/versionCalendar";
 import type { VersionFeedOptions } from "../lib/versionFeed";
 import type { VersionStatsOptions } from "../lib/versionStats";
 import type {
@@ -199,6 +200,7 @@ import type {
   UploadOverview,
   UploadStats,
   User,
+  VersionCalendar,
   VersionFeed,
   VersionOverview,
   VersionStats,
@@ -1492,6 +1494,17 @@ export function useVersionFeed(
   return useQuery({
     queryKey: queryKeys.versionFeed.feed(options),
     queryFn: () => api.getVersionFeed(options),
+  });
+}
+
+/** Authoritative version calendar from `/versions/calendar`, optionally project-scoped (C394). */
+export function useVersionCalendar(
+  options?: VersionCalendarOptions,
+): UseQueryResult<VersionCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.versionCalendar.calendar(options),
+    queryFn: () => api.getVersionCalendar(options),
   });
 }
 

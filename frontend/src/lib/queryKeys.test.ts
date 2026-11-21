@@ -838,6 +838,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the version calendar key by project and limit", () => {
+    expect(queryKeys.versionCalendar.calendar()).toEqual([
+      "version-calendar",
+      "calendar",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.versionCalendar.calendar({ projectId: "p1", limit: 5 })).toEqual([
+      "version-calendar",
+      "calendar",
+      "p1",
+      5,
+    ]);
+  });
+
   it("scopes the publish stats key by project", () => {
     expect(queryKeys.publishStats.summary()).toEqual(["publish-stats", "summary", "all"]);
     expect(queryKeys.publishStats.summary({ projectId: "p1" })).toEqual([

@@ -88,6 +88,7 @@ import type { TimelineOverviewOptions } from "./timelineOverview";
 import type { TimelineStatsOptions } from "./timelineStats";
 import type { UploadFeedOptions } from "./uploadFeed";
 import type { UploadStatsOptions } from "./uploadStats";
+import type { VersionCalendarOptions } from "./versionCalendar";
 import type { VersionFeedOptions } from "./versionFeed";
 import type { VersionStatsOptions } from "./versionStats";
 import type {
@@ -197,6 +198,7 @@ import type {
   UserFeed,
   UserOverview,
   UserStats,
+  VersionCalendar,
   VersionFeed,
   VersionOverview,
   VersionStats,
@@ -657,6 +659,12 @@ export interface ApiClient {
   getVersionStats(options?: VersionStatsOptions): Promise<VersionStats>;
   /** Newest-first authoritative asset version feed derived by `/versions/feed`, optionally project-scoped (C153). */
   getVersionFeed(options?: VersionFeedOptions): Promise<VersionFeed>;
+  /**
+   * Authoritative version calendar from `/versions/calendar`, a newest-first page
+   * of active UTC days optionally scoped by project. An unknown `projectId` scope
+   * surfaces a normalized 404 `ApiError` on both transports (C394).
+   */
+  getVersionCalendar(options?: VersionCalendarOptions): Promise<VersionCalendar>;
   /** Authoritative publish-receipt metrics derived by `/publishes/stats`, optionally project-scoped (C113). */
   getPublishStats(options?: PublishStatsOptions): Promise<PublishStats>;
   /** Newest-first authoritative publish feed derived by `/publishes`, optionally project-scoped (C125). */
@@ -808,6 +816,7 @@ export const mockApiClient: ApiClient = {
   getRetryOverview: mockApi.fetchRetryOverview,
   getVersionStats: mockApi.fetchVersionStats,
   getVersionFeed: mockApi.fetchVersionFeed,
+  getVersionCalendar: mockApi.fetchVersionCalendar,
   getVersionOverview: mockApi.fetchVersionOverview,
   getPublishStats: mockApi.fetchPublishStats,
   getPublishFeed: mockApi.fetchPublishFeed,

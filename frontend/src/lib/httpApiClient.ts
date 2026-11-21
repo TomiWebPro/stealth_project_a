@@ -173,6 +173,8 @@ import { uploadFeedQueryParams } from "./uploadFeed";
 import type { UploadFeedOptions } from "./uploadFeed";
 import { uploadStatsQueryParams } from "./uploadStats";
 import type { UploadStatsOptions } from "./uploadStats";
+import { versionCalendarQueryParams } from "./versionCalendar";
+import type { VersionCalendarOptions } from "./versionCalendar";
 import { versionFeedQueryParams } from "./versionFeed";
 import type { VersionFeedOptions } from "./versionFeed";
 import { versionOverviewQueryParams } from "./versionOverview";
@@ -286,6 +288,7 @@ import type {
   UserFeed,
   UserOverview,
   UserStats,
+  VersionCalendar,
   VersionFeed,
   VersionOverview,
   VersionStats,
@@ -1504,6 +1507,11 @@ export function createHttpApiClient(
     /** Newest-first authoritative asset version feed derived by `/versions/feed` (C153). */
     getVersionFeed(options?: VersionFeedOptions): Promise<VersionFeed> {
       return request<VersionFeed>("/versions/feed", versionFeedQueryParams(options));
+    },
+
+    /** The backend derives the daily version calendar; the live transport forwards it. */
+    getVersionCalendar(options?: VersionCalendarOptions): Promise<VersionCalendar> {
+      return request<VersionCalendar>("/versions/calendar", versionCalendarQueryParams(options));
     },
 
     /** Authoritative publish-receipt metrics derived by the backend `/publishes/stats`. */

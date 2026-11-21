@@ -256,6 +256,8 @@ import type { UploadFeedOptions } from "../uploadFeed";
 import { deriveUploadOverview, validateUploadOverviewArgs } from "../uploadOverview";
 import { deriveUploadStats, validateUploadStatsArgs } from "../uploadStats";
 import type { UploadStatsOptions } from "../uploadStats";
+import { deriveVersionCalendar, validateVersionCalendarArgs } from "../versionCalendar";
+import type { VersionCalendarOptions } from "../versionCalendar";
 import { deriveVersionFeed, validateVersionFeedArgs } from "../versionFeed";
 import { deriveVersionOverview, validateVersionOverviewArgs } from "../versionOverview";
 import type { VersionOverviewOptions } from "../versionOverview";
@@ -366,6 +368,7 @@ import type {
   UploadStats,
   User,
   UserOverview,
+  VersionCalendar,
   VersionFeed,
   VersionOverview,
   VersionStats,
@@ -424,7 +427,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `commentFeed`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -2836,6 +2839,30 @@ export async function fetchVersionFeed(options?: VersionFeedOptions): Promise<Ve
     });
   }
   return delay(deriveVersionFeed(ASSET_VERSIONS, ASSETS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative version calendar (C394 follow-up) derived by reusing the same
+ * version-feed derivation as the live `/versions/calendar` endpoint. Each live
+ * asset version is bucketed by its own UTC calendar day. Router-style 422
+ * validation, a normalized 404 for an unknown project scope and the injectable
+ * `"versionCalendar"` failure domain keep error and empty states at parity.
+ */
+export async function fetchVersionCalendar(
+  options?: VersionCalendarOptions,
+): Promise<VersionCalendar> {
+  failIfEnabled("versionCalendar");
+  validateVersionCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveVersionCalendar(ASSET_VERSIONS, ASSETS, PROJECTS, REFERENCE_NOW, options),
+  );
 }
 
 /**

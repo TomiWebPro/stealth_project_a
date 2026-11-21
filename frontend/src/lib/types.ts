@@ -263,6 +263,8 @@ export type {
   UserOverviewCounts,
   UserStats,
   Uuid,
+  VersionCalendar,
+  VersionCalendarDay,
   VersionFeed,
   VersionFeedItem,
   VersionNumberCount,

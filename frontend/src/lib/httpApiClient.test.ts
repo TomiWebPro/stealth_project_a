@@ -4218,6 +4218,69 @@ describe("createHttpApiClient version statistics", () => {
   });
 });
 
+describe("createHttpApiClient version calendar (C394)", () => {
+  const project = { id: "11111111-1111-4111-8111-111111111111" };
+  const calendar = {
+    days: [{ date: "2026-01-07", count: 2, by_version: [{ version: 1, count: 2 }] }],
+    total: 1,
+    total_versions: 2,
+    by_version: [{ version: 1, count: 2 }],
+    newest_version_at: "2026-01-07T00:00:00Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /versions/calendar with filters and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/versions/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getVersionCalendar({ projectId: project.id, limit: 7 }),
+    ).resolves.toEqual(calendar);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/versions/calendar`);
+    expect(url.searchParams.get("project_id")).toBe(project.id);
+    expect(url.searchParams.get("limit")).toBe("7");
+  });
+
+  it("omits unset filters from the query string", async () => {
+    const { fetchImpl, calls } = router({ "/versions/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getVersionCalendar()).resolves.toEqual(calendar);
+    const url = new URL(calls[0] ?? "");
+    expect(url.searchParams.has("project_id")).toBe(false);
+    expect(url.searchParams.has("limit")).toBe(false);
+  });
+
+  it("surfaces normalized 404 and 422 failures", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "not_found", message: "missing" } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(missing.getVersionCalendar({ projectId: project.id })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad limit" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getVersionCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad limit",
+    });
+  });
+});
+
 describe("createHttpApiClient publish stats", () => {
   const stats = {
     total_published: 8,

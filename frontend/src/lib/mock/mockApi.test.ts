@@ -127,6 +127,7 @@ import {
   fetchMembershipOverview,
   fetchMembershipStats,
   fetchUserOverview,
+  fetchVersionCalendar,
   fetchVersionOverview,
   fetchWorkflowTemplates,
   resetMockAssets,
@@ -474,6 +475,70 @@ describe("mock API asset calendar (C390 follow-up)", () => {
     });
     clearMockFailures();
     await expect(fetchAssetCalendar()).resolves.toBeDefined();
+  });
+});
+
+describe("mock API version calendar (C394 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a newest-first day page with ascending per-version buckets", async () => {
+    const calendar = await fetchVersionCalendar({ limit: 365 });
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.by_version?.map((bucket) => bucket.version)).toEqual(
+      [...(calendar.by_version ?? []).map((bucket) => bucket.version)].sort((a, b) => a - b),
+    );
+    expect((calendar.days ?? []).reduce((sum, day) => sum + day.count, 0)).toBe(
+      calendar.total_versions,
+    );
+    expect((calendar.by_version ?? []).reduce((sum, bucket) => sum + bucket.count, 0)).toBe(
+      calendar.total_versions,
+    );
+    const dates = (calendar.days ?? []).map((day) => day.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+    for (const day of calendar.days ?? []) {
+      const versions = (day.by_version ?? []).map((bucket) => bucket.version);
+      expect(versions).toEqual([...versions].sort((a, b) => a - b));
+      expect((day.by_version ?? []).reduce((sum, bucket) => sum + bucket.count, 0)).toBe(day.count);
+    }
+  });
+
+  it("bounds only the page and scopes by project", async () => {
+    const scoped = await fetchVersionCalendar({ projectId: filmId });
+    expect((scoped.days ?? []).length).toBeLessThanOrEqual(scoped.total);
+    const full = await fetchVersionCalendar();
+    const limited = await fetchVersionCalendar({ limit: 1 });
+    expect(limited.days).toEqual(full.days?.slice(0, 1));
+    expect(limited.total).toBe(full.total);
+    expect(limited.total_versions).toBe(full.total_versions);
+    expect(limited.by_version).toEqual(full.by_version);
+  });
+
+  it("mirrors router validation, unknown-project 404 and the injected failure", async () => {
+    await expect(fetchVersionCalendar({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+    await expect(fetchVersionCalendar({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchVersionCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchVersionCalendar({ limit: 366 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+
+    setMockFailure("versionCalendar");
+    await expect(fetchVersionCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+    await expect(fetchVersionCalendar()).resolves.toBeDefined();
   });
 });
 

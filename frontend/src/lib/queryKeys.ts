@@ -82,6 +82,7 @@ import type { TagStatsOptions } from "./tagStats";
 import type { TagFeedOptions } from "./tagFeed";
 import type { UploadFeedOptions } from "./uploadFeed";
 import type { UploadStatsOptions } from "./uploadStats";
+import type { VersionCalendarOptions } from "./versionCalendar";
 import type { VersionFeedOptions } from "./versionFeed";
 import type { VersionStatsOptions } from "./versionStats";
 
@@ -643,6 +644,10 @@ export const queryKeys = {
   versionFeed: {
     feed: (options: VersionFeedOptions = {}) =>
       ["version-feed", "feed", options.projectId ?? "all", options.limit ?? "all"] as const,
+  },
+  versionCalendar: {
+    calendar: (options: VersionCalendarOptions = {}) =>
+      ["version-calendar", "calendar", options.projectId ?? "all", options.limit ?? "all"] as const,
   },
   publishStats: {
     summary: (options: PublishStatsOptions = {}) =>
