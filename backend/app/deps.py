@@ -111,6 +111,7 @@ from .repositories.version_stats import VersionStatsRepository
 from .repositories.version_overview import VersionOverviewRepository
 from .repositories.timeline import TimelineRepository
 from .repositories.timeline_stats import TimelineStatsRepository
+from .repositories.timeline_overview import TimelineOverviewRepository
 from .storage.base import DocumentStore
 from .tree import ProjectTree
 from .shots import ShotPipelineService
@@ -778,6 +779,12 @@ def get_timeline_stats_repository(
     return repositories.timeline_stats
 
 
+def get_timeline_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> TimelineOverviewRepository:
+    return repositories.timeline_overview
+
+
 def get_bearer_token(
     authorization: Annotated[str | None, Header(alias="Authorization")] = None,
 ) -> str:
@@ -925,4 +932,5 @@ __all__ = [
     "get_version_overview_repository",
     "get_timeline_repository",
     "get_timeline_stats_repository",
+    "get_timeline_overview_repository",
 ]

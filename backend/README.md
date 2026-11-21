@@ -70,7 +70,12 @@ All paths are prefixed with `/api/v1`.
   `GET /timeline/stats?project_id=` — authoritative timeline metrics (zero-filled
   per-kind breakdown, per-project entry counts, distinct project total and
   newest-entry recency) derived from the same stream; optional project scope with
-  shared 404/422 envelopes
+  shared 404/422 envelopes;
+  `GET /timeline/{entry_key}/overview?recent_limit=` — single-entry snapshot
+  (identity/lifecycle, joined project name, project-scoped zero-filled kind counts
+  plus workspace context, and a bounded newest-first sibling page) addressed by a
+  stable `<kind>:<uuid>` key; malformed key → shared 422, unknown entry → shared
+  404 `timeline_entry_not_found`
 - **Projects:** `GET|POST /projects`, `GET|PATCH|DELETE /projects/{id}`,
   `GET /projects/feed?org_id=&lifecycle=&limit=` — authoritative newest-first
   project feed (org-name join, lifecycle label, whole-scope total before the

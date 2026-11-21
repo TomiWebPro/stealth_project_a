@@ -509,6 +509,10 @@ from .timeline_stats import (
     TimelineProjectCount,
     TimelineStats,
 )
+from .timeline_overview import (
+    TimelineOverview,
+    TimelineOverviewCounts,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -919,4 +923,7 @@ __all__ = [
     # unified timeline stats
     "TimelineProjectCount",
     "TimelineStats",
+    # single timeline entry overview
+    "TimelineOverview",
+    "TimelineOverviewCounts",
 ]

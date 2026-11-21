@@ -113,6 +113,7 @@ from .routers import (
     tag_overview,
     timeline,
     timeline_stats,
+    timeline_overview,
     tree,
     upload_feed,
     upload_overview,
@@ -525,6 +526,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/timeline" is a literal top-level path with no templated sibling; mount
     # it directly to keep the unified cross-domain stream explicit.
     app.include_router(timeline.router, prefix=API_PREFIX)
+    # "/timeline/{entry_key}/overview" is a nested single-entry view; mount it
+    # beside the stream/aggregate routers so the literal paths stay explicit.
+    app.include_router(timeline_overview.router, prefix=API_PREFIX)
     app.include_router(tag_stats.router, prefix=API_PREFIX)
     app.include_router(tags.router, prefix=API_PREFIX)
     # Register the literal "/tags/feed" before the nested single-tag overview so
