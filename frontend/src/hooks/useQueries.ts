@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useApiClient } from "../app/apiContext";
 import type { ActivityOptions } from "../lib/activity";
+import type { ActivityCalendarOptions } from "../lib/activityCalendar";
 import type { TimelineOptions } from "../lib/timeline";
 import type { TimelineCalendarOptions } from "../lib/timelineCalendar";
 import type { TimelineOverviewOptions } from "../lib/timelineOverview";
@@ -90,6 +91,7 @@ import type { UploadStatsOptions } from "../lib/uploadStats";
 import type { VersionFeedOptions } from "../lib/versionFeed";
 import type { VersionStatsOptions } from "../lib/versionStats";
 import type {
+  ActivityCalendar,
   ActivityFeed,
   ActivityOverview,
   ActivityStats,
@@ -213,6 +215,17 @@ export function useActivity(options?: ActivityOptions): UseQueryResult<ActivityF
   return useQuery({
     queryKey: queryKeys.activity.feed(options),
     queryFn: () => api.getActivity(options),
+  });
+}
+
+/** Authoritative activity calendar from `/activity/calendar`, optionally project-scoped (C382). */
+export function useActivityCalendar(
+  options?: ActivityCalendarOptions,
+): UseQueryResult<ActivityCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.activityCalendar.calendar(options),
+    queryFn: () => api.getActivityCalendar(options),
   });
 }
 

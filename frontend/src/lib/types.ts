@@ -6,6 +6,8 @@
  * that a future contract location change touches one file, not every screen.
  */
 export type {
+  ActivityCalendar,
+  ActivityCalendarDay,
   ActivityEvent,
   ActivityFeed,
   ActivityKind,

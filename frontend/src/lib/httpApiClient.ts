@@ -2,6 +2,8 @@ import { ApiError } from "../api/client";
 import { parseStreamEvent } from "../api/conversations";
 import { activityQueryParams } from "./activity";
 import type { ActivityOptions } from "./activity";
+import { activityCalendarQueryParams } from "./activityCalendar";
+import type { ActivityCalendarOptions } from "./activityCalendar";
 import { timelineQueryParams } from "./timeline";
 import type { TimelineOptions } from "./timeline";
 import { timelineCalendarQueryParams } from "./timelineCalendar";
@@ -174,6 +176,7 @@ import type { VersionOverviewOptions } from "./versionOverview";
 import { versionStatsQueryParams } from "./versionStats";
 import type { VersionStatsOptions } from "./versionStats";
 import type {
+  ActivityCalendar,
   ActivityFeed,
   ActivityOverview,
   ActivityStats,
@@ -457,6 +460,11 @@ export function createHttpApiClient(
     /** The backend derives the feed; the live transport just forwards it. */
     getActivity(options?: ActivityOptions): Promise<ActivityFeed> {
       return request<ActivityFeed>("/activity", activityQueryParams(options));
+    },
+
+    /** The backend derives the daily activity calendar; the live transport forwards it. */
+    getActivityCalendar(options?: ActivityCalendarOptions): Promise<ActivityCalendar> {
+      return request<ActivityCalendar>("/activity/calendar", activityCalendarQueryParams(options));
     },
 
     /** The backend derives the unified timeline; the live transport forwards it. */

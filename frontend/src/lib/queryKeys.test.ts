@@ -568,6 +568,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the activity calendar key by project and limit", () => {
+    expect(queryKeys.activityCalendar.calendar()).toEqual([
+      "activity-calendar",
+      "calendar",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.activityCalendar.calendar({ projectId: "p1", limit: 7 })).toEqual([
+      "activity-calendar",
+      "calendar",
+      "p1",
+      7,
+    ]);
+  });
+
   it("scopes the activity stats key by project", () => {
     expect(queryKeys.activityStats.summary()).toEqual([
       "activity-stats",

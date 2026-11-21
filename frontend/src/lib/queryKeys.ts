@@ -1,4 +1,5 @@
 import type { ActivityOptions } from "./activity";
+import type { ActivityCalendarOptions } from "./activityCalendar";
 import type { TimelineOptions } from "./timeline";
 import type { TimelineCalendarOptions } from "./timelineCalendar";
 import type { TimelineOverviewOptions } from "./timelineOverview";
@@ -100,6 +101,15 @@ export const queryKeys = {
         "feed",
         options.projectId ?? "all",
         options.kind ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  activityCalendar: {
+    calendar: (options: ActivityCalendarOptions = {}) =>
+      [
+        "activity-calendar",
+        "calendar",
+        options.projectId ?? "all",
         options.limit ?? "all",
       ] as const,
   },

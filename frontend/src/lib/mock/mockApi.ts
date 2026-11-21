@@ -1,6 +1,8 @@
 import { ApiError } from "../../api/client";
 import { deriveActivityFeed, validateActivityArgs } from "../activity";
 import type { ActivityOptions } from "../activity";
+import { deriveActivityCalendar, validateActivityCalendarArgs } from "../activityCalendar";
+import type { ActivityCalendarOptions } from "../activityCalendar";
 import { deriveTimeline, validateTimelineArgs } from "../timeline";
 import type { TimelineOptions } from "../timeline";
 import { deriveTimelineCalendar, validateTimelineCalendarArgs } from "../timelineCalendar";
@@ -263,6 +265,7 @@ import type {
   AssetOverview,
   AssetStats,
   AssetUpdate,
+  ActivityCalendar,
   ActivityOverview,
   ActivityStats,
   AuditTrail,
@@ -409,7 +412,7 @@ function delay<T>(value: T): Promise<T> {
  * Error-state fakes. Tests and screens can switch a domain into a failing
  * state so mock mode exercises the same error paths as live mode; `"*"` fails
  * every guarded query. Guarded domains: `home`, `dashboard`, `activity`,
- * `activityStats`, `activityOverview`, `jobStats`,
+ * `activityCalendar`, `activityStats`, `activityOverview`, `jobStats`,
  * `assetStats`, `assetFeed`, `conversationStats`, `projectStats`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `commentFeed`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
@@ -1385,6 +1388,36 @@ export async function fetchActivity(options?: ActivityOptions) {
     });
   }
   return delay(deriveActivityFeed(ASSETS.map(withAssetOverrides), JOBS, COMMENTS, options));
+}
+
+/**
+ * Authoritative activity calendar (C382 follow-up) derived by reusing the same
+ * activity-feed derivation as the live `/activity/calendar` endpoint. Each event
+ * is bucketed by its own UTC calendar day. Router-style 422 validation, a
+ * normalized 404 for an unknown project scope and the injectable
+ * `"activityCalendar"` failure domain keep error and empty states at parity.
+ */
+export async function fetchActivityCalendar(
+  options?: ActivityCalendarOptions,
+): Promise<ActivityCalendar> {
+  failIfEnabled("activityCalendar");
+  validateActivityCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveActivityCalendar(
+      ASSETS.map(withAssetOverrides),
+      JOBS,
+      COMMENTS,
+      REFERENCE_NOW,
+      options,
+    ),
+  );
 }
 
 /**

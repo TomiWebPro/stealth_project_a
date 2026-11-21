@@ -9,6 +9,7 @@ import { deriveEventOverview, validateEventOverviewArgs } from "./eventOverview"
 import type { EventOverviewOptions } from "./eventOverview";
 import { deriveActivityFeed, validateActivityArgs } from "./activity";
 import type { ActivityOptions } from "./activity";
+import { deriveActivityCalendar, validateActivityCalendarArgs } from "./activityCalendar";
 import { deriveTimeline, validateTimelineArgs } from "./timeline";
 import type { TimelineOptions } from "./timeline";
 import { deriveTimelineCalendar, validateTimelineCalendarArgs } from "./timelineCalendar";
@@ -312,6 +313,32 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
       throw cause;
     }
+  }
+
+  // Authoritative activity calendar buckets the same activity feed derivation by
+  // UTC day; reproduce the router's 422 validation and unknown-project 404 over
+  // the shared seeds so live and mock agree exactly (C382). This must precede
+  // the literal /activity and /activity/stats branches below.
+  if (path === "/activity/calendar") {
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options = {
+      ...(projectId ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateActivityCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveActivityCalendar(ASSETS, JOBS, COMMENTS, REFERENCE_NOW, options);
   }
 
   // Authoritative activity statistics reuse the same feed derivation over the
@@ -2939,6 +2966,9 @@ describe("live vs mock transport parity", () => {
     const cases: Array<[string, (api: ApiClient) => Promise<unknown>]> = [
       ["getHomeSummary", (api) => api.getHomeSummary()],
       ["getActivity", (api) => api.getActivity()],
+      ["getActivityCalendar", (api) => api.getActivityCalendar()],
+      ["getActivityCalendar scoped", (api) => api.getActivityCalendar({ projectId: filmId })],
+      ["getActivityCalendar limited", (api) => api.getActivityCalendar({ limit: 2 })],
       ["getActivityStats", (api) => api.getActivityStats()],
       ["getActivityStats scoped", (api) => api.getActivityStats({ projectId: filmId })],
       ["getActivityOverview", (api) => api.getActivityOverview(activityOverviewEventId)],
@@ -3432,6 +3462,9 @@ describe("live vs mock transport parity", () => {
     expect(await live.getActivity({ projectId: emptyId })).toEqual(
       await mockApiClient.getActivity({ projectId: emptyId }),
     );
+    expect(await live.getActivityCalendar({ projectId: emptyId })).toEqual(
+      await mockApiClient.getActivityCalendar({ projectId: emptyId }),
+    );
     expect(await live.getActivityStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getActivityStats({ projectId: emptyId }),
     );
@@ -3488,6 +3521,12 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mock404).toMatchObject({ status: 404, code: "not_found" });
     expect(live404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockActivityCalendar404, liveActivityCalendar404] = await Promise.all([
+      mockApiClient.getActivityCalendar({ projectId: missingId }).catch((cause) => cause),
+      live.getActivityCalendar({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockActivityCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveActivityCalendar404).toMatchObject({ status: 404, code: "not_found" });
     const [mockTimeline404, liveTimeline404] = await Promise.all([
       mockApiClient.getTimeline({ projectId: missingId }).catch((cause) => cause),
       live.getTimeline({ projectId: missingId }).catch((cause) => cause),
@@ -4088,6 +4127,21 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockCalendarLimit422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveCalendarLimit422).toMatchObject({ status: 422, code: "validation_error" });
+
+    // Both transports reject a malformed activity-calendar project scope and an
+    // out-of-range day limit with the same 422 envelope.
+    const [mockActivityCalendar422, liveActivityCalendar422] = await Promise.all([
+      mockApiClient.getActivityCalendar({ projectId: "not-a-uuid" }).catch((cause) => cause),
+      live.getActivityCalendar({ projectId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockActivityCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveActivityCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockActivityCalendarLimit422, liveActivityCalendarLimit422] = await Promise.all([
+      mockApiClient.getActivityCalendar({ limit: 366 }).catch((cause) => cause),
+      live.getActivityCalendar({ limit: 366 }).catch((cause) => cause),
+    ]);
+    expect(mockActivityCalendarLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveActivityCalendarLimit422).toMatchObject({ status: 422, code: "validation_error" });
 
     // Both transports 404 identically for an unknown search-feed project scope
     // and reject a malformed id, invalid kind and page bound with the same 422
@@ -5333,6 +5387,28 @@ describe("live vs mock transport parity", () => {
     expect(mockLimitError).toMatchObject({ status: 422, code: "validation_error" });
   });
 
+  it("keeps the activity calendar validation in lockstep", async () => {
+    expect(await live.getActivityCalendar()).toEqual(await mockApiClient.getActivityCalendar());
+    expect(await live.getActivityCalendar({ projectId: filmId, limit: 2 })).toEqual(
+      await mockApiClient.getActivityCalendar({ projectId: filmId, limit: 2 }),
+    );
+    // A well-formed unknown project 404s and a malformed id / out-of-range page
+    // surface the same shared envelopes on both transports.
+    const missing = "00000000-0000-4000-8000-000000000000";
+    const [mockMissing, liveMissing] = await Promise.all([
+      mockApiClient.getActivityCalendar({ projectId: missing }).catch((cause) => cause),
+      live.getActivityCalendar({ projectId: missing }).catch((cause) => cause),
+    ]);
+    expect(mockMissing).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveMissing).toMatchObject({ status: 404, code: "not_found" });
+    for (const options of [{ projectId: "not-a-uuid" }, { limit: 0 }, { limit: 366 }]) {
+      const liveError = await live.getActivityCalendar(options).catch((cause) => cause);
+      const mockError = await mockApiClient.getActivityCalendar(options).catch((cause) => cause);
+      expect(liveError).toMatchObject({ status: 422, code: "validation_error" });
+      expect(mockError).toMatchObject({ status: 422, code: "validation_error" });
+    }
+  });
+
   it("keeps the daily activity calendar validation in lockstep", async () => {
     expect(await live.getTimelineCalendar()).toEqual(await mockApiClient.getTimelineCalendar());
     expect(await live.getTimelineCalendar({ projectId: filmId, limit: 2 })).toEqual(
@@ -5363,6 +5439,7 @@ describe("live vs mock transport parity", () => {
     const typed: Queries = live as unknown as Queries;
     expect(typeof typed.getHomeSummary).toBe("function");
     expect(typeof typed.getActivity).toBe("function");
+    expect(typeof typed.getActivityCalendar).toBe("function");
     expect(typeof typed.getTimeline).toBe("function");
     expect(typeof typed.getTimelineCalendar).toBe("function");
     expect(typeof typed.getTimelineStats).toBe("function");

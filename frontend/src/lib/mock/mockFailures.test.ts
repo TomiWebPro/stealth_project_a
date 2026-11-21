@@ -22,6 +22,7 @@ import {
 } from "./data";
 import {
   clearMockFailures,
+  fetchActivityCalendar,
   fetchActivityOverview,
   fetchActivityStats,
   fetchAsset,
@@ -819,6 +820,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchTimelineOverview(entryKey)).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the activity calendar domain", async () => {
+    setMockFailure("activityCalendar");
+
+    await expect(fetchActivityCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchActivityCalendar()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the activity stats domain", async () => {
     setMockFailure("activityStats");
 
@@ -1289,6 +1302,7 @@ describe("mock error-state fakes", () => {
         ["tagOverview", () => fetchTagOverview("lora")],
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],
+        ["activityCalendar", () => fetchActivityCalendar()],
         ["timeline", () => fetchTimeline()],
         ["timelineCalendar", () => fetchTimelineCalendar()],
         ["timelineStats", () => fetchTimelineStats()],

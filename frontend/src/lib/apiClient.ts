@@ -1,4 +1,5 @@
 import type { ActivityOptions } from "./activity";
+import type { ActivityCalendarOptions } from "./activityCalendar";
 import type { ActivityOverviewOptions } from "./activityOverview";
 import type { ActivityStatsOptions } from "./activityStats";
 import type { AssetFeedOptions } from "./assetFeed";
@@ -88,6 +89,7 @@ import type { UploadStatsOptions } from "./uploadStats";
 import type { VersionFeedOptions } from "./versionFeed";
 import type { VersionStatsOptions } from "./versionStats";
 import type {
+  ActivityCalendar,
   ActivityFeed,
   ActivityOverview,
   ActivityStats,
@@ -212,6 +214,12 @@ export interface ApiClient {
    * `projectId` scope surfaces a normalized 404 `ApiError` on both transports.
    */
   getActivity(options?: ActivityOptions): Promise<ActivityFeed>;
+  /**
+   * Authoritative activity calendar from `/activity/calendar`, a newest-first page
+   * of active UTC days optionally scoped by project. An unknown `projectId` scope
+   * surfaces a normalized 404 `ApiError` on both transports (C382).
+   */
+  getActivityCalendar(options?: ActivityCalendarOptions): Promise<ActivityCalendar>;
   /**
    * Authoritative unified workspace timeline from `/timeline`, optionally scoped
    * by kind/project and bounded by limit. An unknown `projectId` scope surfaces a
@@ -670,6 +678,7 @@ export interface ApiClient {
 export const mockApiClient: ApiClient = {
   getHomeSummary: mockApi.fetchHomeSummary,
   getActivity: mockApi.fetchActivity,
+  getActivityCalendar: mockApi.fetchActivityCalendar,
   getTimeline: mockApi.fetchTimeline,
   getTimelineCalendar: mockApi.fetchTimelineCalendar,
   getTimelineStats: mockApi.fetchTimelineStats,
