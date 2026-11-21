@@ -77,6 +77,8 @@ export type {
   ConversationStats,
   DashboardCounts,
   DashboardSummary,
+  EventCalendar,
+  EventCalendarDay,
   EventFeed,
   EventFeedItem,
   EventJobCount,

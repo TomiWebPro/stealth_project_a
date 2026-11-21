@@ -32,6 +32,7 @@ import type { ConversationFeedOptions } from "../lib/conversationFeed";
 import type { ConversationOverviewOptions } from "../lib/conversationOverview";
 import type { ConversationStatsOptions } from "../lib/conversationStats";
 import type { DashboardOptions } from "../lib/dashboard";
+import type { EventCalendarOptions } from "../lib/eventCalendar";
 import type { EventFeedOptions } from "../lib/eventFeed";
 import type { EventOverviewOptions } from "../lib/eventOverview";
 import type { EventStatsOptions } from "../lib/eventStats";
@@ -129,6 +130,7 @@ import type {
   ConversationOverview,
   ConversationStats,
   DashboardSummary,
+  EventCalendar,
   EventFeed,
   EventOverview,
   EventStats,
@@ -1488,6 +1490,17 @@ export function useEventFeed(
   return useQuery({
     queryKey: queryKeys.eventFeed.feed(options),
     queryFn: () => api.getEventFeed(options),
+  });
+}
+
+/** Authoritative event calendar from `/events/calendar`, optionally project/type-scoped (C418). */
+export function useEventCalendar(
+  options?: EventCalendarOptions,
+): UseQueryResult<EventCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.eventCalendar.calendar(options),
+    queryFn: () => api.getEventCalendar(options),
   });
 }
 

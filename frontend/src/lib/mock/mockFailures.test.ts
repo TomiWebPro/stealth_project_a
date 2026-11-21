@@ -58,6 +58,7 @@ import {
   fetchMessageCalendar,
   fetchMessageStats,
   fetchCurrentUser,
+  fetchEventCalendar,
   fetchEventFeed,
   fetchEventOverview,
   fetchEventStats,
@@ -1253,6 +1254,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchEventFeed()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the event calendar domain", async () => {
+    setMockFailure("eventCalendar");
+
+    await expect(fetchEventCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchEventCalendar()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the publish stats domain", async () => {
     setMockFailure("publishStats");
 
@@ -1421,6 +1434,7 @@ describe("mock error-state fakes", () => {
         ["commentCalendar", () => fetchCommentCalendar()],
         ["conversationCalendar", () => fetchConversationCalendar()],
         ["messageCalendar", () => fetchMessageCalendar()],
+        ["eventCalendar", () => fetchEventCalendar()],
         ["uploadCalendar", () => fetchUploadCalendar()],
         ["publishCalendar", () => fetchPublishCalendar()],
         ["timeline", () => fetchTimeline()],

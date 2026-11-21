@@ -3996,6 +3996,82 @@ describe("createHttpApiClient /events/feed", () => {
   });
 });
 
+describe("createHttpApiClient /events/calendar", () => {
+  const calendar = {
+    days: [
+      {
+        date: "2026-01-06",
+        count: 2,
+        by_type: [
+          { type: "status", count: 1 },
+          { type: "progress", count: 1 },
+        ],
+      },
+    ],
+    total: 1,
+    total_events: 2,
+    by_type: [
+      { type: "status", count: 1 },
+      { type: "progress", count: 1 },
+    ],
+    newest_event_at: "2026-01-06T00:00:00Z",
+    generated_at: "2026-01-06T10:30:00.000Z",
+  };
+
+  it("GETs /events/calendar with scope, type filter and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/events/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getEventCalendar({
+        projectId: "22222222-2222-4222-8222-222222222222",
+        type: "status",
+        limit: 7,
+      }),
+    ).resolves.toEqual(calendar);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/events/calendar`);
+    expect(url.searchParams.get("project_id")).toBe("22222222-2222-4222-8222-222222222222");
+    expect(url.searchParams.get("type")).toBe("status");
+    expect(url.searchParams.get("limit")).toBe("7");
+  });
+
+  it("omits the query string when no scope, type or page is supplied", async () => {
+    const { fetchImpl, calls } = router({ "/events/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getEventCalendar()).resolves.toEqual(calendar);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("surfaces normalized 404 and 422 failures", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "not_found", message: "Project not found." } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(
+      missing.getEventCalendar({ projectId: "22222222-2222-4222-8222-222222222222" }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad limit" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getEventCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad limit",
+    });
+  });
+});
+
 describe("createHttpApiClient retry statistics", () => {
   const stats = {
     total_retries: 4,

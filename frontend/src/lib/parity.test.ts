@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "../api/client";
 import type { SearchResultKind } from "../types";
 import { API_PREFIX } from "../types/common";
+import { deriveEventCalendar, validateEventCalendarArgs } from "./eventCalendar";
+import type { EventCalendarOptions } from "./eventCalendar";
 import { deriveEventFeed, validateEventFeedArgs } from "./eventFeed";
 import type { EventFeedOptions } from "./eventFeed";
 import { deriveEventOverview, validateEventOverviewArgs } from "./eventOverview";
@@ -768,6 +770,34 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveEventFeed(JOB_EVENTS, JOBS, PROJECTS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative event calendar reuses the same event-feed derivation, bucketing
+  // events by UTC timestamp day with a zero-filled canonical type breakdown.
+  // Mirror the router's 422 validation and the feed's unknown-project 404 over the
+  // shared seeds; this literal path precedes the dynamic /events branches.
+  if (path === "/events/calendar") {
+    const projectId = params.get("project_id") ?? undefined;
+    const type = params.get("type") ?? undefined;
+    const rawLimit = params.get("limit");
+    const options: EventCalendarOptions = {
+      projectId,
+      type: type as EventCalendarOptions["type"],
+      limit: rawLimit !== null ? Number(rawLimit) : undefined,
+    };
+    try {
+      validateEventCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveEventCalendar(JOB_EVENTS, JOBS, PROJECTS, REFERENCE_NOW, options);
   }
 
   // Authoritative job event statistics derive the same event collection the
@@ -3577,6 +3607,14 @@ describe("live vs mock transport parity", () => {
         "getEventFeed scoped, filtered and limited",
         (api) => api.getEventFeed({ projectId: filmId, type: "progress", limit: 1 }),
       ],
+      ["getEventCalendar", (api) => api.getEventCalendar()],
+      ["getEventCalendar scoped", (api) => api.getEventCalendar({ projectId: filmId })],
+      ["getEventCalendar filtered", (api) => api.getEventCalendar({ type: "error" })],
+      ["getEventCalendar limited", (api) => api.getEventCalendar({ limit: 2 })],
+      [
+        "getEventCalendar scoped, filtered and limited",
+        (api) => api.getEventCalendar({ projectId: filmId, type: "error", limit: 1 }),
+      ],
       ["getRetryStats", (api) => api.getRetryStats()],
       ["getRetryStats scoped", (api) => api.getRetryStats({ projectId: filmId })],
       ["getRetryFeed", (api) => api.getRetryFeed()],
@@ -4703,6 +4741,29 @@ describe("live vs mock transport parity", () => {
       expect(liveErr).toMatchObject({ status: 422, code: "validation_error" });
     }
 
+    // The event calendar agrees across transports, including scoped/filtered/
+    // limited variants and the feed's 404 for an unknown project (C418). Its
+    // zero-filled type breakdowns partition the whole-scope event total.
+    const seededEventCalendar = await mockApiClient.getEventCalendar();
+    expect(await live.getEventCalendar()).toEqual(seededEventCalendar);
+    expect(seededEventCalendar.total).toBeGreaterThan(0);
+    expect(seededEventCalendar.total_events).toBeGreaterThan(0);
+    expect(
+      seededEventCalendar.by_type?.reduce((sum, bucket) => sum + bucket.count, 0),
+    ).toBe(seededEventCalendar.total_events);
+    expect(await live.getEventCalendar({ projectId: filmId, type: "error" })).toEqual(
+      await mockApiClient.getEventCalendar({ projectId: filmId, type: "error" }),
+    );
+    expect(await live.getEventCalendar({ limit: 1 })).toEqual(
+      await mockApiClient.getEventCalendar({ limit: 1 }),
+    );
+    const [mockEventCalendar404, liveEventCalendar404] = await Promise.all([
+      mockApiClient.getEventCalendar({ projectId: missingId }).catch((cause) => cause),
+      live.getEventCalendar({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockEventCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveEventCalendar404).toMatchObject({ status: 404, code: "not_found" });
+
     // Both transports 404 identically for an unknown retry-stats project scope
     // and reject a malformed project id with the same 422 envelope.
     const [mockRetryStats404, liveRetryStats404] = await Promise.all([
@@ -5744,6 +5805,21 @@ describe("live vs mock transport parity", () => {
       expect(mockMessageCalendarErr).toMatchObject({ status: 422, code: "validation_error" });
       expect(liveMessageCalendarErr).toMatchObject({ status: 422, code: "validation_error" });
     }
+    // Both reject a malformed event-calendar project id, an unknown event type
+    // or an out-of-range day limit with the same 422 envelope (C418).
+    for (const bad of [
+      { projectId: "not-a-uuid" },
+      { type: "bogus" as never },
+      { limit: 0 },
+      { limit: 366 },
+    ]) {
+      const [mockEventCalendarErr, liveEventCalendarErr] = await Promise.all([
+        mockApiClient.getEventCalendar(bad).catch((cause) => cause),
+        live.getEventCalendar(bad).catch((cause) => cause),
+      ]);
+      expect(mockEventCalendarErr).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveEventCalendarErr).toMatchObject({ status: 422, code: "validation_error" });
+    }
     // Both reject a malformed message-feed conversation/project id, an invalid
     // role or an out-of-range limit with the same 422 envelope (C329).
     for (const bad of [
@@ -6067,6 +6143,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getUploadOverview).toBe("function");
     expect(typeof typed.getEventStats).toBe("function");
     expect(typeof typed.getEventFeed).toBe("function");
+    expect(typeof typed.getEventCalendar).toBe("function");
     expect(typeof typed.getRetryStats).toBe("function");
     expect(typeof typed.getRetryFeed).toBe("function");
     expect(typeof typed.getVersionStats).toBe("function");

@@ -25,6 +25,7 @@ import type { ConversationStatsOptions } from "./conversationStats";
 import type { ConversationStream } from "./conversationStream";
 export type { ConversationStream };
 import type { DashboardOptions } from "./dashboard";
+import type { EventCalendarOptions } from "./eventCalendar";
 import type { EventFeedOptions } from "./eventFeed";
 import type { EventOverviewOptions } from "./eventOverview";
 import type { EventStatsOptions } from "./eventStats";
@@ -127,6 +128,7 @@ import type {
   ConversationOverview,
   ConversationStats,
   DashboardSummary,
+  EventCalendar,
   EventFeed,
   EventOverview,
   EventStats,
@@ -677,6 +679,12 @@ export interface ApiClient {
   getEventStats(options?: EventStatsOptions): Promise<EventStats>;
   /** Newest-first authoritative job event feed derived by `/events/feed`, optionally project/type-scoped (C169). */
   getEventFeed(options?: EventFeedOptions): Promise<EventFeed>;
+  /**
+   * Authoritative event calendar from `/events/calendar`, a newest-first page of
+   * active UTC days optionally scoped by project/type. An unknown project scope
+   * surfaces a normalized 404 `ApiError` on both transports (C418).
+   */
+  getEventCalendar(options?: EventCalendarOptions): Promise<EventCalendar>;
   /** Authoritative job retry metrics derived by `/retries/stats`, optionally project-scoped (C105). */
   getRetryStats(options?: RetryStatsOptions): Promise<RetryStats>;
   /** Newest-first authoritative job retry feed derived by `/retries/feed`, optionally project-scoped (C193). */
@@ -856,6 +864,7 @@ export const mockApiClient: ApiClient = {
   getUploadOverview: mockApi.fetchUploadOverview,
   getEventStats: mockApi.fetchEventStats,
   getEventFeed: mockApi.fetchEventFeed,
+  getEventCalendar: mockApi.fetchEventCalendar,
   getRetryStats: mockApi.fetchRetryStats,
   getRetryFeed: mockApi.fetchRetryFeed,
   getRetryOverview: mockApi.fetchRetryOverview,

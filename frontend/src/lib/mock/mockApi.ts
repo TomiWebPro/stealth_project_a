@@ -95,6 +95,8 @@ import type { ConversationStream } from "../conversationStream";
 import { deriveDashboardSummary, validateDashboardArgs } from "../dashboard";
 import type { DashboardOptions } from "../dashboard";
 import { env } from "../env";
+import { deriveEventCalendar, validateEventCalendarArgs } from "../eventCalendar";
+import type { EventCalendarOptions } from "../eventCalendar";
 import { deriveEventFeed, validateEventFeedArgs } from "../eventFeed";
 import type { EventFeedOptions } from "../eventFeed";
 import { deriveEventOverview, validateEventOverviewArgs } from "../eventOverview";
@@ -306,6 +308,7 @@ import type {
   ConversationFeed,
   ConversationOverview,
   ConversationStats,
+  EventCalendar,
   EventFeed,
   EventOverview,
   EventStats,
@@ -445,7 +448,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -2844,6 +2847,29 @@ export async function fetchEventFeed(options?: EventFeedOptions): Promise<EventF
     });
   }
   return delay(deriveEventFeed(JOB_EVENTS, JOBS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative job event calendar (C418 follow-up) derived by reusing the same
+ * event-feed derivation as the live `/events/calendar` endpoint. Events are
+ * bucketed by their own UTC timestamp day with a zero-filled type breakdown.
+ * Router-style 422 validation (project id / event type / limit), a normalized
+ * 404 for an unknown project scope and the injectable `"eventCalendar"` failure
+ * domain keep error and empty states at parity.
+ */
+export async function fetchEventCalendar(
+  options?: EventCalendarOptions,
+): Promise<EventCalendar> {
+  failIfEnabled("eventCalendar");
+  validateEventCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(deriveEventCalendar(JOB_EVENTS, JOBS, PROJECTS, REFERENCE_NOW, options));
 }
 
 /**

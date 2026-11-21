@@ -26,6 +26,7 @@ import type { ConversationFeedOptions } from "./conversationFeed";
 import type { ConversationOverviewOptions } from "./conversationOverview";
 import type { ConversationStatsOptions } from "./conversationStats";
 import type { DashboardOptions } from "./dashboard";
+import type { EventCalendarOptions } from "./eventCalendar";
 import type { EventFeedOptions } from "./eventFeed";
 import type { EventOverviewOptions } from "./eventOverview";
 import type { EventStatsOptions } from "./eventStats";
@@ -649,6 +650,16 @@ export const queryKeys = {
       [
         "event-feed",
         "feed",
+        options.projectId ?? "all",
+        options.type ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  eventCalendar: {
+    calendar: (options: EventCalendarOptions = {}) =>
+      [
+        "event-calendar",
+        "calendar",
         options.projectId ?? "all",
         options.type ?? "all",
         options.limit ?? "all",

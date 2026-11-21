@@ -66,6 +66,8 @@ import type { ConversationStatsOptions } from "./conversationStats";
 import type { ConversationStream } from "./conversationStream";
 import { dashboardQueryParams } from "./dashboard";
 import type { DashboardOptions } from "./dashboard";
+import { eventCalendarQueryParams } from "./eventCalendar";
+import type { EventCalendarOptions } from "./eventCalendar";
 import { eventFeedQueryParams } from "./eventFeed";
 import type { EventFeedOptions } from "./eventFeed";
 import { eventOverviewQueryParams } from "./eventOverview";
@@ -222,6 +224,7 @@ import type {
   ConversationOverview,
   ConversationStats,
   DashboardSummary,
+  EventCalendar,
   EventFeed,
   EventOverview,
   EventStats,
@@ -1505,6 +1508,11 @@ export function createHttpApiClient(
     /** Newest-first authoritative job event feed derived by `/events/feed` (C169). */
     getEventFeed(options?: EventFeedOptions): Promise<EventFeed> {
       return request<EventFeed>("/events/feed", eventFeedQueryParams(options));
+    },
+
+    /** Authoritative event calendar derived by `/events/calendar` (C418). */
+    getEventCalendar(options?: EventCalendarOptions): Promise<EventCalendar> {
+      return request<EventCalendar>("/events/calendar", eventCalendarQueryParams(options));
     },
 
     /** Authoritative job retry metrics derived by the backend `/retries/stats`. */
