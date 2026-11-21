@@ -6466,6 +6466,32 @@ this file is the execution checklist.
    was added under the Never-empty well.
    ✅ 2026-11-22 — `8313ee8`
 
+- [x] C421 (CI) Extend the live-mode HTTP smoke job with the authoritative job
+  event calendar endpoint from C418/C420
+  (`GET /api/v1/events/calendar?project_id=&type=&limit=`): re-fetch the event
+  feed (limit 200) so the agreement checks see the same store state, then probe
+  the snapshot shape (`days`/`total`/`total_events`/`by_type`/`newest_event_at`/
+  `generated_at`), the zero-filled canonical six-type event breakdown
+  (status/progress/intermediate/result/error/log) whose buckets partition
+  `total_events`, day shapes (ISO date, count, zero-filled per-day `by_type`)
+  with per-day partition + newest-first ISO-date ordering and the
+  `total == len(days)` / `sum(day.count) == total_events` invariants, agreement
+  with the feed (`total_events == /events/feed.total`,
+  `newest_event_at == max(feed timestamp)`), the `type` filter (agrees with the
+  same `/events/feed` filter), the `limit=1` page bound (totals unchanged), the
+  optional `project_id` scope and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes (malformed id + invalid type + invalid limit
+  0/366) with request-id, keeping CI aligned with the exact `/api/v1` URLs the
+  live client calls as the repo grows. No unchecked CI row remained (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C421 was added
+  under the Never-empty well; resolves the C418/C420 CI live-smoke follow-up.
+  Verified the exact embedded smoke script against a real ASGI server on a
+  dynamically chosen free port (1101 checks OK, 20 new events/calendar checks,
+  exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings);
+  both suites green (frontend lint clean/3086 tests/build, backend pytest
+  2111). Screens event-calendar rendering remains a screens follow-up.
+  ✅ 2026-11-22 — `c955d82`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -6925,3 +6951,4 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `6c02167`
 - 2026-11-22 — `39e31df` — C420 (mocks): wired the authoritative job event calendar API (C418 follow-up) end to end — `getEventCalendar`/`useEventCalendar` atomically across mockApi (feed-derived newest-first UTC-day buckets via `deriveEventFeed` with an unlimited limit, zero-filled whole-scope `by_type` over the canonical status/progress/intermediate/result/error/log order + per-day breakdowns, `total`/`total_events` before the bounded 1..365 `limit` page, newest-event `(timestamp, job_id, seq)` recency, orphan-event exclusion, project/type scopes, router-style 422 for a malformed project id / invalid type / out-of-range limit, unknown-project 404 + injectable `eventCalendar` failure), the stable ApiClient facade, live httpApiClient (`GET /events/calendar?project_id=&type=&limit=`), queryKeys and useQueries, with a shared `lib/eventCalendar` derivation/validation helper plus derivation/mockApi/live-HTTP/queryKey/failure-domain tests; parity guard extended to both transports (shape/scoped/filtered/limited/404/422 cases + surface guard). Resolves the C418 mocks-transport follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C420 was added under the Never-empty well. Lint clean, 3086 tests (226 files), build green. Screens rendering + CI live-smoke probe remain follow-ups for those agents.
   ✅ 2026-11-22 — `39e31df`
+- 2026-11-22 — `c955d82` — C421 (CI): extended the live-mode HTTP smoke job with the authoritative job event calendar endpoint from C418/C420 (`GET /api/v1/events/calendar?project_id=&type=&limit=`), the CI follow-up to the newest live-wired `/api/v1` URL. Re-fetches the `/events/feed` body (limit 200) so the agreement checks see the same store state, then probes the snapshot shape (all six fields with types), the zero-filled canonical six-type `by_type` breakdown (`status`/`progress`/`intermediate`/`result`/`error`/`log`) whose buckets partition `total_events`, day shapes (ISO date, count, zero-filled per-day `by_type`) with per-day partition + newest-first ISO-date ordering and the `total == len(days)` / `sum(day.count) == total_events` invariants, agreement with the feed (`total_events == /events/feed.total`, `newest_event_at == max(feed timestamp)`), the `type` filter (agrees with the same `/events/feed` filter), the `limit=1` page bound (totals unchanged), the `project_id` scope (bounded by the unscoped totals) and the shared 404 `project_not_found` / 422 `validation_error` envelopes (malformed id + invalid type + invalid limit 0/366) with request-id — keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by other agents), so C421 was added under the Never-empty well; resolves the C418/C420 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1101 checks OK, 20 new events/calendar checks, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/3086 tests/build, backend pytest 2111). Screens event-calendar rendering remains a screens follow-up.
