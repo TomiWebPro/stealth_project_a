@@ -8390,6 +8390,138 @@ jobs:
                 and bool(mbrb.get("error", {}).get("request_id")),
                 mst_bad_role.text)
 
+          # Authoritative unified workspace timeline (C365 backend + C367 mocks)
+          # is the newest /api/v1 URL the live client calls via getTimeline
+          # (GET /timeline?kind=&project_id=&limit=): a bounded, newest-first
+          # cross-domain stream merging projects/assets/jobs/conversations/
+          # messages/comments/uploads freshly from the same authoritative stores
+          # the individual feeds read (no second index). Reuse the on-demand
+          # project and the entities seeded by the probes above so the derived
+          # stream has real items. Probe the snapshot shape, the zero-filled
+          # by_kind breakdown and its partition invariant, derived item shapes +
+          # newest-first ordering, the limit page bound, the kind/project scopes
+          # and the shared 404 / 422 envelopes.
+          timeline = httpx.get(f"{base}/timeline", timeout=5)
+          tlbody = timeline.json() if timeline.status_code == 200 else {}
+          check("timeline 200 snapshot shape",
+                timeline.status_code == 200 and all(
+                    k in tlbody for k in ("items", "total", "by_kind", "generated_at"))
+                and isinstance(tlbody.get("items"), list)
+                and isinstance(tlbody.get("total"), int)
+                and isinstance(tlbody.get("by_kind"), list)
+                and bool(tlbody.get("generated_at")),
+                timeline.text)
+          check("timeline by_kind breakdown shapes",
+                timeline.status_code == 200
+                and all(isinstance(kc, dict) and "kind" in kc and "count" in kc
+                        and isinstance(kc.get("count"), int) and kc.get("count") >= 0
+                        for kc in tlbody.get("by_kind", [])),
+                timeline.text)
+          tl_kinds = {"project", "asset", "job", "conversation", "message",
+                      "comment", "upload"}
+          check("timeline zero-filled canonical kinds",
+                timeline.status_code == 200
+                and {kc.get("kind") for kc in tlbody.get("by_kind", [])} >= tl_kinds,
+                timeline.text)
+          check("timeline by_kind partitions total",
+                timeline.status_code == 200
+                and sum(kc.get("count", 0) for kc in tlbody.get("by_kind", []))
+                    == tlbody.get("total"),
+                timeline.text)
+          tl_tones = {"neutral", "success", "warning", "danger", "info", "accent"}
+          check("timeline derived item shapes",
+                timeline.status_code == 200
+                and all(isinstance(item, dict) and item.get("kind") in tl_kinds
+                        and isinstance(item.get("id"), str) and bool(item.get("id"))
+                        and bool(item.get("occurred_at"))
+                        and isinstance(item.get("label"), str)
+                        and item.get("tone") in tl_tones
+                        for item in tlbody.get("items", [])),
+                timeline.text)
+          # The probes above minted a project, assets, jobs, a conversation,
+          # messages, a comment and an upload, so the merged stream is non-empty
+          # and spans multiple authoritative domains.
+          check("timeline derives cross-domain items",
+                timeline.status_code == 200 and tlbody.get("total", 0) >= 1
+                and len(tlbody.get("items", [])) >= 1
+                and sum(1 for kc in tlbody.get("by_kind", [])
+                        if kc.get("count", 0) > 0) >= 3,
+                timeline.text)
+          tl_keys = [(i.get("occurred_at"), i.get("kind"), i.get("id"))
+                     for i in tlbody.get("items", [])]
+          check("timeline newest-first order",
+                tl_keys == sorted(tl_keys, reverse=True),
+                timeline.text)
+          check("timeline request-id header",
+                "x-request-id" in {k.lower() for k in timeline.headers},
+                str(dict(timeline.headers)))
+          tl_limited = httpx.get(f"{base}/timeline", params={"limit": 1}, timeout=5)
+          tl_lb = tl_limited.json() if tl_limited.status_code == 200 else {}
+          check("timeline limit=1 page bound",
+                tl_limited.status_code == 200 and len(tl_lb.get("items", [])) <= 1
+                and tl_lb.get("total") == tlbody.get("total"),
+                tl_limited.text)
+          tl_kind = httpx.get(f"{base}/timeline", params={"kind": "asset"}, timeout=5)
+          tkb = tl_kind.json() if tl_kind.status_code == 200 else {}
+          check("timeline kind filter 200",
+                tl_kind.status_code == 200
+                and all(i.get("kind") == "asset" for i in tkb.get("items", []))
+                and 0 <= tkb.get("total", -1) <= tlbody.get("total", 0)
+                and all(kc.get("count", 0) == 0
+                        for kc in tkb.get("by_kind", []) if kc.get("kind") != "asset")
+                and sum(kc.get("count", 0) for kc in tkb.get("by_kind", []))
+                    == tkb.get("total"),
+                tl_kind.text)
+          if project_id:
+              tl_scoped = httpx.get(
+                  f"{base}/timeline", params={"project_id": project_id}, timeout=5)
+              tsb = tl_scoped.json() if tl_scoped.status_code == 200 else {}
+              check("timeline project scope 200",
+                    tl_scoped.status_code == 200
+                    and 0 <= tsb.get("total", -1) <= tlbody.get("total", 0)
+                    and all(i.get("project_id") == project_id
+                            for i in tsb.get("items", []))
+                    and sum(kc.get("count", 0) for kc in tsb.get("by_kind", []))
+                        == tsb.get("total"),
+                    tl_scoped.text)
+          else:
+              check("timeline project scope setup", False, "no project id available")
+          tl_missing = httpx.get(
+              f"{base}/timeline",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          tl404 = tl_missing.json() if tl_missing.status_code == 404 else {}
+          check("timeline 404 shared envelope",
+                tl_missing.status_code == 404
+                and tl404.get("error", {}).get("code") == "project_not_found"
+                and bool(tl404.get("error", {}).get("request_id")),
+                tl_missing.text)
+          tl_bad_kind = httpx.get(
+              f"{base}/timeline", params={"kind": "mystery"}, timeout=5)
+          tbkb = tl_bad_kind.json() if tl_bad_kind.status_code == 422 else {}
+          check("timeline 422 invalid kind envelope",
+                tl_bad_kind.status_code == 422
+                and tbkb.get("error", {}).get("code") == "validation_error"
+                and bool(tbkb.get("error", {}).get("request_id")),
+                tl_bad_kind.text)
+          tl_bad_project = httpx.get(
+              f"{base}/timeline", params={"project_id": "not-a-uuid"}, timeout=5)
+          tbpb = tl_bad_project.json() if tl_bad_project.status_code == 422 else {}
+          check("timeline 422 malformed project id envelope",
+                tl_bad_project.status_code == 422
+                and tbpb.get("error", {}).get("code") == "validation_error"
+                and bool(tbpb.get("error", {}).get("request_id")),
+                tl_bad_project.text)
+          tl_bad_limits = (0, 101)
+          for tl_bad_limit in tl_bad_limits:
+              tl_bad_limit_res = httpx.get(
+                  f"{base}/timeline", params={"limit": tl_bad_limit}, timeout=5)
+              tblb = tl_bad_limit_res.json() if tl_bad_limit_res.status_code == 422 else {}
+              check(f"timeline 422 invalid limit {tl_bad_limit} envelope",
+                    tl_bad_limit_res.status_code == 422
+                    and tblb.get("error", {}).get("code") == "validation_error"
+                    and bool(tblb.get("error", {}).get("request_id")),
+                    tl_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
