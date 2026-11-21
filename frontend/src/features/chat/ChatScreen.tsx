@@ -19,6 +19,7 @@ import { formatRelative } from "../home/format";
 import { ConversationCalendarPanel } from "./ConversationCalendarPanel";
 import { ConversationOverviewPanel } from "./ConversationOverviewPanel";
 import { ConversationStatsPanel } from "./ConversationStatsPanel";
+import { MessageCalendarPanel } from "./MessageCalendarPanel";
 import { MessageFeedPanel } from "./MessageFeedPanel";
 import { MessageOverviewPanel } from "./MessageOverviewPanel";
 import { MessageStatsPanel } from "./MessageStatsPanel";
@@ -347,6 +348,11 @@ export function ChatScreen() {
             title="Project message stats"
             description="Authoritative message metrics scoped to the selected project."
           />
+          <MessageCalendarPanel
+            projectId={selectedProjectId}
+            title="Project message calendar"
+            description="Authoritative message days scoped to the selected project."
+          />
           {conversationId ? (
             <ConversationOverviewPanel
               conversationId={conversationId}
@@ -366,6 +372,13 @@ export function ChatScreen() {
               conversationId={conversationId}
               title="Conversation message stats"
               description="Authoritative message metrics scoped to the selected conversation."
+            />
+          ) : null}
+          {conversationId ? (
+            <MessageCalendarPanel
+              conversationId={conversationId}
+              title="Conversation message calendar"
+              description="Authoritative message days scoped to the selected conversation."
             />
           ) : null}
           <div className="grid min-h-[34rem] gap-4 lg:grid-cols-[minmax(15rem,20rem)_1fr]">

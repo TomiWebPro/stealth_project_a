@@ -34,6 +34,7 @@ import { RetryStatsPanel } from "../jobs/RetryStatsPanel";
 import { ConversationCalendarPanel } from "../chat/ConversationCalendarPanel";
 import { ConversationFeedPanel } from "../chat/ConversationFeedPanel";
 import { ConversationStatsPanel } from "../chat/ConversationStatsPanel";
+import { MessageCalendarPanel } from "../chat/MessageCalendarPanel";
 import { MessageFeedPanel } from "../chat/MessageFeedPanel";
 import { MessageStatsPanel } from "../chat/MessageStatsPanel";
 import { AuditFeedPanel } from "../lineage/AuditFeedPanel";
@@ -427,6 +428,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project message stats"
         description="Authoritative message metrics scoped to this project."
+      />
+      <MessageCalendarPanel
+        projectId={projectId}
+        title="Project message calendar"
+        description="Authoritative message days scoped to this project, shown as a UTC heatmap."
       />
       <CommentFeedPanel
         projectId={projectId}
