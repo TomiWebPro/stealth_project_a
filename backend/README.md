@@ -362,6 +362,11 @@ All paths are prefixed with `/api/v1`.
   feed (project-name join, asset reference and whole-scope total before the
   `limit` page) derived from the comment store; optional project scope with
   shared 404/422 envelopes
+  `GET /comments/calendar?project_id=&limit=` — authoritative daily comment
+  calendar (newest-first active UTC days with a zero-filled asset/project
+  reference breakdown, whole-scope day/comment totals and newest-comment recency,
+  all derived from the same comment feed) with bounded 1..365 page, optional
+  project scope and shared 404/422 envelopes
   `GET /collaboration/stats?project_id=` — authoritative collaboration metrics
   (zero-filled presence-state breakdown, per-project activity counts, distinct
   participant count and newest-signal recency) derived from the presence/comment

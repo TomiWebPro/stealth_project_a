@@ -231,6 +231,10 @@ from .comment_feed import (
     CommentFeed,
     CommentFeedItem,
 )
+from .comment_calendar import (
+    CommentCalendar,
+    CommentCalendarDay,
+)
 from .comment_stats import (
     CommentAuthorCount,
     CommentProjectCount,
@@ -769,6 +773,9 @@ __all__ = [
     # comment feed
     "CommentFeed",
     "CommentFeedItem",
+    # comment calendar
+    "CommentCalendar",
+    "CommentCalendarDay",
     # comment stats
     "CommentAuthorCount",
     "CommentProjectCount",

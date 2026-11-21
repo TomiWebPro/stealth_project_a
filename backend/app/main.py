@@ -46,6 +46,7 @@ from .routers import (
     collaboration_feed,
     collaboration_overview,
     comment_feed,
+    comment_calendar,
     comment_stats,
     comment_overview,
     dashboard,
@@ -360,6 +361,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/comments/feed" is a literal path; register it before the orchestration
     # router (which owns "/comments") so the feed path stays explicit.
     app.include_router(comment_feed.router, prefix=API_PREFIX)
+    # "/comments/calendar" is a literal daily-comment path; register it before the
+    # templated "/comments/{comment_id}/overview" route so "calendar" is never
+    # parsed as a comment id. It reuses the authoritative comment feed derivation.
+    app.include_router(comment_calendar.router, prefix=API_PREFIX)
     # "/comments/stats" is a literal path with no templated sibling; register it
     # alongside the feed router so both comment aggregates stay explicit.
     app.include_router(comment_stats.router, prefix=API_PREFIX)
