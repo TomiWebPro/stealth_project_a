@@ -2333,6 +2333,77 @@ describe("createHttpApiClient operation execution stats (C345)", () => {
   });
 });
 
+describe("createHttpApiClient operation job feed (C349)", () => {
+  const feed = {
+    operation_id: "lora-train",
+    items: [
+      {
+        job_id: "j2",
+        project_id: project.id,
+        project_name: "Moonshot",
+        operation_id: "lora-train",
+        status: "succeeded",
+        progress: 100,
+        attempt: 1,
+        created_by: project.created_by,
+        created_at: "2026-01-06T00:00:00Z",
+        started_at: "2026-01-06T00:00:00Z",
+        finished_at: "2026-01-06T00:01:00Z",
+      },
+    ],
+    total: 1,
+    generated_at: "2026-01-06T00:02:00Z",
+  };
+
+  it("GETs the operation jobs path with the scope/filter/limit and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({
+      "/operations/lora-train/jobs": feed,
+    });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getOperationJobFeed("lora-train", {
+        projectId: project.id,
+        status: "succeeded",
+        limit: 2,
+      }),
+    ).resolves.toEqual(feed);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/operations/lora-train/jobs`);
+    expect(url.searchParams.get("project_id")).toBe(project.id);
+    expect(url.searchParams.get("status")).toBe("succeeded");
+    expect(url.searchParams.get("limit")).toBe("2");
+  });
+
+  it("surfaces an unknown-operation 404 and any backend failure as an ApiError", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "not_found", message: "Operation not found" } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(missing.getOperationJobFeed("missing")).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+      message: "Operation not found",
+    });
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid limit." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getOperationJobFeed("lora-train", { limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+  });
+});
+
 describe("createHttpApiClient job dispatch queue (C121)", () => {
   const view = {
     total: 2,

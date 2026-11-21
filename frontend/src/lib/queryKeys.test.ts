@@ -916,6 +916,21 @@ describe("queryKeys", () => {
       "lora-train",
       "p1",
     ]);
+    expect(queryKeys.operationJobFeed.feed("lora-train")).toEqual([
+      "operation-job-feed",
+      "feed",
+      "lora-train",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.operationJobFeed.feed("lora-train", {
+        projectId: "p1",
+        status: "running",
+        limit: 5,
+      }),
+    ).toEqual(["operation-job-feed", "feed", "lora-train", "p1", "running", 5]);
     expect(queryKeys.capabilityStats.summary()).toEqual(["capability-stats", "summary"]);
     expect(queryKeys.operationOverview.detail("text-to-image")).toEqual([
       "operation-overview",

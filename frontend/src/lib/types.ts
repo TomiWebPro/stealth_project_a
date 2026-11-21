@@ -125,6 +125,7 @@ export type {
   OperationCatalog,
   OperationFeed,
   OperationFeedItem,
+  OperationJobFeed,
   OperationOverview,
   OperationExecutionStats,
   OperationOverviewCounts,

@@ -40,6 +40,7 @@ import type { LineageFeedOptions } from "../lib/lineageFeed";
 import type { LineageOverviewOptions } from "../lib/lineageOverview";
 import type { LineageStatsOptions } from "../lib/lineageStats";
 import type { OperationFeedOptions } from "../lib/operationFeed";
+import type { OperationJobFeedOptions } from "../lib/operationJobFeed";
 import type { OperationExecutionStatsOptions } from "../lib/operationExecutionStats";
 import type { OrganizationFeedOptions } from "../lib/organizationFeed";
 import type { OrganizationOverviewOptions } from "../lib/organizationOverview";
@@ -132,6 +133,7 @@ import type {
   OperationCatalog,
   OperationExecutionStats,
   OperationFeed,
+  OperationJobFeed,
   OperationOverview,
   OperationStats,
   Organization,
@@ -1033,6 +1035,18 @@ export function useOperationExecutionStats(
   return useQuery({
     queryKey: queryKeys.operationExecutionStats.detail(operationId, options),
     queryFn: () => api.getOperationExecutionStats(operationId, options),
+  });
+}
+
+/** Authoritative newest-first job feed from `/operations/{id}/jobs` (C349). */
+export function useOperationJobFeed(
+  operationId: string,
+  options?: OperationJobFeedOptions,
+): UseQueryResult<OperationJobFeed> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.operationJobFeed.feed(operationId, options),
+    queryFn: () => api.getOperationJobFeed(operationId, options),
   });
 }
 

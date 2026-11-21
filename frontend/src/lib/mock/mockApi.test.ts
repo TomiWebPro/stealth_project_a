@@ -75,6 +75,7 @@ import {
   fetchMessages,
   fetchOperations,
   fetchOperationExecutionStats,
+  fetchOperationJobFeed,
   fetchOperationOverview,
   fetchOrganizationOverview,
   fetchOrganizationStats,
@@ -2797,6 +2798,60 @@ describe("mock API operation execution stats (C345 follow-up)", () => {
     });
     clearMockFailures();
     await expect(fetchOperationExecutionStats(operationId)).resolves.toBeDefined();
+  });
+});
+
+describe("mock API operation job feed (C349 follow-up)", () => {
+  const operationId = "lora-train";
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+
+  it("derives a populated, newest-first feed for a catalog operation", async () => {
+    const feed = await fetchOperationJobFeed(operationId);
+    expect(feed.operation_id).toBe(operationId);
+    expect(feed.generated_at).toBe(REFERENCE_NOW);
+    expect(feed.total).toBe(JOBS.filter((job) => job.operation_id === operationId).length);
+    expect(feed.items?.every((item) => item.operation_id === operationId)).toBe(true);
+    expect(feed.items?.every((item) => item.project_id === filmId)).toBe(true);
+  });
+
+  it("scopes by project/status, bounds the page and mirrors router validation", async () => {
+    const scoped = await fetchOperationJobFeed(operationId, { projectId: filmId });
+    expect(scoped.total).toBe(
+      JOBS.filter((job) => job.operation_id === operationId && job.project_id === filmId).length,
+    );
+    const failed = await fetchOperationJobFeed(operationId, { status: "failed" });
+    expect(failed.items?.every((item) => item.status === "failed")).toBe(true);
+    const limited = await fetchOperationJobFeed(operationId, { limit: 1 });
+    expect(limited.items).toHaveLength(1);
+    expect(limited.total).toBe(scoped.total);
+    await expect(
+      fetchOperationJobFeed(operationId, {
+        projectId: "00000000-0000-4000-8000-000000000000",
+      }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+    await expect(fetchOperationJobFeed(operationId, { projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchOperationJobFeed(operationId, { status: "bogus" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+  });
+
+  it("404s for an unknown operation and injects a failure", async () => {
+    await expect(fetchOperationJobFeed("missing-operation")).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    setMockFailure("operationJobFeed");
+    await expect(fetchOperationJobFeed(operationId)).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+    await expect(fetchOperationJobFeed(operationId)).resolves.toBeDefined();
   });
 });
 

@@ -33,6 +33,7 @@ import type { LineageFeedOptions } from "./lineageFeed";
 import type { LineageOverviewOptions } from "./lineageOverview";
 import type { LineageStatsOptions } from "./lineageStats";
 import type { OperationFeedOptions } from "./operationFeed";
+import type { OperationJobFeedOptions } from "./operationJobFeed";
 import type { OperationExecutionStatsOptions } from "./operationExecutionStats";
 import type { OrganizationFeedOptions } from "./organizationFeed";
 import type { OrganizationOverviewOptions } from "./organizationOverview";
@@ -429,6 +430,17 @@ export const queryKeys = {
   operationExecutionStats: {
     detail: (operationId: string, options: OperationExecutionStatsOptions = {}) =>
       ["operation-execution-stats", "detail", operationId, options.projectId ?? "all"] as const,
+  },
+  operationJobFeed: {
+    feed: (operationId: string, options: OperationJobFeedOptions = {}) =>
+      [
+        "operation-job-feed",
+        "feed",
+        operationId,
+        options.projectId ?? "all",
+        options.status ?? "all",
+        options.limit ?? "all",
+      ] as const,
   },
   operationOverview: {
     detail: (operationId: string) => ["operation-overview", "detail", operationId] as const,

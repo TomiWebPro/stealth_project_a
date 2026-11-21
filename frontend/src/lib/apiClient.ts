@@ -43,6 +43,7 @@ import type { MessageStatsOptions } from "./messageStats";
 import type { MessageOverviewOptions } from "./messageOverview";
 import type { UserOverviewOptions } from "./userOverview";
 import type { OperationFeedOptions } from "./operationFeed";
+import type { OperationJobFeedOptions } from "./operationJobFeed";
 import type { OperationExecutionStatsOptions } from "./operationExecutionStats";
 import type { OrganizationFeedOptions } from "./organizationFeed";
 import type { OrganizationOverviewOptions } from "./organizationOverview";
@@ -131,6 +132,7 @@ import type {
   OperationCatalog,
   OperationExecutionStats,
   OperationFeed,
+  OperationJobFeed,
   OperationOverview,
   OperationStats,
   Organization,
@@ -490,6 +492,15 @@ export interface ApiClient {
     options?: OperationExecutionStatsOptions,
   ): Promise<OperationExecutionStats>;
   /**
+   * Authoritative newest-first job feed for one catalog operation from
+   * `/operations/{id}/jobs`; an unknown operation surfaces a normalized 404
+   * `ApiError` (C349).
+   */
+  getOperationJobFeed(
+    operationId: string,
+    options?: OperationJobFeedOptions,
+  ): Promise<OperationJobFeed>;
+  /**
    * Authoritative single-operation snapshot (catalog identity, shape and
    * declared/actual provider bindings) from `/operations/{id}/overview`;
    * unknown operations resolve to `undefined` (C230).
@@ -678,6 +689,7 @@ export const mockApiClient: ApiClient = {
   getOperationFeed: mockApi.fetchOperationFeed,
   getOperationStats: mockApi.fetchOperationStats,
   getOperationExecutionStats: mockApi.fetchOperationExecutionStats,
+  getOperationJobFeed: mockApi.fetchOperationJobFeed,
   getOperationOverview: mockApi.fetchOperationOverview,
   getCapabilityOverview: mockApi.fetchCapabilityOverview,
   getCapabilityStats: mockApi.fetchCapabilityStats,

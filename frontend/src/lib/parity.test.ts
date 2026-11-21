@@ -94,6 +94,8 @@ import {
 import { deriveLineageStats, validateLineageStatsArgs } from "./lineageStats";
 import { deriveOperationFeed, validateOperationFeedArgs } from "./operationFeed";
 import type { OperationFeedOptions } from "./operationFeed";
+import { deriveOperationJobFeed, validateOperationJobFeedArgs } from "./operationJobFeed";
+import type { OperationJobFeedOptions } from "./operationJobFeed";
 import {
   deriveOperationExecutionStats,
   validateOperationExecutionStatsArgs,
@@ -1589,6 +1591,36 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveOperationExecutionStats(operationId, JOBS, REFERENCE_NOW, options);
   }
 
+  // Authoritative per-operation job feed reuses the canonical /jobs/feed
+  // projection over the same job/project seeds; mirror the router's catalog 404,
+  // the 422/404 project/status/limit envelopes and the repository derivation.
+  // This must precede any dynamic `/operations/{operation_id}` detail branch.
+  if (/^\/operations\/[^/]+\/jobs$/.test(path)) {
+    const operationId = pathParts[2] ?? "";
+    if (!(OPERATION_CATALOG.operations ?? []).some((op) => op.id === operationId)) return NOT_FOUND;
+    const projectId = params.get("project_id") ?? undefined;
+    const status = params.get("status") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: OperationJobFeedOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(status ? { status: status as OperationJobFeedOptions["status"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateOperationJobFeedArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveOperationJobFeed(operationId, JOBS, PROJECTS, REFERENCE_NOW, options);
+  }
+
   // Authoritative single-operation overview derives a compact snapshot from the
   // same catalog/provider stores on every call; mirror the router's unknown
   // operation 404 and repository derivation over the seeds. This must precede
@@ -2885,6 +2917,16 @@ describe("live vs mock transport parity", () => {
         "getOperationExecutionStats scoped",
         (api) => api.getOperationExecutionStats("text-to-image", { projectId: filmId }),
       ],
+      ["getOperationJobFeed", (api) => api.getOperationJobFeed("lora-train")],
+      [
+        "getOperationJobFeed scoped",
+        (api) => api.getOperationJobFeed("lora-train", { projectId: filmId }),
+      ],
+      [
+        "getOperationJobFeed filtered",
+        (api) => api.getOperationJobFeed("lora-train", { status: "running" }),
+      ],
+      ["getOperationJobFeed limited", (api) => api.getOperationJobFeed("lora-train", { limit: 2 })],
       ["getOperationOverview", (api) => api.getOperationOverview("text-to-image")],
       ["listCapabilities", (api) => api.listCapabilities()],
       ["listConversations", (api) => api.listConversations(filmId)],
@@ -4013,6 +4055,33 @@ describe("live vs mock transport parity", () => {
     expect(mockOpExec422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveOpExec422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // Both transports 404 identically for an unknown operation-job-feed
+    // operation/project scope and reject malformed scopes/limits with a 422.
+    const [mockOpJobs404, liveOpJobs404] = await Promise.all([
+      mockApiClient.getOperationJobFeed("missing-operation").catch((cause) => cause),
+      live.getOperationJobFeed("missing-operation").catch((cause) => cause),
+    ]);
+    expect(mockOpJobs404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveOpJobs404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockOpJobsProj404, liveOpJobsProj404] = await Promise.all([
+      mockApiClient.getOperationJobFeed("lora-train", { projectId: missingId }).catch((cause) => cause),
+      live.getOperationJobFeed("lora-train", { projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockOpJobsProj404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveOpJobsProj404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockOpJobs422, liveOpJobs422] = await Promise.all([
+      mockApiClient.getOperationJobFeed("lora-train", { projectId: "not-a-uuid" }).catch((cause) => cause),
+      live.getOperationJobFeed("lora-train", { projectId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockOpJobs422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveOpJobs422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockOpJobsLimit422, liveOpJobsLimit422] = await Promise.all([
+      mockApiClient.getOperationJobFeed("lora-train", { limit: 0 }).catch((cause) => cause),
+      live.getOperationJobFeed("lora-train", { limit: 0 }).catch((cause) => cause),
+    ]);
+    expect(mockOpJobsLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveOpJobsLimit422).toMatchObject({ status: 422, code: "validation_error" });
+
     // Both transports 404 identically for an unknown conversation-stats project
     // scope and reject a malformed project id with the same 422 envelope.
     const [mockConvStats404, liveConvStats404] = await Promise.all([
@@ -4920,6 +4989,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getOperationFeed).toBe("function");
     expect(typeof typed.getOperationStats).toBe("function");
     expect(typeof typed.getOperationExecutionStats).toBe("function");
+    expect(typeof typed.getOperationJobFeed).toBe("function");
     expect(typeof typed.getOperationOverview).toBe("function");
   });
 });

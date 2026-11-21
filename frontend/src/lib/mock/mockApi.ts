@@ -122,6 +122,8 @@ import { deriveJobStats, validateJobStatsArgs } from "../jobStats";
 import type { JobStatsOptions } from "../jobStats";
 import { deriveOperationFeed, validateOperationFeedArgs } from "../operationFeed";
 import type { OperationFeedOptions } from "../operationFeed";
+import { deriveOperationJobFeed, validateOperationJobFeedArgs } from "../operationJobFeed";
+import type { OperationJobFeedOptions } from "../operationJobFeed";
 import {
   deriveOperationExecutionStats,
   validateOperationExecutionStatsArgs,
@@ -287,6 +289,7 @@ import type {
   OperationCatalog,
   OperationExecutionStats,
   OperationFeed,
+  OperationJobFeed,
   OperationOverview,
   OperationStats,
   Organization,
@@ -391,7 +394,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `commentFeed`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `impact`, `operationStats`, `operationExecutionStats`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -1936,6 +1939,37 @@ export async function fetchOperationExecutionStats(
     });
   }
   return delay(deriveOperationExecutionStats(operationId, JOBS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative per-operation job feed (C349) derived from the same job/project
+ * stores as the live `/operations/{id}/jobs` endpoint. The operation id is
+ * validated against the catalog (404 for an unknown operation), an optional
+ * project scope uses router-style 422 validation and an unknown-project 404, and
+ * the injectable `"operationJobFeed"` failure domain keeps error and empty states
+ * at parity with live mode.
+ */
+export async function fetchOperationJobFeed(
+  operationId: string,
+  options?: OperationJobFeedOptions,
+): Promise<OperationJobFeed> {
+  failIfEnabled("operationJobFeed");
+  if (!(OPERATION_CATALOG.operations ?? []).some((operation) => operation.id === operationId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Operation '${operationId}' not found.`,
+    });
+  }
+  validateOperationJobFeedArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(deriveOperationJobFeed(operationId, JOBS, PROJECTS, REFERENCE_NOW, options));
 }
 
 /**

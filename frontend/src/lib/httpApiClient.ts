@@ -93,6 +93,8 @@ import type { UserStatsOptions } from "./userStats";
 import { orchestrationFeedQueryParams } from "./orchestrationFeed";
 import { operationFeedQueryParams } from "./operationFeed";
 import type { OperationFeedOptions } from "./operationFeed";
+import { operationJobFeedQueryParams } from "./operationJobFeed";
+import type { OperationJobFeedOptions } from "./operationJobFeed";
 import { operationExecutionStatsQueryParams } from "./operationExecutionStats";
 import type { OperationExecutionStatsOptions } from "./operationExecutionStats";
 import type { OrchestrationFeedOptions } from "./orchestrationFeed";
@@ -209,6 +211,7 @@ import type {
   OperationCatalog,
   OperationExecutionStats,
   OperationFeed,
+  OperationJobFeed,
   OperationOverview,
   OperationStats,
   Organization,
@@ -1122,6 +1125,21 @@ export function createHttpApiClient(
       return request<OperationExecutionStats>(
         `/operations/${encodeURIComponent(operationId)}/stats`,
         operationExecutionStatsQueryParams(options),
+      );
+    },
+
+    /**
+     * Newest-first authoritative job feed derived by the backend
+     * `/operations/{id}/jobs` (C349); the backend 404 on an unknown operation is
+     * surfaced to the hook like the other required snapshot queries.
+     */
+    getOperationJobFeed(
+      operationId: string,
+      options?: OperationJobFeedOptions,
+    ): Promise<OperationJobFeed> {
+      return request<OperationJobFeed>(
+        `/operations/${encodeURIComponent(operationId)}/jobs`,
+        operationJobFeedQueryParams(options),
       );
     },
 
