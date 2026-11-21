@@ -17,6 +17,7 @@ import type { CapabilityFeedOptions } from "./capabilityFeed";
 import type { ChainOverviewOptions } from "./chainOverview";
 import type { CollaborationFeedOptions } from "./collaborationFeed";
 import type { CollaborationStatsOptions } from "./collaborationStats";
+import type { CommentCalendarOptions } from "./commentCalendar";
 import type { CommentStatsOptions } from "./commentStats";
 import type { CommentFeedOptions } from "./commentFeed";
 import type { CommentOverviewOptions } from "./commentOverview";
@@ -257,6 +258,10 @@ export const queryKeys = {
   commentFeed: {
     feed: (options: CommentFeedOptions = {}) =>
       ["comment-feed", "feed", options.projectId ?? "all", options.limit ?? "all"] as const,
+  },
+  commentCalendar: {
+    calendar: (options: CommentCalendarOptions = {}) =>
+      ["comment-calendar", "calendar", options.projectId ?? "all", options.limit ?? "all"] as const,
   },
   commentStats: {
     summary: (options: CommentStatsOptions = {}) =>

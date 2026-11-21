@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { StreamEvent } from "../../types";
 import { ASSET_TYPES } from "../assetStats";
+import { COMMENT_REFERENCES } from "../commentStats";
 import { buildCollaborationSignalKey } from "../collaborationOverview";
 import { extensionId } from "../extensionFeed";
 import {
@@ -106,6 +107,7 @@ import {
   fetchProviderFeed,
   fetchProviderOverview,
   fetchProviderStats,
+  fetchCommentCalendar,
   fetchPublishCalendar,
   fetchPublishFeed,
   fetchPublishOverview,
@@ -4557,5 +4559,81 @@ describe("mock API membership stats (C361 follow-up)", () => {
     });
     clearMockFailures();
     await expect(fetchMembershipStats()).resolves.toBeDefined();
+  });
+});
+
+describe("mock API comment calendar (C402 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a newest-first day page with zero-filled per-reference buckets", async () => {
+    const calendar = await fetchCommentCalendar({ limit: 365 });
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.by_reference?.map((bucket) => bucket.reference)).toEqual(COMMENT_REFERENCES);
+    expect((calendar.days ?? []).reduce((sum, day) => sum + day.count, 0)).toBe(
+      calendar.total_comments,
+    );
+    expect((calendar.by_reference ?? []).reduce((sum, bucket) => sum + bucket.count, 0)).toBe(
+      calendar.total_comments,
+    );
+    const dates = (calendar.days ?? []).map((day) => day.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+    for (const day of calendar.days ?? []) {
+      expect(day.by_reference?.map((bucket) => bucket.reference)).toEqual(COMMENT_REFERENCES);
+      expect((day.by_reference ?? []).reduce((sum, bucket) => sum + bucket.count, 0)).toBe(
+        day.count,
+      );
+    }
+    expect(calendar.newest_comment_at).not.toBeNull();
+  });
+
+  it("bounds only the page, scopes by project and zero-fills a quiet project", async () => {
+    const scoped = await fetchCommentCalendar({ projectId: filmId });
+    expect((scoped.days ?? []).length).toBeLessThanOrEqual(scoped.total);
+    expect(scoped.total_comments).toBeGreaterThan(0);
+
+    const quiet = await fetchCommentCalendar({ projectId: emptyId });
+    expect(quiet.days).toEqual([]);
+    expect(quiet.total).toBe(0);
+    expect(quiet.total_comments).toBe(0);
+    expect(quiet.by_reference?.map((bucket) => bucket.count)).toEqual(
+      COMMENT_REFERENCES.map(() => 0),
+    );
+    expect(quiet.newest_comment_at).toBeNull();
+
+    const full = await fetchCommentCalendar();
+    const limited = await fetchCommentCalendar({ limit: 1 });
+    expect(limited.days).toEqual(full.days?.slice(0, 1));
+    expect(limited.total).toBe(full.total);
+    expect(limited.total_comments).toBe(full.total_comments);
+    expect(limited.by_reference).toEqual(full.by_reference);
+  });
+
+  it("mirrors router validation, unknown-project 404 and the injected failure", async () => {
+    await expect(fetchCommentCalendar({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+    await expect(fetchCommentCalendar({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchCommentCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchCommentCalendar({ limit: 366 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+
+    setMockFailure("commentCalendar");
+    await expect(fetchCommentCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+    await expect(fetchCommentCalendar()).resolves.toBeDefined();
   });
 });

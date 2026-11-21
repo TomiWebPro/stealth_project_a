@@ -39,6 +39,8 @@ import { collaborationOverviewQueryParams } from "./collaborationOverview";
 import type { CollaborationOverviewOptions } from "./collaborationOverview";
 import { collaborationStatsQueryParams } from "./collaborationStats";
 import type { CollaborationStatsOptions } from "./collaborationStats";
+import { commentCalendarQueryParams } from "./commentCalendar";
+import type { CommentCalendarOptions } from "./commentCalendar";
 import { commentFeedQueryParams } from "./commentFeed";
 import type { CommentFeedOptions } from "./commentFeed";
 import { commentOverviewQueryParams } from "./commentOverview";
@@ -204,6 +206,7 @@ import type {
   CollaborationOverview,
   CollaborationStats,
   Comment,
+  CommentCalendar,
   CommentFeed,
   CommentOverview,
   CommentStats,
@@ -605,6 +608,11 @@ export function createHttpApiClient(
     /** Newest-first authoritative comment feed derived by `/comments/feed` (C149). */
     getCommentFeed(options?: CommentFeedOptions): Promise<CommentFeed> {
       return request<CommentFeed>("/comments/feed", commentFeedQueryParams(options));
+    },
+
+    /** The backend derives the daily comment calendar; the live transport forwards it. */
+    getCommentCalendar(options?: CommentCalendarOptions): Promise<CommentCalendar> {
+      return request<CommentCalendar>("/comments/calendar", commentCalendarQueryParams(options));
     },
 
     /** Authoritative comment metrics derived by `/comments/stats` (C165). */

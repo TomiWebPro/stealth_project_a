@@ -23,6 +23,7 @@ import type { ChainOverviewOptions } from "../lib/chainOverview";
 import type { CollaborationFeedOptions } from "../lib/collaborationFeed";
 import type { CollaborationOverviewOptions } from "../lib/collaborationOverview";
 import type { CollaborationStatsOptions } from "../lib/collaborationStats";
+import type { CommentCalendarOptions } from "../lib/commentCalendar";
 import type { CommentStatsOptions } from "../lib/commentStats";
 import type { CommentFeedOptions } from "../lib/commentFeed";
 import type { CommentOverviewOptions } from "../lib/commentOverview";
@@ -115,6 +116,7 @@ import type {
   CollaborationOverview,
   CollaborationStats,
   Comment,
+  CommentCalendar,
   CommentFeed,
   CommentOverview,
   CommentStats,
@@ -418,6 +420,17 @@ export function useCommentFeed(options?: CommentFeedOptions): UseQueryResult<Com
   return useQuery({
     queryKey: queryKeys.commentFeed.feed(options),
     queryFn: () => api.getCommentFeed(options),
+  });
+}
+
+/** Authoritative comment calendar from `/comments/calendar`, optionally project-scoped (C402). */
+export function useCommentCalendar(
+  options?: CommentCalendarOptions,
+): UseQueryResult<CommentCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.commentCalendar.calendar(options),
+    queryFn: () => api.getCommentCalendar(options),
   });
 }
 

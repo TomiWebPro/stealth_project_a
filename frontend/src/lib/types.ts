@@ -56,6 +56,8 @@ export type {
   CollaborationStats,
   Comment,
   CommentAuthorCount,
+  CommentCalendar,
+  CommentCalendarDay,
   CommentFeed,
   CommentFeedItem,
   CommentOverview,

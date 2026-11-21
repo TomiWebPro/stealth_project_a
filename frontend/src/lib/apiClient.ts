@@ -14,6 +14,7 @@ import type { ChainOverviewOptions } from "./chainOverview";
 import type { CollaborationFeedOptions } from "./collaborationFeed";
 import type { CollaborationOverviewOptions } from "./collaborationOverview";
 import type { CollaborationStatsOptions } from "./collaborationStats";
+import type { CommentCalendarOptions } from "./commentCalendar";
 import type { CommentStatsOptions } from "./commentStats";
 import type { CommentFeedOptions } from "./commentFeed";
 import type { CommentOverviewOptions } from "./commentOverview";
@@ -113,6 +114,7 @@ import type {
   CollaborationOverview,
   CollaborationStats,
   Comment,
+  CommentCalendar,
   CommentFeed,
   CommentOverview,
   CommentStats,
@@ -297,6 +299,12 @@ export interface ApiClient {
   getConversationFeed(options?: ConversationFeedOptions): Promise<ConversationFeed>;
   /** Newest-first authoritative comment feed derived by `/comments/feed`, optionally project-scoped (C149). */
   getCommentFeed(options?: CommentFeedOptions): Promise<CommentFeed>;
+  /**
+   * Authoritative comment calendar from `/comments/calendar`, a newest-first page
+   * of active UTC days optionally scoped by project. An unknown `projectId` scope
+   * surfaces a normalized 404 `ApiError` on both transports (C402).
+   */
+  getCommentCalendar(options?: CommentCalendarOptions): Promise<CommentCalendar>;
   /** Authoritative comment metrics derived by `/comments/stats`, optionally project-scoped (C165). */
   getCommentStats(options?: CommentStatsOptions): Promise<CommentStats>;
   /**
@@ -727,6 +735,7 @@ export const mockApiClient: ApiClient = {
   getConversationStats: mockApi.fetchConversationStats,
   getConversationFeed: mockApi.fetchConversationFeed,
   getCommentFeed: mockApi.fetchCommentFeed,
+  getCommentCalendar: mockApi.fetchCommentCalendar,
   getCommentStats: mockApi.fetchCommentStats,
   getCommentOverview: mockApi.fetchCommentOverview,
   getProjectStats: mockApi.fetchProjectStats,

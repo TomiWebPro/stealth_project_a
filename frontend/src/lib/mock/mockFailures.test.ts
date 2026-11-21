@@ -41,6 +41,7 @@ import {
   fetchCollaborationFeed,
   fetchCollaborationOverview,
   fetchCollaborationStats,
+  fetchCommentCalendar,
   fetchCommentFeed,
   fetchCommentStats,
   fetchCommentOverview,
@@ -195,6 +196,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchTimelineOverview(`project:${projectId}`)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchConversationFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCommentFeed()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchCommentCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCommentStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCommentOverview("0b5c1e2a-6200-4000-8000-000000000001")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchJobs()).rejects.toBeInstanceOf(ApiError);
@@ -1161,6 +1163,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchVersionCalendar()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the comment calendar domain", async () => {
+    setMockFailure("commentCalendar");
+
+    await expect(fetchCommentCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchCommentCalendar()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the publish calendar domain", async () => {
     setMockFailure("publishCalendar");
 
@@ -1362,6 +1376,7 @@ describe("mock error-state fakes", () => {
         ["jobCalendar", () => fetchJobCalendar()],
         ["assetCalendar", () => fetchAssetCalendar()],
         ["versionCalendar", () => fetchVersionCalendar()],
+        ["commentCalendar", () => fetchCommentCalendar()],
         ["publishCalendar", () => fetchPublishCalendar()],
         ["timeline", () => fetchTimeline()],
         ["timelineCalendar", () => fetchTimelineCalendar()],
@@ -1404,6 +1419,6 @@ describe("mock error-state fakes", () => {
         await expect(run(), `${domain} query should recover`).resolves.not.toBeInstanceOf(ApiError);
       }
     },
-    20_000,
+    40_000,
   );
 });

@@ -65,6 +65,8 @@ import {
 } from "./messageOverview";
 import type { MessageOverviewOptions } from "./messageOverview";
 import { deriveConversationStats, validateConversationStatsArgs } from "./conversationStats";
+import { deriveCommentCalendar, validateCommentCalendarArgs } from "./commentCalendar";
+import type { CommentCalendarOptions } from "./commentCalendar";
 import { deriveCommentFeed, validateCommentFeedArgs } from "./commentFeed";
 import type { CommentFeedOptions } from "./commentFeed";
 import { deriveCommentStats, validateCommentStatsArgs } from "./commentStats";
@@ -2869,6 +2871,32 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveCommentStats(COMMENTS, REFERENCE_NOW, options);
   }
 
+  // Authoritative comment calendar buckets the same comment-feed derivation by
+  // UTC day; reproduce the router's 422 validation, unknown-project 404 and
+  // repository derivation over the shared seeds so live and mock agree exactly
+  // (C402). This literal path must precede any dynamic /comments/{...} branch.
+  if (path === "/comments/calendar") {
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: CommentCalendarOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateCommentCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveCommentCalendar(COMMENTS, PROJECTS, REFERENCE_NOW, options);
+  }
+
   // Authoritative comment feed derives the same newest-first view as the
   // `/comments/feed` endpoint from the shared comment/project seeds; mirror its
   // 422 validation, unknown-project 404, page bound and repository derivation so
@@ -3163,6 +3191,9 @@ describe("live vs mock transport parity", () => {
         "getCommentFeed scoped and limited",
         (api) => api.getCommentFeed({ projectId: filmId, limit: 1 }),
       ],
+      ["getCommentCalendar", (api) => api.getCommentCalendar()],
+      ["getCommentCalendar scoped", (api) => api.getCommentCalendar({ projectId: filmId })],
+      ["getCommentCalendar limited", (api) => api.getCommentCalendar({ limit: 2 })],
       ["getCommentStats", (api) => api.getCommentStats()],
       ["getCommentStats scoped", (api) => api.getCommentStats({ projectId: filmId })],
       ["getCommentOverview", (api) => api.getCommentOverview(COMMENTS[0]?.id ?? "")],
@@ -3588,6 +3619,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getCommentFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getCommentFeed({ projectId: emptyId }),
+    );
+    expect(await live.getCommentCalendar({ projectId: emptyId })).toEqual(
+      await mockApiClient.getCommentCalendar({ projectId: emptyId }),
     );
     expect(await live.getCommentStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getCommentStats({ projectId: emptyId }),
@@ -4430,6 +4464,24 @@ describe("live vs mock transport parity", () => {
       ]);
       expect(mockCommentFeed422).toMatchObject({ status: 422, code: "validation_error" });
       expect(liveCommentFeed422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
+    // Both transports 404 identically for an unknown comment-calendar project
+    // scope and reject a malformed id / out-of-range limit with the same 422
+    // envelope (C402).
+    const [mockCommentCalendar404, liveCommentCalendar404] = await Promise.all([
+      mockApiClient.getCommentCalendar({ projectId: missingId }).catch((cause) => cause),
+      live.getCommentCalendar({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockCommentCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveCommentCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { limit: 0 }, { limit: 366 }]) {
+      const [mockCommentCalendar422, liveCommentCalendar422] = await Promise.all([
+        mockApiClient.getCommentCalendar(bad).catch((cause) => cause),
+        live.getCommentCalendar(bad).catch((cause) => cause),
+      ]);
+      expect(mockCommentCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveCommentCalendar422).toMatchObject({ status: 422, code: "validation_error" });
     }
 
     // Both transports 404 identically for an unknown comment-stats project
@@ -5657,6 +5709,26 @@ describe("live vs mock transport parity", () => {
     }
   });
 
+  it("keeps the comment calendar validation in lockstep", async () => {
+    expect(await live.getCommentCalendar()).toEqual(await mockApiClient.getCommentCalendar());
+    expect(
+      await live.getCommentCalendar({ projectId: filmId, limit: 2 }),
+    ).toEqual(await mockApiClient.getCommentCalendar({ projectId: filmId, limit: 2 }));
+    const missing = "00000000-0000-4000-8000-000000000000";
+    const [mockMissing, liveMissing] = await Promise.all([
+      mockApiClient.getCommentCalendar({ projectId: missing }).catch((cause) => cause),
+      live.getCommentCalendar({ projectId: missing }).catch((cause) => cause),
+    ]);
+    expect(mockMissing).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveMissing).toMatchObject({ status: 404, code: "not_found" });
+    for (const options of [{ projectId: "not-a-uuid" }, { limit: 0 }, { limit: 366 }]) {
+      const liveError = await live.getCommentCalendar(options).catch((cause) => cause);
+      const mockError = await mockApiClient.getCommentCalendar(options).catch((cause) => cause);
+      expect(liveError).toMatchObject({ status: 422, code: "validation_error" });
+      expect(mockError).toMatchObject({ status: 422, code: "validation_error" });
+    }
+  });
+
   it("keeps the publish calendar validation in lockstep", async () => {
     expect(await live.getPublishCalendar()).toEqual(await mockApiClient.getPublishCalendar());
     expect(
@@ -5771,6 +5843,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getConversationStats).toBe("function");
     expect(typeof typed.getConversationFeed).toBe("function");
     expect(typeof typed.getCommentFeed).toBe("function");
+    expect(typeof typed.getCommentCalendar).toBe("function");
     expect(typeof typed.getCommentStats).toBe("function");
     expect(typeof typed.getCommentOverview).toBe("function");
     expect(typeof typed.updateAsset).toBe("function");

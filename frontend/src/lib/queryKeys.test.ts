@@ -872,6 +872,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the comment calendar key by project and limit", () => {
+    expect(queryKeys.commentCalendar.calendar()).toEqual([
+      "comment-calendar",
+      "calendar",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.commentCalendar.calendar({ projectId: "p1", limit: 5 })).toEqual([
+      "comment-calendar",
+      "calendar",
+      "p1",
+      5,
+    ]);
+  });
+
   it("scopes the publish calendar key by project and limit", () => {
     expect(queryKeys.publishCalendar.calendar()).toEqual([
       "publish-calendar",
