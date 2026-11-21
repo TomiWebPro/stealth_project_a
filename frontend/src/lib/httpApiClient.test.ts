@@ -2314,6 +2314,90 @@ describe("createHttpApiClient timeline statistics (C369)", () => {
   });
 });
 
+describe("createHttpApiClient single timeline-entry overview (C374)", () => {
+  const entryKey = `project:${project.id}`;
+  const overview = {
+    entry_key: entryKey,
+    kind: "project",
+    entry_id: project.id,
+    project_id: project.id,
+    project_name: "Moonshot",
+    occurred_at: "2026-01-02T00:00:00Z",
+    label: "Moonshot",
+    detail: "A short film",
+    tone: "info",
+    counts: {
+      project_entries: 4,
+      project_kinds: 3,
+      workspace_entries: 6,
+      by_kind: [
+        { kind: "project", count: 1 },
+        { kind: "asset", count: 2 },
+        { kind: "job", count: 1 },
+      ],
+    },
+    recent_entries: [
+      {
+        kind: "asset",
+        id: "33333333-3333-4333-8333-333333333333",
+        project_id: project.id,
+        occurred_at: "2026-01-03T00:00:00Z",
+        label: "frame.png",
+        detail: "image · v1",
+        tone: "success",
+      },
+    ],
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs the encoded composite-key path with the recent_limit query", async () => {
+    const route = `/timeline/${encodeURIComponent(entryKey)}/overview`;
+    const { fetchImpl, calls } = router({ [route]: overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getTimelineOverview(entryKey, { recentLimit: 2 })).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}${route}`);
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("maps a 404 to undefined but surfaces 422 and other failures", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "timeline_entry_not_found", message: "missing" } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(missing.getTimelineOverview(entryKey)).resolves.toBeUndefined();
+
+    const invalid = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad entry key" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(invalid.getTimelineOverview("bogus-key")).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad entry key",
+    });
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse({ error: { code: "internal_error", message: "boom" } }, {
+          status: 500,
+        })) as typeof fetch,
+    });
+    await expect(failing.getTimelineOverview(entryKey)).rejects.toMatchObject({
+      status: 500,
+      code: "internal_error",
+    });
+  });
+});
+
 describe("createHttpApiClient dashboard", () => {
   const snapshot = {
     counts: {

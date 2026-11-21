@@ -44,6 +44,25 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the timeline overview key by composite entry key and recent_limit", () => {
+    expect(queryKeys.timelineOverview.detail("project:11111111-1111-4111-8111-111111111111")).toEqual([
+      "timeline-overview",
+      "detail",
+      "project:11111111-1111-4111-8111-111111111111",
+      "all",
+    ]);
+    expect(
+      queryKeys.timelineOverview.detail("job:22222222-2222-4222-8222-222222222222", {
+        recentLimit: 3,
+      }),
+    ).toEqual([
+      "timeline-overview",
+      "detail",
+      "job:22222222-2222-4222-8222-222222222222",
+      3,
+    ]);
+  });
+
   it("scopes the dashboard snapshot key by recent_limit", () => {
     expect(queryKeys.dashboard.summary()).toEqual(["dashboard", "summary", "all"]);
     expect(queryKeys.dashboard.summary({ recentLimit: 10 })).toEqual([

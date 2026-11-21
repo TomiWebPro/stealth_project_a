@@ -80,6 +80,7 @@ import type { TagOptions } from "./tags";
 import type { TagOverviewOptions } from "./tagOverview";
 import type { TagStatsOptions } from "./tagStats";
 import type { TimelineOptions } from "./timeline";
+import type { TimelineOverviewOptions } from "./timelineOverview";
 import type { TimelineStatsOptions } from "./timelineStats";
 import type { UploadFeedOptions } from "./uploadFeed";
 import type { UploadStatsOptions } from "./uploadStats";
@@ -179,6 +180,7 @@ import type {
   TagOverview,
   TagStats,
   Timeline,
+  TimelineOverview,
   TimelineStats,
   UploadFeed,
   UploadOverview,
@@ -220,6 +222,17 @@ export interface ApiClient {
    * `ApiError` on both transports (C369).
    */
   getTimelineStats(options?: TimelineStatsOptions): Promise<TimelineStats>;
+  /**
+   * Authoritative single timeline-entry snapshot (identity, joined project,
+   * project-scoped counts and same-project siblings) from
+   * `/timeline/{kind}:{uuid}/overview`; a well-formed key with no live entry
+   * resolves to `undefined` and a malformed key surfaces a normalized 422
+   * `ApiError` on both transports (C374).
+   */
+  getTimelineOverview(
+    entryKey: string,
+    options?: TimelineOverviewOptions,
+  ): Promise<TimelineOverview | undefined>;
   /** Authoritative activity metrics derived by `/activity/stats`, optionally project-scoped (C89). */
   getActivityStats(options?: ActivityStatsOptions): Promise<ActivityStats>;
   /**
@@ -650,6 +663,7 @@ export const mockApiClient: ApiClient = {
   getActivity: mockApi.fetchActivity,
   getTimeline: mockApi.fetchTimeline,
   getTimelineStats: mockApi.fetchTimelineStats,
+  getTimelineOverview: mockApi.fetchTimelineOverview,
   getActivityStats: mockApi.fetchActivityStats,
   getActivityOverview: mockApi.fetchActivityOverview,
   getDashboard: mockApi.fetchDashboard,

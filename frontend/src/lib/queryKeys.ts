@@ -1,5 +1,6 @@
 import type { ActivityOptions } from "./activity";
 import type { TimelineOptions } from "./timeline";
+import type { TimelineOverviewOptions } from "./timelineOverview";
 import type { TimelineStatsOptions } from "./timelineStats";
 import type { ActivityOverviewOptions } from "./activityOverview";
 import type { CollaborationOverviewOptions } from "./collaborationOverview";
@@ -114,6 +115,10 @@ export const queryKeys = {
   timelineStats: {
     summary: (options: TimelineStatsOptions = {}) =>
       ["timeline-stats", "summary", options.projectId ?? "all"] as const,
+  },
+  timelineOverview: {
+    detail: (entryKey: string, options: TimelineOverviewOptions = {}) =>
+      ["timeline-overview", "detail", entryKey, options.recentLimit ?? "all"] as const,
   },
   activityStats: {
     summary: (options: ActivityStatsOptions = {}) =>

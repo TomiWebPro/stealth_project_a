@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useApiClient } from "../app/apiContext";
 import type { ActivityOptions } from "../lib/activity";
 import type { TimelineOptions } from "../lib/timeline";
+import type { TimelineOverviewOptions } from "../lib/timelineOverview";
 import type { TimelineStatsOptions } from "../lib/timelineStats";
 import type { ActivityOverviewOptions } from "../lib/activityOverview";
 import type { ActivityStatsOptions } from "../lib/activityStats";
@@ -184,6 +185,7 @@ import type {
   TagOverview,
   TagStats,
   Timeline,
+  TimelineOverview,
   TimelineStats,
   UploadFeed,
   UploadOverview,
@@ -229,6 +231,22 @@ export function useTimelineStats(
   return useQuery({
     queryKey: queryKeys.timelineStats.summary(options),
     queryFn: () => api.getTimelineStats(options),
+  });
+}
+
+/**
+ * Authoritative single timeline-entry snapshot (identity, joined project,
+ * project-scoped counts and same-project siblings) from
+ * `/timeline/{kind}:{uuid}/overview` (C374).
+ */
+export function useTimelineOverview(
+  entryKey: string,
+  options?: TimelineOverviewOptions,
+): UseQueryResult<TimelineOverview | undefined> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.timelineOverview.detail(entryKey, options),
+    queryFn: () => api.getTimelineOverview(entryKey, options),
   });
 }
 

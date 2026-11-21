@@ -121,6 +121,7 @@ import {
   fetchTagOverview,
   fetchTagStats,
   fetchTimeline,
+  fetchTimelineOverview,
   fetchTimelineStats,
   fetchUploadFeed,
   fetchUploadOverview,
@@ -182,6 +183,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchTagStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTimeline()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTimelineStats()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchTimelineOverview(`project:${projectId}`)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchConversationFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCommentFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCommentStats()).rejects.toBeInstanceOf(ApiError);
@@ -790,6 +792,19 @@ describe("mock error-state fakes", () => {
     await expect(fetchTimelineStats()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the timeline overview domain", async () => {
+    setMockFailure("timelineOverview");
+    const entryKey = `project:${PROJECTS[0]?.id ?? ""}`;
+
+    await expect(fetchTimelineOverview(entryKey)).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchTimelineOverview(entryKey)).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the activity stats domain", async () => {
     setMockFailure("activityStats");
 
@@ -1262,6 +1277,7 @@ describe("mock error-state fakes", () => {
         ["tagStats", () => fetchTagStats()],
         ["timeline", () => fetchTimeline()],
         ["timelineStats", () => fetchTimelineStats()],
+        ["timelineOverview", () => fetchTimelineOverview(`project:${projectId}`)],
         ["messageFeed", () => fetchMessageFeed()],
         ["messageStats", () => fetchMessageStats()],
         ["userStats", () => fetchUserStats()],

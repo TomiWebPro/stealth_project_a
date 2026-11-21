@@ -6,6 +6,8 @@ import { timelineQueryParams } from "./timeline";
 import type { TimelineOptions } from "./timeline";
 import { timelineStatsQueryParams } from "./timelineStats";
 import type { TimelineStatsOptions } from "./timelineStats";
+import { timelineOverviewQueryParams } from "./timelineOverview";
+import type { TimelineOverviewOptions } from "./timelineOverview";
 import { activityOverviewQueryParams } from "./activityOverview";
 import type { ActivityOverviewOptions } from "./activityOverview";
 import { activityStatsQueryParams } from "./activityStats";
@@ -263,6 +265,7 @@ import type {
   TagOverview,
   TagStats,
   Timeline,
+  TimelineOverview,
   TimelineStats,
   UploadFeed,
   UploadOverview,
@@ -461,6 +464,26 @@ export function createHttpApiClient(
     /** The backend derives the timeline snapshot; the live transport forwards it. */
     getTimelineStats(options?: TimelineStatsOptions): Promise<TimelineStats> {
       return request<TimelineStats>("/timeline/stats", timelineStatsQueryParams(options));
+    },
+
+    /**
+     * Authoritative single timeline-entry snapshot; the backend 404s on a
+     * well-formed key with no live entry, normalized to `undefined` like the
+     * other detail lookups (C374). Malformed keys surface as 422.
+     */
+    async getTimelineOverview(
+      entryKey: string,
+      options?: TimelineOverviewOptions,
+    ): Promise<TimelineOverview | undefined> {
+      try {
+        return await request<TimelineOverview>(
+          `/timeline/${encodeURIComponent(entryKey)}/overview`,
+          timelineOverviewQueryParams(options),
+        );
+      } catch (cause) {
+        if (cause instanceof ApiError && cause.status === 404) return undefined;
+        throw cause;
+      }
     },
 
     /** Authoritative activity metrics derived by the backend `/activity/stats`. */

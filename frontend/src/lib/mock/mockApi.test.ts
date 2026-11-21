@@ -114,6 +114,7 @@ import {
   fetchStorageStats,
   fetchTagOverview,
   fetchTimeline,
+  fetchTimelineOverview,
   fetchTimelineStats,
   fetchUploadFeed,
   fetchUploadOverview,
@@ -322,6 +323,69 @@ describe("mock API timeline statistics (C369 follow-up)", () => {
       code: "mock_failure",
     });
     clearMockFailures();
+  });
+});
+
+describe("mock API single timeline-entry overview (C374 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const entryKey = `project:${filmId}`;
+  const missingKey = `project:00000000-0000-4000-8000-000000000000`;
+
+  it("derives a populated snapshot that agrees with the timeline feed", async () => {
+    const overview = await fetchTimelineOverview(entryKey);
+    const feed = await fetchTimeline();
+    expect(overview).toBeDefined();
+    expect(overview?.generated_at).toBe(REFERENCE_NOW);
+    expect(overview?.entry_key).toBe(entryKey);
+    expect(overview?.kind).toBe("project");
+    expect(overview?.entry_id).toBe(filmId);
+    expect(overview?.project_id).toBe(filmId);
+    expect(overview?.project_name).toContain("Moonshot");
+    expect(overview?.counts.workspace_entries).toBe(feed.total);
+    expect(overview?.counts.project_entries).toBeGreaterThan(0);
+    expect(overview?.counts.by_kind?.map((row) => row.kind)).toEqual([
+      "project",
+      "asset",
+      "job",
+      "conversation",
+      "message",
+      "comment",
+      "upload",
+    ]);
+    expect((overview?.counts.by_kind ?? []).reduce((sum, row) => sum + row.count, 0)).toBe(
+      overview?.counts.project_entries,
+    );
+  });
+
+  it("bounds the sibling page while keeping counts unbounded", async () => {
+    const limited = await fetchTimelineOverview(entryKey, { recentLimit: 1 });
+    const full = await fetchTimelineOverview(entryKey, { recentLimit: 50 });
+    expect(limited?.recent_entries).toHaveLength(1);
+    expect(full?.counts.project_entries).toBe(full?.recent_entries?.length);
+    expect(limited?.counts.project_entries).toBe(full?.counts.project_entries);
+  });
+
+  it("resolves unknown entries to undefined and mirrors 422 validation", async () => {
+    await expect(fetchTimelineOverview(missingKey)).resolves.toBeUndefined();
+    await expect(fetchTimelineOverview(`message:${filmId}`)).resolves.toBeUndefined();
+    await expect(fetchTimelineOverview("not-a-key")).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchTimelineOverview(entryKey, { recentLimit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+  });
+
+  it("surfaces the injected failure state", async () => {
+    setMockFailure("timelineOverview");
+    await expect(fetchTimelineOverview(entryKey)).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+    await expect(fetchTimelineOverview(entryKey)).resolves.toBeDefined();
   });
 });
 

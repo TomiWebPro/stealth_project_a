@@ -12,6 +12,7 @@ import type { ActivityOptions } from "./activity";
 import { deriveTimeline, validateTimelineArgs } from "./timeline";
 import type { TimelineOptions } from "./timeline";
 import { deriveTimelineStats, validateTimelineStatsArgs } from "./timelineStats";
+import { deriveTimelineOverview, validateTimelineOverviewArgs } from "./timelineOverview";
 import {
   deriveActivityOverview,
   validateActivityOverviewArgs,
@@ -360,6 +361,48 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       return NOT_FOUND;
     }
     return deriveActivityFeed(ASSETS, JOBS, COMMENTS, options);
+  }
+
+  // Authoritative single timeline-entry overview derives a compact snapshot from
+  // the same feed derivation as /timeline and /timeline/stats; mirror the router's
+  // 422 key/limit validation and well-formed-unknown 404 over the shared seeds so
+  // live and mock agree exactly (C374). This must precede the literal /timeline
+  // and /timeline/stats branches below.
+  if (/^\/timeline\/[^/]+\/overview$/.test(path)) {
+    const entryKey = decodeURIComponent(pathParts[2] ?? "");
+    const recentLimitRaw = params.get("recent_limit");
+    const options =
+      recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : undefined;
+    try {
+      validateTimelineOverviewArgs(entryKey, options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    try {
+      return deriveTimelineOverview(
+        entryKey,
+        {
+          projects: PROJECTS,
+          assets: ASSETS,
+          jobs: JOBS,
+          conversations: CONVERSATIONS,
+          messages: MESSAGES,
+          comments: COMMENTS,
+          uploads: UPLOADS,
+          now: REFERENCE_NOW,
+        },
+        options,
+      );
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
+      throw cause;
+    }
   }
 
   // Authoritative timeline statistics reuse the same feed derivation with an
@@ -2798,6 +2841,9 @@ function seedFetch(): typeof fetch {
 }
 
 const filmId = PROJECTS.find((p) => p.name.startsWith("Moonshot"))?.id ?? "";
+/** Stable composite keys for the single timeline-entry overview probes (C374). */
+const timelineOverviewKey = `project:${filmId}`;
+const missingTimelineEntryKey = `project:00000000-0000-4000-8000-000000000000`;
 /** A published asset in the film project, used by the single-asset export probe (C14). */
 const exportAssetId =
   ASSETS.find((a) => a.project_id === filmId && a.storage.key.includes("/Publish/"))?.id ?? "";
@@ -2876,6 +2922,12 @@ describe("live vs mock transport parity", () => {
       ["getTimeline filtered", (api) => api.getTimeline({ projectId: filmId, kind: "job", limit: 3 })],
       ["getTimelineStats", (api) => api.getTimelineStats()],
       ["getTimelineStats scoped", (api) => api.getTimelineStats({ projectId: filmId })],
+      ["getTimelineOverview", (api) => api.getTimelineOverview(timelineOverviewKey)],
+      [
+        "getTimelineOverview limited",
+        (api) => api.getTimelineOverview(timelineOverviewKey, { recentLimit: 1 }),
+      ],
+      ["getTimelineOverview missing", (api) => api.getTimelineOverview(missingTimelineEntryKey)],
       ["getDashboard", (api) => api.getDashboard()],
       ["getDashboard limited", (api) => api.getDashboard({ recentLimit: 3 })],
       ["getJobStats", (api) => api.getJobStats()],
@@ -5185,6 +5237,35 @@ describe("live vs mock transport parity", () => {
     });
   });
 
+  it("keeps the single timeline-entry overview validation in lockstep", async () => {
+    expect(await live.getTimelineOverview(timelineOverviewKey)).toEqual(
+      await mockApiClient.getTimelineOverview(timelineOverviewKey),
+    );
+    expect(await live.getTimelineOverview(timelineOverviewKey, { recentLimit: 1 })).toEqual(
+      await mockApiClient.getTimelineOverview(timelineOverviewKey, { recentLimit: 1 }),
+    );
+    // Both transports normalize a well-formed unknown key to `undefined`.
+    expect(await live.getTimelineOverview(missingTimelineEntryKey)).toBeUndefined();
+    expect(await mockApiClient.getTimelineOverview(missingTimelineEntryKey)).toBeUndefined();
+
+    // Malformed composite keys and out-of-range page bounds surface the same
+    // shared 422 envelope on both transports.
+    for (const key of ["not-a-key", `bogus:${filmId}`]) {
+      const liveError = await live.getTimelineOverview(key).catch((cause) => cause);
+      const mockError = await mockApiClient.getTimelineOverview(key).catch((cause) => cause);
+      expect(liveError).toMatchObject({ status: 422, code: "validation_error" });
+      expect(mockError).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    const liveLimitError = await live
+      .getTimelineOverview(timelineOverviewKey, { recentLimit: 0 })
+      .catch((cause) => cause);
+    const mockLimitError = await mockApiClient
+      .getTimelineOverview(timelineOverviewKey, { recentLimit: 0 })
+      .catch((cause) => cause);
+    expect(liveLimitError).toMatchObject({ status: 422, code: "validation_error" });
+    expect(mockLimitError).toMatchObject({ status: 422, code: "validation_error" });
+  });
+
   it("keeps the query surface in lockstep", () => {
     const mockKeys = Object.keys(mockApiClient).sort();
     const liveKeys = Object.keys(live).sort();
@@ -5195,6 +5276,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getActivity).toBe("function");
     expect(typeof typed.getTimeline).toBe("function");
     expect(typeof typed.getTimelineStats).toBe("function");
+    expect(typeof typed.getTimelineOverview).toBe("function");
     expect(typeof typed.getActivityStats).toBe("function");
     expect(typeof typed.getActivityOverview).toBe("function");
     expect(typeof typed.getDashboard).toBe("function");

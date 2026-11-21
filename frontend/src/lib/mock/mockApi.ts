@@ -5,6 +5,8 @@ import { deriveTimeline, validateTimelineArgs } from "../timeline";
 import type { TimelineOptions } from "../timeline";
 import { deriveTimelineStats, validateTimelineStatsArgs } from "../timelineStats";
 import type { TimelineStatsOptions } from "../timelineStats";
+import { deriveTimelineOverview, validateTimelineOverviewArgs } from "../timelineOverview";
+import type { TimelineOverviewOptions } from "../timelineOverview";
 import {
   deriveActivityOverview,
   validateActivityOverviewArgs,
@@ -345,6 +347,7 @@ import type {
   TagIndex,
   TagOverview,
   TagStats,
+  TimelineOverview,
   TimelineStats,
   UploadFeed,
   UploadOverview,
@@ -415,7 +418,7 @@ function delay<T>(value: T): Promise<T> {
  * `eventOverview`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `jobLogs`, `jobFeed`, `jobQueue`, `projectExports` and
- * `assetExports`, `timeline` and `timelineStats`.
+ * `assetExports`, `timeline`, `timelineStats` and `timelineOverview`.
  * Always reset with {@link clearMockFailures} afterwards.
  */
 const activeFailures = new Set<string>();
@@ -1447,6 +1450,44 @@ export async function fetchTimelineStats(
       options,
     ),
   );
+}
+
+/**
+ * Authoritative single timeline-entry overview (C374 follow-up) derived by
+ * reusing the same timeline feed derivation as the live
+ * `/timeline/{entry_key}/overview` endpoint. Router-style 422 key/limit
+ * validation, a normalized 404 for a well-formed key with no live entry
+ * (resolved to `undefined`, matching the live detail mapping) and the
+ * injectable `"timelineOverview"` failure domain keep error and empty states
+ * at parity.
+ */
+export async function fetchTimelineOverview(
+  entryKey: string,
+  options?: TimelineOverviewOptions,
+): Promise<TimelineOverview | undefined> {
+  failIfEnabled("timelineOverview");
+  validateTimelineOverviewArgs(entryKey, options);
+  try {
+    return delay(
+      deriveTimelineOverview(
+        entryKey,
+        {
+          projects: PROJECTS,
+          assets: ASSETS.map(withAssetOverrides),
+          jobs: JOBS,
+          conversations: CONVERSATIONS,
+          messages: MESSAGES,
+          comments: COMMENTS,
+          uploads: UPLOADS,
+          now: REFERENCE_NOW,
+        },
+        options,
+      ),
+    );
+  } catch (cause) {
+    if (cause instanceof ApiError && cause.status === 404) return delay(undefined);
+    throw cause;
+  }
 }
 
 /**

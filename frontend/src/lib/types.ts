@@ -233,6 +233,8 @@ export type {
   TimelineEntry,
   TimelineKind,
   TimelineKindCount,
+  TimelineOverview,
+  TimelineOverviewCounts,
   TimelineProjectCount,
   TimelineStats,
   TimelineTone,
