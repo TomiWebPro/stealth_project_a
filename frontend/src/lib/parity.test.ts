@@ -64,6 +64,12 @@ import { deriveCommentOverview, validateCommentOverviewArgs } from "./commentOve
 import type { ApiClient } from "./apiClient";
 import { deriveDashboardSummary, validateDashboardArgs } from "./dashboard";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
+import {
+  deriveAssetExports,
+  deriveProjectExports,
+  validateExportAssetArgs,
+  validateExportProjectArgs,
+} from "./exports";
 import { deriveExtensionFeed, extensionId as computeExtensionId, validateExtensionFeedArgs } from "./extensionFeed";
 import type { ExtensionFeedOptions } from "./extensionFeed";
 import { deriveExtensionOverview } from "./extensionOverview";
@@ -991,6 +997,27 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     );
   }
 
+  // Authoritative engine export paths derive one row per published asset from
+  // the same asset/project stores as `/projects/{id}/exports` (C14). Mirror the
+  // router's UUID validation and unknown-project 404 over the shared seeds.
+  // This must precede the dynamic /projects/{id} detail branch below.
+  if (/^\/projects\/[^/]+\/exports$/.test(path)) {
+    const projectId = pathParts[2] ?? "";
+    try {
+      validateExportProjectArgs(projectId);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (!PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveProjectExports(projectId, { assets: ASSETS, projects: PROJECTS });
+  }
+
   if (path === "/projects") return PROJECTS;
   if (path.startsWith("/projects/")) return PROJECTS.find((p) => p.id === id) ?? NOT_FOUND;
 
@@ -1123,6 +1150,26 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
       throw cause;
     }
+  }
+
+  // Authoritative single-asset engine export paths mirror `/assets/{id}/exports`:
+  // UUID validation, unknown-asset 404 and the project-scoped derivation. This
+  // must precede the dynamic /assets/{id} detail branch below.
+  if (/^\/assets\/[^/]+\/exports$/.test(path)) {
+    const assetId = pathParts[2] ?? "";
+    try {
+      validateExportAssetArgs(assetId);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (!ASSETS.some((asset) => asset.id === assetId)) return NOT_FOUND;
+    return deriveAssetExports(assetId, { assets: ASSETS, projects: PROJECTS });
   }
 
   if (path.startsWith("/assets/")) return ASSETS.find((a) => a.id === id) ?? NOT_FOUND;
@@ -2340,6 +2387,9 @@ function seedFetch(): typeof fetch {
 }
 
 const filmId = PROJECTS.find((p) => p.name.startsWith("Moonshot"))?.id ?? "";
+/** A published asset in the film project, used by the single-asset export probe (C14). */
+const exportAssetId =
+  ASSETS.find((a) => a.project_id === filmId && a.storage.key.includes("/Publish/"))?.id ?? "";
 const orgId = PROJECTS[0]?.org_id ?? "";
 const emptyId = PROJECTS.find((p) => p.name.startsWith("Blank Slate"))?.id ?? "";
 const failedJobId = JOBS.find((j) => j.status === "failed")?.id ?? "";
@@ -2606,6 +2656,9 @@ describe("live vs mock transport parity", () => {
       ["listProviders", (api) => api.listProviders()],
       ["getProvider", (api) => api.getProvider("prov_local")],
       ["listWorkflowTemplates", (api) => api.listWorkflowTemplates()],
+      ["getProjectExports", (api) => api.getProjectExports(filmId)],
+      ["getAssetExports", (api) => api.getAssetExports(exportAssetId)],
+      ["getAssetExports missing", (api) => api.getAssetExports("00000000-0000-4000-8000-000000000000")],
       ["getOperations", (api) => api.getOperations()],
       ["getOperationFeed", (api) => api.getOperationFeed()],
       ["getOperationFeed streaming", (api) => api.getOperationFeed({ streaming: true })],
@@ -4366,6 +4419,8 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getCommentStats).toBe("function");
     expect(typeof typed.getCommentOverview).toBe("function");
     expect(typeof typed.updateAsset).toBe("function");
+    expect(typeof typed.getProjectExports).toBe("function");
+    expect(typeof typed.getAssetExports).toBe("function");
     expect(typeof typed.search).toBe("function");
     expect(typeof typed.getSearchFeed).toBe("function");
     expect(typeof typed.getSearchOverview).toBe("function");

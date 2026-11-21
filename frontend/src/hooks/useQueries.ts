@@ -30,6 +30,7 @@ import type { ExtensionFeedOptions } from "../lib/extensionFeed";
 import type { ExtensionStatsOptions } from "../lib/extensionStats";
 import type { HomeSummary } from "../lib/homeSummary";
 import type { ImpactOptions } from "../lib/impact";
+import type { ExportRow } from "../lib/exports";
 import type { JobFeedOptions } from "../lib/jobFeed";
 import type { JobLogsOptions } from "../lib/jobLogs";
 import type { JobOverviewOptions } from "../lib/jobOverview";
@@ -1367,5 +1368,29 @@ export function useAssetImpact(
   return useQuery({
     queryKey: queryKeys.impact.asset(assetId, options),
     queryFn: () => api.getAssetImpact(assetId, options),
+  });
+}
+
+/**
+ * Authoritative engine export paths for every published asset in a project
+ * from `/projects/{id}/exports` (C14 follow-up).
+ */
+export function useProjectExports(projectId: string): UseQueryResult<readonly ExportRow[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.projectExports.list(projectId),
+    queryFn: () => api.getProjectExports(projectId),
+  });
+}
+
+/**
+ * Authoritative engine export paths for a single asset from
+ * `/assets/{id}/exports`; an unknown asset resolves to undefined (C14 follow-up).
+ */
+export function useAssetExports(assetId: string): UseQueryResult<readonly ExportRow[] | undefined> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.assetExports.list(assetId),
+    queryFn: () => api.getAssetExports(assetId),
   });
 }

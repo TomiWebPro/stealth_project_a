@@ -542,4 +542,10 @@ export const queryKeys = {
     asset: (assetId: string, options: ImpactOptions = {}) =>
       ["impact", "asset", assetId, options.maxDepth ?? "all"] as const,
   },
+  projectExports: {
+    list: (projectId: string) => ["project-exports", "list", projectId] as const,
+  },
+  assetExports: {
+    list: (assetId: string) => ["asset-exports", "list", assetId] as const,
+  },
 } as const;

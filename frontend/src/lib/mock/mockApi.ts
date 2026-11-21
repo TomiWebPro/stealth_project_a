@@ -84,6 +84,13 @@ import {
   validateExtensionStatsArgs,
 } from "../extensionStats";
 import type { ExtensionStatsOptions } from "../extensionStats";
+import {
+  deriveAssetExports,
+  deriveProjectExports,
+  validateExportAssetArgs,
+  validateExportProjectArgs,
+} from "../exports";
+import type { ExportRow } from "../exports";
 import type { HomeSummary } from "../homeSummary";
 import { deriveLineageFeed, validateLineageFeedArgs } from "../lineageFeed";
 import type { LineageFeedOptions } from "../lineageFeed";
@@ -368,7 +375,8 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
- * `membershipOverview`, `jobLogs`, `jobFeed` and `jobQueue`.
+ * `membershipOverview`, `jobLogs`, `jobFeed`, `jobQueue`, `projectExports` and
+ * `assetExports`.
  * Always reset with {@link clearMockFailures} afterwards.
  */
 const activeFailures = new Set<string>();
@@ -1745,6 +1753,44 @@ export async function fetchWorkflowTemplates(projectId?: string): Promise<readon
     return true;
   }).sort((a, b) => a.name.localeCompare(b.name));
   return delay(templates);
+}
+
+/**
+ * Authoritative engine export paths for a project (C14 follow-up), derived
+ * from the same asset/project seeds as the live `/projects/{id}/exports`
+ * endpoint. Asset patches are consulted so edits stay in sync. Router-style
+ * UUID validation, a normalized 404 for an unknown project and the injectable
+ * `"projectExports"` failure domain keep error states at parity with live mode.
+ */
+export async function fetchProjectExports(projectId: string): Promise<readonly ExportRow[]> {
+  failIfEnabled("projectExports");
+  validateExportProjectArgs(projectId);
+  return delay(
+    deriveProjectExports(projectId, {
+      assets: ASSETS.map(withAssetOverrides),
+      projects: PROJECTS,
+    }),
+  );
+}
+
+/**
+ * Authoritative engine export paths for one asset (C14 follow-up), derived
+ * from the same seeds as the live `/assets/{id}/exports` endpoint. An unknown
+ * asset resolves to `undefined` (mirroring the live 404-to-undefined mapping);
+ * router-style UUID validation and the injectable `"assetExports"` failure
+ * domain keep error states at parity with live mode.
+ */
+export async function fetchAssetExports(
+  assetId: string,
+): Promise<readonly ExportRow[] | undefined> {
+  failIfEnabled("assetExports");
+  validateExportAssetArgs(assetId);
+  return delay(
+    deriveAssetExports(assetId, {
+      assets: ASSETS.map(withAssetOverrides),
+      projects: PROJECTS,
+    }),
+  );
 }
 
 /** Static operation catalog (pipeline stages 1-9). */

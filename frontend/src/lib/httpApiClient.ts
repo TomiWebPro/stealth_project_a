@@ -54,6 +54,7 @@ import { extensionFeedQueryParams } from "./extensionFeed";
 import type { ExtensionFeedOptions } from "./extensionFeed";
 import { extensionStatsQueryParams } from "./extensionStats";
 import type { ExtensionStatsOptions } from "./extensionStats";
+import type { ExportRow } from "./exports";
 import type { HomeSummary } from "./homeSummary";
 import { impactQueryParams } from "./impact";
 import type { ImpactOptions } from "./impact";
@@ -1048,6 +1049,21 @@ export function createHttpApiClient(
         limit: 200,
       });
       return [...templates].sort((a, b) => a.name.localeCompare(b.name));
+    },
+
+    /** Authoritative engine export paths for a project from GET /projects/{id}/exports (C14 follow-up). */
+    getProjectExports(projectId: string): Promise<readonly ExportRow[]> {
+      return request<ExportRow[]>(`/projects/${encodeURIComponent(projectId)}/exports`);
+    },
+
+    /** Authoritative engine export paths for one asset from GET /assets/{id}/exports (404 → undefined). */
+    async getAssetExports(assetId: string): Promise<readonly ExportRow[] | undefined> {
+      try {
+        return await request<ExportRow[]>(`/assets/${encodeURIComponent(assetId)}/exports`);
+      } catch (cause) {
+        if (cause instanceof ApiError && cause.status === 404) return undefined;
+        throw cause;
+      }
     },
 
     getOperations: () => request<OperationCatalog>("/operations"),

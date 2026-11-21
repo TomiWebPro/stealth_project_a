@@ -26,6 +26,7 @@ import type { EventOverviewOptions } from "./eventOverview";
 import type { EventStatsOptions } from "./eventStats";
 import type { ExtensionFeedOptions } from "./extensionFeed";
 import type { ExtensionStatsOptions } from "./extensionStats";
+import type { ExportRow } from "./exports";
 import type { HomeSummary } from "./homeSummary";
 import type { ImpactOptions } from "./impact";
 import type { JobFeedOptions } from "./jobFeed";
@@ -441,6 +442,18 @@ export interface ApiClient {
    */
   getProviderOverview(providerId: string): Promise<ProviderOverview | undefined>;
   listWorkflowTemplates(projectId?: string): Promise<readonly Asset[]>;
+  /**
+   * Authoritative engine export paths for every published asset in a project
+   * from `/projects/{id}/exports`; an unknown project surfaces a normalized
+   * 404 `ApiError` (C14 follow-up).
+   */
+  getProjectExports(projectId: string): Promise<readonly ExportRow[]>;
+  /**
+   * Authoritative engine export paths for a single asset from
+   * `/assets/{id}/exports`; an unknown asset resolves to `undefined` (C14
+   * follow-up).
+   */
+  getAssetExports(assetId: string): Promise<readonly ExportRow[] | undefined>;
   /** Static operation catalog (pipeline stages 1-9). */
   getOperations(): Promise<OperationCatalog>;
   /** Deterministic authoritative operation feed derived by `/operations/feed`, optionally filtered/limited (C189). */
@@ -624,6 +637,8 @@ export const mockApiClient: ApiClient = {
   getProvider: mockApi.fetchProvider,
   getProviderOverview: mockApi.fetchProviderOverview,
   listWorkflowTemplates: mockApi.fetchWorkflowTemplates,
+  getProjectExports: mockApi.fetchProjectExports,
+  getAssetExports: mockApi.fetchAssetExports,
   getOperations: mockApi.fetchOperations,
   getOperationFeed: mockApi.fetchOperationFeed,
   getOperationStats: mockApi.fetchOperationStats,
