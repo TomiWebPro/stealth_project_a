@@ -117,6 +117,7 @@ import {
   fetchUploadOverview,
   fetchUploadStats,
   fetchMembershipOverview,
+  fetchMembershipStats,
   fetchUserOverview,
   fetchVersionOverview,
   fetchWorkflowTemplates,
@@ -3892,5 +3893,64 @@ describe("mock API user stats (C337 follow-up)", () => {
     await expect(fetchUserStats()).rejects.toMatchObject({ status: 503, code: "mock_failure" });
     clearMockFailures();
     await expect(fetchUserStats()).resolves.toBeDefined();
+  });
+});
+
+describe("mock API membership stats (C361 follow-up)", () => {
+  const orgId = ORGANIZATIONS.find((org) => org.name.startsWith("Studio Northlight"))?.id ?? "";
+
+  it("derives seed-backed zero-filled metrics with a generated-at stamp", async () => {
+    const stats = await fetchMembershipStats();
+    expect(stats.generated_at).toBe(REFERENCE_NOW);
+    expect(stats.total_memberships).toBe(ORGANIZATION_MEMBERS.length);
+    expect(stats.total_organizations).toBe(ORGANIZATIONS.length);
+    expect(stats.by_role?.reduce((sum, bucket) => sum + bucket.members, 0)).toBe(
+      stats.total_memberships,
+    );
+    expect(stats.by_organization?.reduce((sum, bucket) => sum + bucket.members, 0)).toBe(
+      stats.total_memberships,
+    );
+    expect(stats.average_memberships_per_user).toBeGreaterThan(0);
+    expect(stats.newest_membership_at).toBeTruthy();
+  });
+
+  it("narrows both breakdowns by org/role and zero-fills an unknown-but-valid org", async () => {
+    const scoped = await fetchMembershipStats({ orgId });
+    expect(scoped.total_organizations).toBe(1);
+    expect(scoped.total_memberships).toBe(
+      ORGANIZATION_MEMBERS.filter((member) => member.org_id === orgId).length,
+    );
+    const filtered = await fetchMembershipStats({ role: "owner" });
+    expect(filtered.total_memberships).toBe(
+      ORGANIZATION_MEMBERS.filter((member) => member.role === "owner").length,
+    );
+    const unknown = await fetchMembershipStats({ orgId: "00000000-0000-4000-8000-000000000000" });
+    expect(unknown).toMatchObject({
+      total_memberships: 0,
+      total_organizations: 0,
+      total_users: 0,
+      by_organization: [],
+      average_memberships_per_user: 0,
+      newest_membership_at: null,
+    });
+    expect(unknown.by_role?.every((bucket) => bucket.members === 0)).toBe(true);
+  });
+
+  it("mirrors router validation and surfaces the injected failure", async () => {
+    await expect(fetchMembershipStats({ orgId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(
+      fetchMembershipStats({ role: "root" as never }),
+    ).rejects.toMatchObject({ status: 422, code: "validation_error" });
+
+    setMockFailure("membershipStats");
+    await expect(fetchMembershipStats()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+    await expect(fetchMembershipStats()).resolves.toBeDefined();
   });
 });

@@ -114,6 +114,7 @@ export type {
   MembershipFeedItem,
   MembershipOverview,
   MembershipOverviewCounts,
+  MembershipStats,
   Message,
   MessageCreate,
   MessageFeed,

@@ -383,6 +383,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the membership stats key by organization and role", () => {
+    expect(queryKeys.membershipStats.summary()).toEqual([
+      "membership-stats",
+      "summary",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.membershipStats.summary({ orgId: "o1", role: "owner" })).toEqual([
+      "membership-stats",
+      "summary",
+      "o1",
+      "owner",
+    ]);
+  });
+
   it("scopes the user feed key by organization and page bound", () => {
     expect(queryKeys.userFeed.feed()).toEqual(["user-feed", "feed", "all", "all"]);
     expect(queryKeys.userFeed.feed({ orgId: "o1", limit: 5 })).toEqual([

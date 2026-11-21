@@ -84,6 +84,8 @@ import { membershipOverviewQueryParams } from "./membershipOverview";
 import type { MembershipOverviewOptions } from "./membershipOverview";
 import { membershipFeedQueryParams } from "./membershipFeed";
 import type { MembershipFeed, MembershipFeedOptions } from "./membershipFeed";
+import { membershipStatsQueryParams } from "./membershipStats";
+import type { MembershipStatsOptions } from "./membershipStats";
 import { userOverviewQueryParams } from "./userOverview";
 import type { UserOverviewOptions } from "./userOverview";
 import { organizationStatsQueryParams } from "./organizationStats";
@@ -207,6 +209,7 @@ import type {
   LineageOverview,
   LineageStats,
   MembershipOverview,
+  MembershipStats,
   Message,
   MessageCreate,
   MessageFeed,
@@ -698,6 +701,11 @@ export function createHttpApiClient(
     /** Newest-first authoritative membership feed derived by `/memberships/feed`. */
     getMembershipFeed(options?: MembershipFeedOptions): Promise<MembershipFeed> {
       return request<MembershipFeed>("/memberships/feed", membershipFeedQueryParams(options));
+    },
+
+    /** Authoritative membership metrics derived by `/memberships/stats` (C361). */
+    getMembershipStats(options?: MembershipStatsOptions): Promise<MembershipStats> {
+      return request<MembershipStats>("/memberships/stats", membershipStatsQueryParams(options));
     },
 
     /** Authoritative production-pipeline metrics derived by `/pipelines/stats`. */

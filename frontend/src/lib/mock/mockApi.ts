@@ -145,6 +145,8 @@ import {
 import type { MembershipOverviewOptions } from "../membershipOverview";
 import { deriveMembershipFeed, validateMembershipFeedArgs } from "../membershipFeed";
 import type { MembershipFeed, MembershipFeedOptions } from "../membershipFeed";
+import { deriveMembershipStats, validateMembershipStatsArgs } from "../membershipStats";
+import type { MembershipStats, MembershipStatsOptions } from "../membershipStats";
 import { deriveUserOverview, validateUserOverviewArgs } from "../userOverview";
 import type { UserOverviewOptions } from "../userOverview";
 import {
@@ -986,6 +988,26 @@ export async function fetchMembershipFeed(
         members: ORGANIZATION_MEMBERS,
         now: REFERENCE_NOW,
       },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative membership statistics (C361) derived from the same organization/
+ * membership seeds as the live `/memberships/stats` endpoint. Router-style 422
+ * validation for a malformed org id / invalid role, a zero-filled snapshot for
+ * an unknown-but-valid org and the `"membershipStats"` failure domain keep
+ * error/empty states at parity with live mode.
+ */
+export async function fetchMembershipStats(
+  options?: MembershipStatsOptions,
+): Promise<MembershipStats> {
+  failIfEnabled("membershipStats");
+  validateMembershipStatsArgs(options);
+  return delay(
+    deriveMembershipStats(
+      { organizations: ORGANIZATIONS, members: ORGANIZATION_MEMBERS, now: REFERENCE_NOW },
       options,
     ),
   );

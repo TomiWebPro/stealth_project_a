@@ -39,6 +39,7 @@ import type { OrganizationFeedOptions } from "./organizationFeed";
 import type { OrganizationOverviewOptions } from "./organizationOverview";
 import type { MembershipOverviewOptions } from "./membershipOverview";
 import type { MembershipFeedOptions } from "./membershipFeed";
+import type { MembershipStatsOptions } from "./membershipStats";
 import type { MessageFeedOptions } from "./messageFeed";
 import type { MessageStatsOptions } from "./messageStats";
 import type { MessageOverviewOptions } from "./messageOverview";
@@ -310,6 +311,10 @@ export const queryKeys = {
         options.role ?? "all",
         options.limit ?? "all",
       ] as const,
+  },
+  membershipStats: {
+    summary: (options: MembershipStatsOptions = {}) =>
+      ["membership-stats", "summary", options.orgId ?? "all", options.role ?? "all"] as const,
   },
   pipelineStats: {
     summary: (options: PipelineStatsOptions = {}) =>

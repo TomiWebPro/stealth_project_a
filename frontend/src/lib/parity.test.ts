@@ -116,6 +116,8 @@ import {
 import type { MembershipOverviewOptions } from "./membershipOverview";
 import { deriveMembershipFeed, validateMembershipFeedArgs } from "./membershipFeed";
 import type { MembershipFeedOptions } from "./membershipFeed";
+import { deriveMembershipStats, validateMembershipStatsArgs } from "./membershipStats";
+import type { MembershipStatsOptions } from "./membershipStats";
 import { deriveUserOverview, validateUserOverviewArgs } from "./userOverview";
 import type { UserOverviewOptions } from "./userOverview";
 import {
@@ -2048,6 +2050,34 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     );
   }
 
+  // Authoritative membership metrics derive a zero-filled snapshot fresh from
+  // the shared auth stores, mirroring the router's 422 validation, org/role
+  // scopes and repository derivation so live and mock agree exactly. An unknown
+  // (well-formed) org yields a zero-filled 200, never a 404.
+  if (path === "/memberships/stats") {
+    const org = params.get("org_id") ?? undefined;
+    const role = params.get("role") ?? undefined;
+    const options: MembershipStatsOptions = {
+      ...(org !== undefined ? { orgId: org } : {}),
+      ...(role !== undefined ? { role: role as MembershipStatsOptions["role"] } : {}),
+    };
+    try {
+      validateMembershipStatsArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveMembershipStats(
+      { organizations: ORGANIZATIONS, members: ORGANIZATION_MEMBERS, now: REFERENCE_NOW },
+      options,
+    );
+  }
+
   // Authoritative organization/membership stats are derived from the auth store
   // on every call; reproduce the router's 422 validation and the repository
   // derivation over the shared seeds so live and mock agree exactly. An unknown
@@ -2909,6 +2939,13 @@ describe("live vs mock transport parity", () => {
       [
         "getMembershipFeed unknown org",
         (api) => api.getMembershipFeed({ orgId: "00000000-0000-4000-8000-000000000000" }),
+      ],
+      ["getMembershipStats", (api) => api.getMembershipStats()],
+      ["getMembershipStats scoped", (api) => api.getMembershipStats({ orgId })],
+      ["getMembershipStats filtered", (api) => api.getMembershipStats({ role: "owner" })],
+      [
+        "getMembershipStats unknown org",
+        (api) => api.getMembershipStats({ orgId: "00000000-0000-4000-8000-000000000000" }),
       ],
       ["getPipelineStats", (api) => api.getPipelineStats()],
       ["getPipelineStats scoped", (api) => api.getPipelineStats({ projectId: filmId })],
@@ -4767,6 +4804,17 @@ describe("live vs mock transport parity", () => {
       expect(liveMembershipFeed422).toMatchObject({ status: 422, code: "validation_error" });
     }
 
+    // Both transports reject a malformed org id or invalid role on the
+    // membership stats snapshot with the same 422 envelope.
+    for (const bad of [{ orgId: "not-a-uuid" }, { role: "superuser" as never }]) {
+      const [mockMembershipStats422, liveMembershipStats422] = await Promise.all([
+        mockApiClient.getMembershipStats(bad).catch((cause) => cause),
+        live.getMembershipStats(bad).catch((cause) => cause),
+      ]);
+      expect(mockMembershipStats422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveMembershipStats422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
     // Both transports zero-fill an unknown (well-formed) org scope and reject a
     // malformed org id with the same 422 envelope.
     expect(await live.getOrganizationStats({ orgId: missingId })).toEqual(
@@ -5087,6 +5135,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getUserOverview).toBe("function");
     expect(typeof typed.getMembershipOverview).toBe("function");
     expect(typeof typed.getMembershipFeed).toBe("function");
+    expect(typeof typed.getMembershipStats).toBe("function");
     expect(typeof typed.getPipelineStats).toBe("function");
     expect(typeof typed.getPipelineFeed).toBe("function");
     expect(typeof typed.getChainOverview).toBe("function");

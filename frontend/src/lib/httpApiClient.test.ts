@@ -4986,6 +4986,60 @@ describe("createHttpApiClient user stats", () => {
   });
 });
 
+describe("createHttpApiClient membership stats", () => {
+  const stats = {
+    total_memberships: 5,
+    total_organizations: 1,
+    total_users: 4,
+    by_role: [
+      { role: "owner", members: 1 },
+      { role: "admin", members: 1 },
+      { role: "member", members: 2 },
+      { role: "viewer", members: 1 },
+    ],
+    by_organization: [{ org_id: "11111111-1111-4111-8111-111111111111", members: 5 }],
+    average_memberships_per_user: 1.25,
+    newest_membership_at: "2026-01-06T00:00:00Z",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /memberships/stats with the org/role scopes and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/memberships/stats": stats });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getMembershipStats()).resolves.toEqual(stats);
+    await expect(
+      api.getMembershipStats({
+        orgId: "11111111-1111-4111-8111-111111111111",
+        role: "owner",
+      }),
+    ).resolves.toEqual(stats);
+
+    const first = new URL(calls[0] ?? "");
+    expect(first.pathname).toBe(`${API_PREFIX}/memberships/stats`);
+    expect(first.searchParams.get("org_id")).toBeNull();
+    expect(first.searchParams.get("role")).toBeNull();
+    const second = new URL(calls[1] ?? "");
+    expect(second.searchParams.get("org_id")).toBe("11111111-1111-4111-8111-111111111111");
+    expect(second.searchParams.get("role")).toBe("owner");
+  });
+
+  it("surfaces the shared validation envelope instead of swallowing it", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid membership role." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getMembershipStats({ role: "root" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid membership role.",
+    });
+  });
+});
+
 describe("getUserFeed", () => {
   const feed = {
     items: [

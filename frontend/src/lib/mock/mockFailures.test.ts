@@ -125,6 +125,7 @@ import {
   fetchUploadStats,
   fetchMembershipOverview,
   fetchMembershipFeed,
+  fetchMembershipStats,
   fetchUserOverview,
   fetchVersionFeed,
   fetchVersionOverview,
@@ -238,6 +239,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchExtensionFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchMembershipOverview(ORGANIZATIONS[0]?.id ?? "", USERS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchMembershipFeed()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchMembershipStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchEventOverview(JOB_EVENTS[0]?.job_id ?? "", JOB_EVENTS[0]?.seq ?? 0)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProjectExports(projectId)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchAssetExports(ASSETS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
@@ -579,6 +581,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchUserStats()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the membership stats domain", async () => {
+    setMockFailure("membershipStats");
+
+    await expect(fetchMembershipStats()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchMembershipStats()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the organization overview domain", async () => {
@@ -1241,6 +1255,7 @@ describe("mock error-state fakes", () => {
         ["userOverview", () => fetchUserOverview(USERS[0]?.id ?? "")],
         ["membershipOverview", () => fetchMembershipOverview(ORGANIZATIONS[0]?.id ?? "", USERS[0]?.id ?? "")],
         ["membershipFeed", () => fetchMembershipFeed()],
+        ["membershipStats", () => fetchMembershipStats()],
         ["extensionStats", () => fetchExtensionStats()],
         ["operations", () => fetchOperations()],
         ["capabilities", () => fetchCapabilities()],
