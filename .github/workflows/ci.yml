@@ -9344,6 +9344,140 @@ jobs:
                     and bool(acblb.get("error", {}).get("request_id")),
                     ac_bad_limit_res.text)
 
+          # Authoritative version calendar (C394 backend / C396 mocks) is the
+          # newest /api/v1 URL the live client calls via getVersionCalendar
+          # (GET /versions/calendar?project_id=&limit=): a newest-first page of
+          # active UTC days bucketed from the exact same authoritative version
+          # feed /versions/feed reads (no second index). Re-fetch the feed now so
+          # the agreement checks see the same store state. Probe the snapshot
+          # shape, the ascending per-version breakdown and its partition
+          # invariant, day shapes + newest-first ordering, agreement with the
+          # feed, the limit page bound, the project scope and the shared 404/422
+          # envelopes.
+          vc_feed = httpx.get(f"{base}/versions/feed", params={"limit": 200}, timeout=5)
+          vcfbody = vc_feed.json() if vc_feed.status_code == 200 else {}
+          vcal = httpx.get(f"{base}/versions/calendar", timeout=5)
+          vcalbody = vcal.json() if vcal.status_code == 200 else {}
+          check("versions/calendar 200 snapshot shape",
+                vcal.status_code == 200 and all(
+                    k in vcalbody for k in ("days", "total", "total_versions",
+                                           "by_version", "newest_version_at", "generated_at"))
+                and isinstance(vcalbody.get("days"), list)
+                and isinstance(vcalbody.get("total"), int) and vcalbody.get("total", -1) >= 0
+                and isinstance(vcalbody.get("total_versions"), int)
+                and vcalbody.get("total_versions", -1) >= 0
+                and isinstance(vcalbody.get("by_version"), list)
+                and bool(vcalbody.get("generated_at")),
+                vcal.text)
+          check("versions/calendar by_version breakdown shapes",
+                vcal.status_code == 200
+                and all(isinstance(v, dict) and "version" in v and "count" in v
+                        and isinstance(v.get("version"), int) and isinstance(v.get("count"), int)
+                        and v.get("count") >= 0
+                        for v in vcalbody.get("by_version", [])),
+                vcal.text)
+          vc_versions = [v.get("version") for v in vcalbody.get("by_version", [])]
+          check("versions/calendar by_version ascending unique",
+                vcal.status_code == 200 and vc_versions == sorted(set(vc_versions)),
+                vcal.text)
+          check("versions/calendar by_version partitions total_versions",
+                vcal.status_code == 200
+                and sum(v.get("count", 0) for v in vcalbody.get("by_version", []))
+                    == vcalbody.get("total_versions"),
+                vcal.text)
+          check("versions/calendar day shapes",
+                vcal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_version"), list)
+                        and all(isinstance(v, dict) and isinstance(v.get("version"), int)
+                                and isinstance(v.get("count"), int)
+                                for v in day.get("by_version", []))
+                        for day in vcalbody.get("days", [])),
+                vcal.text)
+          check("versions/calendar day by_version partitions count",
+                vcal.status_code == 200
+                and all(sum(v.get("count", 0) for v in day.get("by_version", []))
+                        == day.get("count") for day in vcalbody.get("days", [])),
+                vcal.text)
+          vc_dates = [day.get("date") for day in vcalbody.get("days", [])]
+          check("versions/calendar days newest-first",
+                vc_dates == sorted(vc_dates, reverse=True),
+                vcal.text)
+          check("versions/calendar totals invariants",
+                vcal.status_code == 200
+                and vcalbody.get("total") == len(vcalbody.get("days", []))
+                and sum(day.get("count", 0) for day in vcalbody.get("days", []))
+                    == vcalbody.get("total_versions"),
+                vcal.text)
+          check("versions/calendar agrees with feed total",
+                vcal.status_code == 200 and vc_feed.status_code == 200
+                and vcalbody.get("total_versions") == vcfbody.get("total"),
+                vcal.text)
+          check("versions/calendar newest-version recency",
+                vcal.status_code == 200 and vc_feed.status_code == 200
+                and vcalbody.get("newest_version_at")
+                    == max((i.get("created_at") for i in vcfbody.get("items", [])),
+                           default=None),
+                vcal.text)
+          check("versions/calendar derives active days",
+                vcal.status_code == 200 and vcalbody.get("total", 0) >= 1
+                and vcalbody.get("total_versions", 0) >= 2
+                and any(v.get("version") == 2 for v in vcalbody.get("by_version", []))
+                and len(vcalbody.get("days", [])) >= 1,
+                vcal.text)
+          check("versions/calendar request-id header",
+                "x-request-id" in {k.lower() for k in vcal.headers},
+                str(dict(vcal.headers)))
+          vc_limited = httpx.get(f"{base}/versions/calendar", params={"limit": 1}, timeout=5)
+          vclb = vc_limited.json() if vc_limited.status_code == 200 else {}
+          check("versions/calendar limit=1 page bound",
+                vc_limited.status_code == 200 and len(vclb.get("days", [])) <= 1
+                and vclb.get("total") == vcalbody.get("total")
+                and vclb.get("total_versions") == vcalbody.get("total_versions"),
+                vc_limited.text)
+          if project_id:
+              vc_scoped = httpx.get(
+                  f"{base}/versions/calendar", params={"project_id": project_id}, timeout=5)
+              vcsb = vc_scoped.json() if vc_scoped.status_code == 200 else {}
+              check("versions/calendar project scope 200",
+                    vc_scoped.status_code == 200
+                    and 0 <= vcsb.get("total", -1) <= vcalbody.get("total", 0)
+                    and 0 <= vcsb.get("total_versions", -1) <= vcalbody.get("total_versions", 0)
+                    and sum(v.get("count", 0) for v in vcsb.get("by_version", []))
+                        == vcsb.get("total_versions"),
+                    vc_scoped.text)
+          else:
+              check("versions/calendar project scope setup", False, "no project id available")
+          vc_missing = httpx.get(
+              f"{base}/versions/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          vc404 = vc_missing.json() if vc_missing.status_code == 404 else {}
+          check("versions/calendar 404 shared envelope",
+                vc_missing.status_code == 404
+                and vc404.get("error", {}).get("code") == "project_not_found"
+                and bool(vc404.get("error", {}).get("request_id")),
+                vc_missing.text)
+          vc_bad_project = httpx.get(
+              f"{base}/versions/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          vcbpb = vc_bad_project.json() if vc_bad_project.status_code == 422 else {}
+          check("versions/calendar 422 malformed project id envelope",
+                vc_bad_project.status_code == 422
+                and vcbpb.get("error", {}).get("code") == "validation_error"
+                and bool(vcbpb.get("error", {}).get("request_id")),
+                vc_bad_project.text)
+          for vc_bad_limit in (0, 366):
+              vc_bad_limit_res = httpx.get(
+                  f"{base}/versions/calendar", params={"limit": vc_bad_limit}, timeout=5)
+              vcblb = vc_bad_limit_res.json() if vc_bad_limit_res.status_code == 422 else {}
+              check(f"versions/calendar 422 invalid limit {vc_bad_limit} envelope",
+                    vc_bad_limit_res.status_code == 422
+                    and vcblb.get("error", {}).get("code") == "validation_error"
+                    and bool(vcblb.get("error", {}).get("request_id")),
+                    vc_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
