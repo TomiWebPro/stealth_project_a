@@ -422,6 +422,10 @@ from .tag_stats import (
     TagProjectCount,
     TagStats,
 )
+from .tag_feed import (
+    TagFeed,
+    TagFeedItem,
+)
 from .tag_overview import (
     TagOverview,
     TagOverviewCounts,
@@ -807,6 +811,9 @@ __all__ = [
     # tag stats
     "TagProjectCount",
     "TagStats",
+    # tag feed
+    "TagFeed",
+    "TagFeedItem",
     # tag overview
     "TagOverview",
     "TagOverviewCounts",

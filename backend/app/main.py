@@ -104,6 +104,7 @@ from .routers import (
     splat,
     tags,
     tag_stats,
+    tag_feed,
     tag_overview,
     tree,
     upload_feed,
@@ -488,6 +489,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(dashboard.router, prefix=API_PREFIX)
     app.include_router(tag_stats.router, prefix=API_PREFIX)
     app.include_router(tags.router, prefix=API_PREFIX)
+    # Register the literal "/tags/feed" before the nested single-tag overview so
+    # its path stays explicit against the other tag views.
+    app.include_router(tag_feed.router, prefix=API_PREFIX)
     # "/tags/{tag}/overview" is a nested single-tag view; mount it beside the
     # tag facet router so its literal suffix stays explicit against "/tags".
     app.include_router(tag_overview.router, prefix=API_PREFIX)

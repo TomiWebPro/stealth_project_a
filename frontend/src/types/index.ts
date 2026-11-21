@@ -49,6 +49,7 @@ export * from "./searchOverview";
 export * from "./dashboard";
 export * from "./tags";
 export * from "./tagStats";
+export * from "./tagFeed";
 export * from "./tagOverview";
 export * from "./impact";
 export * from "./lineageFeed";

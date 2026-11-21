@@ -390,6 +390,11 @@ All paths are prefixed with `/api/v1`.
   distinct asset-to-tag assignments, 3-decimal average and most-used tag, plus
   per-project activity) derived from the same asset store; unknown project uses
   the shared 404 envelope
+  `GET /tags/feed?project_id=&limit=` — newest-first feed of distinct tags derived
+  from the same asset store (per-tag distinct live-asset/project counts and the
+  newest-tagged-asset recency, with a case-insensitive tie-break); whole-scope
+  `total` before the page, unknown project uses the shared 404 envelope, bad
+  id/limit the shared 422
   `GET /tags/{tag}/overview?project_id=&recent_limit=` — compact single-tag snapshot
   with whole-scope counts (tagged assets/projects, assets in scope) and a bounded
   newest-first page of tagged assets reusing the canonical `AssetFeedItem` shape;
