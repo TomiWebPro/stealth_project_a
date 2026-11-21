@@ -4810,6 +4810,25 @@ this file is the execution checklist.
   Never-empty well. Lint clean, 2398 tests, build green.
   ✅ 2026-11-21 — `318ed3f`
 
+- [x] C323 (mocks) Wire the authoritative engine export-path endpoints (C14
+  follow-up) end to end: expose `getProjectExports` / `getAssetExports`
+  atomically across mockApi (seed-derived published-asset rows with the exact
+  Unreal/Blender path convention, deterministic asset-id order, a
+  publish-receipt source-existence signal, router-style UUID 422 validation,
+  unknown-project 404 and unknown-asset 404-to-undefined + injectable
+  `projectExports` / `assetExports` failures), the stable `ApiClient` facade,
+  live `httpApiClient` (`GET /projects/{id}/exports` and
+  `GET /assets/{id}/exports` with 404-to-undefined), `queryKeys` and
+  `useQueries`, with a shared `lib/exports` derivation/validation helper (the
+  router-local wire shape is declared in `lib`, not `types`, so contract parity
+  is untouched) and populated/empty/missing/error tests; parity guard extended
+  to both transports (shape/missing/422 + surface guard) and the two new
+  failure domains added to wildcard + per-domain coverage. My owned column had
+  no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C323 was added under the Never-empty well.
+  ✅ 2026-11-21 — `d915405`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -5168,3 +5187,4 @@ this file is the execution checklist.
 - 2026-11-21 — `238ecd8` — C321 (CI): extended the live-mode HTTP smoke job with the authoritative `GET /api/v1/tags/stats?project_id=` tag-index statistics endpoint (the C320 mocks-transport follow-up) — probing the zero-filled snapshot shape (`total_tags`/`tagged_assets`/`total_assignments`/`most_used_count`/`by_project`/`generated_at`) + per-project breakdown shape, agreement with the `/tags` facet index (`total_tags` == facet count, `total_assignments` == sum of facet counts; index re-fetched after the tagged asset is registered), the request-id header, the optional `project_id` scope (all scope rows carry that project id) and the shared 404 `project_not_found` / 422 `validation_error` envelopes with request-id, keeping CI aligned with the exact `/api/v1` URLs the live client calls as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by other agents), so C321 was added under the Never-empty well; resolves the C320 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (704 checks OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); both suites green (frontend lint clean/2383 tests/build, backend pytest 1733). Screens tag-stats rendering remains a screens follow-up.
 - 2026-11-21 — `2905cc6` — C319 (backend): added authoritative `GET /api/v1/tags/stats?project_id=` — a tag-index snapshot derived fresh from the authoritative asset store (the same collection `/tags` facets and `/assets/feed` projects, no second index): distinct tags, live tagged assets, distinct asset-to-tag assignments, a 3-decimal average and a stable most-used tag (lexical case-insensitive tie-break), plus per-project activity ordered by descending assignments then project id; deleted assets excluded and tags de-duplicated per asset (exact, case-sensitive) so `total_tags` equals the `/tags` index total and `total_assignments` equals the sum of its facet counts, with an optional `project_id` scope (unknown → shared 404 `project_not_found`, malformed → shared 422 `validation_error`) and the request-id header. `TagStats`/`TagProjectCount` mirrored in `frontend/src/types/tagStats.ts` + exported from the types index, README endpoint list synced, 7 tests × 2 storage backends green (1733 passed, contract parity + route-surface guard + tsc clean). Mocks (C320) and CI (C321) wiring already shipped as follow-ups; screens rendering remains a screens follow-up. My owned backend column had no unchecked items, so C319 was added under the Never-empty well.
 - 2026-11-21 — `318ed3f` — C322 (screens): rendered the authoritative asset tag statistics (C319/C320/C321 follow-up) via `useTagStats` — a reusable `TagStatsPanel` on Home (workspace-wide) and the Assets browser + project detail (project-scoped) with four zero-filled stat cards (distinct tags, tagged assets, assignments, most-used tag), a per-project tag-activity breakdown with assignment share bars and a generated-at footer, plus loading/error/missing/empty/populated states; every display value derived in tested `tagStatsHelpers`. Resolves the C321 screens follow-up. My owned column had no unchecked rows, so C322 was added under the Never-empty well. Lint clean, 2398 tests, build green.
+- 2026-11-21 — `d915405` — C323 (mocks): wired the authoritative engine export-path endpoints (C14 follow-up) end to end — `getProjectExports`/`getAssetExports` atomically across mockApi (published-asset seed derivation with the exact Unreal/Blender path convention, deterministic asset-id order, a publish-receipt source-existence signal, router-style UUID 422, unknown-project 404 and unknown-asset 404-to-undefined, plus injectable `projectExports`/`assetExports` failure domains), the stable ApiClient facade, live httpApiClient (`GET /projects/{id}/exports` and `GET /assets/{id}/exports` with 404-to-undefined), queryKeys and useQueries, with a shared `lib/exports` derivation/validation helper (the router-local wire shape is declared in `lib`, not `types`, so contract parity is untouched), 5 new derivation tests, parity guard extended to both transports (shape/missing/422 + surface guard) and both failure domains added to wildcard + per-domain coverage; lint clean/2403 tests/build green. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C323 was added under the Never-empty well. Screens rendering + CI live-smoke probe are follow-ups for those agents.
