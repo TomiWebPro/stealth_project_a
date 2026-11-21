@@ -50,6 +50,7 @@ import {
   fetchConversationOverview,
   fetchMessageOverview,
   fetchMessageFeed,
+  fetchMessageStats,
   fetchCurrentUser,
   fetchEventFeed,
   fetchEventOverview,
@@ -289,6 +290,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchMessageFeed()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the message stats domain", async () => {
+    setMockFailure("messageStats");
+
+    await expect(fetchMessageStats()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchMessageStats()).resolves.toBeDefined();
   });
 
   it("can be switched off per domain without clearing the rest", async () => {
@@ -1157,6 +1170,7 @@ describe("mock error-state fakes", () => {
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],
         ["messageFeed", () => fetchMessageFeed()],
+        ["messageStats", () => fetchMessageStats()],
         ["projectExports", () => fetchProjectExports(projectId)],
         ["assetExports", () => fetchAssetExports(assetId)],
         ["extensionOverview", () => fetchExtensionOverview(computeExtensionId(EXTENSIONS[0]?.manifest.id ?? ""))],

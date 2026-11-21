@@ -37,6 +37,7 @@ import type { OrganizationFeedOptions } from "./organizationFeed";
 import type { OrganizationOverviewOptions } from "./organizationOverview";
 import type { MembershipOverviewOptions } from "./membershipOverview";
 import type { MessageFeedOptions } from "./messageFeed";
+import type { MessageStatsOptions } from "./messageStats";
 import type { MessageOverviewOptions } from "./messageOverview";
 import type { UserOverviewOptions } from "./userOverview";
 import type { OrganizationStatsOptions } from "./organizationStats";
@@ -154,6 +155,17 @@ export const queryKeys = {
         options.projectId ?? "all",
         options.role ?? "all",
         options.limit ?? "all",
+      ] as const,
+  },
+  messageStats: {
+    summary: (options: MessageStatsOptions = {}) =>
+      [
+        "message-stats",
+        "summary",
+        options.conversationId ?? "all",
+        options.projectId ?? "all",
+        options.role ?? "all",
+        options.status ?? "all",
       ] as const,
   },
   conversationOverview: {

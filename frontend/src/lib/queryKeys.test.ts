@@ -784,6 +784,25 @@ describe("queryKeys", () => {
     ).toEqual(["message-feed", "feed", "c1", "p1", "user", 5]);
   });
 
+  it("scopes the message-stats summary key by conversation, project, role and status", () => {
+    expect(queryKeys.messageStats.summary()).toEqual([
+      "message-stats",
+      "summary",
+      "all",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.messageStats.summary({
+        conversationId: "c1",
+        projectId: "p1",
+        role: "user",
+        status: "complete",
+      }),
+    ).toEqual(["message-stats", "summary", "c1", "p1", "user", "complete"]);
+  });
+
   it("scopes the tag-stats summary key by project", () => {
     expect(queryKeys.tagStats.summary()).toEqual(["tag-stats", "summary", "all"]);
     expect(queryKeys.tagStats.summary({ projectId: "p1" })).toEqual([

@@ -4688,3 +4688,68 @@ describe("createHttpApiClient message feed (C329 follow-up)", () => {
     }
   });
 });
+
+describe("getMessageStats", () => {
+  const stats = {
+    total: 2,
+    total_conversations: 1,
+    total_projects: 1,
+    by_role: [
+      { role: "system", count: 0 },
+      { role: "user", count: 1 },
+      { role: "assistant", count: 1 },
+      { role: "tool", count: 0 },
+    ],
+    by_status: [
+      { status: "pending", count: 0 },
+      { status: "streaming", count: 0 },
+      { status: "complete", count: 2 },
+      { status: "error", count: 0 },
+    ],
+    by_conversation: [
+      { conversation_id: "0b5c1e2a-3000-4000-8000-000000000001", conversation_title: "Plan", count: 2 },
+    ],
+    total_attachments: 1,
+    average_content_length: 4.5,
+    newest_message_at: "2026-03-18T10:30:00.000Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /messages/stats with the optional scopes and filters", async () => {
+    const { fetchImpl, calls } = router({ "/messages/stats": stats });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+    const conversationId = "0b5c1e2a-3000-4000-8000-000000000001";
+    const projectId = "0b5c1e2a-1000-4000-8000-000000000001";
+
+    await expect(api.getMessageStats()).resolves.toEqual(stats);
+    await expect(
+      api.getMessageStats({ conversationId, projectId, role: "assistant", status: "streaming" }),
+    ).resolves.toEqual(stats);
+
+    const first = new URL(calls[0] ?? "");
+    expect(first.pathname).toBe(`${API_PREFIX}/messages/stats`);
+    expect(first.searchParams.get("conversation_id")).toBeNull();
+    expect(first.searchParams.get("project_id")).toBeNull();
+    expect(first.searchParams.get("role")).toBeNull();
+    expect(first.searchParams.get("status")).toBeNull();
+    const second = new URL(calls[1] ?? "");
+    expect(second.searchParams.get("conversation_id")).toBe(conversationId);
+    expect(second.searchParams.get("project_id")).toBe(projectId);
+    expect(second.searchParams.get("role")).toBe("assistant");
+    expect(second.searchParams.get("status")).toBe("streaming");
+  });
+
+  it("surfaces 404 and 422 envelopes instead of swallowing them", async () => {
+    for (const [status, code] of [
+      [404, "conversation_not_found"],
+      [404, "project_not_found"],
+      [422, "validation_error"],
+    ] as const) {
+      const failing = createHttpApiClient("http://localhost:8000", {
+        fetchImpl: (async () =>
+          jsonResponse({ error: { code, message: "failed" } }, { status })) as typeof fetch,
+      });
+      await expect(failing.getMessageStats()).rejects.toMatchObject({ status, code });
+    }
+  });
+});

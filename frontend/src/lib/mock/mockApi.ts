@@ -63,6 +63,8 @@ import {
 import type { MessageOverviewOptions } from "../messageOverview";
 import { deriveMessageFeed, validateMessageFeedArgs } from "../messageFeed";
 import type { MessageFeedOptions } from "../messageFeed";
+import { deriveMessageStats, validateMessageStatsArgs } from "../messageStats";
+import type { MessageStatsOptions } from "../messageStats";
 import {
   deriveConversationStats,
   validateConversationStatsArgs,
@@ -272,6 +274,7 @@ import type {
   MessageCreate,
   MessageFeed,
   MessageOverview,
+  MessageStats,
   OperationCatalog,
   OperationFeed,
   OperationOverview,
@@ -603,6 +606,22 @@ export async function fetchMessageFeed(options?: MessageFeedOptions): Promise<Me
     options,
   );
   return delay(feed);
+}
+
+/**
+ * Authoritative message statistics (C333) derived from the same message/
+ * conversation/project stores as the live `/messages/stats` endpoint. Router-
+ * style 422 validation, normalized 404s for unknown conversation/project scopes
+ * and the `"messageStats"` failure domain keep error/empty states at parity.
+ */
+export async function fetchMessageStats(options?: MessageStatsOptions): Promise<MessageStats> {
+  failIfEnabled("messageStats");
+  validateMessageStatsArgs(options);
+  const stats = deriveMessageStats(
+    { conversations: CONVERSATIONS, messages: MESSAGES, projects: PROJECTS, now: REFERENCE_NOW },
+    options,
+  );
+  return delay(stats);
 }
 
 /**

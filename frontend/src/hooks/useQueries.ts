@@ -45,6 +45,7 @@ import type { OrganizationOverviewOptions } from "../lib/organizationOverview";
 import type { MembershipOverviewOptions } from "../lib/membershipOverview";
 import type { MessageOverviewOptions } from "../lib/messageOverview";
 import type { MessageFeedOptions } from "../lib/messageFeed";
+import type { MessageStatsOptions } from "../lib/messageStats";
 import type { UserOverviewOptions } from "../lib/userOverview";
 import type { OrganizationStatsOptions } from "../lib/organizationStats";
 import type { OrchestrationStatsOptions } from "../lib/orchestrationStats";
@@ -124,6 +125,7 @@ import type {
   MessageCreate,
   MessageFeed,
   MessageOverview,
+  MessageStats,
   OperationCatalog,
   OperationFeed,
   OperationOverview,
@@ -292,6 +294,15 @@ export function useMessageFeed(options?: MessageFeedOptions): UseQueryResult<Mes
   return useQuery({
     queryKey: queryKeys.messageFeed.feed(options),
     queryFn: () => api.getMessageFeed(options),
+  });
+}
+
+/** Authoritative message metrics from `/messages/stats`, optionally conversation/project/role/status scoped (C333). */
+export function useMessageStats(options?: MessageStatsOptions): UseQueryResult<MessageStats> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.messageStats.summary(options),
+    queryFn: () => api.getMessageStats(options),
   });
 }
 

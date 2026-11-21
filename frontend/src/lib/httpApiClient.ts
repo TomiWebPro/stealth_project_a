@@ -41,6 +41,8 @@ import { messageOverviewQueryParams } from "./messageOverview";
 import type { MessageOverviewOptions } from "./messageOverview";
 import { messageFeedQueryParams } from "./messageFeed";
 import type { MessageFeedOptions } from "./messageFeed";
+import { messageStatsQueryParams } from "./messageStats";
+import type { MessageStatsOptions } from "./messageStats";
 import { conversationStatsQueryParams } from "./conversationStats";
 import type { ConversationStatsOptions } from "./conversationStats";
 import type { ConversationStream } from "./conversationStream";
@@ -197,6 +199,7 @@ import type {
   MessageCreate,
   MessageFeed,
   MessageOverview,
+  MessageStats,
   OperationCatalog,
   OperationFeed,
   OperationOverview,
@@ -495,6 +498,11 @@ export function createHttpApiClient(
     /** Newest-first authoritative message feed derived by `/messages/feed` (C329). */
     getMessageFeed(options?: MessageFeedOptions): Promise<MessageFeed> {
       return request<MessageFeed>("/messages/feed", messageFeedQueryParams(options));
+    },
+
+    /** Authoritative message metrics derived by `/messages/stats` (C333). */
+    getMessageStats(options?: MessageStatsOptions): Promise<MessageStats> {
+      return request<MessageStats>("/messages/stats", messageStatsQueryParams(options));
     },
 
     /** Newest-first authoritative comment feed derived by `/comments/feed` (C149). */
