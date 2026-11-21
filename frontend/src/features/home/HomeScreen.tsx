@@ -12,6 +12,7 @@ import { ActivityCalendarPanel } from "../activity/ActivityCalendarPanel";
 import { ActivityFeedPanel } from "../activity/ActivityFeedPanel";
 import { ActivityOverviewPanel } from "../activity/ActivityOverviewPanel";
 import { ActivityStatsPanel } from "../activity/ActivityStatsPanel";
+import { CommentCalendarPanel } from "../comments/CommentCalendarPanel";
 import { CommentFeedPanel } from "../comments/CommentFeedPanel";
 import { CommentOverviewPanel } from "../comments/CommentOverviewPanel";
 import { CommentStatsPanel } from "../comments/CommentStatsPanel";
@@ -245,6 +246,10 @@ export function HomeScreen() {
         <CommentStatsPanel
           title="Workspace comment stats"
           description="Authoritative comment metrics across every project in the workspace."
+        />
+        <CommentCalendarPanel
+          title="Workspace comment calendar"
+          description="Authoritative comment days across every project, shown as a UTC heatmap."
         />
         <CommentOverviewPanel
           title="Workspace comment overview"

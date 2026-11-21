@@ -9,6 +9,7 @@ import { EmptyState, Skeleton } from "../../ui/Feedback";
 import { ActivityCalendarPanel } from "../activity/ActivityCalendarPanel";
 import { ActivityOverviewPanel } from "../activity/ActivityOverviewPanel";
 import { ActivityStatsPanel } from "../activity/ActivityStatsPanel";
+import { CommentCalendarPanel } from "../comments/CommentCalendarPanel";
 import { CommentFeedPanel } from "../comments/CommentFeedPanel";
 import { CommentOverviewPanel } from "../comments/CommentOverviewPanel";
 import { CommentStatsPanel } from "../comments/CommentStatsPanel";
@@ -424,6 +425,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project comment stats"
         description="Authoritative comment metrics scoped to this project."
+      />
+      <CommentCalendarPanel
+        projectId={projectId}
+        title="Project comment calendar"
+        description="Authoritative comment days scoped to this project, shown as a UTC heatmap."
       />
       <CommentOverviewPanel
         projectId={projectId}

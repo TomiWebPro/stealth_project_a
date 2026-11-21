@@ -11,6 +11,7 @@
  * complete zero-filled asset/project breakdown.
  */
 
+import { COMMENT_REFERENCES } from "../../lib/commentStats";
 import type {
   CommentAuthorCount,
   CommentProjectCount,
@@ -53,7 +54,8 @@ export interface CommentAuthorRow {
   readonly comments: number;
 }
 
-const REFERENCE_ORDER: readonly CommentReference[] = ["asset", "project"];
+/** Canonical reference order, sourced from `lib/commentStats` so views cannot drift. */
+const REFERENCE_ORDER: readonly CommentReference[] = COMMENT_REFERENCES;
 
 const REFERENCE_LABEL: Readonly<Record<CommentReference, string>> = {
   asset: "Asset references",
@@ -64,6 +66,15 @@ const REFERENCE_TONE: Readonly<Record<CommentReference, BadgeTone>> = {
   asset: "accent",
   project: "info",
 };
+
+/**
+ * Canonical reference metadata shared with the comment calendar view. Re-exported
+ * so the asset/project breakdown legend, tones and ordering stay identical across
+ * the comment stats and comment calendar panels (C402 screens follow-up).
+ */
+export const COMMENT_REFERENCE_ORDER: readonly CommentReference[] = REFERENCE_ORDER;
+export const COMMENT_REFERENCE_LABELS: Readonly<Record<CommentReference, string>> = REFERENCE_LABEL;
+export const COMMENT_REFERENCE_TONES: Readonly<Record<CommentReference, BadgeTone>> = REFERENCE_TONE;
 
 function clamp01(value: number): number {
   if (!Number.isFinite(value)) return 0;
