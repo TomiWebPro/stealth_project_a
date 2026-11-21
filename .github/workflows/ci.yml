@@ -8157,6 +8157,122 @@ jobs:
                 and bool(sgebbody.get("error", {}).get("request_id")),
                 sug_empty_q.text)
 
+          # Authoritative membership feed (C358 backend + C359 mocks) is the
+          # newest /api/v1 URL the live client calls via getMembershipFeed
+          # (GET /memberships/feed?org_id=&role=&limit=): a bounded, newest-first
+          # feed of org memberships derived fresh from the authoritative MEMBERS
+          # store — the same collection /orgs/{id}/members lists and /orgs/stats
+          # and /users/stats aggregate. Reuse the on-demand org created in the
+          # /orgs/feed probe and the dev user's seeded "Studio Org" owner
+          # membership. Probe the feed shape, item shapes (joined org + user
+          # identity), newest-first (joined_at, org_id, user_id) order, the
+          # whole-scope total agreeing with /users/stats, the request-id header,
+          # the limit page bound, the org/role scopes, an unknown-org zero-fill
+          # and the shared 422 envelopes.
+          mbf = httpx.get(f"{base}/memberships/feed", timeout=5)
+          mbfb = mbf.json() if mbf.status_code == 200 else {}
+          check("memberships/feed 200 feed shape",
+                mbf.status_code == 200
+                and isinstance(mbfb.get("items"), list)
+                and isinstance(mbfb.get("total"), int) and mbfb.get("total", -1) >= 0
+                and bool(mbfb.get("generated_at")),
+                mbf.text)
+          check("memberships/feed derived item shapes",
+                mbf.status_code == 200
+                and all(all(k in i for k in (
+                        "org_id", "org_name", "org_slug", "user_id", "email",
+                        "display_name", "avatar_url", "role", "joined_at"))
+                        and i.get("role") in {"owner", "admin", "member", "viewer"}
+                        and isinstance(i.get("org_name"), str) and i.get("org_name")
+                        and isinstance(i.get("org_slug"), str)
+                        and isinstance(i.get("email"), str)
+                        and isinstance(i.get("display_name"), str) and i.get("display_name")
+                        for i in mbfb.get("items", [])),
+                mbf.text)
+          check("memberships/feed derives seeded memberships",
+                mbf.status_code == 200
+                and mbfb.get("total", 0) >= 1
+                and len(mbfb.get("items", [])) >= 1
+                and any(i.get("role") == "owner" for i in mbfb.get("items", [])),
+                mbf.text)
+          mbf_keys = [(i.get("joined_at"), i.get("org_id"), i.get("user_id"))
+                      for i in mbfb.get("items", [])]
+          check("memberships/feed newest-first order",
+                mbf.status_code == 200
+                and mbf_keys == sorted(mbf_keys, reverse=True),
+                mbf.text)
+          check("memberships/feed request-id header",
+                "x-request-id" in {k.lower() for k in mbf.headers},
+                str(dict(mbf.headers)))
+          # Both views read the same authoritative MEMBERS store.
+          check("memberships/feed total agrees with users/stats",
+                mbf.status_code == 200
+                and mbfb.get("total") == usb.get("total_memberships"),
+                mbf.text)
+          mbf_limited = httpx.get(
+              f"{base}/memberships/feed", params={"limit": 1}, timeout=5)
+          mbflb = mbf_limited.json() if mbf_limited.status_code == 200 else {}
+          check("memberships/feed limit bounds page not total",
+                mbf_limited.status_code == 200
+                and len(mbflb.get("items", [])) <= 1
+                and mbflb.get("total") == mbfb.get("total"),
+                mbf_limited.text)
+          mbf_role = httpx.get(
+              f"{base}/memberships/feed", params={"role": "owner"}, timeout=5)
+          mbfrb = mbf_role.json() if mbf_role.status_code == 200 else {}
+          check("memberships/feed role filter 200",
+                mbf_role.status_code == 200
+                and all(i.get("role") == "owner" for i in mbfrb.get("items", []))
+                and 0 <= mbfrb.get("total", -1) <= mbfb.get("total", 0),
+                mbf_role.text)
+          if us_org_id:
+              mbf_scoped = httpx.get(
+                  f"{base}/memberships/feed", params={"org_id": us_org_id}, timeout=5)
+              mbfsb = mbf_scoped.json() if mbf_scoped.status_code == 200 else {}
+              check("memberships/feed org scope 200",
+                    mbf_scoped.status_code == 200
+                    and all(i.get("org_id") == us_org_id for i in mbfsb.get("items", []))
+                    and 0 <= mbfsb.get("total", -1) <= mbfb.get("total", 0),
+                    mbf_scoped.text)
+          else:
+              check("memberships/feed org scope setup", False,
+                    "no org id available")
+          mbf_unknown = httpx.get(
+              f"{base}/memberships/feed",
+              params={"org_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          mbfub = mbf_unknown.json() if mbf_unknown.status_code == 200 else {}
+          check("memberships/feed unknown org zero-fills",
+                mbf_unknown.status_code == 200
+                and mbfub.get("total") == 0
+                and mbfub.get("items") == [],
+                mbf_unknown.text)
+          mbf_bad_org = httpx.get(
+              f"{base}/memberships/feed", params={"org_id": "not-a-uuid"}, timeout=5)
+          mbfbob = mbf_bad_org.json() if mbf_bad_org.status_code == 422 else {}
+          check("memberships/feed 422 malformed org id envelope",
+                mbf_bad_org.status_code == 422
+                and mbfbob.get("error", {}).get("code") == "validation_error"
+                and bool(mbfbob.get("error", {}).get("request_id")),
+                mbf_bad_org.text)
+          mbf_bad_role = httpx.get(
+              f"{base}/memberships/feed", params={"role": "mystery"}, timeout=5)
+          mbfbrb = mbf_bad_role.json() if mbf_bad_role.status_code == 422 else {}
+          check("memberships/feed 422 invalid role envelope",
+                mbf_bad_role.status_code == 422
+                and mbfbrb.get("error", {}).get("code") == "validation_error"
+                and bool(mbfbrb.get("error", {}).get("request_id")),
+                mbf_bad_role.text)
+          for mbf_bad_limit in (0, 201):
+              mbf_bad_limit_res = httpx.get(
+                  f"{base}/memberships/feed", params={"limit": mbf_bad_limit}, timeout=5)
+              mbfblbody = (mbf_bad_limit_res.json()
+                           if mbf_bad_limit_res.status_code == 422 else {})
+              check(f"memberships/feed 422 invalid limit {mbf_bad_limit} envelope",
+                    mbf_bad_limit_res.status_code == 422
+                    and mbfblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(mbfblbody.get("error", {}).get("request_id")),
+                    mbf_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
