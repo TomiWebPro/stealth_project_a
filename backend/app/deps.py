@@ -46,6 +46,7 @@ from .repositories.comment_stats import CommentStatsRepository
 from .repositories.comment_overview import CommentOverviewRepository
 from .repositories.dashboard import DashboardRepository
 from .repositories.event_feed import EventFeedRepository
+from .repositories.event_calendar import EventCalendarRepository
 from .repositories.event_stats import EventStatsRepository
 from .repositories.event_overview import EventOverviewRepository
 from .repositories.extensions import ExtensionRepository
@@ -705,6 +706,12 @@ def get_event_feed_repository(
     return repositories.event_feed
 
 
+def get_event_calendar_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> EventCalendarRepository:
+    return repositories.event_calendar
+
+
 def get_event_stats_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> EventStatsRepository:
@@ -925,6 +932,7 @@ __all__ = [
     "get_message_stats_repository",
     "get_dashboard_repository",
     "get_event_feed_repository",
+    "get_event_calendar_repository",
     "get_event_stats_repository",
     "get_event_overview_repository",
     "get_extension_repository",

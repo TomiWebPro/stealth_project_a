@@ -36,6 +36,7 @@ from .comment_stats import CommentStatsRepository
 from .comment_overview import CommentOverviewRepository
 from .dashboard import DashboardRepository
 from .event_feed import EventFeedRepository
+from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
 from .event_overview import EventOverviewRepository
 from .extensions import ExtensionRepository
@@ -201,6 +202,7 @@ class Repositories:
     run_overview: RunOverviewRepository
     auth: AuthRepository
     event_feed: EventFeedRepository
+    event_calendar: EventCalendarRepository
     event_stats: EventStatsRepository
     event_overview: EventOverviewRepository
     extensions: ExtensionRepository
@@ -328,6 +330,7 @@ class Repositories:
         )
         organization_overview = OrganizationOverviewRepository(store, auth, clock=clock)
         event_feed = EventFeedRepository(store, projects, clock=clock)
+        event_calendar = EventCalendarRepository(event_feed, clock=clock)
         event_stats = EventStatsRepository(store, projects, clock=clock)
         event_overview = EventOverviewRepository(store, jobs, clock=clock)
         extensions = ExtensionRepository(store, clock=clock)
@@ -443,6 +446,7 @@ class Repositories:
             run_overview=run_overview,
             auth=auth,
             event_feed=event_feed,
+            event_calendar=event_calendar,
             event_stats=event_stats,
             event_overview=event_overview,
             extensions=extensions,

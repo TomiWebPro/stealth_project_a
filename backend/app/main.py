@@ -54,6 +54,7 @@ from .routers import (
     dashboard,
     events,
     event_feed,
+    event_calendar,
     event_stats,
     event_overview,
     exports,
@@ -474,10 +475,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # literal suffix stays explicit.
     app.include_router(run_overview.router, prefix=API_PREFIX)
     app.include_router(orchestration.router, prefix=API_PREFIX)
-    # "/events/feed" and "/events/stats" have no templated sibling at that
-    # segment; register them before the events stream router to keep both
-    # aggregate/feed paths explicit.
+    # "/events/feed", "/events/calendar" and "/events/stats" have no templated
+    # sibling at that segment; register them before the events stream router to
+    # keep all aggregate/feed/calendar paths explicit.
     app.include_router(event_feed.router, prefix=API_PREFIX)
+    app.include_router(event_calendar.router, prefix=API_PREFIX)
     app.include_router(event_stats.router, prefix=API_PREFIX)
     # "/jobs/{job_id}/events/{seq}/overview" is a nested single-event view; mount
     # it beside the other event routers and before events so its literal suffix

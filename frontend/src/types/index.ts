@@ -94,6 +94,7 @@ export * from "./membershipStats";
 export * from "./membershipOverview";
 export * from "./eventFeed";
 export * from "./eventStats";
+export * from "./eventCalendar";
 export * from "./eventOverview";
 export * from "./jobLogs";
 export * from "./jobQueue";

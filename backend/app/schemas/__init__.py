@@ -97,6 +97,10 @@ from .event_stats import (
     EventStats,
     EventTypeCount,
 )
+from .event_calendar import (
+    EventCalendar,
+    EventCalendarDay,
+)
 from .event_overview import (
     EventOverview,
     EventOverviewCounts,
@@ -582,6 +586,9 @@ __all__ = [
     "EventJobCount",
     "EventStats",
     "EventTypeCount",
+    # event calendar
+    "EventCalendar",
+    "EventCalendarDay",
     # event overview
     "EventOverview",
     "EventOverviewCounts",

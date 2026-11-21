@@ -298,6 +298,11 @@ All paths are prefixed with `/api/v1`.
   (zero-filled event-type breakdown, per-job event counts with recency and
   newest-event recency) derived from the authoritative job event store; an
   optional project scope joins events to jobs with shared 404/422 envelopes
+  `GET /events/calendar?project_id=&type=&limit=` — authoritative newest-first
+  page of active UTC days derived from the same event feed `/events/feed` reads
+  (each day with an ISO date, event count and a zero-filled canonical event-type
+  breakdown, plus whole-scope totals and newest-event recency); optional
+  project/type scopes narrow the same derivation with shared 404/422 envelopes
   `GET /jobs/{job_id}/events/{seq}/overview?recent_limit=` — authoritative
   single-event snapshot (event identity/lifecycle fields, joined operation/project
   names, a whole-job zero-filled event-type breakdown and the newest sibling
