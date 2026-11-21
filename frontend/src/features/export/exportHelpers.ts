@@ -1,85 +1,150 @@
-import type { Asset, Project } from "../../lib/types";
+/**
+ * Display models for the authoritative engine export paths (C14/C323/C324
+ * follow-up). `ExportRow` is the router-local wire shape declared in
+ * `lib/exports` (snake_case); every value rendered by `ExportPanel` is derived
+ * here so JSX stays free of inline derivation and mock/live transports render
+ * identically. All helpers tolerate an undefined payload so loading/error and
+ * empty states stay render-safe.
+ */
+
+import type { ExportRow, ExportTarget } from "../../lib/exports";
 import type { BadgeTone } from "../../ui/Badge";
 
-export type ExportTarget = "unreal" | "blender";
+export type { ExportTarget } from "../../lib/exports";
 
-export interface ExportRow {
+export interface ExportTargetDisplay {
+  readonly target: ExportTarget;
+  readonly label: string;
+  readonly path: string;
+  readonly ready: boolean;
+  readonly sourceExists: boolean;
+  readonly tone: BadgeTone;
+  readonly statusLabel: string;
+  readonly sourceLabel: string;
+}
+
+export interface ExportDisplayRow {
   readonly assetId: string;
+  readonly assetIdLabel: string;
   readonly assetName: string;
-  readonly assetType: Asset["type"];
+  readonly assetTypeLabel: string;
   readonly sourceKey: string;
-  readonly targets: readonly {
-    readonly target: ExportTarget;
-    readonly label: string;
-    readonly path: string;
-    readonly ready: boolean;
-  }[];
+  readonly targets: readonly ExportTargetDisplay[];
+  readonly readyCount: number;
 }
 
-const TARGET_LABEL: Readonly<Record<ExportTarget, string>> = {
-  unreal: "Unreal Engine",
-  blender: "Blender",
-};
+export const EXPORT_TARGET_FILTERS = [
+  { id: "all", label: "All" },
+  { id: "unreal", label: "Unreal" },
+  { id: "blender", label: "Blender" },
+] as const;
 
-function slug(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "") || "asset";
+export type ExportTargetFilter = (typeof EXPORT_TARGET_FILTERS)[number]["id"];
+
+/** Short, human-friendly label for an asset UUID in a compact header. */
+export function shortAssetId(id: string): string {
+  if (!id) return "—";
+  return id.length > 8 ? `${id.slice(0, 8)}…` : id;
 }
 
-function basename(key: string): string {
-  const segment = key.split("/").pop() ?? key;
-  return segment
-    .replace(/\.[^.]+$/, "")
-    .replace(/_v\d+$/i, "");
+/** Human-friendly asset-type label, falling back to a capitalised token. */
+export function assetTypeLabel(type: string): string {
+  if (!type) return "asset";
+  return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
-/**
- * Provisional UI convention (no backend export endpoint yet): published assets
- * map to engine-facing paths derived from the project slug and asset name.
- * Reversible and kept in one helper so a real convention can replace it.
- */
-export function buildExportRows(
-  assets: readonly Asset[],
-  project: Project | undefined,
-): readonly ExportRow[] {
-  const projectSlug = slug(project?.name ?? "project");
-  return assets
-    .filter((asset) => asset.storage.key.includes("/Publish/"))
-    .map((asset) => {
-      const name = slug(basename(asset.storage.key));
-      const typeFolder = asset.type === "video" ? "Video" : asset.type === "splat" ? "Splat" : "Image";
-      const version = typeof asset.version === "number" ? asset.version : 1;
-      return {
-        assetId: asset.id,
-        assetName: asset.name,
-        assetType: asset.type,
-        sourceKey: asset.storage.key,
-        targets: [
-          {
-            target: "unreal" as const,
-            label: TARGET_LABEL.unreal,
-            path: `Content/Studio/${projectSlug}/${typeFolder}/${name}_v${version}`,
-            ready: asset.type === "video" || asset.type === "image" || asset.type === "splat",
-          },
-          {
-            target: "blender" as const,
-            label: TARGET_LABEL.blender,
-            path: `//exports/${projectSlug}/${typeFolder}/${name}_v${version}`,
-            ready: asset.type === "image" || asset.type === "splat" || asset.type === "scene",
-          },
-        ],
-      };
-    });
+/** Badge status for one target: compatibility first, then published-byte signal. */
+export function targetStatusLabel(ready: boolean, sourceExists: boolean): string {
+  if (!ready) return "unsupported";
+  return sourceExists ? "ready" : "missing source";
 }
 
-export function exportSummary(rows: readonly ExportRow[]): string {
-  if (rows.length === 0) return "No published assets to export";
-  const targets = new Set(rows.flatMap((row) => row.targets.filter((target) => target.ready).map((target) => target.target)));
-  return `${rows.length} published asset${rows.length === 1 ? "" : "s"} · ${Array.from(targets).sort().join(", ") || "no compatible targets"}`;
+/** Tone for a target status badge. */
+export function targetTone(ready: boolean, sourceExists: boolean): BadgeTone {
+  if (!ready) return "neutral";
+  return sourceExists ? "success" : "warning";
 }
 
-export function exportTone(ready: boolean): BadgeTone {
-  return ready ? "success" : "neutral";
+/** Compact label describing whether published bytes are present for a target. */
+export function targetSourceLabel(sourceExists: boolean): string {
+  return sourceExists ? "source present" : "source missing";
+}
+
+/** Derive all display fields for one authoritative export target. */
+export function exportTargetDisplay(target: {
+  readonly target: ExportTarget;
+  readonly label: string;
+  readonly path: string;
+  readonly ready: boolean;
+  readonly source_exists: boolean;
+}): ExportTargetDisplay {
+  return {
+    target: target.target,
+    label: target.label,
+    path: target.path,
+    ready: target.ready,
+    sourceExists: target.source_exists,
+    tone: targetTone(target.ready, target.source_exists),
+    statusLabel: targetStatusLabel(target.ready, target.source_exists),
+    sourceLabel: targetSourceLabel(target.source_exists),
+  };
+}
+
+/** Derive all display fields for one authoritative export row. */
+export function exportDisplayRow(row: ExportRow): ExportDisplayRow {
+  const targets = row.targets.map(exportTargetDisplay);
+  return {
+    assetId: row.asset_id,
+    assetIdLabel: shortAssetId(row.asset_id),
+    assetName: row.asset_name,
+    assetTypeLabel: assetTypeLabel(row.asset_type),
+    sourceKey: row.source_key,
+    targets,
+    readyCount: targets.filter((target) => target.ready && target.sourceExists).length,
+  };
+}
+
+/** Filter and derive authoritative rows for display (never mutates the input). */
+export function exportDisplayRows(
+  rows: readonly ExportRow[] | undefined,
+  filter: ExportTargetFilter,
+): readonly ExportDisplayRow[] {
+  return (rows ?? [])
+    .map(exportDisplayRow)
+    .map((row) => ({
+      ...row,
+      targets: row.targets.filter(
+        (target) => filter === "all" || target.target === filter,
+      ),
+    }));
+}
+
+/** Count of ready-and-present targets across every authoritative row. */
+export function exportReadyCount(rows: readonly ExportRow[] | undefined): number {
+  return (rows ?? []).reduce(
+    (total, row) =>
+      total + row.targets.filter((target) => target.ready && target.source_exists).length,
+    0,
+  );
+}
+
+/** One-line summary for the panel header. */
+export function exportSummaryLabel(rows: readonly ExportRow[] | undefined): string {
+  if (!rows || rows.length === 0) return "No published assets to export";
+  const targets = new Set(
+    rows.flatMap((row) =>
+      row.targets
+        .filter((target) => target.ready && target.source_exists)
+        .map((target) => target.target),
+    ),
+  );
+  const ready = Array.from(targets).sort().join(", ");
+  return `${rows.length} published asset${rows.length === 1 ? "" : "s"} · ${
+    ready || "no ready targets"
+  }`;
+}
+
+/** True when the authoritative feed carries at least one published asset. */
+export function hasExportRows(rows: readonly ExportRow[] | undefined): boolean {
+  return Boolean(rows && rows.length > 0);
 }

@@ -20,6 +20,7 @@ import {
 import { assetPreviewUrl, assetTypeTone } from "./helpers";
 import { AssetOverviewPanel } from "./AssetOverviewPanel";
 import { AssetImpactPanel } from "../impact/AssetImpactPanel";
+import { ExportPanel } from "../export/ExportPanel";
 
 const inputClass =
   "w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-content placeholder:text-content-subtle";
@@ -192,6 +193,7 @@ export function AssetDetailPanel({ asset, assets }: AssetDetailPanelProps) {
     </Card>
     <AssetOverviewPanel assetId={asset.id} />
     <AssetImpactPanel assetId={asset.id} assets={assets} />
+    <ExportPanel assetId={asset.id} />
     </div>
   );
 }

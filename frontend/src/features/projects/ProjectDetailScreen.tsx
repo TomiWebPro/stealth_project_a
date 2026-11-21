@@ -449,7 +449,7 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
       <LineageView assets={assets} />
       <LineageGraph assets={assets} />
       <AuditFeedPanel projectId={projectId} />
-      <ExportPanel assets={assets} project={project} />
+      <ExportPanel projectId={projectId} />
     </div>
   );
 }
