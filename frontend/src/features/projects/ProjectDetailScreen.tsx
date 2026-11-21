@@ -47,6 +47,7 @@ import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
 import { TagStatsPanel } from "../tags/TagStatsPanel";
 import { TimelinePanel } from "../timeline/TimelinePanel";
+import { TimelineStatsPanel } from "../timeline/TimelineStatsPanel";
 import { AssetStatsPanel } from "../assets/AssetStatsPanel";
 import { PublishFeedPanel } from "../assets/PublishFeedPanel";
 import { PublishOverviewPanel } from "../assets/PublishOverviewPanel";
@@ -213,6 +214,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project timeline"
         description="A unified, newest-first stream of this project's assets, jobs, conversations, messages, comments and uploads."
+      />
+      <TimelineStatsPanel
+        projectId={projectId}
+        title="Project timeline stats"
+        description="Authoritative cross-domain metrics from the unified timeline, scoped to this project."
       />
       <ProjectFeedPanel
         orgId={project.org_id}

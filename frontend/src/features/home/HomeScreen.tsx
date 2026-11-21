@@ -19,6 +19,7 @@ import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
 import { TagStatsPanel } from "../tags/TagStatsPanel";
 import { TimelinePanel } from "../timeline/TimelinePanel";
+import { TimelineStatsPanel } from "../timeline/TimelineStatsPanel";
 import { AssetStatsPanel } from "../assets/AssetStatsPanel";
 import { PublishFeedPanel } from "../assets/PublishFeedPanel";
 import { PublishOverviewPanel } from "../assets/PublishOverviewPanel";
@@ -173,6 +174,10 @@ export function HomeScreen() {
         <TimelinePanel
           title="Workspace timeline"
           description="A unified, newest-first stream of projects, assets, jobs, conversations, messages, comments and uploads across the workspace."
+        />
+        <TimelineStatsPanel
+          title="Workspace timeline stats"
+          description="Authoritative cross-domain metrics derived from the unified workspace timeline."
         />
         <ActivityFeedPanel />
         <ActivityStatsPanel
