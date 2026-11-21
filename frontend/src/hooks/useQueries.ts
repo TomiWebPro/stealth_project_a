@@ -44,6 +44,7 @@ import type { OrganizationFeedOptions } from "../lib/organizationFeed";
 import type { OrganizationOverviewOptions } from "../lib/organizationOverview";
 import type { MembershipOverviewOptions } from "../lib/membershipOverview";
 import type { MessageOverviewOptions } from "../lib/messageOverview";
+import type { MessageFeedOptions } from "../lib/messageFeed";
 import type { UserOverviewOptions } from "../lib/userOverview";
 import type { OrganizationStatsOptions } from "../lib/organizationStats";
 import type { OrchestrationStatsOptions } from "../lib/orchestrationStats";
@@ -121,6 +122,7 @@ import type {
   LineageStats,
   Message,
   MessageCreate,
+  MessageFeed,
   MessageOverview,
   OperationCatalog,
   OperationFeed,
@@ -281,6 +283,15 @@ export function useConversationFeed(options?: ConversationFeedOptions): UseQuery
   return useQuery({
     queryKey: queryKeys.conversationFeed.feed(options),
     queryFn: () => api.getConversationFeed(options),
+  });
+}
+
+/** Newest-first authoritative message feed from `/messages/feed`, optionally conversation/project/role scoped (C329). */
+export function useMessageFeed(options?: MessageFeedOptions): UseQueryResult<MessageFeed> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.messageFeed.feed(options),
+    queryFn: () => api.getMessageFeed(options),
   });
 }
 

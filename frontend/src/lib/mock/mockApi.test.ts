@@ -51,6 +51,7 @@ import {
   fetchConversations,
   fetchConversationStats,
   fetchConversationFeed,
+  fetchMessageFeed,
   fetchConversationOverview,
   fetchMessageOverview,
   fetchCurrentUser,
@@ -1918,6 +1919,74 @@ describe("mock API conversation feed (C133 follow-up)", () => {
       status: 503,
       code: "mock_failure",
     });
+    clearMockFailures();
+  });
+});
+
+describe("mock API message feed (C329 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const conversationId = CONVERSATIONS.find((c) => c.project_id === filmId)?.id ?? "";
+
+  it("derives a newest-first feed with joined context and whole-scope totals", async () => {
+    const feed = await fetchMessageFeed();
+    expect(feed.generated_at).toBe(REFERENCE_NOW);
+    expect(feed.total).toBe(MESSAGES.length);
+    expect((feed.items ?? []).map((item) => item.message_id)).toEqual(
+      [...MESSAGES]
+        .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id))
+        .map((message) => message.id),
+    );
+    for (const item of feed.items ?? []) {
+      const conversation = CONVERSATIONS.find((candidate) => candidate.id === item.conversation_id);
+      const project = PROJECTS.find((candidate) => candidate.id === item.project_id);
+      expect(item.conversation_title).toBe(conversation?.title);
+      expect(item.project_name).toBe(project?.name ?? "Unknown project");
+      expect(item.content_preview).toBeTruthy();
+    }
+  });
+
+  it("scopes by conversation/project/role and bounds the page without changing the total", async () => {
+    const full = await fetchMessageFeed();
+    const paged = await fetchMessageFeed({ limit: 2 });
+    expect(paged.total).toBe(full.total);
+    expect((paged.items ?? []).length).toBe(2);
+
+    const scoped = await fetchMessageFeed({ projectId: filmId });
+    expect((scoped.items ?? []).every((item) => item.project_id === filmId)).toBe(true);
+
+    const byConversation = await fetchMessageFeed({ conversationId });
+    expect((byConversation.items ?? []).every((item) => item.conversation_id === conversationId)).toBe(true);
+
+    const byRole = await fetchMessageFeed({ role: "tool" });
+    expect(byRole).toMatchObject({ items: [], total: 0 });
+  });
+
+  it("mirrors router validation, 404s unknown conversations/projects and surfaces the injected failure", async () => {
+    for (const bad of [
+      { conversationId: "not-a-uuid" },
+      { projectId: "not-a-uuid" },
+      { role: "author" as never },
+      { limit: 0 },
+      { limit: 201 },
+    ]) {
+      await expect(fetchMessageFeed(bad)).rejects.toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+    await expect(
+      fetchMessageFeed({ conversationId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "conversation_not_found" });
+    await expect(
+      fetchMessageFeed({ projectId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "project_not_found" });
+
+    setMockFailure("messageFeed");
+    await expect(fetchMessageFeed()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
   });
 });
 

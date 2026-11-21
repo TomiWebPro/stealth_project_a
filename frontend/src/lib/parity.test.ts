@@ -192,6 +192,8 @@ import type { SearchOverviewOptions } from "./searchOverview";
 import { deriveSearchStats, validateSearchStatsArgs } from "./searchStats";
 import { deriveTagFeed, validateTagFeedArgs } from "./tagFeed";
 import type { TagFeedOptions } from "./tagFeed";
+import { deriveMessageFeed, validateMessageFeedArgs } from "./messageFeed";
+import type { MessageFeedOptions } from "./messageFeed";
 import { deriveTagIndex, validateTagArgs } from "./tags";
 import { deriveTagOverview, validateTagOverviewArgs } from "./tagOverview";
 import { deriveTagStats, validateTagStatsArgs } from "./tagStats";
@@ -1675,6 +1677,49 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     );
   }
 
+  // Authoritative message feed derives newest-first from the message/conversation/
+  // project stores; mirror the router's 422 validation and the specific 404 codes
+  // (`conversation_not_found` / `project_not_found`) over the shared seeds. This
+  // must precede the dynamic /conversations/{id} and /messages branches.
+  if (path === "/messages/feed") {
+    const conversationId = params.get("conversation_id") ?? undefined;
+    const projectId = params.get("project_id") ?? undefined;
+    const roleRaw = params.get("role");
+    const options: MessageFeedOptions = {
+      conversationId,
+      projectId,
+      role: roleRaw === null ? undefined : (roleRaw as MessageFeedOptions["role"]),
+      limit: params.get("limit") === null ? undefined : Number(params.get("limit")),
+    };
+    try {
+      validateMessageFeedArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (
+      conversationId &&
+      !CONVERSATIONS.some((conversation) => conversation.id === conversationId)
+    ) {
+      return jsonResponse(
+        { error: { code: "conversation_not_found", message: "conversation not found" } },
+        404,
+      );
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) {
+      return jsonResponse({ error: { code: "project_not_found", message: "project not found" } }, 404);
+    }
+    return deriveMessageFeed(
+      { conversations: CONVERSATIONS, messages: MESSAGES, projects: PROJECTS, now: REFERENCE_NOW },
+      options,
+    );
+  }
+
   if (path === "/conversations") {
     return CONVERSATIONS.filter((c) => c.project_id === params.get("project_id"));
   }
@@ -2819,6 +2864,11 @@ describe("live vs mock transport parity", () => {
       ["getTagFeed scoped", (api) => api.getTagFeed({ projectId: filmId })],
       ["getTagFeed limited", (api) => api.getTagFeed({ limit: 2 })],
       ["getTagFeed scoped and limited", (api) => api.getTagFeed({ projectId: filmId, limit: 1 })],
+      ["getMessageFeed", (api) => api.getMessageFeed()],
+      ["getMessageFeed scoped", (api) => api.getMessageFeed({ projectId: filmId })],
+      ["getMessageFeed by conversation", (api) => api.getMessageFeed({ conversationId })],
+      ["getMessageFeed by role", (api) => api.getMessageFeed({ role: "assistant" })],
+      ["getMessageFeed limited", (api) => api.getMessageFeed({ limit: 2 })],
       ["getTagStats", (api) => api.getTagStats()],
       ["getTagStats scoped", (api) => api.getTagStats({ projectId: filmId })],
       ["getTagOverview", (api) => api.getTagOverview(tagOverviewTag)],
@@ -3143,6 +3193,35 @@ describe("live vs mock transport parity", () => {
     await expect(mockApiClient.getTagFeed({ projectId: missingId })).rejects.toMatchObject({
       status: 404,
       code: "not_found",
+    });
+    // The message feed agrees across transports, including scoped/limited/role
+    // variants and the specific 404 codes for an unknown conversation/project
+    // (C329).
+    const seededMessageFeed = await mockApiClient.getMessageFeed();
+    expect(await live.getMessageFeed()).toEqual(seededMessageFeed);
+    expect(seededMessageFeed.total).toBeGreaterThan(0);
+    expect(seededMessageFeed.items?.length).toBeGreaterThan(0);
+    expect(await live.getMessageFeed({ conversationId, limit: 1 })).toEqual(
+      await mockApiClient.getMessageFeed({ conversationId, limit: 1 }),
+    );
+    expect(await live.getMessageFeed({ role: "assistant" })).toEqual(
+      await mockApiClient.getMessageFeed({ role: "assistant" }),
+    );
+    await expect(live.getMessageFeed({ conversationId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "conversation_not_found",
+    });
+    await expect(mockApiClient.getMessageFeed({ conversationId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "conversation_not_found",
+    });
+    await expect(live.getMessageFeed({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "project_not_found",
+    });
+    await expect(mockApiClient.getMessageFeed({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "project_not_found",
     });
     // The tag-stats snapshot agrees across transports, including its scoped
     // variant and the 404 for an unknown project (tag-stats follow-up).
@@ -4432,6 +4511,22 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockTagFeed404).toMatchObject({ status: 404, code: "not_found" });
     expect(liveTagFeed404).toMatchObject({ status: 404, code: "not_found" });
+    // Both reject a malformed message-feed conversation/project id, an invalid
+    // role or an out-of-range limit with the same 422 envelope (C329).
+    for (const bad of [
+      { conversationId: "not-a-uuid" },
+      { projectId: "not-a-uuid" },
+      { role: "author" as never },
+      { limit: 0 },
+      { limit: 201 },
+    ]) {
+      const [mockMessageFeedErr, liveMessageFeedErr] = await Promise.all([
+        mockApiClient.getMessageFeed(bad).catch((cause) => cause),
+        live.getMessageFeed(bad).catch((cause) => cause),
+      ]);
+      expect(mockMessageFeedErr).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveMessageFeedErr).toMatchObject({ status: 422, code: "validation_error" });
+    }
     // Both reject a malformed tag-overview project id / out-of-range recent
     // limit with the same 422 envelope, and normalize both 404s to undefined.
     for (const bad of [
@@ -4514,6 +4609,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getPublishOverview).toBe("function");
     expect(typeof typed.getTags).toBe("function");
     expect(typeof typed.getTagFeed).toBe("function");
+    expect(typeof typed.getMessageFeed).toBe("function");
     expect(typeof typed.getTagOverview).toBe("function");
     expect(typeof typed.getTagStats).toBe("function");
     expect(typeof typed.getAssetImpact).toBe("function");

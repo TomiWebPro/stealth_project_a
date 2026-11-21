@@ -4628,3 +4628,63 @@ describe("createHttpApiClient tag feed (C325 follow-up)", () => {
     }
   });
 });
+
+describe("createHttpApiClient message feed (C329 follow-up)", () => {
+  const feed = {
+    items: [
+      {
+        message_id: "0b5c1e2a-5100-4000-8000-000000000001",
+        conversation_id: "0b5c1e2a-3000-4000-8000-000000000001",
+        conversation_title: "Sequence plan",
+        project_id: "0b5c1e2a-1000-4000-8000-000000000001",
+        project_name: "Moonshot",
+        role: "assistant",
+        status: "complete",
+        content_preview: "a multiline message",
+        attachment_count: 1,
+        operation_id: "text-to-text",
+        created_at: "2026-03-18T10:30:00.000Z",
+      },
+    ],
+    total: 1,
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /messages/feed with the optional scopes, role and limit", async () => {
+    const { fetchImpl, calls } = router({ "/messages/feed": feed });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+    const conversationId = "0b5c1e2a-3000-4000-8000-000000000001";
+    const projectId = "0b5c1e2a-1000-4000-8000-000000000001";
+
+    await expect(api.getMessageFeed()).resolves.toEqual(feed);
+    await expect(
+      api.getMessageFeed({ conversationId, projectId, role: "assistant", limit: 5 }),
+    ).resolves.toEqual(feed);
+
+    const first = new URL(calls[0] ?? "");
+    expect(first.pathname).toBe(`${API_PREFIX}/messages/feed`);
+    expect(first.searchParams.get("conversation_id")).toBeNull();
+    expect(first.searchParams.get("project_id")).toBeNull();
+    expect(first.searchParams.get("role")).toBeNull();
+    expect(first.searchParams.get("limit")).toBeNull();
+    const second = new URL(calls[1] ?? "");
+    expect(second.searchParams.get("conversation_id")).toBe(conversationId);
+    expect(second.searchParams.get("project_id")).toBe(projectId);
+    expect(second.searchParams.get("role")).toBe("assistant");
+    expect(second.searchParams.get("limit")).toBe("5");
+  });
+
+  it("surfaces 404 and 422 envelopes instead of swallowing them", async () => {
+    for (const [status, code] of [
+      [404, "conversation_not_found"],
+      [404, "project_not_found"],
+      [422, "validation_error"],
+    ] as const) {
+      const failing = createHttpApiClient("http://localhost:8000", {
+        fetchImpl: (async () =>
+          jsonResponse({ error: { code, message: "failed" } }, { status })) as typeof fetch,
+      });
+      await expect(failing.getMessageFeed()).rejects.toMatchObject({ status, code });
+    }
+  });
+});

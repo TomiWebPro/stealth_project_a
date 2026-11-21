@@ -61,6 +61,8 @@ import {
   validateMessageOverviewArgs,
 } from "../messageOverview";
 import type { MessageOverviewOptions } from "../messageOverview";
+import { deriveMessageFeed, validateMessageFeedArgs } from "../messageFeed";
+import type { MessageFeedOptions } from "../messageFeed";
 import {
   deriveConversationStats,
   validateConversationStatsArgs,
@@ -268,6 +270,7 @@ import type {
   MembershipOverview,
   Message,
   MessageCreate,
+  MessageFeed,
   MessageOverview,
   OperationCatalog,
   OperationFeed,
@@ -373,7 +376,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `commentFeed`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `impact`, `operationStats`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionOverview`, `publishStats`, `publishFeed`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `impact`, `operationStats`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -584,6 +587,22 @@ export async function fetchConversationFeed(
   return delay(
     deriveConversationFeed(CONVERSATIONS, MESSAGES, PROJECTS, REFERENCE_NOW, options),
   );
+}
+
+/**
+ * Authoritative message feed (C329) derived from the same message/conversation/
+ * project stores as the live `/messages/feed` endpoint. Router-style 422
+ * validation, normalized 404s for unknown conversation/project scopes and the
+ * `"messageFeed"` failure domain keep error and empty states at parity.
+ */
+export async function fetchMessageFeed(options?: MessageFeedOptions): Promise<MessageFeed> {
+  failIfEnabled("messageFeed");
+  validateMessageFeedArgs(options);
+  const feed = deriveMessageFeed(
+    { conversations: CONVERSATIONS, messages: MESSAGES, projects: PROJECTS, now: REFERENCE_NOW },
+    options,
+  );
+  return delay(feed);
 }
 
 /**

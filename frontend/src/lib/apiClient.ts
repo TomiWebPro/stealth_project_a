@@ -38,6 +38,7 @@ import type { LineageFeedOptions } from "./lineageFeed";
 import type { LineageOverviewOptions } from "./lineageOverview";
 import type { LineageStatsOptions } from "./lineageStats";
 import type { MembershipOverviewOptions } from "./membershipOverview";
+import type { MessageFeedOptions } from "./messageFeed";
 import type { MessageOverviewOptions } from "./messageOverview";
 import type { UserOverviewOptions } from "./userOverview";
 import type { OperationFeedOptions } from "./operationFeed";
@@ -120,6 +121,7 @@ import type {
   MembershipOverview,
   Message,
   MessageCreate,
+  MessageFeed,
   MessageOverview,
   OperationCatalog,
   OperationFeed,
@@ -413,6 +415,8 @@ export interface ApiClient {
     messageId: string,
     options?: MessageOverviewOptions,
   ): Promise<MessageOverview | undefined>;
+  /** Newest-first authoritative message feed derived by `/messages/feed`, optionally conversation/project/role scoped (C329). */
+  getMessageFeed(options?: MessageFeedOptions): Promise<MessageFeed>;
   /**
    * Authoritative single-job snapshot (identity, event/retry counts and a
    * bounded newest-event list) from `/jobs/{id}/overview`; unknown jobs resolve
@@ -634,6 +638,7 @@ export const mockApiClient: ApiClient = {
   getProjectOverview: mockApi.fetchProjectOverview,
   getConversationOverview: mockApi.fetchConversationOverview,
   getMessageOverview: mockApi.fetchMessageOverview,
+  getMessageFeed: mockApi.fetchMessageFeed,
   getJobOverview: mockApi.fetchJobOverview,
   getEventOverview: mockApi.fetchEventOverview,
   getProjectAudit: mockApi.fetchProjectAudit,

@@ -113,6 +113,8 @@ export type {
   MembershipOverviewCounts,
   Message,
   MessageCreate,
+  MessageFeed,
+  MessageFeedItem,
   MessageOverview,
   MessageOverviewCounts,
   MessageRole,
