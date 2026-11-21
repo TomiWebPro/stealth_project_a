@@ -9614,6 +9614,140 @@ jobs:
                     and bool(pcblb.get("error", {}).get("request_id")),
                     pc_bad_limit_res.text)
 
+          # Authoritative comment calendar (C402 backend / C404 mocks) is the
+          # newest /api/v1 URL the live client calls via getCommentCalendar
+          # (GET /comments/calendar?project_id=&limit=): a newest-first page of
+          # active UTC days bucketed by each comment's created_at from the exact
+          # same authoritative comment feed /comments/feed reads (no second index).
+          # Re-fetch the feed now so the agreement checks see the same store state.
+          # Probe the snapshot shape, the zero-filled per-reference breakdown and
+          # its partition invariant, day shapes + newest-first ordering, agreement
+          # with the feed, the limit page bound, the project scope and the shared
+          # 404/422 envelopes.
+          cc_feed = httpx.get(f"{base}/comments/feed", params={"limit": 200}, timeout=5)
+          ccfbody = cc_feed.json() if cc_feed.status_code == 200 else {}
+          ccal = httpx.get(f"{base}/comments/calendar", timeout=5)
+          ccalbody = ccal.json() if ccal.status_code == 200 else {}
+          check("comments/calendar 200 snapshot shape",
+                ccal.status_code == 200 and all(
+                    k in ccalbody for k in ("days", "total", "total_comments",
+                                           "by_reference", "newest_comment_at", "generated_at"))
+                and isinstance(ccalbody.get("days"), list)
+                and isinstance(ccalbody.get("total"), int) and ccalbody.get("total", -1) >= 0
+                and isinstance(ccalbody.get("total_comments"), int)
+                and ccalbody.get("total_comments", -1) >= 0
+                and isinstance(ccalbody.get("by_reference"), list)
+                and bool(ccalbody.get("generated_at")),
+                ccal.text)
+          check("comments/calendar by_reference breakdown shapes",
+                ccal.status_code == 200
+                and all(isinstance(r, dict) and "reference" in r and "count" in r
+                        and isinstance(r.get("reference"), str) and isinstance(r.get("count"), int)
+                        and r.get("count") >= 0
+                        for r in ccalbody.get("by_reference", [])),
+                ccal.text)
+          cc_refs = {r.get("reference") for r in ccalbody.get("by_reference", [])}
+          check("comments/calendar by_reference zero-filled canonical categories",
+                ccal.status_code == 200
+                and cc_refs >= {"asset", "project"},
+                ccal.text)
+          check("comments/calendar by_reference partitions total_comments",
+                ccal.status_code == 200
+                and sum(r.get("count", 0) for r in ccalbody.get("by_reference", []))
+                    == ccalbody.get("total_comments"),
+                ccal.text)
+          check("comments/calendar day shapes",
+                ccal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_reference"), list)
+                        and all(isinstance(r, dict) and isinstance(r.get("reference"), str)
+                                and isinstance(r.get("count"), int)
+                                for r in day.get("by_reference", []))
+                        for day in ccalbody.get("days", [])),
+                ccal.text)
+          check("comments/calendar day by_reference partitions count",
+                ccal.status_code == 200
+                and all(sum(r.get("count", 0) for r in day.get("by_reference", []))
+                        == day.get("count") for day in ccalbody.get("days", [])),
+                ccal.text)
+          cc_dates = [day.get("date") for day in ccalbody.get("days", [])]
+          check("comments/calendar days newest-first",
+                cc_dates == sorted(cc_dates, reverse=True),
+                ccal.text)
+          check("comments/calendar totals invariants",
+                ccal.status_code == 200
+                and ccalbody.get("total") == len(ccalbody.get("days", []))
+                and sum(day.get("count", 0) for day in ccalbody.get("days", []))
+                    == ccalbody.get("total_comments"),
+                ccal.text)
+          check("comments/calendar agrees with feed total",
+                ccal.status_code == 200 and cc_feed.status_code == 200
+                and ccalbody.get("total_comments") == ccfbody.get("total"),
+                ccal.text)
+          check("comments/calendar newest-comment recency",
+                ccal.status_code == 200 and cc_feed.status_code == 200
+                and ccalbody.get("newest_comment_at")
+                    == max((i.get("created_at") for i in ccfbody.get("items", [])),
+                           default=None),
+                ccal.text)
+          check("comments/calendar derives active days",
+                ccal.status_code == 200 and ccalbody.get("total", 0) >= 1
+                and ccalbody.get("total_comments", 0) >= 1
+                and len(ccalbody.get("days", [])) >= 1,
+                ccal.text)
+          check("comments/calendar request-id header",
+                "x-request-id" in {k.lower() for k in ccal.headers},
+                str(dict(ccal.headers)))
+          cc_limited = httpx.get(f"{base}/comments/calendar", params={"limit": 1}, timeout=5)
+          cclb = cc_limited.json() if cc_limited.status_code == 200 else {}
+          check("comments/calendar limit=1 page bound",
+                cc_limited.status_code == 200 and len(cclb.get("days", [])) <= 1
+                and cclb.get("total") == ccalbody.get("total")
+                and cclb.get("total_comments") == ccalbody.get("total_comments"),
+                cc_limited.text)
+          if project_id:
+              cc_scoped = httpx.get(
+                  f"{base}/comments/calendar", params={"project_id": project_id}, timeout=5)
+              ccsb = cc_scoped.json() if cc_scoped.status_code == 200 else {}
+              check("comments/calendar project scope 200",
+                    cc_scoped.status_code == 200
+                    and 0 <= ccsb.get("total", -1) <= ccalbody.get("total", 0)
+                    and 0 <= ccsb.get("total_comments", -1) <= ccalbody.get("total_comments", 0)
+                    and sum(r.get("count", 0) for r in ccsb.get("by_reference", []))
+                        == ccsb.get("total_comments"),
+                    cc_scoped.text)
+          else:
+              check("comments/calendar project scope setup", False, "no project id available")
+          cc_missing = httpx.get(
+              f"{base}/comments/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          cc404 = cc_missing.json() if cc_missing.status_code == 404 else {}
+          check("comments/calendar 404 shared envelope",
+                cc_missing.status_code == 404
+                and cc404.get("error", {}).get("code") == "project_not_found"
+                and bool(cc404.get("error", {}).get("request_id")),
+                cc_missing.text)
+          cc_bad_project = httpx.get(
+              f"{base}/comments/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          ccbpb = cc_bad_project.json() if cc_bad_project.status_code == 422 else {}
+          check("comments/calendar 422 malformed project id envelope",
+                cc_bad_project.status_code == 422
+                and ccbpb.get("error", {}).get("code") == "validation_error"
+                and bool(ccbpb.get("error", {}).get("request_id")),
+                cc_bad_project.text)
+          for cc_bad_limit in (0, 366):
+              cc_bad_limit_res = httpx.get(
+                  f"{base}/comments/calendar", params={"limit": cc_bad_limit}, timeout=5)
+              ccblb = cc_bad_limit_res.json() if cc_bad_limit_res.status_code == 422 else {}
+              check(f"comments/calendar 422 invalid limit {cc_bad_limit} envelope",
+                    cc_bad_limit_res.status_code == 422
+                    and ccblb.get("error", {}).get("code") == "validation_error"
+                    and bool(ccblb.get("error", {}).get("request_id")),
+                    cc_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
