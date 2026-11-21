@@ -37,6 +37,7 @@ import { UploadFeedPanel } from "../uploads/UploadFeedPanel";
 import { UploadOverviewPanel } from "../uploads/UploadOverviewPanel";
 import { UploadStatsPanel } from "../uploads/UploadStatsPanel";
 import { OrganizationStatsPanel } from "../workspaces/OrganizationStatsPanel";
+import { UserFeedPanel } from "../workspaces/UserFeedPanel";
 import { UserStatsPanel } from "../workspaces/UserStatsPanel";
 import { DashboardPanel } from "./DashboardPanel";
 import {
@@ -188,6 +189,10 @@ export function HomeScreen() {
         <UserStatsPanel
           title="Workspace user stats"
           description="Authoritative account and membership metrics across the whole workspace."
+        />
+        <UserFeedPanel
+          title="Workspace user feed"
+          description="Newest-first registered accounts across the whole workspace."
         />
         <ConversationStatsPanel
           title="Workspace conversation stats"

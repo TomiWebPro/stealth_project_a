@@ -15,6 +15,7 @@ import { MembershipOverviewPanel } from "./MembershipOverviewPanel";
 import { OrganizationFeedPanel } from "./OrganizationFeedPanel";
 import { OrganizationOverviewPanel } from "./OrganizationOverviewPanel";
 import { OrganizationStatsPanel } from "./OrganizationStatsPanel";
+import { UserFeedPanel } from "./UserFeedPanel";
 import { UserOverviewPanel } from "./UserOverviewPanel";
 import { UserStatsPanel } from "./UserStatsPanel";
 
@@ -62,6 +63,12 @@ export function WorkspacesScreen() {
         orgId={orgId}
         title="Organization user stats"
         description="Authoritative community metrics; membership breakdowns scoped to this organization."
+      />
+
+      <UserFeedPanel
+        orgId={orgId}
+        title="Organization user feed"
+        description="Newest-first accounts; membership activity scoped to this organization."
       />
 
       <CollaborationStatsPanel
