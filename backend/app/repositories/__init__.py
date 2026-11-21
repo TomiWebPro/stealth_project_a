@@ -43,6 +43,7 @@ from .lineage_feed import LineageFeedRepository
 from .lineage_stats import LineageStatsRepository
 from .lineage_overview import LineageOverviewRepository
 from .job_stats import JobStatsRepository
+from .job_calendar import JobCalendarRepository
 from .job_feed import JobFeedRepository
 from .job_overview import JobOverviewRepository
 from .job_logs import JobLogsRepository
@@ -148,6 +149,7 @@ class Repositories:
     membership_overview: MembershipOverviewRepository
     jobs: JobRepository
     job_stats: JobStatsRepository
+    job_calendar: JobCalendarRepository
     job_feed: JobFeedRepository
     job_overview: JobOverviewRepository
     job_logs: JobLogsRepository
@@ -257,6 +259,7 @@ class Repositories:
         jobs = JobRepository(store, projects, clock=clock)
         job_stats = JobStatsRepository(store, projects, clock=clock)
         job_feed = JobFeedRepository(store, projects, clock=clock)
+        job_calendar = JobCalendarRepository(job_feed, clock=clock)
         job_overview = JobOverviewRepository(store, jobs, clock=clock)
         job_logs = JobLogsRepository(store, jobs, clock=clock)
         job_queue = JobQueueRepository(store, projects, clock=clock)
@@ -374,6 +377,7 @@ class Repositories:
             membership_overview=membership_overview,
             jobs=jobs,
             job_stats=job_stats,
+            job_calendar=job_calendar,
             job_feed=job_feed,
             job_overview=job_overview,
             job_logs=job_logs,

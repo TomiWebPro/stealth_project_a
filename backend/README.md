@@ -250,6 +250,11 @@ All paths are prefixed with `/api/v1`.
   `GET /jobs/feed?project_id=&status=&limit=` — authoritative newest-first job
   feed (project-name join, lifecycle fields and whole-scope total before the
   bounded page) derived from the job store; shared 404/422 envelopes
+  `GET /jobs/calendar?project_id=&status=&limit=` — authoritative daily job
+  calendar (newest-first page of active UTC days, each with a zero-filled
+  per-status breakdown, whole-scope day/job totals and newest-job recency) derived
+  fresh from the same job feed; optional project/status scopes with shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id header
   `GET /jobs/{job_id}/overview?recent_limit=` — authoritative single-job snapshot
   (identity + terminal result/error, joined project name, event/retry totals with
   a zero-filled event-type breakdown, and the newest events bounded by

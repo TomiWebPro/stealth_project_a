@@ -91,6 +91,7 @@ export * from "./eventStats";
 export * from "./eventOverview";
 export * from "./jobLogs";
 export * from "./jobQueue";
+export * from "./jobCalendar";
 export * from "./jobFeed";
 export * from "./jobOverview";
 export * from "./retryFeed";

@@ -60,6 +60,7 @@ from .routers import (
     health,
     impact,
     job_feed,
+    job_calendar,
     job_logs,
     job_overview,
     job_queue,
@@ -391,6 +392,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/jobs/stats" must be registered before "/jobs/{job_id}" so the literal
     # path wins over the UUID-templated one.
     app.include_router(job_stats.router, prefix=API_PREFIX)
+    # "/jobs/calendar" is a literal daily-job path; register it before the
+    # UUID-templated "/jobs/{job_id}" route so "calendar" is never parsed as a
+    # job id. It reuses the same authoritative feed derivation as the jobs views.
+    app.include_router(job_calendar.router, prefix=API_PREFIX)
     # "/jobs/{job_id}/logs" is a nested log view; mount it beside the job
     # routers (before jobs) so the log path stays explicit.
     app.include_router(job_logs.router, prefix=API_PREFIX)

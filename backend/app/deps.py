@@ -53,6 +53,7 @@ from .repositories.lineage_feed import LineageFeedRepository
 from .repositories.lineage_stats import LineageStatsRepository
 from .repositories.lineage_overview import LineageOverviewRepository
 from .repositories.job_stats import JobStatsRepository
+from .repositories.job_calendar import JobCalendarRepository
 from .repositories.job_feed import JobFeedRepository
 from .repositories.job_overview import JobOverviewRepository
 from .repositories.job_logs import JobLogsRepository
@@ -395,6 +396,12 @@ def get_job_stats_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> JobStatsRepository:
     return repositories.job_stats
+
+
+def get_job_calendar_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> JobCalendarRepository:
+    return repositories.job_calendar
 
 
 def get_job_feed_repository(
@@ -877,6 +884,7 @@ __all__ = [
     "get_current_user_id",
     "get_job_repository",
     "get_job_stats_repository",
+    "get_job_calendar_repository",
     "get_job_feed_repository",
     "get_job_overview_repository",
     "get_job_logs_repository",

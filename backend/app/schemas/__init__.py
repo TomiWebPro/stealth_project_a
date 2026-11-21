@@ -133,6 +133,10 @@ from .job_stats import (
     JobStatusCount,
     OperationJobStat,
 )
+from .job_calendar import (
+    JobCalendar,
+    JobCalendarDay,
+)
 from .job_feed import (
     JobFeed,
     JobFeedItem,
@@ -581,6 +585,9 @@ __all__ = [
     "JobStats",
     "JobStatusCount",
     "OperationJobStat",
+    # job calendar
+    "JobCalendar",
+    "JobCalendarDay",
     # job feed
     "JobFeed",
     "JobFeedItem",
