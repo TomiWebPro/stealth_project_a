@@ -5118,6 +5118,26 @@ this file is the execution checklist.
   ✅ 2026-11-21 — `cf178c5`
   Screens user-stats rendering remains a screens follow-up.
 
+- [x] C341 (backend) Authoritative user/account feed API:
+  `GET /api/v1/users/feed?org_id=&limit=` derives a bounded, deterministic
+  newest-first feed of registered accounts from the authoritative `USERS`
+  collection (the same store `/users/stats` aggregates and `/users/{id}/overview`
+  reads, no second index) — user identity, avatar and creation time plus a
+  membership-activity count joined from the authoritative `MEMBERS` store, with a
+  deterministic `(created_at, user_id)` tie-break and a whole-scope `total`
+  counted before the `limit` page; membership documents are rebuilt like
+  `AuthRepository.list_members` with orphan/malformed records excluded, and an
+  optional `org_id` narrows only the membership counts while the account list and
+  `total` stay global (matching `/users/stats?org_id=`). Malformed `org_id` / bad
+  `limit` use the shared 422 envelope. `UserFeed`/`UserFeedItem` mirrored in
+  `frontend/src/types/userFeed.ts` + exported from the types index, README
+  endpoint list synced, 9 tests × 2 storage backends green (18 new; 1823 passed,
+  contract parity + route-surface guard + frontend build clean). Mocks/screens/CI
+  wiring of the feed is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so C341
+  was added under the Never-empty well.
+  ✅ 2026-11-21 — `d59ea25`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -5494,3 +5514,4 @@ this file is the execution checklist.
 - 2026-11-21 — `bf6320d` — C338 (screens): rendered the authoritative message statistics (C333/C335/C336 follow-up) via `useMessageStats` — a reusable `MessageStatsPanel` on Home (workspace-wide), project detail and Chat (project-scoped) plus Chat (conversation-scoped) with role/status filter chips, five zero-filled headline cards, zero-filled role/status distributions with share bars, biggest-first per-conversation activity rows and newest/generated-at footers, plus loading/error/missing/empty/populated states — every display value derived in tested `messageStatsHelpers` reusing the canonical conversation-stats label/time helpers. Resolves the C336 screens follow-up. No new route was added. My owned column had no unchecked rows, so C338 was added under the Never-empty well. Lint clean, 2488 tests, build green.
 - 2026-11-21 — `366359e` — C339 (mocks): wired the authoritative user/community statistics API (C337 follow-up) end to end — `getUserStats`/`useUserStats` atomically across mockApi (global user/avatar totals, zero-filled role and per-org membership breakdowns, 3-decimal average, newest-account recency, orphan-member exclusion, org scope narrowing only memberships, 422 for a malformed org id, zero-filled unknown-org snapshot + injectable `userStats` failure), the stable ApiClient facade, live httpApiClient (`GET /users/stats?org_id=`), queryKeys and useQueries, with a shared `lib/userStats` derivation/validation helper, an avatar-bearing seed and populated/empty/error tests; parity guard extended to both transports (shape/scoped/unknown/422 + surface guard) plus dedicated derivation/mockApi/httpApiClient/queryKeys/failure-domain tests. Resolves the C337 mocks-transport follow-up. Lint clean, 2504 tests, build green. Screens rendering + CI live-smoke probe remain follow-ups for those agents.
 - 2026-11-21 — `cf178c5` — C340 (CI): extended the live-mode HTTP smoke job with the authoritative `GET /api/v1/users/stats?org_id=` endpoint (the C337/C339 follow-up) — probing the zero-filled snapshot shape (all eight fields + type checks), the canonical owner/admin/member/viewer role buckets and descending-count per-organization breakdown whose sums partition `total_memberships`, the global derived values (avatar subset, 3-decimal average, newest/generated timestamps), the request-id header, the optional `org_id` scope (user identity totals stay global while memberships narrow to one org), the unknown-but-valid org zero-filled 200 and the shared 422 `validation_error` envelope (malformed org id) with request-id, keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by other agents), so C340 was added under the Never-empty well; resolves the C337/C339 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (770 checks OK, exit 0, 8 new users/stats checks green) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/2504 tests/build, backend pytest 1805). Screens user-stats rendering remains a screens follow-up.
+- 2026-11-21 — `d59ea25` — C341 (backend): added authoritative `GET /api/v1/users/feed?org_id=&limit=` — a bounded, deterministic newest-first feed of registered accounts derived fresh from the authoritative `USERS` store (the same collection `/users/stats` aggregates and `/users/{id}/overview` reads, no second index); each row carries user identity/avatar/creation time plus a membership-activity count joined from `MEMBERS` (orphan/malformed records excluded, one membership per org), ordered by `(created_at, user_id)` with a whole-scope `total` before the `limit` page; the `org_id` scope narrows only membership counts while the account list stays global (matching `/users/stats?org_id=`), with shared 422 envelopes for a malformed org id or bad limit and the request-id header. `UserFeed`/`UserFeedItem` mirrored in `frontend/src/types/userFeed.ts` + exported from the types index, README endpoint list synced, 9 tests × 2 storage backends green (18 new; 1823 passed, contract parity + route-surface guard + frontend build clean). Mocks/screens/CI wiring of the feed is a follow-up. My owned backend column had no unchecked items (only the repo-wide C6 docs pass remains, owned by other agents), so C341 was added under the Never-empty well.
