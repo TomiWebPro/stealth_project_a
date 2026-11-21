@@ -34,6 +34,7 @@ import { MessageFeedPanel } from "../chat/MessageFeedPanel";
 import { MessageStatsPanel } from "../chat/MessageStatsPanel";
 import { AuditFeedPanel } from "../lineage/AuditFeedPanel";
 import { OperationExecutionStatsPanel } from "../operations/OperationExecutionStatsPanel";
+import { OperationJobFeedPanel } from "../operations/OperationJobFeedPanel";
 import { LineageFeedPanel } from "../lineage/LineageFeedPanel";
 import { LineageGraph } from "../lineage/LineageGraph";
 import { LineageOverviewPanel } from "../lineage/LineageOverviewPanel";
@@ -333,6 +334,12 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project operation execution stats"
         description="Select a catalog operation to inspect its authoritative execution history in this project."
+      />
+      <OperationJobFeedPanel
+        operations={operationCatalog?.operations ?? []}
+        projectId={projectId}
+        title="Project operation job feed"
+        description="Select a catalog operation to inspect its newest-first job drill-down in this project."
       />
       <ConversationStatsPanel
         projectId={projectId}
