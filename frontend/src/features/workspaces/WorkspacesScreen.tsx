@@ -11,6 +11,7 @@ import { CollaborationOverviewPanel } from "./CollaborationOverviewPanel";
 import { CollaborationPanel } from "./CollaborationPanel";
 import { CollaborationStatsPanel } from "./CollaborationStatsPanel";
 import { buildWorkflowTemplateCards, templateDescription } from "./helpers";
+import { MembershipFeedPanel } from "./MembershipFeedPanel";
 import { MembershipOverviewPanel } from "./MembershipOverviewPanel";
 import { OrganizationFeedPanel } from "./OrganizationFeedPanel";
 import { OrganizationOverviewPanel } from "./OrganizationOverviewPanel";
@@ -42,6 +43,12 @@ export function WorkspacesScreen() {
       <UserOverviewPanel />
 
       <MembershipOverviewPanel />
+
+      <MembershipFeedPanel
+        orgId={orgId}
+        title="Organization membership feed"
+        description="Newest-first memberships; scoped to this organization's role feed."
+      />
 
       <OrganizationFeedPanel />
 
