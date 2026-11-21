@@ -9883,6 +9883,144 @@ jobs:
                     and bool(ucblb.get("error", {}).get("request_id")),
                     uc_bad_limit_res.text)
 
+          # Authoritative conversation calendar (C410 backend / C412 mocks) is the
+          # newest /api/v1 URL the live client calls via getConversationCalendar
+          # (GET /conversations/calendar?project_id=&limit=): a newest-first page of
+          # active UTC days bucketed by each conversation's created_at from the exact
+          # same authoritative conversation feed /conversations/feed reads (no second
+          # index). Re-fetch the feed now so the agreement checks see the same store
+          # state (the early feed probe ran before the conversation minted below
+          # existed). Probe the snapshot shape, the zero-filled last-message-role
+          # breakdown and its partition invariant, day shapes + newest-first ordering,
+          # agreement with the feed, the limit page bound, the project scope and the
+          # shared 404/422 envelopes.
+          cv_feed = httpx.get(f"{base}/conversations/feed", params={"limit": 200}, timeout=5)
+          cvfbody = cv_feed.json() if cv_feed.status_code == 200 else {}
+          ccal = httpx.get(f"{base}/conversations/calendar", timeout=5)
+          ccalbody = ccal.json() if ccal.status_code == 200 else {}
+          check("conversations/calendar 200 snapshot shape",
+                ccal.status_code == 200 and all(
+                    k in ccalbody for k in ("days", "total", "total_conversations",
+                                           "by_role", "newest_conversation_at", "generated_at"))
+                and isinstance(ccalbody.get("days"), list)
+                and isinstance(ccalbody.get("total"), int) and ccalbody.get("total", -1) >= 0
+                and isinstance(ccalbody.get("total_conversations"), int)
+                and ccalbody.get("total_conversations", -1) >= 0
+                and isinstance(ccalbody.get("by_role"), list)
+                and bool(ccalbody.get("generated_at")),
+                ccal.text)
+          check("conversations/calendar by_role breakdown shapes",
+                ccal.status_code == 200
+                and all(isinstance(r, dict) and "role" in r and "count" in r
+                        and isinstance(r.get("role"), str) and isinstance(r.get("count"), int)
+                        and r.get("count") >= 0
+                        for r in ccalbody.get("by_role", [])),
+                ccal.text)
+          cv_roles = {r.get("role") for r in ccalbody.get("by_role", [])}
+          check("conversations/calendar by_role zero-filled canonical roles",
+                ccal.status_code == 200
+                and cv_roles >= {"system", "user", "assistant", "tool"},
+                ccal.text)
+          # A conversation with no messages contributes to the day count but no role
+          # bucket, so the role totals are a lower bound on the conversation total.
+          check("conversations/calendar by_role partitions total_conversations",
+                ccal.status_code == 200
+                and sum(r.get("count", 0) for r in ccalbody.get("by_role", []))
+                    <= ccalbody.get("total_conversations"),
+                ccal.text)
+          check("conversations/calendar day shapes",
+                ccal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_role"), list)
+                        and all(isinstance(r, dict) and isinstance(r.get("role"), str)
+                                and isinstance(r.get("count"), int)
+                                for r in day.get("by_role", []))
+                        for day in ccalbody.get("days", [])),
+                ccal.text)
+          check("conversations/calendar day by_role partitions count",
+                ccal.status_code == 200
+                and all(sum(r.get("count", 0) for r in day.get("by_role", []))
+                        <= day.get("count") for day in ccalbody.get("days", [])),
+                ccal.text)
+          cv_dates = [day.get("date") for day in ccalbody.get("days", [])]
+          check("conversations/calendar days newest-first",
+                cv_dates == sorted(cv_dates, reverse=True),
+                ccal.text)
+          check("conversations/calendar totals invariants",
+                ccal.status_code == 200
+                and ccalbody.get("total") == len(ccalbody.get("days", []))
+                and sum(day.get("count", 0) for day in ccalbody.get("days", []))
+                    == ccalbody.get("total_conversations"),
+                ccal.text)
+          check("conversations/calendar agrees with feed total",
+                ccal.status_code == 200 and cv_feed.status_code == 200
+                and ccalbody.get("total_conversations") == cvfbody.get("total"),
+                ccal.text)
+          check("conversations/calendar newest-conversation recency",
+                ccal.status_code == 200 and cv_feed.status_code == 200
+                and ccalbody.get("newest_conversation_at")
+                    == max((i.get("created_at") for i in cvfbody.get("items", [])),
+                           default=None),
+                ccal.text)
+          check("conversations/calendar derives active days",
+                ccal.status_code == 200 and ccalbody.get("total", 0) >= 1
+                and ccalbody.get("total_conversations", 0) >= 1
+                and len(ccalbody.get("days", [])) >= 1,
+                ccal.text)
+          check("conversations/calendar request-id header",
+                "x-request-id" in {k.lower() for k in ccal.headers},
+                str(dict(ccal.headers)))
+          cv_limited = httpx.get(f"{base}/conversations/calendar", params={"limit": 1}, timeout=5)
+          cvlb = cv_limited.json() if cv_limited.status_code == 200 else {}
+          check("conversations/calendar limit=1 page bound",
+                cv_limited.status_code == 200 and len(cvlb.get("days", [])) <= 1
+                and cvlb.get("total") == ccalbody.get("total")
+                and cvlb.get("total_conversations") == ccalbody.get("total_conversations"),
+                cv_limited.text)
+          if project_id:
+              cv_scoped = httpx.get(
+                  f"{base}/conversations/calendar", params={"project_id": project_id}, timeout=5)
+              cvsb = cv_scoped.json() if cv_scoped.status_code == 200 else {}
+              check("conversations/calendar project scope 200",
+                    cv_scoped.status_code == 200
+                    and 0 <= cvsb.get("total", -1) <= ccalbody.get("total", 0)
+                    and 0 <= cvsb.get("total_conversations", -1)
+                        <= ccalbody.get("total_conversations", 0)
+                    and sum(r.get("count", 0) for r in cvsb.get("by_role", []))
+                        <= cvsb.get("total_conversations"),
+                    cv_scoped.text)
+          else:
+              check("conversations/calendar project scope setup", False, "no project id available")
+          cv_missing = httpx.get(
+              f"{base}/conversations/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          cv404 = cv_missing.json() if cv_missing.status_code == 404 else {}
+          check("conversations/calendar 404 shared envelope",
+                cv_missing.status_code == 404
+                and cv404.get("error", {}).get("code") == "project_not_found"
+                and bool(cv404.get("error", {}).get("request_id")),
+                cv_missing.text)
+          cv_bad_project = httpx.get(
+              f"{base}/conversations/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          cvbpb = cv_bad_project.json() if cv_bad_project.status_code == 422 else {}
+          check("conversations/calendar 422 malformed project id envelope",
+                cv_bad_project.status_code == 422
+                and cvbpb.get("error", {}).get("code") == "validation_error"
+                and bool(cvbpb.get("error", {}).get("request_id")),
+                cv_bad_project.text)
+          for cv_bad_limit in (0, 366):
+              cv_bad_limit_res = httpx.get(
+                  f"{base}/conversations/calendar", params={"limit": cv_bad_limit}, timeout=5)
+              cvblb = cv_bad_limit_res.json() if cv_bad_limit_res.status_code == 422 else {}
+              check(f"conversations/calendar 422 invalid limit {cv_bad_limit} envelope",
+                    cv_bad_limit_res.status_code == 422
+                    and cvblb.get("error", {}).get("code") == "validation_error"
+                    and bool(cvblb.get("error", {}).get("request_id")),
+                    cv_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
