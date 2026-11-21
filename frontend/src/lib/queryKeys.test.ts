@@ -887,6 +887,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the upload calendar key by project and limit", () => {
+    expect(queryKeys.uploadCalendar.calendar()).toEqual([
+      "upload-calendar",
+      "calendar",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.uploadCalendar.calendar({ projectId: "p1", limit: 5 })).toEqual([
+      "upload-calendar",
+      "calendar",
+      "p1",
+      5,
+    ]);
+  });
+
   it("scopes the publish calendar key by project and limit", () => {
     expect(queryKeys.publishCalendar.calendar()).toEqual([
       "publish-calendar",

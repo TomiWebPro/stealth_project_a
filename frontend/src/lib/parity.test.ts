@@ -229,6 +229,8 @@ import type { MessageStatsOptions } from "./messageStats";
 import { deriveTagIndex, validateTagArgs } from "./tags";
 import { deriveTagOverview, validateTagOverviewArgs } from "./tagOverview";
 import { deriveTagStats, validateTagStatsArgs } from "./tagStats";
+import { deriveUploadCalendar, validateUploadCalendarArgs } from "./uploadCalendar";
+import type { UploadCalendarOptions } from "./uploadCalendar";
 import { deriveUploadFeed, validateUploadFeedArgs } from "./uploadFeed";
 import type { UploadFeedOptions } from "./uploadFeed";
 import { deriveUploadOverview, validateUploadOverviewArgs } from "./uploadOverview";
@@ -659,6 +661,32 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveUploadStats(UPLOADS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative upload calendar buckets the same upload-feed derivation by
+  // UTC day; reproduce the router's 422 validation, unknown-project 404 and
+  // repository derivation over the shared seeds so live and mock agree exactly
+  // (C406). This literal path must precede any dynamic /uploads/{...} branch.
+  if (path === "/uploads/calendar") {
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: UploadCalendarOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateUploadCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveUploadCalendar(UPLOADS, PROJECTS, REFERENCE_NOW, options);
   }
 
   // Authoritative upload feed derives the same newest-first ticket view as the
@@ -3450,6 +3478,9 @@ describe("live vs mock transport parity", () => {
         "getUploadFeed scoped and limited",
         (api) => api.getUploadFeed({ projectId: filmId, limit: 2 }),
       ],
+      ["getUploadCalendar", (api) => api.getUploadCalendar()],
+      ["getUploadCalendar scoped", (api) => api.getUploadCalendar({ projectId: filmId })],
+      ["getUploadCalendar limited", (api) => api.getUploadCalendar({ limit: 2 })],
       ["getUploadOverview", (api) => api.getUploadOverview(UPLOADS[0]?.upload_id ?? "")],
       [
         "getUploadOverview missing",
@@ -5729,6 +5760,29 @@ describe("live vs mock transport parity", () => {
     }
   });
 
+  it("keeps the upload calendar validation in lockstep", async () => {
+    expect(await live.getUploadCalendar()).toEqual(await mockApiClient.getUploadCalendar());
+    expect(
+      await live.getUploadCalendar({ projectId: filmId, limit: 2 }),
+    ).toEqual(await mockApiClient.getUploadCalendar({ projectId: filmId, limit: 2 }));
+    expect(await live.getUploadCalendar({ projectId: emptyId })).toEqual(
+      await mockApiClient.getUploadCalendar({ projectId: emptyId }),
+    );
+    const missing = "00000000-0000-4000-8000-000000000000";
+    const [mockMissing, liveMissing] = await Promise.all([
+      mockApiClient.getUploadCalendar({ projectId: missing }).catch((cause) => cause),
+      live.getUploadCalendar({ projectId: missing }).catch((cause) => cause),
+    ]);
+    expect(mockMissing).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveMissing).toMatchObject({ status: 404, code: "not_found" });
+    for (const options of [{ projectId: "not-a-uuid" }, { limit: 0 }, { limit: 366 }]) {
+      const liveError = await live.getUploadCalendar(options).catch((cause) => cause);
+      const mockError = await mockApiClient.getUploadCalendar(options).catch((cause) => cause);
+      expect(liveError).toMatchObject({ status: 422, code: "validation_error" });
+      expect(mockError).toMatchObject({ status: 422, code: "validation_error" });
+    }
+  });
+
   it("keeps the publish calendar validation in lockstep", async () => {
     expect(await live.getPublishCalendar()).toEqual(await mockApiClient.getPublishCalendar());
     expect(
@@ -5855,6 +5909,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getSearchStats).toBe("function");
     expect(typeof typed.getUploadStats).toBe("function");
     expect(typeof typed.getUploadFeed).toBe("function");
+    expect(typeof typed.getUploadCalendar).toBe("function");
     expect(typeof typed.getUploadOverview).toBe("function");
     expect(typeof typed.getEventStats).toBe("function");
     expect(typeof typed.getEventFeed).toBe("function");

@@ -173,6 +173,8 @@ import { tagOverviewQueryParams } from "./tagOverview";
 import type { TagOverviewOptions } from "./tagOverview";
 import { tagStatsQueryParams } from "./tagStats";
 import type { TagStatsOptions } from "./tagStats";
+import { uploadCalendarQueryParams } from "./uploadCalendar";
+import type { UploadCalendarOptions } from "./uploadCalendar";
 import { uploadFeedQueryParams } from "./uploadFeed";
 import type { UploadFeedOptions } from "./uploadFeed";
 import { uploadStatsQueryParams } from "./uploadStats";
@@ -287,6 +289,7 @@ import type {
   TimelineCalendar,
   TimelineOverview,
   TimelineStats,
+  UploadCalendar,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -1452,6 +1455,11 @@ export function createHttpApiClient(
     /** Newest-first authoritative upload-ticket feed derived by the backend `/uploads/feed`. */
     getUploadFeed(options?: UploadFeedOptions): Promise<UploadFeed> {
       return request<UploadFeed>("/uploads/feed", uploadFeedQueryParams(options));
+    },
+
+    /** Authoritative upload-ticket calendar derived by the backend `/uploads/calendar`. */
+    getUploadCalendar(options?: UploadCalendarOptions): Promise<UploadCalendar> {
+      return request<UploadCalendar>("/uploads/calendar", uploadCalendarQueryParams(options));
     },
 
     /**

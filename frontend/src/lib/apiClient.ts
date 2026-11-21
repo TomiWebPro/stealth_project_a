@@ -88,6 +88,7 @@ import type { TimelineOptions } from "./timeline";
 import type { TimelineCalendarOptions } from "./timelineCalendar";
 import type { TimelineOverviewOptions } from "./timelineOverview";
 import type { TimelineStatsOptions } from "./timelineStats";
+import type { UploadCalendarOptions } from "./uploadCalendar";
 import type { UploadFeedOptions } from "./uploadFeed";
 import type { UploadStatsOptions } from "./uploadStats";
 import type { VersionCalendarOptions } from "./versionCalendar";
@@ -195,6 +196,7 @@ import type {
   TimelineCalendar,
   TimelineOverview,
   TimelineStats,
+  UploadCalendar,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -643,6 +645,12 @@ export interface ApiClient {
   /** Newest-first authoritative upload-ticket feed derived by `/uploads/feed`, optionally project-scoped (C129). */
   getUploadFeed(options?: UploadFeedOptions): Promise<UploadFeed>;
   /**
+   * Authoritative upload calendar from `/uploads/calendar`, a newest-first page
+   * of active UTC days optionally scoped by project. An unknown `projectId`
+   * scope surfaces a normalized 404 `ApiError` on both transports (C406).
+   */
+  getUploadCalendar(options?: UploadCalendarOptions): Promise<UploadCalendar>;
+  /**
    * Authoritative single-upload-ticket snapshot (identity, joined project, byte
    * accounting, derived byte signals and whole-project counts) from
    * `/uploads/{id}/overview`; unknown tickets resolve to `undefined` (C246).
@@ -825,6 +833,7 @@ export const mockApiClient: ApiClient = {
   getSearchStats: mockApi.fetchSearchStats,
   getUploadStats: mockApi.fetchUploadStats,
   getUploadFeed: mockApi.fetchUploadFeed,
+  getUploadCalendar: mockApi.fetchUploadCalendar,
   getUploadOverview: mockApi.fetchUploadOverview,
   getEventStats: mockApi.fetchEventStats,
   getEventFeed: mockApi.fetchEventFeed,

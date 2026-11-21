@@ -255,6 +255,8 @@ import { deriveTagOverview, validateTagOverviewArgs } from "../tagOverview";
 import type { TagOverviewOptions } from "../tagOverview";
 import { deriveTagStats, validateTagStatsArgs } from "../tagStats";
 import type { TagStatsOptions } from "../tagStats";
+import { deriveUploadCalendar, validateUploadCalendarArgs } from "../uploadCalendar";
+import type { UploadCalendarOptions } from "../uploadCalendar";
 import { deriveUploadFeed, validateUploadFeedArgs } from "../uploadFeed";
 import type { UploadFeedOptions } from "../uploadFeed";
 import { deriveUploadOverview, validateUploadOverviewArgs } from "../uploadOverview";
@@ -369,6 +371,7 @@ import type {
   TimelineCalendar,
   TimelineOverview,
   TimelineStats,
+  UploadCalendar,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -433,7 +436,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -2707,6 +2710,29 @@ export async function fetchUploadFeed(options?: UploadFeedOptions): Promise<Uplo
     });
   }
   return delay(deriveUploadFeed(UPLOADS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative upload calendar (C406 follow-up) derived by reusing the same
+ * upload-feed derivation as the live `/uploads/calendar` endpoint. Each live
+ * ticket is bucketed by its own UTC calendar day and its lifecycle status.
+ * Router-style 422 validation, a normalized 404 for an unknown project scope
+ * and the injectable `"uploadCalendar"` failure domain keep error and empty
+ * states at parity.
+ */
+export async function fetchUploadCalendar(
+  options?: UploadCalendarOptions,
+): Promise<UploadCalendar> {
+  failIfEnabled("uploadCalendar");
+  validateUploadCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(deriveUploadCalendar(UPLOADS, PROJECTS, REFERENCE_NOW, options));
 }
 
 /**

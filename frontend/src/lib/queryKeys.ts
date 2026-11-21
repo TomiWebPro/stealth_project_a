@@ -82,6 +82,7 @@ import type { TagOptions } from "./tags";
 import type { TagOverviewOptions } from "./tagOverview";
 import type { TagStatsOptions } from "./tagStats";
 import type { TagFeedOptions } from "./tagFeed";
+import type { UploadCalendarOptions } from "./uploadCalendar";
 import type { UploadFeedOptions } from "./uploadFeed";
 import type { UploadStatsOptions } from "./uploadStats";
 import type { VersionCalendarOptions } from "./versionCalendar";
@@ -609,6 +610,10 @@ export const queryKeys = {
   uploadFeed: {
     feed: (options: UploadFeedOptions = {}) =>
       ["upload-feed", "feed", options.projectId ?? "all", options.limit ?? "all"] as const,
+  },
+  uploadCalendar: {
+    calendar: (options: UploadCalendarOptions = {}) =>
+      ["upload-calendar", "calendar", options.projectId ?? "all", options.limit ?? "all"] as const,
   },
   uploadOverview: {
     detail: (uploadId: string) => ["upload-overview", "detail", uploadId] as const,

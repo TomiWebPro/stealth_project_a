@@ -251,6 +251,8 @@ export type {
   TimelineStats,
   TimelineTone,
   Timestamp,
+  UploadCalendar,
+  UploadCalendarDay,
   UploadFeed,
   UploadFeedItem,
   UploadOverview,

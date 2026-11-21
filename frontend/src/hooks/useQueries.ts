@@ -90,6 +90,7 @@ import type { TagFeedOptions } from "../lib/tagFeed";
 import type { TagOptions } from "../lib/tags";
 import type { TagOverviewOptions } from "../lib/tagOverview";
 import type { TagStatsOptions } from "../lib/tagStats";
+import type { UploadCalendarOptions } from "../lib/uploadCalendar";
 import type { UploadFeedOptions } from "../lib/uploadFeed";
 import type { UploadStatsOptions } from "../lib/uploadStats";
 import type { VersionCalendarOptions } from "../lib/versionCalendar";
@@ -200,6 +201,7 @@ import type {
   TimelineCalendar,
   TimelineOverview,
   TimelineStats,
+  UploadCalendar,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -1415,6 +1417,17 @@ export function useUploadFeed(options?: UploadFeedOptions): UseQueryResult<Uploa
   return useQuery({
     queryKey: queryKeys.uploadFeed.feed(options),
     queryFn: () => api.getUploadFeed(options),
+  });
+}
+
+/** Authoritative upload calendar from `/uploads/calendar`, optionally project-scoped (C406). */
+export function useUploadCalendar(
+  options?: UploadCalendarOptions,
+): UseQueryResult<UploadCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.uploadCalendar.calendar(options),
+    queryFn: () => api.getUploadCalendar(options),
   });
 }
 

@@ -5,6 +5,7 @@ import { ASSET_TYPES } from "../assetStats";
 import { COMMENT_REFERENCES } from "../commentStats";
 import { buildCollaborationSignalKey } from "../collaborationOverview";
 import { extensionId } from "../extensionFeed";
+import { UPLOAD_STATUSES } from "../uploadStats";
 import {
   ASSETS,
   ASSET_RELATIONSHIPS,
@@ -125,6 +126,7 @@ import {
   fetchTimelineCalendar,
   fetchTimelineOverview,
   fetchTimelineStats,
+  fetchUploadCalendar,
   fetchUploadFeed,
   fetchUploadOverview,
   fetchUploadStats,
@@ -4635,5 +4637,81 @@ describe("mock API comment calendar (C402 follow-up)", () => {
     });
     clearMockFailures();
     await expect(fetchCommentCalendar()).resolves.toBeDefined();
+  });
+});
+
+describe("mock API upload calendar (C406 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a newest-first day page with zero-filled per-status buckets", async () => {
+    const calendar = await fetchUploadCalendar({ limit: 365 });
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.by_status?.map((bucket) => bucket.status)).toEqual(UPLOAD_STATUSES);
+    expect((calendar.days ?? []).reduce((sum, day) => sum + day.count, 0)).toBe(
+      calendar.total_uploads,
+    );
+    expect((calendar.by_status ?? []).reduce((sum, bucket) => sum + bucket.count, 0)).toBe(
+      calendar.total_uploads,
+    );
+    const dates = (calendar.days ?? []).map((day) => day.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+    for (const day of calendar.days ?? []) {
+      expect(day.by_status?.map((bucket) => bucket.status)).toEqual(UPLOAD_STATUSES);
+      expect((day.by_status ?? []).reduce((sum, bucket) => sum + bucket.count, 0)).toBe(
+        day.count,
+      );
+    }
+    expect(calendar.newest_upload_at).not.toBeNull();
+  });
+
+  it("bounds only the page, scopes by project and zero-fills a quiet project", async () => {
+    const scoped = await fetchUploadCalendar({ projectId: filmId });
+    expect((scoped.days ?? []).length).toBeLessThanOrEqual(scoped.total);
+    expect(scoped.total_uploads).toBeGreaterThan(0);
+
+    const quiet = await fetchUploadCalendar({ projectId: emptyId });
+    expect(quiet.days).toEqual([]);
+    expect(quiet.total).toBe(0);
+    expect(quiet.total_uploads).toBe(0);
+    expect(quiet.by_status?.map((bucket) => bucket.count)).toEqual(
+      UPLOAD_STATUSES.map(() => 0),
+    );
+    expect(quiet.newest_upload_at).toBeNull();
+
+    const full = await fetchUploadCalendar();
+    const limited = await fetchUploadCalendar({ limit: 1 });
+    expect(limited.days).toEqual(full.days?.slice(0, 1));
+    expect(limited.total).toBe(full.total);
+    expect(limited.total_uploads).toBe(full.total_uploads);
+    expect(limited.by_status).toEqual(full.by_status);
+  });
+
+  it("mirrors router validation, unknown-project 404 and the injected failure", async () => {
+    await expect(fetchUploadCalendar({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+    await expect(fetchUploadCalendar({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchUploadCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchUploadCalendar({ limit: 366 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+
+    setMockFailure("uploadCalendar");
+    await expect(fetchUploadCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+    await expect(fetchUploadCalendar()).resolves.toBeDefined();
   });
 });
