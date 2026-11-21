@@ -72,6 +72,7 @@ from .routers import (
     operation_overview,
     operation_stats,
     operation_execution_stats,
+    operation_job_feed,
     chain_overview,
     pipeline_feed,
     pipeline_stats,
@@ -277,14 +278,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # --- Routes -------------------------------------------------------------
 
-    # "/operations/stats", "/operations/feed", "/operations/{id}/overview" and
-    # "/operations/{id}/stats" must be registered before
-    # "/operations/{operation_id}" so the literal paths win over the
+    # "/operations/stats", "/operations/feed", "/operations/{id}/overview",
+    # "/operations/{id}/stats" and "/operations/{id}/jobs" must be registered
+    # before "/operations/{operation_id}" so the literal paths win over the
     # operation-id-templated one.
     app.include_router(operation_stats.router, prefix=API_PREFIX)
     app.include_router(operation_feed.router, prefix=API_PREFIX)
     app.include_router(operation_overview.router, prefix=API_PREFIX)
     app.include_router(operation_execution_stats.router, prefix=API_PREFIX)
+    app.include_router(operation_job_feed.router, prefix=API_PREFIX)
 
     app.include_router(health.router, prefix=API_PREFIX)
     # "/activity/stats" is registered before the activity feed router so the

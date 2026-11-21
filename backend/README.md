@@ -203,6 +203,13 @@ All paths are prefixed with `/api/v1`.
   job store; optional project scope; unknown operation → shared 404
   `operation_not_found`, unknown project → `project_not_found`, malformed id →
   shared 422 envelope
+  `GET /operations/{operation_id}/jobs?project_id=&status=&limit=` — authoritative
+  newest-first feed of the jobs that executed one catalog operation (reusing the
+  `/jobs/feed` item projection, with joined project names, a whole-scope `total`
+  before the bounded page and deterministic `(created_at, job_id)` ordering)
+  derived fresh from the job store; unknown operation → shared 404
+  `operation_not_found`, unknown project → `project_not_found`, invalid status /
+  limit / id → shared 422 envelope
   `GET|POST /jobs`, `GET /jobs/{id}`, `GET /jobs/{id}/events`,
   `POST /jobs/{id}/cancel|retry|run`,
   `GET /jobs/{id}/events/stream` (SSE, `since`/`idle_timeout`)
