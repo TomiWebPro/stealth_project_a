@@ -4897,6 +4897,26 @@ this file is the execution checklist.
   ✅ 2026-11-21 — `780f7cb`
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
+- [x] C328 (CI) Extend the live-mode HTTP smoke job with the authoritative tag
+  feed endpoint from C325/C327 (`GET /api/v1/tags/feed?project_id=&limit=`):
+  reuse the on-demand asset registered with the "ci-smoke" tag so the derived
+  feed is non-empty, then probe the snapshot shape (`items`/`total`/
+  `generated_at`), item shapes (tag, asset_count, project_count,
+  newest_asset_at), newest-first `(newest_asset_at, casefold(tag))` ordering,
+  agreement with the `/tags` facet index (total == facet count, each asset_count
+  == that tag's facet count), the `limit` page bound (total unchanged), the
+  optional `project_id` scope and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes (malformed id + invalid limit 0/201) with
+  request-id, keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained, so C328 was added under the Never-empty well; resolves the C327 CI
+  live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (729 checks OK, exit 0) with
+  YAML parse + actionlint v1.7.12 (`-shellcheck=`); both suites green (frontend
+  lint clean/2418 tests/build, backend pytest 1751).
+  ✅ 2026-11-21 — `8115782`
+  Screens tag-feed rendering remains a screens follow-up.
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -5260,3 +5280,4 @@ this file is the execution checklist.
 - 2026-11-21 — `8b0e70f` — C325 (backend): added authoritative `GET /api/v1/tags/feed?project_id=&limit=` — a bounded, deterministic newest-first feed of distinct tags derived fresh from the authoritative `ASSETS` store (the same collection `/tags` facets, `/tags/stats` aggregates and `/tags/{tag}/overview` projects, no second index); each row carries the tag, distinct live-asset and project counts (deleted assets excluded, tags deduplicated per asset so each `asset_count` equals that tag's `/tags` facet count) and the newest tagged asset's recency, ordered by descending `newest_asset_at` with a case-insensitive tag tie-break, with a whole-scope `total` before the `limit` page and an optional `project_id` scope (unknown → shared 404 `project_not_found`, malformed id / bad limit → shared 422 `validation_error`) plus the request-id header. `TagFeed`/`TagFeedItem` mirrored in `frontend/src/types/tagFeed.ts` + exported from the types index, README endpoint list synced, 9 tests × 2 storage backends green (1751 passed, contract parity + route-surface guard + tsc clean). Mocks/screens/CI wiring of the feed is a follow-up. My owned backend column had no unchecked items, so C325 was added under the Never-empty well.
 - 2026-11-21 — `259f3c2` — C326 (screens): rendered the authoritative engine export paths (C14/C323/C324 follow-up) via `useProjectExports`/`useAssetExports` — a reusable `ExportPanel` with project-scoped (project detail) and asset-scoped (asset detail panel) modes, target filters, engine path rows with ready/source-exists signals, and loading/error/missing/empty/populated states; every display value derived in tested `exportHelpers`, replacing the provisional P6.5 UI-only path convention with the authoritative endpoint. Resolves the C323/C324 screens follow-up. My owned column had no unchecked rows, so C326 was added under the Never-empty well. Lint clean, 2407 tests, build green.
 - 2026-11-21 — `780f7cb` — C327 (mocks): wired the authoritative tag feed (C325 follow-up) end to end — `getTagFeed`/`useTagFeed` atomically across mockApi (seed-derived newest-first distinct-tag feed with distinct live-asset/project counts, newest-carrying-asset recency, case-insensitive tie-break, whole-scope total before the limit page, deleted/untagged exclusion, router-style 422, unknown-project 404 and an injectable `tagFeed` failure), the stable ApiClient facade, live httpApiClient (`GET /tags/feed?project_id=&limit=`), queryKeys and useQueries, with a shared `lib/tagFeed` derivation/validation helper, populated/empty/error tests, parity guard extended to both transports (shape/scoped/limited/404/422 + surface guard) and the new failure domain added to wildcard + per-domain coverage; lint clean/2418 tests/build green. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C327 was added under the Never-empty well. Screens rendering + CI live-smoke probe are follow-ups for those agents.
+- 2026-11-21 — `8115782` — C328 (CI): extended the live-mode HTTP smoke job with the authoritative `GET /api/v1/tags/feed?project_id=&limit=` tag feed (the C325/C327 follow-up) — reusing the on-demand "ci-smoke"-tagged asset so the derived feed is non-empty, then probing the snapshot shape (`items`/`total`/`generated_at`), item shapes (tag/asset_count/project_count/newest_asset_at), newest-first `(newest_asset_at, casefold(tag))` order + case-insensitive tag tie-break, agreement with the `/tags` facet index (total == facet count, each asset_count == that tag's facet count), the `limit` page bound (total unchanged), the optional `project_id` scope and the shared 404 `project_not_found` / 422 `validation_error` envelopes (malformed id + invalid limit 0/201) with request-id, keeping CI aligned with the exact `/api/v1` URLs the live client calls as the repo grows. No unchecked CI row remained, so C328 was added under the Never-empty well; resolves the C327 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (729 checks OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); both suites green (frontend lint clean/2418 tests/build, backend pytest 1751). Screens tag-feed rendering remains a screens follow-up.
