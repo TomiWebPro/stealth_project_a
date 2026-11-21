@@ -7268,6 +7268,165 @@ jobs:
                     and bool(tfblbody.get("error", {}).get("request_id")),
                     tf_bad_limit.text)
 
+          # Authoritative message feed (C329 backend + C331 mocks) is the newest
+          # /api/v1 URL the live client calls via getMessageFeed
+          # (GET /messages/feed?conversation_id=&project_id=&role=&limit=): a
+          # bounded, newest-first workspace feed of messages joined to their
+          # conversation/project. Reuse the conversation created in the
+          # conversations/feed probe (seed user message + appended assistant
+          # reply) so the feed has real items, then probe the shape, item shapes,
+          # newest-first order, the limit page bound, the conversation/project/
+          # role scopes and the shared 404/422 envelopes, keeping CI aligned with
+          # the exact /api/v1 URLs the live client calls as the repo grows.
+          msg_feed = httpx.get(f"{base}/messages/feed", timeout=5)
+          mfbody = msg_feed.json() if msg_feed.status_code == 200 else {}
+          check("messages/feed 200 snapshot shape",
+                msg_feed.status_code == 200 and all(
+                    k in mfbody for k in ("items", "total", "generated_at"))
+                and isinstance(mfbody.get("items"), list)
+                and isinstance(mfbody.get("total"), int),
+                msg_feed.text)
+          mf_items = mfbody.get("items", [])
+          check("messages/feed derived item shapes",
+                msg_feed.status_code == 200
+                and mfbody.get("total", 0) >= 1
+                and len(mf_items) >= 1
+                and all(isinstance(i, dict) and all(k in i for k in (
+                    "message_id", "conversation_id", "conversation_title",
+                    "project_id", "project_name", "role", "status",
+                    "content_preview", "attachment_count", "operation_id",
+                    "created_at"))
+                    and isinstance(i.get("attachment_count"), int)
+                    and isinstance(i.get("content_preview"), str)
+                    for i in mf_items),
+                msg_feed.text)
+          check("messages/feed request-id header",
+                "x-request-id" in {k.lower() for k in msg_feed.headers},
+                str(dict(msg_feed.headers)))
+          mf_times = [i.get("created_at") for i in mf_items]
+          check("messages/feed newest-first order",
+                msg_feed.status_code == 200
+                and mf_times == sorted(mf_times, reverse=True),
+                msg_feed.text)
+          if conversation_id:
+              mf_smoke = [i for i in mf_items
+                          if i.get("conversation_id") == conversation_id]
+              check("messages/feed contains seeded conversation messages",
+                    len(mf_smoke) >= 2
+                    and {i.get("role") for i in mf_smoke} >= {"user", "assistant"}
+                    and any("ci smoke seed" in i.get("content_preview", "")
+                            for i in mf_smoke)
+                    and any("ci smoke reply" in i.get("content_preview", "")
+                            for i in mf_smoke)
+                    and all(i.get("conversation_title") == "CI smoke conversation"
+                            and i.get("project_id") == project_id
+                            and isinstance(i.get("project_name"), str)
+                            for i in mf_smoke),
+                    msg_feed.text)
+          else:
+              check("messages/feed seeded conversation setup", False,
+                    "could not obtain a conversation id")
+          mf_limited = httpx.get(
+              f"{base}/messages/feed", params={"limit": 1}, timeout=5)
+          mflbody = mf_limited.json() if mf_limited.status_code == 200 else {}
+          check("messages/feed limit bounds page but not total",
+                mf_limited.status_code == 200
+                and len(mflbody.get("items", [])) <= 1
+                and mflbody.get("total") == mfbody.get("total"),
+                mf_limited.text)
+          if conversation_id:
+              mf_conv = httpx.get(
+                  f"{base}/messages/feed",
+                  params={"conversation_id": conversation_id}, timeout=5)
+              mfcbody = mf_conv.json() if mf_conv.status_code == 200 else {}
+              mfc_items = mfcbody.get("items", [])
+              check("messages/feed conversation scope 200",
+                    mf_conv.status_code == 200
+                    and isinstance(mfc_items, list)
+                    and mfcbody.get("total", 0) >= 2
+                    and all(i.get("conversation_id") == conversation_id
+                            for i in mfc_items),
+                    mf_conv.text)
+          else:
+              check("messages/feed conversation scope setup", False,
+                    "could not obtain a conversation id")
+          if project_id:
+              mf_proj = httpx.get(
+                  f"{base}/messages/feed", params={"project_id": project_id}, timeout=5)
+              mfpbody = mf_proj.json() if mf_proj.status_code == 200 else {}
+              check("messages/feed project scope 200",
+                    mf_proj.status_code == 200
+                    and all(i.get("project_id") == project_id
+                            for i in mfpbody.get("items", [])),
+                    mf_proj.text)
+          else:
+              check("messages/feed project scope setup", False,
+                    "could not obtain a project id")
+          for mf_role in ("user", "assistant"):
+              mf_role_res = httpx.get(
+                  f"{base}/messages/feed", params={"role": mf_role}, timeout=5)
+              mfrbody = mf_role_res.json() if mf_role_res.status_code == 200 else {}
+              check(f"messages/feed role filter {mf_role}",
+                    mf_role_res.status_code == 200
+                    and mfrbody.get("total", 0) >= 1
+                    and all(i.get("role") == mf_role
+                            for i in mfrbody.get("items", [])),
+                    mf_role_res.text)
+          mf_missing_conv = httpx.get(
+              f"{base}/messages/feed",
+              params={"conversation_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          mfmbody = mf_missing_conv.json() if mf_missing_conv.status_code == 404 else {}
+          check("messages/feed 404 conversation_not_found envelope",
+                mf_missing_conv.status_code == 404
+                and mfmbody.get("error", {}).get("code") == "conversation_not_found"
+                and bool(mfmbody.get("error", {}).get("request_id")),
+                mf_missing_conv.text)
+          mf_missing_proj = httpx.get(
+              f"{base}/messages/feed",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          mfpmbody = mf_missing_proj.json() if mf_missing_proj.status_code == 404 else {}
+          check("messages/feed 404 project_not_found envelope",
+                mf_missing_proj.status_code == 404
+                and mfpmbody.get("error", {}).get("code") == "project_not_found"
+                and bool(mfpmbody.get("error", {}).get("request_id")),
+                mf_missing_proj.text)
+          mf_bad_conv = httpx.get(
+              f"{base}/messages/feed",
+              params={"conversation_id": "not-a-uuid"}, timeout=5)
+          mfbcbody = mf_bad_conv.json() if mf_bad_conv.status_code == 422 else {}
+          check("messages/feed 422 malformed conversation id envelope",
+                mf_bad_conv.status_code == 422
+                and mfbcbody.get("error", {}).get("code") == "validation_error"
+                and bool(mfbcbody.get("error", {}).get("request_id")),
+                mf_bad_conv.text)
+          mf_bad_project = httpx.get(
+              f"{base}/messages/feed", params={"project_id": "not-a-uuid"}, timeout=5)
+          mfbpbody = mf_bad_project.json() if mf_bad_project.status_code == 422 else {}
+          check("messages/feed 422 malformed project id envelope",
+                mf_bad_project.status_code == 422
+                and mfbpbody.get("error", {}).get("code") == "validation_error"
+                and bool(mfbpbody.get("error", {}).get("request_id")),
+                mf_bad_project.text)
+          mf_bad_role = httpx.get(
+              f"{base}/messages/feed", params={"role": "not-a-role"}, timeout=5)
+          mfbrbody = mf_bad_role.json() if mf_bad_role.status_code == 422 else {}
+          check("messages/feed 422 invalid role envelope",
+                mf_bad_role.status_code == 422
+                and mfbrbody.get("error", {}).get("code") == "validation_error"
+                and bool(mfbrbody.get("error", {}).get("request_id")),
+                mf_bad_role.text)
+          for bad_limit in (0, 201):
+              mf_bad_limit = httpx.get(
+                  f"{base}/messages/feed", params={"limit": bad_limit}, timeout=5)
+              mfblbody = mf_bad_limit.json() if mf_bad_limit.status_code == 422 else {}
+              check(f"messages/feed 422 invalid limit {bad_limit}",
+                    mf_bad_limit.status_code == 422
+                    and mfblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(mfblbody.get("error", {}).get("request_id")),
+                    mf_bad_limit.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
