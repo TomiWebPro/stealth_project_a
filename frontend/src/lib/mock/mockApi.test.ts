@@ -34,6 +34,7 @@ import {
   fetchActivityOverview,
   fetchActivityStats,
   fetchAsset,
+  fetchAssetCalendar,
   fetchAssetOverview,
   fetchAssetStats,
   fetchAssets,
@@ -405,6 +406,74 @@ describe("mock API job calendar (C386 follow-up)", () => {
     });
     clearMockFailures();
     await expect(fetchJobCalendar()).resolves.toBeDefined();
+  });
+});
+
+describe("mock API asset calendar (C390 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a newest-first day page with zero-filled per-type buckets", async () => {
+    const calendar = await fetchAssetCalendar({ limit: 365 });
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.by_type?.map((bucket) => bucket.type)).toContain("image");
+    expect((calendar.days ?? []).reduce((sum, day) => sum + day.count, 0)).toBe(
+      calendar.total_assets,
+    );
+    expect((calendar.by_type ?? []).reduce((sum, bucket) => sum + bucket.count, 0)).toBe(
+      calendar.total_assets,
+    );
+    const dates = (calendar.days ?? []).map((day) => day.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+    for (const day of calendar.days ?? []) {
+      expect(day.by_type?.map((bucket) => bucket.type)).toEqual(
+        calendar.by_type?.map((bucket) => bucket.type),
+      );
+    }
+  });
+
+  it("bounds only the page and scopes by project and type", async () => {
+    const scoped = await fetchAssetCalendar({ projectId: filmId });
+    expect((scoped.days ?? []).length).toBeLessThanOrEqual(scoped.total);
+    const typed = await fetchAssetCalendar({ type: "image" });
+    expect(typed.by_type?.find((bucket) => bucket.type !== "image")?.count ?? 0).toBe(0);
+    const full = await fetchAssetCalendar();
+    const limited = await fetchAssetCalendar({ limit: 1 });
+    expect(limited.days).toEqual(full.days?.slice(0, 1));
+    expect(limited.total).toBe(full.total);
+    expect(limited.total_assets).toBe(full.total_assets);
+    expect(limited.by_type).toEqual(full.by_type);
+  });
+
+  it("mirrors router validation, unknown-project 404 and the injected failure", async () => {
+    await expect(fetchAssetCalendar({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+    await expect(fetchAssetCalendar({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchAssetCalendar({ type: "unknown" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchAssetCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchAssetCalendar({ limit: 366 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+
+    setMockFailure("assetCalendar");
+    await expect(fetchAssetCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+    await expect(fetchAssetCalendar()).resolves.toBeDefined();
   });
 });
 

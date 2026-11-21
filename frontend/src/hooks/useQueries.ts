@@ -11,6 +11,7 @@ import type { TimelineOverviewOptions } from "../lib/timelineOverview";
 import type { TimelineStatsOptions } from "../lib/timelineStats";
 import type { ActivityOverviewOptions } from "../lib/activityOverview";
 import type { ActivityStatsOptions } from "../lib/activityStats";
+import type { AssetCalendarOptions } from "../lib/assetCalendar";
 import type { AssetFeedOptions } from "../lib/assetFeed";
 import type { AssetOverviewOptions } from "../lib/assetOverview";
 import type { VersionOverviewOptions } from "../lib/versionOverview";
@@ -97,6 +98,7 @@ import type {
   ActivityOverview,
   ActivityStats,
   Asset,
+  AssetCalendar,
   AssetFeed,
   AssetImpact,
   AssetOverview,
@@ -347,6 +349,15 @@ export function useAssetStats(options?: AssetStatsOptions): UseQueryResult<Asset
   return useQuery({
     queryKey: queryKeys.assetStats.summary(options),
     queryFn: () => api.getAssetStats(options),
+  });
+}
+
+/** Authoritative asset calendar from `/assets/calendar`, optionally project/type-scoped (C390). */
+export function useAssetCalendar(options?: AssetCalendarOptions): UseQueryResult<AssetCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.assetCalendar.calendar(options),
+    queryFn: () => api.getAssetCalendar(options),
   });
 }
 

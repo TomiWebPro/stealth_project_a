@@ -16,6 +16,8 @@ import { activityOverviewQueryParams } from "./activityOverview";
 import type { ActivityOverviewOptions } from "./activityOverview";
 import { activityStatsQueryParams } from "./activityStats";
 import type { ActivityStatsOptions } from "./activityStats";
+import { assetCalendarQueryParams } from "./assetCalendar";
+import type { AssetCalendarOptions } from "./assetCalendar";
 import { assetFeedQueryParams } from "./assetFeed";
 import type { AssetFeedOptions } from "./assetFeed";
 import { assetOverviewQueryParams } from "./assetOverview";
@@ -183,6 +185,7 @@ import type {
   ActivityOverview,
   ActivityStats,
   Asset,
+  AssetCalendar,
   AssetFeed,
   AssetImpact,
   AssetOverview,
@@ -553,6 +556,11 @@ export function createHttpApiClient(
     /** Authoritative active dispatch queue derived by the backend `/jobs/queue` (C121). */
     getJobQueue(options?: JobQueueOptions): Promise<JobQueueView> {
       return request<JobQueueView>("/jobs/queue", jobQueueQueryParams(options));
+    },
+
+    /** The backend derives the daily asset calendar; the live transport forwards it. */
+    getAssetCalendar(options?: AssetCalendarOptions): Promise<AssetCalendar> {
+      return request<AssetCalendar>("/assets/calendar", assetCalendarQueryParams(options));
     },
 
     /** Authoritative asset inventory metrics derived by the backend `/assets/stats`. */

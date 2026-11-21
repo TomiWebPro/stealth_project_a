@@ -1,6 +1,8 @@
 import { ApiError } from "../../api/client";
 import { deriveActivityFeed, validateActivityArgs } from "../activity";
 import type { ActivityOptions } from "../activity";
+import { deriveAssetCalendar, validateAssetCalendarArgs } from "../assetCalendar";
+import type { AssetCalendarOptions } from "../assetCalendar";
 import { deriveActivityCalendar, validateActivityCalendarArgs } from "../activityCalendar";
 import type { ActivityCalendarOptions } from "../activityCalendar";
 import { deriveTimeline, validateTimelineArgs } from "../timeline";
@@ -262,6 +264,7 @@ import { deriveVersionStats, validateVersionStatsArgs } from "../versionStats";
 import type { VersionStatsOptions } from "../versionStats";
 import type {
   Asset,
+  AssetCalendar,
   AssetFeed,
   AssetImpact,
   AssetOverview,
@@ -416,7 +419,7 @@ function delay<T>(value: T): Promise<T> {
  * state so mock mode exercises the same error paths as live mode; `"*"` fails
  * every guarded query. Guarded domains: `home`, `dashboard`, `activity`,
  * `activityCalendar`, `activityStats`, `activityOverview`, `jobStats`,
- * `assetStats`, `assetFeed`, `conversationStats`, `projectStats`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
+ * `assetStats`, `assetFeed`, `assetCalendar`, `conversationStats`, `projectStats`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `commentFeed`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
@@ -587,6 +590,28 @@ export async function fetchAssetFeed(options?: AssetFeedOptions): Promise<AssetF
     });
   }
   return delay(deriveAssetFeed(ASSETS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative asset calendar (C390 follow-up) derived by reusing the same
+ * asset-feed derivation as the live `/assets/calendar` endpoint. Each live asset
+ * is bucketed by its own UTC calendar day. Router-style 422 validation, a
+ * normalized 404 for an unknown project scope and the injectable `"assetCalendar"`
+ * failure domain keep error and empty states at parity.
+ */
+export async function fetchAssetCalendar(
+  options?: AssetCalendarOptions,
+): Promise<AssetCalendar> {
+  failIfEnabled("assetCalendar");
+  validateAssetCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(deriveAssetCalendar(ASSETS, PROJECTS, REFERENCE_NOW, options));
 }
 
 /**

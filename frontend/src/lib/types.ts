@@ -18,6 +18,8 @@ export type {
   ActivityStats,
   ActivityTone,
   Asset,
+  AssetCalendar,
+  AssetCalendarDay,
   AssetFeed,
   AssetFeedItem,
   AssetImpact,

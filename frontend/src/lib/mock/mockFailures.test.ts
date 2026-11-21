@@ -26,6 +26,7 @@ import {
   fetchActivityOverview,
   fetchActivityStats,
   fetchAsset,
+  fetchAssetCalendar,
   fetchAssetFeed,
   fetchAssetImpact,
   fetchAssetOverview,
@@ -200,6 +201,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchJobStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchAssetStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchAssetFeed()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchAssetCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchConversationStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProjectStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProjectFeed()).rejects.toBeInstanceOf(ApiError);
@@ -834,6 +836,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchJobCalendar()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the asset calendar domain", async () => {
+    setMockFailure("assetCalendar");
+
+    await expect(fetchAssetCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchAssetCalendar()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the activity calendar domain", async () => {
     setMockFailure("activityCalendar");
 
@@ -1318,6 +1332,7 @@ describe("mock error-state fakes", () => {
         ["tagStats", () => fetchTagStats()],
         ["activityCalendar", () => fetchActivityCalendar()],
         ["jobCalendar", () => fetchJobCalendar()],
+        ["assetCalendar", () => fetchAssetCalendar()],
         ["timeline", () => fetchTimeline()],
         ["timelineCalendar", () => fetchTimelineCalendar()],
         ["timelineStats", () => fetchTimelineStats()],

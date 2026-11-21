@@ -2396,6 +2396,71 @@ describe("createHttpApiClient job calendar (C386)", () => {
   });
 });
 
+describe("createHttpApiClient asset calendar (C390)", () => {
+  const project = { id: "11111111-1111-4111-8111-111111111111" };
+  const calendar = {
+    days: [{ date: "2026-01-07", count: 2, by_type: [{ type: "image", count: 2 }] }],
+    total: 1,
+    total_assets: 2,
+    by_type: [{ type: "image", count: 2 }],
+    newest_asset_at: "2026-01-07T00:00:00Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /assets/calendar with filters and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/assets/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getAssetCalendar({ projectId: project.id, type: "image", limit: 7 }),
+    ).resolves.toEqual(calendar);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/assets/calendar`);
+    expect(url.searchParams.get("project_id")).toBe(project.id);
+    expect(url.searchParams.get("type")).toBe("image");
+    expect(url.searchParams.get("limit")).toBe("7");
+  });
+
+  it("omits unset filters from the query string", async () => {
+    const { fetchImpl, calls } = router({ "/assets/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getAssetCalendar()).resolves.toEqual(calendar);
+    const url = new URL(calls[0] ?? "");
+    expect(url.searchParams.has("project_id")).toBe(false);
+    expect(url.searchParams.has("type")).toBe(false);
+    expect(url.searchParams.has("limit")).toBe(false);
+  });
+
+  it("surfaces normalized 404 and 422 failures", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "not_found", message: "missing" } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(missing.getAssetCalendar({ projectId: project.id })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad limit" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getAssetCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad limit",
+    });
+  });
+});
+
 describe("createHttpApiClient activity calendar (C382)", () => {
   const calendar = {
     days: [

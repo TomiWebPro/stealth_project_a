@@ -2,6 +2,7 @@ import type { ActivityOptions } from "./activity";
 import type { ActivityCalendarOptions } from "./activityCalendar";
 import type { ActivityOverviewOptions } from "./activityOverview";
 import type { ActivityStatsOptions } from "./activityStats";
+import type { AssetCalendarOptions } from "./assetCalendar";
 import type { AssetFeedOptions } from "./assetFeed";
 import type { AssetOverviewOptions } from "./assetOverview";
 import type { VersionOverviewOptions } from "./versionOverview";
@@ -95,6 +96,7 @@ import type {
   ActivityOverview,
   ActivityStats,
   Asset,
+  AssetCalendar,
   AssetFeed,
   AssetImpact,
   AssetOverview,
@@ -275,6 +277,12 @@ export interface ApiClient {
    * scope surfaces a normalized 404 `ApiError` on both transports (C386).
    */
   getJobCalendar(options?: JobCalendarOptions): Promise<JobCalendar>;
+  /**
+   * Authoritative asset calendar from `/assets/calendar`, a newest-first page of
+   * active UTC days optionally scoped by project/asset type. An unknown
+   * `projectId` scope surfaces a normalized 404 `ApiError` on both transports (C390).
+   */
+  getAssetCalendar(options?: AssetCalendarOptions): Promise<AssetCalendar>;
   /** Authoritative asset inventory metrics derived by `/assets/stats`, optionally project-scoped (C49). */
   getAssetStats(options?: AssetStatsOptions): Promise<AssetStats>;
   /** Newest-first authoritative asset feed derived by `/assets/feed`, optionally project-scoped (C137). */
@@ -697,6 +705,7 @@ export const mockApiClient: ApiClient = {
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobCalendar: mockApi.fetchJobCalendar,
+  getAssetCalendar: mockApi.fetchAssetCalendar,
   getAssetStats: mockApi.fetchAssetStats,
   getAssetFeed: mockApi.fetchAssetFeed,
   getConversationStats: mockApi.fetchConversationStats,

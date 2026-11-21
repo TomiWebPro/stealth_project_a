@@ -157,6 +157,19 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the asset calendar key by project, type and limit", () => {
+    expect(queryKeys.assetCalendar.calendar()).toEqual([
+      "asset-calendar",
+      "calendar",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.assetCalendar.calendar({ projectId: "p1", type: "image", limit: 5 }),
+    ).toEqual(["asset-calendar", "calendar", "p1", "image", 5]);
+  });
+
   it("scopes the job feed key by project, status and limit", () => {
     expect(queryKeys.jobFeed.feed()).toEqual(["job-feed", "feed", "all", "all", "all"]);
     expect(queryKeys.jobFeed.feed({ projectId: "p1", status: "failed", limit: 5 })).toEqual([
