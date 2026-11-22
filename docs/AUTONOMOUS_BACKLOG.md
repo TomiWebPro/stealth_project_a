@@ -8817,4 +8817,26 @@ this file is the execution checklist.
   build green.
   ✅ 2026-11-22 — `7edbc8b`
 
+- [x] C512 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  tag-domain overview endpoint from C509/C511
+  (`GET /api/v1/tags/overview?project_id=&recent_limit=`), the CI follow-up to
+  the newest live-wired `/api/v1` URL. Reuses the tagged asset registered in the
+  tag-facet probe and re-fetches `/tags/stats` + `/tags/feed` for agreement;
+  probes the full snapshot shape, whole-scope counts/breakdowns/most-used tag
+  and their exact stats agreement, the recent-tags page shape + feed agreement +
+  newest-first recency, the derived on-demand tag, the `recent_limit` page-only
+  bound, the project scope, the request-id header and the shared 404
+  `project_not_found` / 422 `validation_error` envelopes (malformed id + invalid
+  limit 0/51). No unchecked CI row remained (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C512 was added under the Never-empty well;
+  resolves the C511 CI live-smoke follow-up. Verified the exact embedded smoke
+  script against a real ASGI server on a dynamically chosen free port (1473
+  checks OK, 14 new tags/overview checks, exit 0) with YAML parse + actionlint
+  v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint
+  clean/3817 tests/build, backend pytest 2403). Screens tag-domain-overview
+  rendering remains a screens follow-up.
+  ✅ 2026-11-22 — `71ea817`
+
 - 2026-11-22 — `7edbc8b` — C511 (mocks): wired the authoritative tag-domain overview (C509 follow-up) end to end — `getTagDomainOverview`/`useTagDomainOverview` across mockApi (stats/feed-shared derivation reusing `deriveTagStats` + `deriveTagFeed` over the shared asset/project seeds with only `recent_tags` paged, router-style 422 + normalized 404 + injectable `tagDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /tags/overview?project_id=&recent_limit=`), `queryKeys` and `useQueries`, with a shared `lib/tagDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-22 — `71ea817` — C512 (CI): extended the live-mode HTTP smoke job with the authoritative tag-domain overview (`GET /api/v1/tags/overview?project_id=&recent_limit=`, C509/C511 follow-up), reusing the on-demand tagged asset and re-fetching `/tags/stats` + `/tags/feed` for agreement; probes the full snapshot/count/breakdown/most-used-tag shapes, exact stats agreement, recent-tags page shape + feed agreement + newest-first recency, the derived ci-smoke tag, the `recent_limit` page-only bound, the project scope, request-id and shared 404/422 envelopes (malformed id + invalid limit 0/51). Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1473 checks OK, 14 new checks, exit 0) with YAML parse + actionlint v1.7.12 clean; both suites green (frontend lint clean/3817 tests/build, backend pytest 2403). Resolves the C511 CI live-smoke follow-up; screens rendering remains a screens follow-up.
