@@ -24,6 +24,7 @@ import { AssetDomainOverviewPanel } from "./AssetDomainOverviewPanel";
 import { AssetStatsPanel } from "./AssetStatsPanel";
 import { PublishStatsPanel } from "./PublishStatsPanel";
 import { VersionStatsPanel } from "./VersionStatsPanel";
+import { VersionDomainOverviewPanel } from "./VersionDomainOverviewPanel";
 import { VersionPanel } from "./VersionPanel";
 import { TagFacetPanel } from "../tags/TagFacetPanel";
 import { TagFeedPanel } from "../tags/TagFeedPanel";
@@ -221,6 +222,12 @@ function AssetsContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project version stats"
         description="Authoritative asset version metrics scoped to this project."
+      />
+
+      <VersionDomainOverviewPanel
+        projectId={projectId}
+        title="Project version overview"
+        description="Authoritative version counts, breakdowns and newest records scoped to this project."
       />
 
       <PublishStatsPanel

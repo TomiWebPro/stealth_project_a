@@ -33,6 +33,7 @@ import { PublishFeedPanel } from "../assets/PublishFeedPanel";
 import { PublishOverviewPanel } from "../assets/PublishOverviewPanel";
 import { PublishStatsPanel } from "../assets/PublishStatsPanel";
 import { VersionCalendarPanel } from "../assets/VersionCalendarPanel";
+import { VersionDomainOverviewPanel } from "../assets/VersionDomainOverviewPanel";
 import { VersionFeedPanel } from "../assets/VersionFeedPanel";
 import { VersionOverviewPanel } from "../assets/VersionOverviewPanel";
 import { VersionStatsPanel } from "../assets/VersionStatsPanel";
@@ -305,6 +306,10 @@ export function HomeScreen() {
         <VersionStatsPanel
           title="Workspace version stats"
           description="Authoritative asset version metrics across every project in the workspace."
+        />
+        <VersionDomainOverviewPanel
+          title="Workspace version overview"
+          description="Authoritative version counts, breakdowns and newest records across every project in the workspace."
         />
         <VersionFeedPanel
           title="Workspace asset versions"

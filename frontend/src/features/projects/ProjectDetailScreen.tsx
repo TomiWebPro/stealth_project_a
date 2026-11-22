@@ -71,6 +71,7 @@ import { PublishFeedPanel } from "../assets/PublishFeedPanel";
 import { PublishOverviewPanel } from "../assets/PublishOverviewPanel";
 import { PublishStatsPanel } from "../assets/PublishStatsPanel";
 import { VersionCalendarPanel } from "../assets/VersionCalendarPanel";
+import { VersionDomainOverviewPanel } from "../assets/VersionDomainOverviewPanel";
 import { VersionFeedPanel } from "../assets/VersionFeedPanel";
 import { VersionOverviewPanel } from "../assets/VersionOverviewPanel";
 import { VersionStatsPanel } from "../assets/VersionStatsPanel";
@@ -314,6 +315,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project version stats"
         description="Authoritative asset version metrics scoped to this project."
+      />
+      <VersionDomainOverviewPanel
+        projectId={projectId}
+        title="Project version overview"
+        description="Authoritative version counts, breakdowns and newest records scoped to this project."
       />
       <VersionFeedPanel
         projectId={projectId}
