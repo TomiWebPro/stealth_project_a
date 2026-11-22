@@ -80,6 +80,7 @@ export * from "./publishStats";
 export * from "./publishFeed";
 export * from "./publishCalendar";
 export * from "./publishOverview";
+export * from "./publishDomainOverview";
 export * from "./extensionCalendar";
 export * from "./extensionFeed";
 export * from "./extensionOverview";

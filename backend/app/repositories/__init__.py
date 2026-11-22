@@ -98,6 +98,7 @@ from .publish_feed import PublishFeedRepository
 from .publish_stats import PublishStatsRepository
 from .publish_calendar import PublishCalendarRepository
 from .publish_overview import PublishOverviewRepository
+from .publish_domain_overview import PublishDomainOverviewRepository
 from .retry_feed import RetryFeedRepository
 from .retry_calendar import RetryCalendarRepository
 from .retry_stats import RetryStatsRepository
@@ -221,6 +222,7 @@ class Repositories:
     publish_stats: PublishStatsRepository
     publish_calendar: PublishCalendarRepository
     publish_overview: PublishOverviewRepository
+    publish_domain_overview: PublishDomainOverviewRepository
     retry_feed: RetryFeedRepository
     retry_calendar: RetryCalendarRepository
     retry_stats: RetryStatsRepository
@@ -362,6 +364,9 @@ class Repositories:
         publish_stats = PublishStatsRepository(store, projects, clock=clock)
         publish_calendar = PublishCalendarRepository(publish_feed, clock=clock)
         publish_overview = PublishOverviewRepository(store, assets, projects, clock=clock)
+        publish_domain_overview = PublishDomainOverviewRepository(
+            publish_stats, publish_feed, clock=clock
+        )
         retry_feed = RetryFeedRepository(store, projects, clock=clock)
         retry_calendar = RetryCalendarRepository(retry_feed, clock=clock)
         retry_stats = RetryStatsRepository(store, projects, clock=clock)
@@ -509,6 +514,7 @@ class Repositories:
             publish_stats=publish_stats,
             publish_calendar=publish_calendar,
             publish_overview=publish_overview,
+            publish_domain_overview=publish_domain_overview,
             retry_feed=retry_feed,
             retry_calendar=retry_calendar,
             retry_stats=retry_stats,

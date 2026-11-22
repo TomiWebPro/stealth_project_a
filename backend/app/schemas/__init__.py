@@ -463,6 +463,10 @@ from .publish_stats import (
     PublishStats,
     PublishVersionCount,
 )
+from .publish_domain_overview import (
+    PublishDomainOverview,
+    PublishDomainOverviewCounts,
+)
 from .publish_calendar import (
     PublishCalendar,
     PublishCalendarDay,
@@ -813,6 +817,9 @@ __all__ = [
     # publish overview
     "PublishOverview",
     "PublishOverviewCounts",
+    # publish domain overview
+    "PublishDomainOverview",
+    "PublishDomainOverviewCounts",
     # auth
     "LoginRequest",
     "Member",

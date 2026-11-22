@@ -241,6 +241,13 @@ All paths are prefixed with `/api/v1`.
   index; newest-first active UTC days with zero-filled per-type breakdowns,
   whole-scope totals and newest-publish recency); unknown project → shared 404
   `project_not_found`, out-of-range `limit` → shared 422 envelope;
+  `GET /publishes/overview?project_id=&recent_limit=` — authoritative publishing
+  dashboard snapshot derived from the same publish receipts as the feed/stats (no
+  second index) — whole-scope published-asset/byte totals and by-version/per-project
+  breakdowns reusing `/publishes/stats`, newest-publish recency and a bounded
+  newest-first `recent_publishes` page reusing the feed item shape; counts/breakdowns/
+  recency are never bounded by the page; unknown project → shared 404
+  `project_not_found`, malformed id/`recent_limit` → shared 422 envelope
   `GET /publishes/{asset_id}/overview?recent_limit=` — single-publication snapshot
   (receipt identity + joined project name, whole-project publish count/byte totals
   and a bounded newest-first sibling page reusing the feed item shape); unknown

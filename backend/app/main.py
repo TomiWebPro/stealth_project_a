@@ -118,6 +118,7 @@ from .routers import (
     publish_stats,
     publish_calendar,
     publish_overview,
+    publish_domain_overview,
     retry_feed,
     retry_calendar,
     retry_stats,
@@ -590,6 +591,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # authoritative feed derivation, so the three views cannot drift.
     app.include_router(publish_stats.router, prefix=API_PREFIX)
     app.include_router(publish_feed.router, prefix=API_PREFIX)
+    # "/publishes/overview" is a literal dashboard snapshot; register it with the
+    # other publish aggregates before any templated publish path so "overview" is
+    # never parsed as an asset id. It reuses the authoritative stats/feed
+    # derivations, so all three views cannot drift.
+    app.include_router(publish_domain_overview.router, prefix=API_PREFIX)
     app.include_router(publish_calendar.router, prefix=API_PREFIX)
     # "/publishes/{asset_id}/overview" is a nested single-publish view; mount it
     # beside the other publish routers and before publish so its literal suffix
