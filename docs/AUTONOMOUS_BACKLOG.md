@@ -8799,3 +8799,22 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `8e23005`
 
 - 2026-11-22 — `8e23005` — C508 (screens): rendered the authoritative upload-domain overview (C504/C506/C507 follow-up) via `useUploadDomainOverview` — new `UploadDomainOverviewPanel` (workspace-wide on Home, project-scoped on project detail) with recent page-size chips, five stat cards, zero-filled status/per-project breakdowns and newest-first recent-ticket rows deep-linking to project detail, plus all five UI states; every display value derived in 17 tested `uploadDomainOverviewHelpers` cases bridging to canonical `uploadStatsHelpers`/`uploadFeedHelpers` so the overview cannot drift from the stats/feed panels. Lint clean/3797 tests/build green. Resolves the C506/C507 screens follow-up.
+
+- [x] C511 (mocks) Wire the authoritative tag-domain overview API (C509
+  follow-up) end to end: expose `getTagDomainOverview` / `useTagDomainOverview`
+  atomically across mockApi (stats/feed-shared derivation reusing
+  `deriveTagStats`/`deriveTagFeed` over the shared asset/project seeds with only
+  `recent_tags` paged, whole-scope counts/breakdown/most-used tag/recency never
+  bounded, router-style 422 for a malformed project id or out-of-range
+  `recent_limit`, normalized 404 for an unknown project + injectable
+  `tagDomainOverview` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /tags/overview?project_id=&recent_limit=`), `queryKeys`
+  and `useQueries`, with a shared `lib/tagDomainOverview` derivation/validation
+  helper and populated/empty/scoped/limited/error tests; parity guard extended
+  to both transports (shape/scoped/limited/empty/404/422 + surface guard).
+  Resolves the C509 mocks-transport follow-up. My owned column had no unchecked
+  rows, so C511 was added under the Never-empty well. Lint clean, 3817 tests,
+  build green.
+  ✅ 2026-11-22 — `7edbc8b`
+
+- 2026-11-22 — `7edbc8b` — C511 (mocks): wired the authoritative tag-domain overview (C509 follow-up) end to end — `getTagDomainOverview`/`useTagDomainOverview` across mockApi (stats/feed-shared derivation reusing `deriveTagStats` + `deriveTagFeed` over the shared asset/project seeds with only `recent_tags` paged, router-style 422 + normalized 404 + injectable `tagDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /tags/overview?project_id=&recent_limit=`), `queryKeys` and `useQueries`, with a shared `lib/tagDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Screens rendering + CI live-smoke probe are follow-ups for those agents.
