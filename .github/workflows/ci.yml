@@ -10963,6 +10963,176 @@ jobs:
                     and bool(ocbltbody.get("error", {}).get("request_id")),
                     oc_bad_limit_res.text)
 
+          # Authoritative membership calendar (C439 backend + C440 mocks) is the
+          # newest /api/v1 URL the live client calls (getMembershipCalendar):
+          # GET /memberships/calendar?org_id=&role=&limit= derives newest-first
+          # active UTC-day buckets from the same authoritative membership feed
+          # /memberships/feed reads (no second index; memberships bucketed by
+          # joined_at, so the calendar agrees with the feed and /memberships/stats).
+          # Re-fetch /memberships/feed (limit 200) so the agreement checks see the
+          # same store state, then probe the snapshot shape, the zero-filled
+          # canonical owner/admin/member/viewer by_role breakdown and its
+          # total_memberships partition, active-day shapes + newest-first ordering,
+          # agreement with the feed, the role filter, the limit page bound, the
+          # org_id scope (unknown-but-valid -> zero-filled 200) and the shared 422
+          # envelope (malformed id + invalid role + invalid limit 0/366).
+          mc_roles = {"owner", "admin", "member", "viewer"}
+          mc_feed = httpx.get(f"{base}/memberships/feed", params={"limit": 200}, timeout=5)
+          mcfbody = mc_feed.json() if mc_feed.status_code == 200 else {}
+          mcal = httpx.get(f"{base}/memberships/calendar", timeout=5)
+          mcbody = mcal.json() if mcal.status_code == 200 else {}
+          check("memberships/calendar 200 snapshot shape",
+                mcal.status_code == 200 and all(
+                    k in mcbody for k in ("days", "total", "total_memberships",
+                                          "by_role", "newest_membership_at",
+                                          "generated_at"))
+                and isinstance(mcbody.get("days"), list)
+                and isinstance(mcbody.get("total"), int) and mcbody.get("total", -1) >= 0
+                and isinstance(mcbody.get("total_memberships"), int)
+                and mcbody.get("total_memberships", -1) >= 0
+                and isinstance(mcbody.get("by_role"), list)
+                and bool(mcbody.get("generated_at")),
+                mcal.text)
+          check("memberships/calendar by_role breakdown shapes",
+                mcal.status_code == 200
+                and all(isinstance(r, dict) and "role" in r and "members" in r
+                        and isinstance(r.get("role"), str) and isinstance(r.get("members"), int)
+                        and r.get("members") >= 0
+                        for r in mcbody.get("by_role", [])),
+                mcal.text)
+          check("memberships/calendar by_role zero-filled canonical roles",
+                mcal.status_code == 200
+                and {r.get("role") for r in mcbody.get("by_role", [])} >= mc_roles
+                and len(mcbody.get("by_role", [])) == len(mc_roles),
+                mcal.text)
+          check("memberships/calendar by_role partitions total_memberships",
+                mcal.status_code == 200
+                and sum(r.get("members", 0) for r in mcbody.get("by_role", []))
+                    == mcbody.get("total_memberships"),
+                mcal.text)
+          check("memberships/calendar day shapes",
+                mcal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_role"), list)
+                        and all(isinstance(r, dict) and isinstance(r.get("role"), str)
+                                and isinstance(r.get("members"), int)
+                                for r in day.get("by_role", []))
+                        for day in mcbody.get("days", [])),
+                mcal.text)
+          check("memberships/calendar day by_role partitions count",
+                mcal.status_code == 200
+                and all(sum(r.get("members", 0) for r in day.get("by_role", []))
+                        == day.get("count") for day in mcbody.get("days", [])),
+                mcal.text)
+          mc_dates = [day.get("date") for day in mcbody.get("days", [])]
+          check("memberships/calendar days newest-first",
+                mc_dates == sorted(mc_dates, reverse=True),
+                mcal.text)
+          check("memberships/calendar totals invariants",
+                mcal.status_code == 200
+                and mcbody.get("total") == len(mcbody.get("days", []))
+                and sum(day.get("count", 0) for day in mcbody.get("days", []))
+                    == mcbody.get("total_memberships"),
+                mcal.text)
+          check("memberships/calendar agrees with feed total",
+                mcal.status_code == 200 and mc_feed.status_code == 200
+                and mcbody.get("total_memberships") == mcfbody.get("total"),
+                mcal.text)
+          check("memberships/calendar newest-membership recency",
+                mcal.status_code == 200 and mc_feed.status_code == 200
+                and mcbody.get("newest_membership_at")
+                    == max((i.get("joined_at") for i in mcfbody.get("items", [])),
+                           default=None),
+                mcal.text)
+          check("memberships/calendar derives active days",
+                mcal.status_code == 200 and mcbody.get("total", 0) >= 1
+                and mcbody.get("total_memberships", 0) >= 1
+                and len(mcbody.get("days", [])) >= 1,
+                mcal.text)
+          check("memberships/calendar request-id header",
+                "x-request-id" in {k.lower() for k in mcal.headers},
+                str(dict(mcal.headers)))
+          mc_limited = httpx.get(f"{base}/memberships/calendar", params={"limit": 1}, timeout=5)
+          mclb = mc_limited.json() if mc_limited.status_code == 200 else {}
+          check("memberships/calendar limit=1 page bound",
+                mc_limited.status_code == 200 and len(mclb.get("days", [])) <= 1
+                and mclb.get("total") == mcbody.get("total")
+                and mclb.get("total_memberships") == mcbody.get("total_memberships"),
+                mc_limited.text)
+          mc_role = httpx.get(
+              f"{base}/memberships/calendar", params={"role": "owner"}, timeout=5)
+          mcrb = mc_role.json() if mc_role.status_code == 200 else {}
+          mc_role_feed = httpx.get(
+              f"{base}/memberships/feed", params={"role": "owner", "limit": 200}, timeout=5)
+          mcrfb = mc_role_feed.json() if mc_role_feed.status_code == 200 else {}
+          check("memberships/calendar role filter 200",
+                mc_role.status_code == 200
+                and 0 <= mcrb.get("total_memberships", -1) <= mcbody.get("total_memberships", 0)
+                and mcrb.get("total_memberships") == mcrfb.get("total")
+                and sum(r.get("members", 0) for r in mcrb.get("by_role", []))
+                    == mcrb.get("total_memberships")
+                and all(r.get("members") == 0 for r in mcrb.get("by_role", [])
+                        if r.get("role") != "owner"),
+                mc_role.text)
+          if us_org_id:
+              mc_scoped = httpx.get(
+                  f"{base}/memberships/calendar", params={"org_id": us_org_id}, timeout=5)
+              mcsb = mc_scoped.json() if mc_scoped.status_code == 200 else {}
+              mc_scoped_feed = httpx.get(
+                  f"{base}/memberships/feed",
+                  params={"org_id": us_org_id, "limit": 200}, timeout=5)
+              mcsfb = mc_scoped_feed.json() if mc_scoped_feed.status_code == 200 else {}
+              check("memberships/calendar org scope 200",
+                    mc_scoped.status_code == 200
+                    and 0 <= mcsb.get("total_memberships", -1)
+                        <= mcbody.get("total_memberships", 0)
+                    and mcsb.get("total_memberships") == mcsfb.get("total")
+                    and sum(r.get("members", 0) for r in mcsb.get("by_role", []))
+                        == mcsb.get("total_memberships"),
+                    mc_scoped.text)
+          else:
+              check("memberships/calendar org scope setup", False,
+                    "no org id available")
+          mc_unknown = httpx.get(
+              f"{base}/memberships/calendar",
+              params={"org_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          mcub = mc_unknown.json() if mc_unknown.status_code == 200 else {}
+          check("memberships/calendar unknown org zero-fills",
+                mc_unknown.status_code == 200
+                and mcub.get("total") == 0 and mcub.get("days") == []
+                and mcub.get("total_memberships") == 0
+                and all(r.get("members", 0) == 0 for r in mcub.get("by_role", []))
+                and mcub.get("newest_membership_at") is None,
+                mc_unknown.text)
+          mc_bad_org = httpx.get(
+              f"{base}/memberships/calendar", params={"org_id": "not-a-uuid"}, timeout=5)
+          mcbob = mc_bad_org.json() if mc_bad_org.status_code == 422 else {}
+          check("memberships/calendar 422 malformed org id envelope",
+                mc_bad_org.status_code == 422
+                and mcbob.get("error", {}).get("code") == "validation_error"
+                and bool(mcbob.get("error", {}).get("request_id")),
+                mc_bad_org.text)
+          mc_bad_role = httpx.get(
+              f"{base}/memberships/calendar", params={"role": "mystery"}, timeout=5)
+          mcbrb = mc_bad_role.json() if mc_bad_role.status_code == 422 else {}
+          check("memberships/calendar 422 invalid role envelope",
+                mc_bad_role.status_code == 422
+                and mcbrb.get("error", {}).get("code") == "validation_error"
+                and bool(mcbrb.get("error", {}).get("request_id")),
+                mc_bad_role.text)
+          for mc_bad_limit in (0, 366):
+              mc_bad_limit_res = httpx.get(
+                  f"{base}/memberships/calendar", params={"limit": mc_bad_limit}, timeout=5)
+              mcbltbody = mc_bad_limit_res.json() if mc_bad_limit_res.status_code == 422 else {}
+              check(f"memberships/calendar 422 invalid limit {mc_bad_limit} envelope",
+                    mc_bad_limit_res.status_code == 422
+                    and mcbltbody.get("error", {}).get("code") == "validation_error"
+                    and bool(mcbltbody.get("error", {}).get("request_id")),
+                    mc_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
