@@ -13739,6 +13739,161 @@ jobs:
                     and bool(tdovlbadbody.get("error", {}).get("request_id")),
                     tdov_bad_res.text)
 
+          # Authoritative activity-domain overview (C513/C515) is the newest /api/v1
+          # URL the live client calls (getActivityDomainOverview):
+          # GET /activity/overview?project_id=&recent_limit= combines the
+          # /activity/stats whole-scope event/participant totals, zero-filled
+          # per-kind and per-project breakdowns and whole-scope newest-event
+          # recency with a bounded newest-first /activity recent_events page from
+          # the same authoritative event stream (no second index; the three views
+          # cannot drift). Re-fetch /activity/stats and /activity so the agreement
+          # checks see the same store state. Only recent_events is paged; counts,
+          # breakdowns and recency stay whole-scope. Probe the full snapshot shape,
+          # stats/feed agreement, the four canonical kinds, newest-first recency,
+          # the recent_limit page-only bound, the optional project scope, the
+          # request-id header and the shared 404/422 envelopes, keeping CI aligned
+          # with the exact /api/v1 URLs the VITE_API_MODE=live client calls as the
+          # repo grows.
+          adov_res = httpx.get(f"{base}/activity/overview", timeout=5)
+          adov_body = adov_res.json() if adov_res.status_code == 200 else {}
+          check("activity/overview 200 snapshot shape",
+                adov_res.status_code == 200 and all(
+                    k in adov_body for k in ("counts", "by_kind", "by_project",
+                                             "recent_events", "newest_event_at",
+                                             "generated_at")),
+                adov_res.text)
+          check("activity/overview counts shape",
+                adov_res.status_code == 200
+                and isinstance(adov_body.get("counts"), dict)
+                and isinstance(adov_body["counts"].get("total_events"), int)
+                and isinstance(adov_body["counts"].get("total_participants"), int)
+                and adov_body["counts"].get("total_events", 0) >= 1,
+                adov_res.text)
+          check("activity/overview breakdown shapes",
+                adov_res.status_code == 200
+                and isinstance(adov_body.get("by_kind"), list)
+                and all(isinstance(k, dict) and all(
+                    k2 in k for k2 in ("kind", "count"))
+                    for k in adov_body["by_kind"])
+                and isinstance(adov_body.get("by_project"), list)
+                and all(isinstance(p, dict) and all(
+                    k2 in p for k2 in ("project_id", "events", "participants"))
+                    for p in adov_body["by_project"])
+                and isinstance(adov_body.get("recent_events"), list)
+                and all(isinstance(e, dict) and all(
+                    k2 in e for k2 in ("id", "kind", "project_id", "actor_id",
+                                      "label", "detail", "timestamp", "tone"))
+                    for e in adov_body["recent_events"]),
+                adov_res.text)
+          check("activity/overview zero-filled kinds",
+                adov_res.status_code == 200
+                and {b.get("kind") for b in adov_body["by_kind"]} >= {
+                    "asset", "publish", "job", "comment"},
+                adov_res.text)
+          adov_stats = httpx.get(f"{base}/activity/stats", timeout=5)
+          adov_stats_body = adov_stats.json() if adov_stats.status_code == 200 else {}
+          check("activity/overview stats agreement",
+                adov_stats.status_code == 200
+                and adov_body.get("counts") == {
+                    "total_events": adov_stats_body.get("total_events"),
+                    "total_participants": adov_stats_body.get("total_participants")}
+                and adov_body.get("by_kind") == adov_stats_body.get("by_kind")
+                and adov_body.get("by_project") == adov_stats_body.get("by_project")
+                and adov_body.get("newest_event_at")
+                    == adov_stats_body.get("newest_event_at"),
+                adov_res.text + " | " + adov_stats.text)
+          adov_full = httpx.get(
+              f"{base}/activity/overview", params={"recent_limit": 50}, timeout=5)
+          adov_full_body = adov_full.json() if adov_full.status_code == 200 else {}
+          adov_feed = httpx.get(f"{base}/activity", params={"limit": 50}, timeout=5)
+          adov_feed_body = adov_feed.json() if adov_feed.status_code == 200 else {}
+          adov_items = adov_full_body.get("recent_events", [])
+          check("activity/overview feed agreement + shape",
+                adov_full.status_code == 200 and adov_feed.status_code == 200
+                and isinstance(adov_items, list)
+                and len(adov_items) >= 1
+                and adov_items == adov_feed_body.get("events", [])[:len(adov_items)]
+                and adov_full_body.get("newest_event_at")
+                    == adov_items[0].get("timestamp"),
+                adov_full.text + " | " + adov_feed.text)
+          adov_recency = [i.get("timestamp") for i in adov_items]
+          check("activity/overview recent_events newest-first",
+                adov_full.status_code == 200
+                and adov_recency == sorted(adov_recency, reverse=True),
+                adov_full.text)
+          check("activity/overview request-id header",
+                "x-request-id" in {k.lower() for k in adov_res.headers},
+                str(dict(adov_res.headers)))
+          adov_limited = httpx.get(
+              f"{base}/activity/overview", params={"recent_limit": 1}, timeout=5)
+          adov_limited_body = (adov_limited.json()
+                               if adov_limited.status_code == 200 else {})
+          check("activity/overview recent_limit bounds page only",
+                adov_limited.status_code == 200
+                and len(adov_limited_body.get("recent_events", [])) <= 1
+                and adov_limited_body.get("counts") == adov_body.get("counts")
+                and adov_limited_body.get("by_kind") == adov_body.get("by_kind")
+                and adov_limited_body.get("by_project") == adov_body.get("by_project")
+                and adov_limited_body.get("newest_event_at")
+                    == adov_body.get("newest_event_at"),
+                adov_limited.text)
+          if project_id:
+              adov_scoped = httpx.get(
+                  f"{base}/activity/overview",
+                  params={"project_id": project_id}, timeout=5)
+              adov_scoped_body = (adov_scoped.json()
+                                  if adov_scoped.status_code == 200 else {})
+              adov_scoped_stats = httpx.get(
+                  f"{base}/activity/stats",
+                  params={"project_id": project_id}, timeout=5)
+              adov_scoped_stats_body = (adov_scoped_stats.json()
+                                        if adov_scoped_stats.status_code == 200 else {})
+              check("activity/overview project scope 200",
+                    adov_scoped.status_code == 200 and adov_scoped_stats.status_code == 200
+                    and adov_scoped_body.get("counts") == {
+                        "total_events": adov_scoped_stats_body.get("total_events"),
+                        "total_participants": adov_scoped_stats_body.get("total_participants")}
+                    and adov_scoped_body.get("by_kind")
+                        == adov_scoped_stats_body.get("by_kind")
+                    and adov_scoped_body.get("by_project")
+                        == adov_scoped_stats_body.get("by_project")
+                    and all(p.get("project_id") == project_id
+                            for p in adov_scoped_body.get("by_project", []))
+                    and all(e.get("project_id") == project_id
+                            for e in adov_scoped_body.get("recent_events", [])),
+                    adov_scoped.text + " | " + adov_scoped_stats.text)
+          else:
+              check("activity/overview project scope setup", False,
+                    "could not obtain a project id")
+          adov_missing = httpx.get(
+              f"{base}/activity/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          adov404body = adov_missing.json() if adov_missing.status_code == 404 else {}
+          check("activity/overview 404 shared envelope",
+                adov_missing.status_code == 404
+                and adov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(adov404body.get("error", {}).get("request_id")),
+                adov_missing.text)
+          adov_bad = httpx.get(
+              f"{base}/activity/overview",
+              params={"project_id": "not-a-uuid"}, timeout=5)
+          adovbadbody = adov_bad.json() if adov_bad.status_code == 422 else {}
+          check("activity/overview 422 malformed id envelope",
+                adov_bad.status_code == 422
+                and adovbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(adovbadbody.get("error", {}).get("request_id")),
+                adov_bad.text)
+          for adov_bad_limit in (0, 51):
+              adov_bad_res = httpx.get(
+                  f"{base}/activity/overview",
+                  params={"recent_limit": adov_bad_limit}, timeout=5)
+              adovlbadbody = adov_bad_res.json() if adov_bad_res.status_code == 422 else {}
+              check(f"activity/overview 422 invalid limit {adov_bad_limit} envelope",
+                    adov_bad_res.status_code == 422
+                    and adovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(adovlbadbody.get("error", {}).get("request_id")),
+                    adov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
