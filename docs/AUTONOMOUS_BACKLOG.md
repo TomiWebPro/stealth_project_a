@@ -8649,3 +8649,25 @@ this file is the execution checklist.
 
 - 2026-11-22 — `c52ef4e` — C502 (mocks): wired the authoritative comment-domain overview (C500 follow-up) end to end — `getCommentDomainOverview`/`useCommentDomainOverview` across mockApi (stats/feed-shared derivation over the shared comment/project seeds with only `recent_comments` paged, router-style 422 + normalized 404 + injectable `commentDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /comments/overview`), `queryKeys` and `useQueries`, with a shared `lib/commentDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean/3742 tests/build green. Resolves the C500 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
 
+- [x] C503 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  comment-domain overview endpoint from C500/C502
+  (`GET /api/v1/comments/overview?project_id=&recent_limit=`), the CI follow-up to
+  the newest live-wired `/api/v1` URL. Reuses the comment added in the comment-feed
+  probe and re-fetches `/comments/stats` + `/comments/feed` for agreement; probes
+  the full snapshot shape, whole-scope counts/breakdowns/recency and their exact
+  stats agreement, zero-filled asset/project reference buckets, the recent
+  comments page shape + feed agreement + newest-first recency, the derived
+  on-demand comment, the `recent_limit` page-only bound, the project scope, the
+  request-id header and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes (malformed id + invalid limit 0/51). No unchecked
+  CI row remained (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C503 was added under the Never-empty well; resolves the C500/C502
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (1444 checks OK, 15 new
+  comments/overview checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); both suites green (frontend lint clean/3742
+  tests/build, backend pytest 2379). Screens comment-domain-overview rendering
+  remains a screens follow-up.
+  ✅ 2026-11-22 — `49f3240`
+
+- 2026-11-22 — `49f3240` — C503 (CI): extended the live-mode HTTP smoke job with the authoritative comment-domain overview (`GET /api/v1/comments/overview?project_id=&recent_limit=`, C500/C502 follow-up), reusing the comment added in the comment-feed probe and re-fetching `/comments/stats` + `/comments/feed` for agreement; probes the full snapshot/count/breakdown shapes, exact stats agreement, zero-filled asset/project reference buckets, the recent-comments page shape + feed agreement + newest-first recency, the derived on-demand comment, the `recent_limit` page-only bound, the project scope, request-id and shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server (1444 checks OK, 15 new checks, exit 0) with YAML parse + actionlint clean; both suites green. Resolves the C500/C502 CI live-smoke follow-up; screens rendering remains a screens follow-up.
