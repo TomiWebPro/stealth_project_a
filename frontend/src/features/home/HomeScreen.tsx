@@ -28,6 +28,7 @@ import { TimelineOverviewPanel } from "../timeline/TimelineOverviewPanel";
 import { TimelineStatsPanel } from "../timeline/TimelineStatsPanel";
 import { AssetStatsPanel } from "../assets/AssetStatsPanel";
 import { PublishCalendarPanel } from "../assets/PublishCalendarPanel";
+import { PublishDomainOverviewPanel } from "../assets/PublishDomainOverviewPanel";
 import { PublishFeedPanel } from "../assets/PublishFeedPanel";
 import { PublishOverviewPanel } from "../assets/PublishOverviewPanel";
 import { PublishStatsPanel } from "../assets/PublishStatsPanel";
@@ -328,6 +329,10 @@ export function HomeScreen() {
         <PublishStatsPanel
           title="Workspace publish stats"
           description="Authoritative publish metrics across every project in the workspace."
+        />
+        <PublishDomainOverviewPanel
+          title="Workspace publish overview"
+          description="Authoritative publish counts, breakdowns and newest publications across every project in the workspace."
         />
         <PublishCalendarPanel
           title="Workspace publish calendar"

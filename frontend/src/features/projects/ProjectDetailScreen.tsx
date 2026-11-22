@@ -66,6 +66,7 @@ import { TimelineOverviewPanel } from "../timeline/TimelineOverviewPanel";
 import { TimelineStatsPanel } from "../timeline/TimelineStatsPanel";
 import { AssetStatsPanel } from "../assets/AssetStatsPanel";
 import { PublishCalendarPanel } from "../assets/PublishCalendarPanel";
+import { PublishDomainOverviewPanel } from "../assets/PublishDomainOverviewPanel";
 import { PublishFeedPanel } from "../assets/PublishFeedPanel";
 import { PublishOverviewPanel } from "../assets/PublishOverviewPanel";
 import { PublishStatsPanel } from "../assets/PublishStatsPanel";
@@ -343,6 +344,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project publish stats"
         description="Authoritative publish metrics scoped to this project."
+      />
+      <PublishDomainOverviewPanel
+        projectId={projectId}
+        title="Project publish overview"
+        description="Authoritative publish counts, breakdowns and newest publications scoped to this project."
       />
       <PublishCalendarPanel
         projectId={projectId}
