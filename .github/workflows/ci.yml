@@ -13411,6 +13411,176 @@ jobs:
                     and bool(comdovlbadbody.get("error", {}).get("request_id")),
                     comdov_bad_res.text)
 
+          # Authoritative upload-domain overview (C504/C506) is the newest
+          # /api/v1 URL the live client calls (getUploadDomainOverview):
+          # GET /uploads/overview?project_id=&recent_limit= combines the
+          # /uploads/stats whole-scope ticket/byte totals, zero-filled
+          # pending/complete and per-project breakdowns and newest-ticket recency
+          # with a bounded newest-first /uploads/feed page from the same
+          # authoritative upload store (no second index; the three views cannot
+          # drift). Re-fetch /uploads/stats and /uploads/feed so the agreement
+          # checks see the same store state, reusing the ticket issued in the
+          # upload-feed probe. Only recent_uploads is paged; counts, breakdowns
+          # and recency stay whole-scope. Probe the full snapshot shape,
+          # stats/feed agreement, breakdown shapes, newest-first recency, the
+          # recent_limit page-only bound, the optional project scope, the
+          # request-id header and the shared 404/422 envelopes, keeping CI aligned
+          # with the exact /api/v1 URLs the VITE_API_MODE=live client calls as the
+          # repo grows.
+          uplov_res = httpx.get(f"{base}/uploads/overview", timeout=5)
+          uplov_body = uplov_res.json() if uplov_res.status_code == 200 else {}
+          check("uploads/overview 200 snapshot shape",
+                uplov_res.status_code == 200 and all(
+                    k in uplov_body for k in ("counts", "by_status", "by_project",
+                                             "recent_uploads", "newest_upload_at",
+                                             "generated_at")),
+                uplov_res.text)
+          check("uploads/overview counts shape",
+                uplov_res.status_code == 200
+                and isinstance(uplov_body.get("counts"), dict)
+                and isinstance(uplov_body["counts"].get("total_tickets"), int)
+                and isinstance(uplov_body["counts"].get("pending"), int)
+                and isinstance(uplov_body["counts"].get("completed"), int)
+                and isinstance(uplov_body["counts"].get("bytes_uploaded"), int)
+                and uplov_body["counts"].get("total_tickets", 0) >= 1,
+                uplov_res.text)
+          check("uploads/overview breakdown shapes",
+                uplov_res.status_code == 200
+                and isinstance(uplov_body.get("by_status"), list)
+                and all(isinstance(s, dict) and all(
+                    k in s for k in ("status", "count"))
+                    for s in uplov_body["by_status"])
+                and isinstance(uplov_body.get("by_project"), list)
+                and all(isinstance(p, dict) and all(
+                    k in p for k in ("project_id", "total", "completed", "bytes_uploaded"))
+                    for p in uplov_body["by_project"]),
+                uplov_res.text)
+          check("uploads/overview zero-filled statuses",
+                uplov_res.status_code == 200
+                and {s.get("status") for s in uplov_body["by_status"]} >= {
+                    "pending", "complete"},
+                uplov_res.text)
+          uplov_stats = httpx.get(f"{base}/uploads/stats", timeout=5)
+          uplov_stats_body = uplov_stats.json() if uplov_stats.status_code == 200 else {}
+          check("uploads/overview stats agreement",
+                uplov_stats.status_code == 200
+                and uplov_body.get("counts") == {
+                    "total_tickets": uplov_stats_body.get("total_tickets"),
+                    "pending": uplov_stats_body.get("pending"),
+                    "completed": uplov_stats_body.get("completed"),
+                    "bytes_uploaded": uplov_stats_body.get("bytes_uploaded")}
+                and uplov_body.get("by_status") == uplov_stats_body.get("by_status")
+                and uplov_body.get("by_project") == uplov_stats_body.get("by_project")
+                and uplov_body.get("newest_upload_at")
+                    == uplov_stats_body.get("newest_upload_at"),
+                uplov_res.text + " | " + uplov_stats.text)
+          uplov_full = httpx.get(
+              f"{base}/uploads/overview", params={"recent_limit": 50}, timeout=5)
+          uplov_full_body = uplov_full.json() if uplov_full.status_code == 200 else {}
+          uplov_feed = httpx.get(f"{base}/uploads/feed", params={"limit": 50}, timeout=5)
+          uplov_feed_body = uplov_feed.json() if uplov_feed.status_code == 200 else {}
+          uplov_items = uplov_full_body.get("recent_uploads", [])
+          check("uploads/overview feed agreement + shape",
+                uplov_full.status_code == 200 and uplov_feed.status_code == 200
+                and isinstance(uplov_items, list)
+                and len(uplov_items) >= 1
+                and uplov_items == uplov_feed_body.get("items", [])[:len(uplov_items)]
+                and all(all(k in i for k in (
+                    "upload_id", "project_id", "project_name", "filename",
+                    "content_type", "status", "declared_size", "size_bytes",
+                    "created_at", "expires_at"))
+                    for i in uplov_items),
+                uplov_full.text + " | " + uplov_feed.text)
+          uplov_created_keys = [i.get("created_at") for i in uplov_items]
+          check("uploads/overview recent_uploads newest-first",
+                uplov_full.status_code == 200
+                and uplov_created_keys == sorted(uplov_created_keys, reverse=True),
+                uplov_full.text)
+          if upload_ticket:
+              uplov_derived = [i for i in uplov_items if i.get("upload_id") == upload_ticket]
+              check("uploads/overview derived ticket",
+                    uplov_full.status_code == 200
+                    and len(uplov_derived) >= 1
+                    and all(i.get("project_id") == project_id
+                            and isinstance(i.get("project_name"), str)
+                            and i.get("filename") == "ci-smoke.bin"
+                            and i.get("status") == "pending"
+                            for i in uplov_derived),
+                    uplov_full.text)
+          else:
+              check("uploads/overview derived setup", False,
+                    "could not obtain an upload ticket for the overview probe")
+          check("uploads/overview request-id header",
+                "x-request-id" in {k.lower() for k in uplov_res.headers},
+                str(dict(uplov_res.headers)))
+          uplov_limited = httpx.get(
+              f"{base}/uploads/overview", params={"recent_limit": 1}, timeout=5)
+          uplov_limited_body = (uplov_limited.json()
+                                if uplov_limited.status_code == 200 else {})
+          check("uploads/overview recent_limit bounds page only",
+                uplov_limited.status_code == 200
+                and len(uplov_limited_body.get("recent_uploads", [])) <= 1
+                and uplov_limited_body.get("counts") == uplov_body.get("counts")
+                and uplov_limited_body.get("by_status") == uplov_body.get("by_status")
+                and uplov_limited_body.get("by_project") == uplov_body.get("by_project")
+                and uplov_limited_body.get("newest_upload_at")
+                    == uplov_body.get("newest_upload_at"),
+                uplov_limited.text)
+          if project_id:
+              uplov_scoped = httpx.get(
+                  f"{base}/uploads/overview",
+                  params={"project_id": project_id}, timeout=5)
+              uplov_scoped_body = (uplov_scoped.json()
+                                   if uplov_scoped.status_code == 200 else {})
+              uplov_scoped_stats = httpx.get(
+                  f"{base}/uploads/stats",
+                  params={"project_id": project_id}, timeout=5)
+              uplov_scoped_stats_body = (uplov_scoped_stats.json()
+                                         if uplov_scoped_stats.status_code == 200 else {})
+              check("uploads/overview project scope 200",
+                    uplov_scoped.status_code == 200 and uplov_scoped_stats.status_code == 200
+                    and uplov_scoped_body.get("counts") == {
+                        "total_tickets": uplov_scoped_stats_body.get("total_tickets"),
+                        "pending": uplov_scoped_stats_body.get("pending"),
+                        "completed": uplov_scoped_stats_body.get("completed"),
+                        "bytes_uploaded": uplov_scoped_stats_body.get("bytes_uploaded")}
+                    and uplov_scoped_body.get("by_status")
+                        == uplov_scoped_stats_body.get("by_status")
+                    and all(i.get("project_id") == project_id
+                            for i in uplov_scoped_body.get("recent_uploads", [])),
+                    uplov_scoped.text + " | " + uplov_scoped_stats.text)
+          else:
+              check("uploads/overview project scope setup", False,
+                    "could not obtain a project id")
+          uplov_missing = httpx.get(
+              f"{base}/uploads/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          uplov404body = uplov_missing.json() if uplov_missing.status_code == 404 else {}
+          check("uploads/overview 404 shared envelope",
+                uplov_missing.status_code == 404
+                and uplov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(uplov404body.get("error", {}).get("request_id")),
+                uplov_missing.text)
+          uplov_bad = httpx.get(
+              f"{base}/uploads/overview",
+              params={"project_id": "not-a-uuid"}, timeout=5)
+          uplovbadbody = uplov_bad.json() if uplov_bad.status_code == 422 else {}
+          check("uploads/overview 422 malformed id envelope",
+                uplov_bad.status_code == 422
+                and uplovbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(uplovbadbody.get("error", {}).get("request_id")),
+                uplov_bad.text)
+          for uplov_bad_limit in (0, 51):
+              uplov_bad_res = httpx.get(
+                  f"{base}/uploads/overview",
+                  params={"recent_limit": uplov_bad_limit}, timeout=5)
+              uplovlbadbody = uplov_bad_res.json() if uplov_bad_res.status_code == 422 else {}
+              check(f"uploads/overview 422 invalid limit {uplov_bad_limit} envelope",
+                    uplov_bad_res.status_code == 422
+                    and uplovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(uplovlbadbody.get("error", {}).get("request_id")),
+                    uplov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
