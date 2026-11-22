@@ -4819,6 +4819,67 @@ describe("createHttpApiClient organization calendar", () => {
   });
 });
 
+describe("createHttpApiClient user calendar", () => {
+  const calendar = {
+    days: [
+      {
+        date: "2026-01-06",
+        count: 2,
+        by_avatar: [
+          { avatar: "with_avatar", users: 1 },
+          { avatar: "without_avatar", users: 1 },
+        ],
+      },
+    ],
+    total: 1,
+    total_users: 2,
+    total_memberships: 3,
+    with_avatar: 1,
+    by_avatar: [
+      { avatar: "with_avatar", users: 1 },
+      { avatar: "without_avatar", users: 1 },
+    ],
+    newest_user_at: "2026-01-06T12:00:00Z",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+  const orgId = "0b5c1e2a-1000-4000-8000-000000000001";
+
+  it("GETs /users/calendar with scope and page bound, forwarding the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/users/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getUserCalendar({ orgId, limit: 7 })).resolves.toEqual(calendar);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/users/calendar`);
+    expect(url.searchParams.get("org_id")).toBe(orgId);
+    expect(url.searchParams.get("limit")).toBe("7");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/users/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getUserCalendar()).resolves.toEqual(calendar);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("surfaces a normalized 422 failure", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad limit" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getUserCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad limit",
+    });
+  });
+});
+
 describe("createHttpApiClient version statistics", () => {
   const stats = {
     total_versions: 5,

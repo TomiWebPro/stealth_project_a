@@ -91,6 +91,7 @@ import {
   fetchOperationOverview,
   fetchOrganizationOverview,
   fetchOrganizationStats,
+  fetchUserCalendar,
   fetchUserStats,
   fetchPipelineCalendar,
   fetchPipelineStats,
@@ -5033,6 +5034,58 @@ describe("mock API user stats (C337 follow-up)", () => {
     await expect(fetchUserStats()).rejects.toMatchObject({ status: 503, code: "mock_failure" });
     clearMockFailures();
     await expect(fetchUserStats()).resolves.toBeDefined();
+  });
+});
+
+describe("mock API user calendar (C462 follow-up)", () => {
+  const orgId = ORGANIZATIONS.find((org) => org.name.startsWith("Studio Northlight"))?.id ?? "";
+
+  it("derives seed-backed newest-first days with zero-filled avatar buckets", async () => {
+    const calendar = await fetchUserCalendar();
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.total_users).toBe(USERS.length);
+    expect(calendar.total_memberships).toBe(ORGANIZATION_MEMBERS.length);
+    expect(calendar.with_avatar).toBeGreaterThan(0);
+    expect(calendar.by_avatar?.reduce((sum, bucket) => sum + bucket.users, 0)).toBe(
+      calendar.total_users,
+    );
+    expect(calendar.days?.every((day) => day.by_avatar?.length === 2)).toBe(true);
+    expect(
+      calendar.days?.every(
+        (day) => (day.by_avatar?.reduce((sum, bucket) => sum + bucket.users, 0) ?? 0) === day.count,
+      ),
+    ).toBe(true);
+    expect(calendar.days?.map((day) => day.date)).toEqual(
+      [...(calendar.days ?? [])].map((day) => day.date).sort().reverse(),
+    );
+    expect(calendar.newest_user_at).toBeTruthy();
+  });
+
+  it("narrows only memberships by org and bounds the page", async () => {
+    const scoped = await fetchUserCalendar({ orgId });
+    expect(scoped.total_users).toBe(USERS.length);
+    expect(scoped.total_memberships).toBe(
+      ORGANIZATION_MEMBERS.filter((member) => member.org_id === orgId).length,
+    );
+    const limited = await fetchUserCalendar({ limit: 1 });
+    expect(limited.days).toHaveLength(1);
+    expect(limited.total).toBe((await fetchUserCalendar()).total);
+  });
+
+  it("mirrors router validation and surfaces the injected failure", async () => {
+    await expect(fetchUserCalendar({ orgId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchUserCalendar({ limit: 366 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+
+    setMockFailure("userCalendar");
+    await expect(fetchUserCalendar()).rejects.toMatchObject({ status: 503, code: "mock_failure" });
+    clearMockFailures();
+    await expect(fetchUserCalendar()).resolves.toBeDefined();
   });
 });
 

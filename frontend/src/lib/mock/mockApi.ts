@@ -198,6 +198,8 @@ import {
   validateOrganizationStatsArgs,
 } from "../organizationStats";
 import type { OrganizationStatsOptions } from "../organizationStats";
+import { deriveUserCalendar, validateUserCalendarArgs } from "../userCalendar";
+import type { UserCalendarOptions } from "../userCalendar";
 import { deriveUserFeed, validateUserFeedArgs } from "../userFeed";
 import type { UserFeedOptions } from "../userFeed";
 import { deriveUserStats, validateUserStatsArgs } from "../userStats";
@@ -378,6 +380,7 @@ import type {
   OrganizationFeed,
   OrganizationOverview,
   OrganizationStats,
+  UserCalendar,
   UserFeed,
   UserStats,
   OrchestrationCalendar,
@@ -488,7 +491,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -1070,6 +1073,31 @@ export async function fetchUserFeed(options?: UserFeedOptions): Promise<UserFeed
   validateUserFeedArgs(options);
   return delay(
     deriveUserFeed(USERS, ORGANIZATIONS, ORGANIZATION_MEMBERS, REFERENCE_NOW, options),
+  );
+}
+
+/**
+ * Authoritative user/account calendar (C462 follow-up) derived from the same
+ * user/organization/member seeds as the live `/users/calendar` endpoint, reusing
+ * the account-feed and community-stats projections so the three views cannot
+ * drift. Every active UTC day carries a zero-filled avatar-coverage breakdown,
+ * the whole-scope `total`/`total_users`/`total_memberships` and `by_avatar` are
+ * counted before the bounded `limit` page, and an `org_id` narrows only the
+ * membership total. Router-style 422 validation for a malformed org id or
+ * out-of-range limit and the injectable `"userCalendar"` failure domain keep
+ * error/empty states at parity with live mode.
+ */
+export async function fetchUserCalendar(options?: UserCalendarOptions): Promise<UserCalendar> {
+  failIfEnabled("userCalendar");
+  validateUserCalendarArgs(options);
+  return delay(
+    deriveUserCalendar(
+      USERS,
+      ORGANIZATIONS,
+      ORGANIZATION_MEMBERS,
+      REFERENCE_NOW,
+      options,
+    ),
   );
 }
 

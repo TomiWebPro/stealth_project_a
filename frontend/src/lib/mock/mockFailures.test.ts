@@ -94,6 +94,7 @@ import {
   fetchOrganizationCalendar,
   fetchOrganizationOverview,
   fetchOrganizationStats,
+  fetchUserCalendar,
   fetchUserFeed,
   fetchUserStats,
   fetchPipelineCalendar,
@@ -240,6 +241,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchOperationFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrganizationStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchUserStats()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchUserCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrganizationFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrganizationCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrganizationOverview(ORGANIZATIONS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
@@ -637,6 +639,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchOrganizationCalendar()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the user calendar domain", async () => {
+    setMockFailure("userCalendar");
+
+    await expect(fetchUserCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchUserCalendar()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the organization stats domain", async () => {
@@ -1571,6 +1585,7 @@ describe("mock error-state fakes", () => {
         ["messageStats", () => fetchMessageStats()],
         ["userStats", () => fetchUserStats()],
         ["userFeed", () => fetchUserFeed()],
+        ["userCalendar", () => fetchUserCalendar()],
         ["projectExports", () => fetchProjectExports(projectId)],
         ["assetExports", () => fetchAssetExports(assetId)],
         ["extensionOverview", () => fetchExtensionOverview(computeExtensionId(EXTENSIONS[0]?.manifest.id ?? ""))],

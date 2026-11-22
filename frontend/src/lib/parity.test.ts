@@ -165,6 +165,8 @@ import {
   deriveOrganizationStats,
   validateOrganizationStatsArgs,
 } from "./organizationStats";
+import { deriveUserCalendar, validateUserCalendarArgs } from "./userCalendar";
+import type { UserCalendarOptions } from "./userCalendar";
 import { deriveUserFeed, validateUserFeedArgs } from "./userFeed";
 import type { UserFeedOptions } from "./userFeed";
 import { deriveUserStats, validateUserStatsArgs } from "./userStats";
@@ -2772,6 +2774,31 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveUserFeed(USERS, ORGANIZATIONS, ORGANIZATION_MEMBERS, REFERENCE_NOW, options);
   }
 
+  // Authoritative user/account calendar buckets the same account projection as
+  // `/users/feed` by UTC day, taking the in-scope membership total from the
+  // `/users/stats` derivation so the three views cannot drift. Reproduce its 422
+  // validation and repository derivation so live and mock agree exactly.
+  if (path === "/users/calendar") {
+    const org = params.get("org_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: UserCalendarOptions = {
+      ...(org ? { orgId: org } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateUserCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveUserCalendar(USERS, ORGANIZATIONS, ORGANIZATION_MEMBERS, REFERENCE_NOW, options);
+  }
+
   // Authoritative production-pipeline stats are derived from the three chain
   // stores on every call; reproduce the router's 422 validation, unknown-project
   // 404 and the repository derivation over the shared chain seeds so live and
@@ -3764,6 +3791,10 @@ describe("live vs mock transport parity", () => {
       ["getUserFeed scoped", (api) => api.getUserFeed({ orgId })],
       ["getUserFeed limited", (api) => api.getUserFeed({ limit: 2 })],
       ["getUserFeed unknown", (api) => api.getUserFeed({ orgId: "00000000-0000-4000-8000-000000000000" })],
+      ["getUserCalendar", (api) => api.getUserCalendar()],
+      ["getUserCalendar scoped", (api) => api.getUserCalendar({ orgId })],
+      ["getUserCalendar limited", (api) => api.getUserCalendar({ limit: 1 })],
+      ["getUserCalendar unknown", (api) => api.getUserCalendar({ orgId: "00000000-0000-4000-8000-000000000000" })],
       ["getOrganizationOverview", (api) => api.getOrganizationOverview(orgId)],
       ["getOrganizationOverview limited", (api) => api.getOrganizationOverview(orgId, { recentLimit: 2 })],
       ["getUserOverview", (api) => api.getUserOverview(CURRENT_USER.id)],
@@ -6157,6 +6188,17 @@ describe("live vs mock transport parity", () => {
       expect(liveOrgCalendar422).toMatchObject({ status: 422, code: "validation_error" });
     }
 
+    // Both transports reject a malformed org id or an out-of-range user-calendar
+    // limit with the same 422 envelope.
+    for (const bad of [{ orgId: "not-a-uuid" }, { limit: 0 }, { limit: 366 }]) {
+      const [mockUserCalendar422, liveUserCalendar422] = await Promise.all([
+        mockApiClient.getUserCalendar(bad).catch((cause) => cause),
+        live.getUserCalendar(bad).catch((cause) => cause),
+      ]);
+      expect(mockUserCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveUserCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
     // Both transports reject a malformed org id, invalid role or out-of-range
     // limit on the membership feed with the same 422 envelope.
     for (const bad of [
@@ -6820,6 +6862,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getOrganizationStats).toBe("function");
     expect(typeof typed.getUserStats).toBe("function");
     expect(typeof typed.getUserFeed).toBe("function");
+    expect(typeof typed.getUserCalendar).toBe("function");
     expect(typeof typed.getOrganizationOverview).toBe("function");
     expect(typeof typed.getUserOverview).toBe("function");
     expect(typeof typed.getMembershipOverview).toBe("function");

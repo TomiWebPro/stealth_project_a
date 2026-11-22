@@ -68,6 +68,7 @@ import type { MessageFeedOptions } from "../lib/messageFeed";
 import type { MessageStatsOptions } from "../lib/messageStats";
 import type { UserOverviewOptions } from "../lib/userOverview";
 import type { OrganizationStatsOptions } from "../lib/organizationStats";
+import type { UserCalendarOptions } from "../lib/userCalendar";
 import type { UserFeedOptions } from "../lib/userFeed";
 import type { UserStatsOptions } from "../lib/userStats";
 import type { OrchestrationStatsOptions } from "../lib/orchestrationStats";
@@ -179,6 +180,7 @@ import type {
   OrganizationOverview,
   OrganizationStats,
   MembershipOverview,
+  UserCalendar,
   UserFeed,
   UserOverview,
   UserStats,
@@ -694,6 +696,15 @@ export function useUserFeed(options?: UserFeedOptions): UseQueryResult<UserFeed>
   return useQuery({
     queryKey: queryKeys.userFeed.feed(options),
     queryFn: () => api.getUserFeed(options),
+  });
+}
+
+/** Authoritative user/account calendar from `/users/calendar`, optionally org-scoped/page-bounded (C462). */
+export function useUserCalendar(options?: UserCalendarOptions): UseQueryResult<UserCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.userCalendar.days(options),
+    queryFn: () => api.getUserCalendar(options),
   });
 }
 

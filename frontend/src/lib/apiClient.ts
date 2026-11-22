@@ -62,6 +62,7 @@ import type { OrganizationCalendarOptions } from "./organizationCalendar";
 import type { OrganizationFeedOptions } from "./organizationFeed";
 import type { OrganizationOverviewOptions } from "./organizationOverview";
 import type { OrganizationStatsOptions } from "./organizationStats";
+import type { UserCalendarOptions } from "./userCalendar";
 import type { UserFeedOptions } from "./userFeed";
 import type { UserStatsOptions } from "./userStats";
 import type { OrchestrationStatsOptions } from "./orchestrationStats";
@@ -227,6 +228,7 @@ import type {
   UploadOverview,
   UploadStats,
   User,
+  UserCalendar,
   UserFeed,
   UserOverview,
   UserStats,
@@ -394,6 +396,13 @@ export interface ApiClient {
   getUserStats(options?: UserStatsOptions): Promise<UserStats>;
   /** Newest-first authoritative account feed derived by `/users/feed`, optionally org-scoped/limited (C341). */
   getUserFeed(options?: UserFeedOptions): Promise<UserFeed>;
+  /**
+   * Authoritative user/account calendar from `/users/calendar`, a newest-first
+   * page of active UTC days with a zero-filled avatar-coverage breakdown
+   * (C462). An invalid `org_id` or `limit` surfaces a normalized 422 `ApiError`
+   * on both transports.
+   */
+  getUserCalendar(options?: UserCalendarOptions): Promise<UserCalendar>;
   /**
    * Authoritative single-organization snapshot (identity, whole-scope counts,
    * zero-filled role breakdown and recent members/projects) from
@@ -868,6 +877,7 @@ export const mockApiClient: ApiClient = {
   getOrganizationStats: mockApi.fetchOrganizationStats,
   getUserStats: mockApi.fetchUserStats,
   getUserFeed: mockApi.fetchUserFeed,
+  getUserCalendar: mockApi.fetchUserCalendar,
   getOrganizationOverview: mockApi.fetchOrganizationOverview,
   getUserOverview: mockApi.fetchUserOverview,
   getMembershipOverview: mockApi.fetchMembershipOverview,
