@@ -11896,6 +11896,151 @@ jobs:
                     and bool(ocbadbody.get("error", {}).get("request_id")),
                     orgcal_bad_res.text)
 
+          # Authoritative user/account calendar (C462 backend + C464 mocks) is
+          # the newest live-wired /api/v1 URL (GET /users/calendar?org_id=&limit=),
+          # the day-grid complement to /users/feed and /users/stats. Re-fetch the
+          # feed (limit 200) so the agreement checks see the same store state,
+          # then probe the snapshot shape, zero-filled canonical with_avatar/
+          # without_avatar by_avatar breakdown and its total_users partition,
+          # active-day shapes (ISO date, count, zero-filled per-day by_avatar)
+          # with per-day partition + newest-first ISO-date ordering, total ==
+          # len(days) / sum(day.count) == total_users invariants, agreement with
+          # the feed (total_users + newest-user recency), the org scope (account
+          # identity stays global while total_memberships narrows), unknown-org
+          # zero-filling of only the membership total, the limit=1 page bound and
+          # the shared 422 envelope (malformed org id + invalid limit 0/366) with
+          # request-id — keeping CI aligned with the exact /api/v1 URLs the
+          # VITE_API_MODE=live client calls as the repo grows.
+          ucal_feed = httpx.get(f"{base}/users/feed", params={"limit": 200}, timeout=5)
+          ucfbody = ucal_feed.json() if ucal_feed.status_code == 200 else {}
+
+          ucal = httpx.get(f"{base}/users/calendar", timeout=5)
+          ucbody = ucal.json() if ucal.status_code == 200 else {}
+          check("users/calendar 200 snapshot shape",
+                ucal.status_code == 200 and all(
+                    k in ucbody for k in ("days", "total", "total_users",
+                                          "total_memberships", "with_avatar",
+                                          "by_avatar", "newest_user_at",
+                                          "generated_at"))
+                and isinstance(ucbody.get("days"), list)
+                and isinstance(ucbody.get("by_avatar"), list)
+                and bool(ucbody.get("generated_at")),
+                ucal.text)
+          check("users/calendar by_avatar breakdown shapes",
+                ucal.status_code == 200
+                and all(isinstance(a, dict) and "avatar" in a and "users" in a
+                        for a in ucbody["by_avatar"]),
+                ucal.text)
+          check("users/calendar zero-filled canonical avatars",
+                {a.get("avatar") for a in ucbody.get("by_avatar", [])}
+                    >= {"with_avatar", "without_avatar"},
+                ucal.text)
+          check("users/calendar by_avatar partitions total_users",
+                ucal.status_code == 200
+                and sum(a.get("users", 0) for a in ucbody["by_avatar"])
+                    == ucbody.get("total_users"),
+                ucal.text)
+          check("users/calendar day shapes",
+                isinstance(ucbody.get("days"), list)
+                and all(
+                    isinstance(d, dict)
+                    and isinstance(d.get("date"), str)
+                    and len(d["date"]) == 10
+                    and d["date"][4] == "-" and d["date"][7] == "-"
+                    and isinstance(d.get("count"), int)
+                    and isinstance(d.get("by_avatar"), list)
+                    and all(isinstance(a, dict) and "avatar" in a and "users" in a
+                            for a in d["by_avatar"])
+                    for d in ucbody["days"]),
+                ucal.text)
+          check("users/calendar day by_avatar partitions count",
+                all(sum(a.get("users", 0) for a in d.get("by_avatar", []))
+                    == d.get("count") for d in ucbody.get("days", [])),
+                ucal.text)
+          check("users/calendar days newest-first ISO ordering",
+                [d.get("date") for d in ucbody.get("days", [])]
+                    == sorted((d.get("date") for d in ucbody.get("days", [])), reverse=True),
+                ucal.text)
+          check("users/calendar totals invariants",
+                ucal.status_code == 200
+                and ucbody.get("total") == len(ucbody.get("days", []))
+                and sum(d.get("count", 0) for d in ucbody.get("days", []))
+                    == ucbody.get("total_users")
+                and ucbody.get("with_avatar")
+                    == next((a.get("users", 0) for a in ucbody.get("by_avatar", [])
+                             if a.get("avatar") == "with_avatar"), None),
+                ucal.text)
+          check("users/calendar agrees with feed total",
+                ucal.status_code == 200 and ucal_feed.status_code == 200
+                and ucbody.get("total_users") == ucfbody.get("total"),
+                ucal.text + " | " + ucal_feed.text)
+          feed_user_times = [i.get("created_at") for i in ucfbody.get("items", [])
+                             if isinstance(i.get("created_at"), str)]
+          check("users/calendar newest-user recency agrees with feed",
+                ucal.status_code == 200 and ucal_feed.status_code == 200
+                and ucbody.get("newest_user_at")
+                    == (max(feed_user_times) if feed_user_times else None),
+                ucal.text + " | " + ucal_feed.text)
+          check("users/calendar derives active days",
+                ucal.status_code == 200 and ucbody.get("total_users", 0) >= 1
+                and ucbody.get("total", 0) >= 1
+                and len(ucbody.get("days", [])) >= 1,
+                ucal.text)
+          check("users/calendar request-id header",
+                "x-request-id" in {k.lower() for k in ucal.headers},
+                str(dict(ucal.headers)))
+          ucal_limited = httpx.get(f"{base}/users/calendar", params={"limit": 1}, timeout=5)
+          uclbody = ucal_limited.json() if ucal_limited.status_code == 200 else {}
+          check("users/calendar limit=1 page bound",
+                ucal_limited.status_code == 200
+                and len(uclbody.get("days", [])) <= 1
+                and uclbody.get("total") == ucbody.get("total")
+                and uclbody.get("total_users") == ucbody.get("total_users"),
+                ucal_limited.text)
+          if us_org_id:
+              ucal_scoped = httpx.get(
+                  f"{base}/users/calendar", params={"org_id": us_org_id}, timeout=5)
+              ucsb = ucal_scoped.json() if ucal_scoped.status_code == 200 else {}
+              check("users/calendar org scope keeps identity global",
+                    ucal_scoped.status_code == 200
+                    and ucsb.get("total_users") == ucbody.get("total_users")
+                    and ucsb.get("with_avatar") == ucbody.get("with_avatar")
+                    and ucsb.get("newest_user_at") == ucbody.get("newest_user_at")
+                    and ucsb.get("total") == ucbody.get("total")
+                    and ucsb.get("total_memberships")
+                        == us_org_rows[0].get("members"),
+                    ucal_scoped.text)
+          else:
+              check("users/calendar org scope setup", False,
+                    "no organization in the users/stats breakdown")
+          ucal_unknown = httpx.get(
+              f"{base}/users/calendar",
+              params={"org_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          ucub = ucal_unknown.json() if ucal_unknown.status_code == 200 else {}
+          check("users/calendar unknown org zero-fills memberships only",
+                ucal_unknown.status_code == 200
+                and ucub.get("total_users") == ucbody.get("total_users")
+                and ucub.get("total") == ucbody.get("total")
+                and ucub.get("total_memberships") == 0,
+                ucal_unknown.text)
+          ucal_bad_org = httpx.get(
+              f"{base}/users/calendar", params={"org_id": "not-a-uuid"}, timeout=5)
+          ucbob = ucal_bad_org.json() if ucal_bad_org.status_code == 422 else {}
+          check("users/calendar 422 malformed org id envelope",
+                ucal_bad_org.status_code == 422
+                and ucbob.get("error", {}).get("code") == "validation_error"
+                and bool(ucbob.get("error", {}).get("request_id")),
+                ucal_bad_org.text)
+          for ucal_bad_limit in (0, 366):
+              ucal_bad_res = httpx.get(
+                  f"{base}/users/calendar", params={"limit": ucal_bad_limit}, timeout=5)
+              ucblbody = ucal_bad_res.json() if ucal_bad_res.status_code == 422 else {}
+              check(f"users/calendar 422 invalid limit {ucal_bad_limit} envelope",
+                    ucal_bad_res.status_code == 422
+                    and ucblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(ucblbody.get("error", {}).get("request_id")),
+                    ucal_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
