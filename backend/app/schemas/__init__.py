@@ -427,6 +427,10 @@ from .retry_stats import (
     RetryStats,
     RetryStatusCount,
 )
+from .retry_calendar import (
+    RetryCalendar,
+    RetryCalendarDay,
+)
 from .retry_overview import (
     RetryOverview,
     RetryOverviewCounts,
@@ -920,6 +924,9 @@ __all__ = [
     "RetryProjectCount",
     "RetryStats",
     "RetryStatusCount",
+    # retry calendar
+    "RetryCalendar",
+    "RetryCalendarDay",
     # retry overview
     "RetryOverview",
     "RetryOverviewCounts",

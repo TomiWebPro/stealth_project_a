@@ -103,6 +103,7 @@ export * from "./jobCalendar";
 export * from "./jobFeed";
 export * from "./jobOverview";
 export * from "./retryFeed";
+export * from "./retryCalendar";
 export * from "./retryStats";
 export * from "./retryOverview";
 export * from "./versionFeed";

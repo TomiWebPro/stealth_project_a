@@ -94,6 +94,7 @@ from .repositories.publish_stats import PublishStatsRepository
 from .repositories.publish_calendar import PublishCalendarRepository
 from .repositories.publish_overview import PublishOverviewRepository
 from .repositories.retry_feed import RetryFeedRepository
+from .repositories.retry_calendar import RetryCalendarRepository
 from .repositories.retry_stats import RetryStatsRepository
 from .repositories.retry_overview import RetryOverviewRepository
 from .repositories.search import SearchRepository
@@ -629,6 +630,12 @@ def get_retry_feed_repository(
     return repositories.retry_feed
 
 
+def get_retry_calendar_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> RetryCalendarRepository:
+    return repositories.retry_calendar
+
+
 def get_retry_stats_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> RetryStatsRepository:
@@ -992,6 +999,7 @@ __all__ = [
     "get_publish_calendar_repository",
     "get_publish_overview_repository",
     "get_retry_feed_repository",
+    "get_retry_calendar_repository",
     "get_retry_stats_repository",
     "get_retry_overview_repository",
     "get_publish_service",

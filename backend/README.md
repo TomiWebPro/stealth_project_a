@@ -324,6 +324,12 @@ All paths are prefixed with `/api/v1`.
   (operation/lifecycle fields, accepted-retry count and joined project name;
   whole-scope `total` before the bounded page); orphan entries are excluded and
   an optional project scope uses shared 404/422 envelopes
+  `GET /retries/calendar?project_id=&limit=` — authoritative daily retry calendar
+  (newest-first active UTC days, each with a count and a zero-filled canonical
+  per-status breakdown, plus whole-scope day/job/retry totals and newest-retry
+  recency) derived from the same feed so the two views cannot drift; only active
+  days are emitted, bounded 1..365 `limit`, optional project scope with shared
+  404/422 envelopes
   `GET /retries/{job_id}/overview?recent_limit=` — authoritative single-retry
   snapshot (job identity/lifecycle, joined project name, whole-project/whole-
   workspace retry counts and a bounded newest-first sibling page reusing the

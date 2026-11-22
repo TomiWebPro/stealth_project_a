@@ -107,6 +107,7 @@ from .routers import (
     publish_calendar,
     publish_overview,
     retry_feed,
+    retry_calendar,
     retry_stats,
     retry_overview,
     search,
@@ -459,9 +460,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # against the "/capabilities" discovery endpoint in providers.router.
     app.include_router(capability_overview.router, prefix=API_PREFIX)
     app.include_router(providers.router, prefix=API_PREFIX)
-    # "/retries/feed" and "/retries/stats" have no templated sibling; register
-    # them directly to keep both retry paths explicit.
+    # "/retries/feed", "/retries/calendar" and "/retries/stats" have no templated
+    # sibling; register them directly to keep all three retry paths explicit. The
+    # calendar reuses the authoritative feed derivation, so the two cannot drift.
     app.include_router(retry_feed.router, prefix=API_PREFIX)
+    app.include_router(retry_calendar.router, prefix=API_PREFIX)
     app.include_router(retry_stats.router, prefix=API_PREFIX)
     # "/retries/{job_id}/overview" is a nested single-retry view; mount it beside
     # the other retry routers so its literal suffix stays explicit.
