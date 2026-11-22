@@ -8139,3 +8139,27 @@ this file is the execution checklist.
   Screens asset-domain overview rendering remains a screens follow-up.
 
 - 2026-11-22 — `efd87f1` — C477 (CI): extended the live-mode HTTP smoke job with the authoritative asset-domain overview (`GET /api/v1/assets/overview?project_id=&recent_limit=`, C474/C476 follow-up), reusing the on-demand asset; probes the snapshot shape, stats-shared whole-scope counts and zero-filled type/status breakdowns, stats/feed agreement, the derived asset's identity, newest-first recency, the recent_limit page-only bound, the project scope, the request-id header and the shared 404/422 envelopes (malformed id + invalid limit 0/51). Verified the exact embedded smoke script against a real ASGI server on a free port (1357 checks OK, 16 new checks, exit 0) with actionlint clean; both suites green (frontend lint/3507 tests/build, backend pytest 2303). Resolves the C474/C476 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
+- [x] C479 (backend) Authoritative job-domain overview API:
+  `GET /api/v1/jobs/overview?project_id=&recent_limit=` derives a compact
+  job-execution dashboard from the same authoritative `JOBS` store `/jobs/stats`
+  aggregates and `/jobs/feed` projects (no second index; the three views cannot
+  drift) — whole-scope `JobDomainOverviewCounts` (total, in-flight, completed,
+  terminal success rate and mean wall-clock duration, reusing the exact
+  `/jobs/stats` signals), the same zero-filled status and per-operation
+  breakdowns, and a bounded newest-first `/jobs/feed` `recent_jobs` page whose
+  items reuse the canonical `JobFeedItem` wire shape; only `recent_jobs` is
+  bounded by `recent_limit` (counts, breakdowns and signals always describe the
+  whole scope), with an optional `project_id` scope using shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. Literal path registered before `/jobs/{job_id}`. `JobDomainOverview`/
+  `JobDomainOverviewCounts` mirrored in `frontend/src/types/jobDomainOverview.ts`
+  + exported from the types index, README endpoint list synced, 6 tests × 2
+  storage backends green (12 new; 2315 passed, contract parity + route-surface
+  guard + frontend tsc clean). Mocks/screens/CI wiring of the snapshot is a
+  follow-up. My owned backend column had no unchecked items (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C479 was added under the
+  Never-empty well.
+  ✅ 2026-11-22 — `a924a13`
+
+- 2026-11-22 — `a924a13` — C479 (backend): added authoritative `GET /api/v1/jobs/overview?project_id=&recent_limit=` — a job-execution dashboard combining the `/jobs/stats` whole-scope totals, zero-filled status/per-operation breakdowns and success/in-flight/completed/timing signals with a bounded newest-first `/jobs/feed` `recent_jobs` page from the same authoritative job store (no second index, views cannot drift); only the recent page is bounded by `recent_limit`, optional project scope with shared 404/422 envelopes + request-id, literal path registered before `/jobs/{job_id}`. Contracts mirrored in `frontend/src/types/jobDomainOverview.ts` + types index, README synced; 12 new tests green on memory+sqlite (2315 passed, parity + route guard + tsc clean). Mocks/screens/CI wiring are follow-ups. My owned backend column had no unchecked items, so C479 was added under the Never-empty well.
