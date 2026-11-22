@@ -168,6 +168,8 @@ import {
 import type { OperationExecutionStatsOptions } from "../operationExecutionStats";
 import { deriveOperationOverview } from "../operationOverview";
 import { deriveOperationStats } from "../operationStats";
+import { deriveOrganizationCalendar, validateOrganizationCalendarArgs } from "../organizationCalendar";
+import type { OrganizationCalendarOptions } from "../organizationCalendar";
 import { deriveOrganizationFeed, validateOrganizationFeedArgs } from "../organizationFeed";
 import type { OrganizationFeedOptions } from "../organizationFeed";
 import {
@@ -372,6 +374,7 @@ import type {
   OperationOverview,
   OperationStats,
   Organization,
+  OrganizationCalendar,
   OrganizationFeed,
   OrganizationOverview,
   OrganizationStats,
@@ -485,7 +488,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -1256,6 +1259,31 @@ export async function fetchOrganizationFeed(
   validateOrganizationFeedArgs(options);
   return delay(
     deriveOrganizationFeed(ORGANIZATIONS, ORGANIZATION_MEMBERS, PROJECTS, REFERENCE_NOW, options),
+  );
+}
+
+/**
+ * Authoritative organization calendar (C458 follow-up) derived from the same
+ * organization/membership/project seeds as the live `/orgs/calendar` endpoint.
+ * Every active UTC day carries a zero-filled active/empty adoption breakdown
+ * and the whole-scope `total`/`total_organizations` are counted before the
+ * bounded `limit` page. Router-style 422 validation for an out-of-range limit
+ * and the injectable `"organizationCalendar"` failure domain keep error and
+ * empty states at parity with live mode.
+ */
+export async function fetchOrganizationCalendar(
+  options?: OrganizationCalendarOptions,
+): Promise<OrganizationCalendar> {
+  failIfEnabled("organizationCalendar");
+  validateOrganizationCalendarArgs(options);
+  return delay(
+    deriveOrganizationCalendar(
+      ORGANIZATIONS,
+      ORGANIZATION_MEMBERS,
+      PROJECTS,
+      REFERENCE_NOW,
+      options,
+    ),
   );
 }
 

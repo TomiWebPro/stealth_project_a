@@ -4762,6 +4762,63 @@ describe("createHttpApiClient collaboration calendar (C454)", () => {
   });
 });
 
+describe("createHttpApiClient organization calendar", () => {
+  const calendar = {
+    days: [
+      {
+        date: "2026-01-06",
+        count: 2,
+        by_activity: [
+          { activity: "active", organizations: 1 },
+          { activity: "empty", organizations: 1 },
+        ],
+      },
+    ],
+    total: 1,
+    total_organizations: 2,
+    by_activity: [
+      { activity: "active", organizations: 1 },
+      { activity: "empty", organizations: 1 },
+    ],
+    newest_organization_at: "2026-01-06T12:00:00Z",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /orgs/calendar with the page bound and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/orgs/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getOrganizationCalendar({ limit: 7 })).resolves.toEqual(calendar);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/orgs/calendar`);
+    expect(url.searchParams.get("limit")).toBe("7");
+  });
+
+  it("omits the query string when no page is supplied", async () => {
+    const { fetchImpl, calls } = router({ "/orgs/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getOrganizationCalendar()).resolves.toEqual(calendar);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("surfaces a normalized 422 failure", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad limit" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getOrganizationCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad limit",
+    });
+  });
+});
+
 describe("createHttpApiClient version statistics", () => {
   const stats = {
     total_versions: 5,

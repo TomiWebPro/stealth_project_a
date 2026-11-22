@@ -482,6 +482,19 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the organization calendar key by limit", () => {
+    expect(queryKeys.organizationCalendar.days()).toEqual([
+      "organization-calendar",
+      "days",
+      "all",
+    ]);
+    expect(queryKeys.organizationCalendar.days({ limit: 5 })).toEqual([
+      "organization-calendar",
+      "days",
+      5,
+    ]);
+  });
+
   it("scopes the user stats key by organization", () => {
     expect(queryKeys.userStats.summary()).toEqual(["user-stats", "summary", "all"]);
     expect(queryKeys.userStats.summary({ orgId: "o1" })).toEqual([

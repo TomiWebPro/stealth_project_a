@@ -48,6 +48,7 @@ import type { LineageStatsOptions } from "./lineageStats";
 import type { OperationFeedOptions } from "./operationFeed";
 import type { OperationJobFeedOptions } from "./operationJobFeed";
 import type { OperationExecutionStatsOptions } from "./operationExecutionStats";
+import type { OrganizationCalendarOptions } from "./organizationCalendar";
 import type { OrganizationFeedOptions } from "./organizationFeed";
 import type { OrganizationOverviewOptions } from "./organizationOverview";
 import type { MembershipOverviewOptions } from "./membershipOverview";
@@ -400,6 +401,10 @@ export const queryKeys = {
   organizationFeed: {
     feed: (options: OrganizationFeedOptions = {}) =>
       ["organization-feed", "feed", options.limit ?? "all"] as const,
+  },
+  organizationCalendar: {
+    days: (options: OrganizationCalendarOptions = {}) =>
+      ["organization-calendar", "days", options.limit ?? "all"] as const,
   },
   organizationStats: {
     summary: (options: OrganizationStatsOptions = {}) =>

@@ -102,6 +102,8 @@ import { lineageOverviewQueryParams } from "./lineageOverview";
 import type { LineageOverviewOptions } from "./lineageOverview";
 import { lineageStatsQueryParams } from "./lineageStats";
 import type { LineageStatsOptions } from "./lineageStats";
+import { organizationCalendarQueryParams } from "./organizationCalendar";
+import type { OrganizationCalendarOptions } from "./organizationCalendar";
 import { organizationFeedQueryParams } from "./organizationFeed";
 import type { OrganizationFeedOptions } from "./organizationFeed";
 import { organizationOverviewQueryParams } from "./organizationOverview";
@@ -279,6 +281,7 @@ import type {
   OperationOverview,
   OperationStats,
   Organization,
+  OrganizationCalendar,
   OrganizationFeed,
   OrganizationOverview,
   OrganizationStats,
@@ -770,6 +773,14 @@ export function createHttpApiClient(
     /** Newest-first authoritative organization feed derived by `/orgs/feed` (C161). */
     getOrganizationFeed(options?: OrganizationFeedOptions): Promise<OrganizationFeed> {
       return request<OrganizationFeed>("/orgs/feed", organizationFeedQueryParams(options));
+    },
+
+    /** Authoritative organization calendar derived by `/orgs/calendar` (C458). */
+    getOrganizationCalendar(options?: OrganizationCalendarOptions): Promise<OrganizationCalendar> {
+      return request<OrganizationCalendar>(
+        "/orgs/calendar",
+        organizationCalendarQueryParams(options),
+      );
     },
 
     /** Authoritative organization/membership metrics derived by `/orgs/stats`. */

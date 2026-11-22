@@ -58,6 +58,7 @@ import type { UserOverviewOptions } from "./userOverview";
 import type { OperationFeedOptions } from "./operationFeed";
 import type { OperationJobFeedOptions } from "./operationJobFeed";
 import type { OperationExecutionStatsOptions } from "./operationExecutionStats";
+import type { OrganizationCalendarOptions } from "./organizationCalendar";
 import type { OrganizationFeedOptions } from "./organizationFeed";
 import type { OrganizationOverviewOptions } from "./organizationOverview";
 import type { OrganizationStatsOptions } from "./organizationStats";
@@ -174,6 +175,7 @@ import type {
   OperationOverview,
   OperationStats,
   Organization,
+  OrganizationCalendar,
   OrganizationFeed,
   OrganizationOverview,
   OrganizationStats,
@@ -379,6 +381,13 @@ export interface ApiClient {
   getExtensionOverview(extensionId: string): Promise<ExtensionOverview | undefined>;
   /** Newest-first authoritative organization feed derived by `/orgs/feed`, with joined member/project counts (C161). */
   getOrganizationFeed(options?: OrganizationFeedOptions): Promise<OrganizationFeed>;
+  /**
+   * Authoritative organization calendar from `/orgs/calendar`, a newest-first
+   * page of active UTC days with a zero-filled adoption-activity breakdown
+   * (C458). An invalid `limit` surfaces a normalized 422 `ApiError` on both
+   * transports.
+   */
+  getOrganizationCalendar(options?: OrganizationCalendarOptions): Promise<OrganizationCalendar>;
   /** Authoritative organization/membership metrics derived by `/orgs/stats`, optionally org-scoped (C69). */
   getOrganizationStats(options?: OrganizationStatsOptions): Promise<OrganizationStats>;
   /** Authoritative user/community metrics derived by `/users/stats`, optionally org-scoped (C337). */
@@ -855,6 +864,7 @@ export const mockApiClient: ApiClient = {
   getExtensionCalendar: mockApi.fetchExtensionCalendar,
   getExtensionOverview: mockApi.fetchExtensionOverview,
   getOrganizationFeed: mockApi.fetchOrganizationFeed,
+  getOrganizationCalendar: mockApi.fetchOrganizationCalendar,
   getOrganizationStats: mockApi.fetchOrganizationStats,
   getUserStats: mockApi.fetchUserStats,
   getUserFeed: mockApi.fetchUserFeed,

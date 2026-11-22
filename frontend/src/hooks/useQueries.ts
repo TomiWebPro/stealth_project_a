@@ -55,6 +55,7 @@ import type { LineageStatsOptions } from "../lib/lineageStats";
 import type { OperationFeedOptions } from "../lib/operationFeed";
 import type { OperationJobFeedOptions } from "../lib/operationJobFeed";
 import type { OperationExecutionStatsOptions } from "../lib/operationExecutionStats";
+import type { OrganizationCalendarOptions } from "../lib/organizationCalendar";
 import type { OrganizationFeedOptions } from "../lib/organizationFeed";
 import type { OrganizationOverviewOptions } from "../lib/organizationOverview";
 import type { MembershipOverviewOptions } from "../lib/membershipOverview";
@@ -173,6 +174,7 @@ import type {
   OperationOverview,
   OperationStats,
   Organization,
+  OrganizationCalendar,
   OrganizationFeed,
   OrganizationOverview,
   OrganizationStats,
@@ -652,6 +654,17 @@ export function useOrganizationFeed(
   return useQuery({
     queryKey: queryKeys.organizationFeed.feed(options),
     queryFn: () => api.getOrganizationFeed(options),
+  });
+}
+
+/** Authoritative organization calendar from `/orgs/calendar`, optionally page-bounded (C458). */
+export function useOrganizationCalendar(
+  options?: OrganizationCalendarOptions,
+): UseQueryResult<OrganizationCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.organizationCalendar.days(options),
+    queryFn: () => api.getOrganizationCalendar(options),
   });
 }
 

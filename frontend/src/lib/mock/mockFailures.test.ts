@@ -91,6 +91,7 @@ import {
   fetchOperationOverview,
   fetchOperationStats,
   fetchOrganizationFeed,
+  fetchOrganizationCalendar,
   fetchOrganizationOverview,
   fetchOrganizationStats,
   fetchUserFeed,
@@ -240,6 +241,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchOrganizationStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchUserStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrganizationFeed()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchOrganizationCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrganizationOverview(ORGANIZATIONS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPipelineStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPipelineCalendar()).rejects.toBeInstanceOf(ApiError);
@@ -623,6 +625,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchOrganizationFeed()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the organization calendar domain", async () => {
+    setMockFailure("organizationCalendar");
+
+    await expect(fetchOrganizationCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchOrganizationCalendar()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the organization stats domain", async () => {
@@ -1561,6 +1575,7 @@ describe("mock error-state fakes", () => {
         ["assetExports", () => fetchAssetExports(assetId)],
         ["extensionOverview", () => fetchExtensionOverview(computeExtensionId(EXTENSIONS[0]?.manifest.id ?? ""))],
         ["organizationOverview", () => fetchOrganizationOverview(ORGANIZATIONS[0]?.id ?? "")],
+        ["organizationCalendar", () => fetchOrganizationCalendar()],
         ["userOverview", () => fetchUserOverview(USERS[0]?.id ?? "")],
         ["membershipOverview", () => fetchMembershipOverview(ORGANIZATIONS[0]?.id ?? "", USERS[0]?.id ?? "")],
         ["membershipFeed", () => fetchMembershipFeed()],

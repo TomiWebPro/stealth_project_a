@@ -133,6 +133,11 @@ import {
 } from "./operationExecutionStats";
 import { deriveOperationOverview } from "./operationOverview";
 import { deriveOperationStats } from "./operationStats";
+import {
+  deriveOrganizationCalendar,
+  validateOrganizationCalendarArgs,
+} from "./organizationCalendar";
+import type { OrganizationCalendarOptions } from "./organizationCalendar";
 import { deriveOrganizationFeed, validateOrganizationFeedArgs } from "./organizationFeed";
 import type { OrganizationFeedOptions } from "./organizationFeed";
 import {
@@ -2565,6 +2570,33 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveOrganizationFeed(ORGANIZATIONS, ORGANIZATION_MEMBERS, PROJECTS, REFERENCE_NOW, options);
   }
 
+  // Authoritative organization calendar buckets the same organization
+  // projection as the feed by UTC day; reproduce its 422 validation and
+  // repository derivation so live and mock agree exactly.
+  if (path === "/orgs/calendar") {
+    const rawLimit = params.get("limit");
+    const options: OrganizationCalendarOptions =
+      rawLimit !== null ? { limit: Number(rawLimit) } : {};
+    try {
+      validateOrganizationCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveOrganizationCalendar(
+      ORGANIZATIONS,
+      ORGANIZATION_MEMBERS,
+      PROJECTS,
+      REFERENCE_NOW,
+      options,
+    );
+  }
+
   // Authoritative membership feed derives the same newest-first membership view
   // as `/memberships/feed` from the shared auth stores; mirror its 422 validation,
   // org/role scopes, page bound and repository derivation so live and mock agree
@@ -3720,6 +3752,8 @@ describe("live vs mock transport parity", () => {
       ],
       ["getOrganizationFeed", (api) => api.getOrganizationFeed()],
       ["getOrganizationFeed limited", (api) => api.getOrganizationFeed({ limit: 1 })],
+      ["getOrganizationCalendar", (api) => api.getOrganizationCalendar()],
+      ["getOrganizationCalendar limited", (api) => api.getOrganizationCalendar({ limit: 1 })],
       ["getOrganizationStats", (api) => api.getOrganizationStats()],
       ["getOrganizationStats scoped", (api) => api.getOrganizationStats({ orgId })],
       ["getOrganizationStats unknown", (api) => api.getOrganizationStats({ orgId: "00000000-0000-4000-8000-000000000000" })],
@@ -6112,6 +6146,17 @@ describe("live vs mock transport parity", () => {
       expect(liveOrgFeed422).toMatchObject({ status: 422, code: "validation_error" });
     }
 
+    // Both transports reject an out-of-range organization-calendar limit with
+    // the same 422 envelope.
+    for (const bad of [{ limit: 0 }, { limit: 366 }]) {
+      const [mockOrgCalendar422, liveOrgCalendar422] = await Promise.all([
+        mockApiClient.getOrganizationCalendar(bad).catch((cause) => cause),
+        live.getOrganizationCalendar(bad).catch((cause) => cause),
+      ]);
+      expect(mockOrgCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveOrgCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
     // Both transports reject a malformed org id, invalid role or out-of-range
     // limit on the membership feed with the same 422 envelope.
     for (const bad of [
@@ -6771,6 +6816,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getExtensionCalendar).toBe("function");
     expect(typeof typed.getExtensionOverview).toBe("function");
     expect(typeof typed.getOrganizationFeed).toBe("function");
+    expect(typeof typed.getOrganizationCalendar).toBe("function");
     expect(typeof typed.getOrganizationStats).toBe("function");
     expect(typeof typed.getUserStats).toBe("function");
     expect(typeof typed.getUserFeed).toBe("function");
