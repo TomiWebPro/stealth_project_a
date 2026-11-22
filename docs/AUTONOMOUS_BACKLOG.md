@@ -7382,3 +7382,23 @@ this file is the execution checklist.
   well. ✅ 2026-11-22 — `954cb7a`
 
 - 2026-11-22 — `954cb7a` — C442 (backend): added authoritative `GET /api/v1/extensions/calendar?type=&status=&limit=` — a newest-first page of active UTC calendar days derived fresh from the same extension feed `/extensions/feed` reads (no second index; installations bucketed by `installed_at`, missing install times excluded, agreeing with the feed and `/extensions/stats`), each day with an ISO date, count and a zero-filled capability/ui/provider/runtime/bundle `by_type` reusing `ExtensionTypeCount`, plus whole-scope `total`/`total_extensions`/`by_type` before the bounded 1..365 page and newest-install recency; optional `type`/`status` scopes, shared 422 envelope + request-id. Completes the extension family (feed/stats/overview/calendar). Contracts mirrored in `frontend/src/types/extensionCalendar.ts`, README synced, 7 tests × 2 backends green (2189 passed, parity + route guard clean). Mocks/screens/CI wiring of the calendar are follow-ups.
+
+- [x] C443 (screens) Render the authoritative membership calendar (C439/C440/C441
+  follow-up) via `useMembershipCalendar`: a reusable `MembershipCalendarPanel` on
+  the Workspaces screen (workspace-wide) with role and active-day page-size filter
+  chips wired to the endpoint's `role`/`limit` params, four zero-filled headline
+  cards (active days, memberships, busiest day, newest member), a UTC Sunday-first
+  12-week heatmap with intensity legend, a zero-filled owner/admin/member/viewer
+  role legend and newest-first active-day rows with stacked per-role composition
+  bars, plus explicit loading/error/missing/empty/populated states — every display
+  value derived in tested `membershipCalendarHelpers` cases that reuse the canonical
+  role labels/tones from `membershipFeedHelpers` and the shared heatmap palette/day
+  labels from `activityCalendarHelpers`, so the view cannot drift from the
+  membership feed/stats views; read-only (no calendar-day detail route), no new
+  route was added. Resolves the C441 screens follow-up. My owned column had no
+  unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents),
+  so C443 was added under the Never-empty well. Lint clean, 3237 tests (237 files),
+  build green.
+  ✅ 2026-11-22 — `dc02d22`
+
+- 2026-11-22 — `dc02d22` — C443 (screens): rendered the authoritative membership calendar (C439/C440/C441 follow-up) via `useMembershipCalendar` as a reusable `MembershipCalendarPanel` on Workspaces with role/day-size filters, four headline cards, a Sunday-first 12-week heatmap, a zero-filled owner/admin/member/viewer role legend and newest-first stacked active-day rows, plus all five UI states; every display value derived in tested `membershipCalendarHelpers` that reuse the canonical membership-role and shared calendar helpers so the view cannot drift from the membership feed/stats views. Resolves the C441 screens follow-up. Lint clean/3237 tests/build green.
