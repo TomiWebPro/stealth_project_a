@@ -54,6 +54,7 @@ import { UploadCalendarPanel } from "../uploads/UploadCalendarPanel";
 import { UploadFeedPanel } from "../uploads/UploadFeedPanel";
 import { UploadOverviewPanel } from "../uploads/UploadOverviewPanel";
 import { UploadStatsPanel } from "../uploads/UploadStatsPanel";
+import { UploadDomainOverviewPanel } from "../uploads/UploadDomainOverviewPanel";
 import { OrganizationStatsPanel } from "../workspaces/OrganizationStatsPanel";
 import { UserFeedPanel } from "../workspaces/UserFeedPanel";
 import { UserStatsPanel } from "../workspaces/UserStatsPanel";
@@ -375,6 +376,10 @@ export function HomeScreen() {
         <UploadOverviewPanel
           title="Workspace upload overview"
           description="Select an upload ticket to inspect its byte accounting and whole-project activity."
+        />
+        <UploadDomainOverviewPanel
+          title="Workspace upload domain overview"
+          description="Authoritative upload counts, breakdowns and newest tickets across every project in the workspace."
         />
         <UploadCalendarPanel
           title="Workspace upload calendar"

@@ -92,6 +92,7 @@ import { UploadCalendarPanel } from "../uploads/UploadCalendarPanel";
 import { UploadFeedPanel } from "../uploads/UploadFeedPanel";
 import { UploadOverviewPanel } from "../uploads/UploadOverviewPanel";
 import { UploadStatsPanel } from "../uploads/UploadStatsPanel";
+import { UploadDomainOverviewPanel } from "../uploads/UploadDomainOverviewPanel";
 import { CollaborationCalendarPanel } from "../workspaces/CollaborationCalendarPanel";
 import { CollaborationFeedPanel } from "../workspaces/CollaborationFeedPanel";
 import { CollaborationOverviewPanel } from "../workspaces/CollaborationOverviewPanel";
@@ -396,6 +397,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project upload overview"
         description="Select an upload ticket in this project to inspect its byte accounting and whole-project activity."
+      />
+      <UploadDomainOverviewPanel
+        projectId={projectId}
+        title="Project upload domain overview"
+        description="Authoritative upload counts, breakdowns and newest tickets scoped to this project."
       />
       <UploadCalendarPanel
         projectId={projectId}
