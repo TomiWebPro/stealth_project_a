@@ -14,6 +14,7 @@ import { CommentFeedPanel } from "../comments/CommentFeedPanel";
 import { CommentOverviewPanel } from "../comments/CommentOverviewPanel";
 import { CommentStatsPanel } from "../comments/CommentStatsPanel";
 import { ExportPanel } from "../export/ExportPanel";
+import { EventCalendarPanel } from "../jobs/EventCalendarPanel";
 import { EventFeedPanel } from "../jobs/EventFeedPanel";
 import { EventOverviewPanel } from "../jobs/EventOverviewPanel";
 import { EventStatsPanel } from "../jobs/EventStatsPanel";
@@ -508,6 +509,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project event stats"
         description="Authoritative job event metrics scoped to this project."
+      />
+      <EventCalendarPanel
+        projectId={projectId}
+        title="Project event calendar"
+        description="Authoritative event days for this project, with type and day filters."
       />
       <EventFeedPanel
         projectId={projectId}

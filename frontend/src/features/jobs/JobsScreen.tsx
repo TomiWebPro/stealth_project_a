@@ -6,6 +6,7 @@ import { useUiStore } from "../../stores/uiStore";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { EmptyState, Skeleton } from "../../ui/Feedback";
+import { EventCalendarPanel } from "./EventCalendarPanel";
 import { EventFeedPanel } from "./EventFeedPanel";
 import { EventOverviewPanel } from "./EventOverviewPanel";
 import { EventStatsPanel } from "./EventStatsPanel";
@@ -134,6 +135,11 @@ export function JobsScreen() {
       <EventStatsPanel
         title="Global job event stats"
         description="Authoritative workspace-wide status, progress and result event metrics."
+      />
+
+      <EventCalendarPanel
+        title="Global event calendar"
+        description="Authoritative event days from the workspace event stream, with type and day filters."
       />
 
       <EventFeedPanel
