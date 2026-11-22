@@ -89,6 +89,11 @@ import type { MessageOverviewOptions } from "./messageOverview";
 import { deriveConversationStats, validateConversationStatsArgs } from "./conversationStats";
 import { deriveCommentCalendar, validateCommentCalendarArgs } from "./commentCalendar";
 import type { CommentCalendarOptions } from "./commentCalendar";
+import {
+  deriveCommentDomainOverview,
+  validateCommentDomainOverviewArgs,
+} from "./commentDomainOverview";
+import type { CommentDomainOverviewOptions } from "./commentDomainOverview";
 import { deriveCommentFeed, validateCommentFeedArgs } from "./commentFeed";
 import type { CommentFeedOptions } from "./commentFeed";
 import { deriveCommentStats, validateCommentStatsArgs } from "./commentStats";
@@ -3579,6 +3584,33 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
   if (path === "/presence") {
     return PRESENCE.filter((p) => p.project_id === params.get("project_id"));
   }
+  // Authoritative comment-domain overview combines the same stats/feed
+  // projections as the live `/comments/overview` endpoint from the shared
+  // comment/project seeds; mirror its 422 validation, unknown-project 404 and
+  // repository derivation so live and mock agree exactly. This literal path must
+  // precede the `/comments/{id}/overview` and `/comments` branches (C500).
+  if (path === "/comments/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: CommentDomainOverviewOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateCommentDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveCommentDomainOverview(COMMENTS, PROJECTS, REFERENCE_NOW, options);
+  }
+
   // Authoritative comment statistics derive the same snapshot as the
   // `/comments/stats` endpoint from the shared comment seeds; mirror its 422
   // validation, unknown-project 404 and repository derivation so live and mock
@@ -3990,6 +4022,19 @@ describe("live vs mock transport parity", () => {
       ["getCommentCalendar limited", (api) => api.getCommentCalendar({ limit: 2 })],
       ["getCommentStats", (api) => api.getCommentStats()],
       ["getCommentStats scoped", (api) => api.getCommentStats({ projectId: filmId })],
+      ["getCommentDomainOverview", (api) => api.getCommentDomainOverview()],
+      [
+        "getCommentDomainOverview scoped",
+        (api) => api.getCommentDomainOverview({ projectId: filmId }),
+      ],
+      [
+        "getCommentDomainOverview limited",
+        (api) => api.getCommentDomainOverview({ recentLimit: 1 }),
+      ],
+      [
+        "getCommentDomainOverview scoped and limited",
+        (api) => api.getCommentDomainOverview({ projectId: filmId, recentLimit: 2 }),
+      ],
       ["getCommentOverview", (api) => api.getCommentOverview(COMMENTS[0]?.id ?? "")],
       [
         "getCommentOverview limited",
@@ -4629,6 +4674,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getCommentStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getCommentStats({ projectId: emptyId }),
+    );
+    expect(await live.getCommentDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getCommentDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getActivity({ projectId: emptyId })).toEqual(
       await mockApiClient.getActivity({ projectId: emptyId }),
@@ -5585,6 +5633,30 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockCommentStats422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveCommentStats422).toMatchObject({ status: 422, code: "validation_error" });
+
+    // Both transports 404 identically for an unknown comment-domain-overview
+    // project scope and reject a malformed id / out-of-range recent limit with
+    // the same 422 envelope (C500).
+    const [mockCommentDomainOverview404, liveCommentDomainOverview404] = await Promise.all([
+      mockApiClient.getCommentDomainOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getCommentDomainOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockCommentDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveCommentDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockCommentDomainOverview422, liveCommentDomainOverview422] = await Promise.all([
+        mockApiClient.getCommentDomainOverview(bad).catch((cause) => cause),
+        live.getCommentDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockCommentDomainOverview422).toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+      expect(liveCommentDomainOverview422).toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
 
     // Both transports 404 identically for an unknown event-stats project scope
     // and reject a malformed project id with the same 422 envelope.
@@ -7375,6 +7447,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getCommentFeed).toBe("function");
     expect(typeof typed.getCommentCalendar).toBe("function");
     expect(typeof typed.getCommentStats).toBe("function");
+    expect(typeof typed.getCommentDomainOverview).toBe("function");
     expect(typeof typed.getCommentOverview).toBe("function");
     expect(typeof typed.updateAsset).toBe("function");
     expect(typeof typed.getProjectExports).toBe("function");

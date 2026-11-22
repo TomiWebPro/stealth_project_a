@@ -64,6 +64,11 @@ import {
 import type { CollaborationStatsOptions } from "../collaborationStats";
 import { deriveCommentCalendar, validateCommentCalendarArgs } from "../commentCalendar";
 import type { CommentCalendarOptions } from "../commentCalendar";
+import {
+  deriveCommentDomainOverview,
+  validateCommentDomainOverviewArgs,
+} from "../commentDomainOverview";
+import type { CommentDomainOverviewOptions } from "../commentDomainOverview";
 import { deriveCommentFeed, validateCommentFeedArgs } from "../commentFeed";
 import type { CommentFeedOptions } from "../commentFeed";
 import { deriveCommentStats, validateCommentStatsArgs } from "../commentStats";
@@ -373,6 +378,7 @@ import type {
   CollaborationStats,
   Comment,
   CommentCalendar,
+  CommentDomainOverview,
   CommentFeed,
   CommentOverview,
   CommentStats,
@@ -533,7 +539,7 @@ function delay<T>(value: T): Promise<T> {
  * `activityCalendar`, `activityStats`, `activityOverview`, `jobStats`, `jobDomainOverview`,
  * `assetStats`, `assetFeed`, `assetDomainOverview`, `assetCalendar`, `conversationStats`, `conversationDomainOverview`, `projectStats`, `projectDomainOverview`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
- * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
+ * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
  * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
@@ -961,6 +967,32 @@ export async function fetchCommentStats(
     });
   }
   return delay(deriveCommentStats(COMMENTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative comment-domain overview (C500 follow-up) derived from the same
+ * comment/project seeds as the live `/comments/overview` endpoint. Whole-scope
+ * totals, the zero-filled reference/per-project/per-author breakdowns and comment
+ * recency agree with `/comments/stats`, while only `recent_comments` is bounded
+ * by `recent_limit` (matching `/comments/feed`). Router-style 422 validation, a
+ * normalized 404 for an unknown project scope and the injectable
+ * `"commentDomainOverview"` failure keep error and empty states at parity.
+ */
+export async function fetchCommentDomainOverview(
+  options?: CommentDomainOverviewOptions,
+): Promise<CommentDomainOverview> {
+  failIfEnabled("commentDomainOverview");
+  validateCommentDomainOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveCommentDomainOverview(COMMENTS, PROJECTS, REFERENCE_NOW, options),
+  );
 }
 
 /**

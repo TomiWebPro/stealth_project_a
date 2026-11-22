@@ -26,6 +26,7 @@ import type { CollaborationFeedOptions } from "../lib/collaborationFeed";
 import type { CollaborationOverviewOptions } from "../lib/collaborationOverview";
 import type { CollaborationStatsOptions } from "../lib/collaborationStats";
 import type { CommentCalendarOptions } from "../lib/commentCalendar";
+import type { CommentDomainOverviewOptions } from "../lib/commentDomainOverview";
 import type { CommentStatsOptions } from "../lib/commentStats";
 import type { CommentFeedOptions } from "../lib/commentFeed";
 import type { CommentOverviewOptions } from "../lib/commentOverview";
@@ -142,6 +143,7 @@ import type {
   CollaborationStats,
   Comment,
   CommentCalendar,
+  CommentDomainOverview,
   CommentFeed,
   CommentOverview,
   CommentStats,
@@ -540,6 +542,17 @@ export function useCommentStats(options?: CommentStatsOptions): UseQueryResult<C
   return useQuery({
     queryKey: queryKeys.commentStats.summary(options),
     queryFn: () => api.getCommentStats(options),
+  });
+}
+
+/** Authoritative comment-domain dashboard snapshot from `/comments/overview`, optionally project-scoped (C500). */
+export function useCommentDomainOverview(
+  options?: CommentDomainOverviewOptions,
+): UseQueryResult<CommentDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.commentDomainOverview.overview(options),
+    queryFn: () => api.getCommentDomainOverview(options),
   });
 }
 

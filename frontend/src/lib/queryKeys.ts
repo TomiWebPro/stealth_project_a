@@ -20,6 +20,7 @@ import type { CollaborationCalendarOptions } from "./collaborationCalendar";
 import type { CollaborationFeedOptions } from "./collaborationFeed";
 import type { CollaborationStatsOptions } from "./collaborationStats";
 import type { CommentCalendarOptions } from "./commentCalendar";
+import type { CommentDomainOverviewOptions } from "./commentDomainOverview";
 import type { CommentStatsOptions } from "./commentStats";
 import type { CommentFeedOptions } from "./commentFeed";
 import type { CommentOverviewOptions } from "./commentOverview";
@@ -336,6 +337,15 @@ export const queryKeys = {
   commentStats: {
     summary: (options: CommentStatsOptions = {}) =>
       ["comment-stats", "summary", options.projectId ?? "all"] as const,
+  },
+  commentDomainOverview: {
+    overview: (options: CommentDomainOverviewOptions = {}) =>
+      [
+        "comment-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
+      ] as const,
   },
   commentOverview: {
     detail: (commentId: string, options: CommentOverviewOptions = {}) =>

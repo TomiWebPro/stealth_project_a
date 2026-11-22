@@ -156,6 +156,9 @@ import {
   fetchMembershipStats,
   fetchMembershipCalendar,
   fetchUserOverview,
+  fetchCommentDomainOverview,
+  fetchCommentStats,
+  fetchCommentFeed,
   fetchVersionCalendar,
   fetchVersionDomainOverview,
   fetchVersionFeed,
@@ -5277,6 +5280,74 @@ describe("mock API publish feed (C125 follow-up)", () => {
 
     setMockFailure("publishFeed");
     await expect(fetchPublishFeed()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API comment-domain overview (C500 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchCommentDomainOverview();
+    const stats = await fetchCommentStats();
+    const feed = await fetchCommentFeed({ limit: 5 });
+
+    expect(overview.counts).toEqual({
+      total_comments: stats.total_comments,
+      total_authors: stats.total_authors,
+      total_projects: stats.total_projects,
+    });
+    expect(overview.by_reference).toEqual(stats.by_reference);
+    expect(overview.by_project).toEqual(stats.by_project);
+    expect(overview.by_author).toEqual(stats.by_author);
+    expect(overview.recent_comments).toEqual(feed.items);
+    expect((overview.recent_comments ?? []).length).toBeGreaterThan(0);
+    expect(overview.newest_comment_at).toBe(stats.newest_comment_at);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("scopes the whole snapshot to one project", async () => {
+    const scoped = await fetchCommentDomainOverview({ projectId: filmId });
+    expect(scoped.counts.total_comments).toBeGreaterThan(0);
+    expect(scoped.recent_comments?.every((item) => item.project_id === filmId)).toBe(true);
+
+    const empty = await fetchCommentDomainOverview({ projectId: emptyId });
+    expect(empty.counts).toEqual({ total_comments: 0, total_authors: 0, total_projects: 0 });
+    expect(empty.recent_comments).toEqual([]);
+    expect(empty.newest_comment_at).toBeNull();
+  });
+
+  it("bounds only the recent page and mirrors validation, 404 and injected failure", async () => {
+    const whole = await fetchCommentDomainOverview();
+    const limited = await fetchCommentDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_reference).toEqual(whole.by_reference);
+    expect(limited.by_project).toEqual(whole.by_project);
+    expect(limited.by_author).toEqual(whole.by_author);
+    expect(limited.newest_comment_at).toBe(whole.newest_comment_at);
+    expect(limited.recent_comments).toEqual(whole.recent_comments?.slice(0, 1));
+
+    await expect(fetchCommentDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    for (const recentLimit of [0, 51]) {
+      await expect(fetchCommentDomainOverview({ recentLimit })).rejects.toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+    await expect(fetchCommentDomainOverview({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    setMockFailure("commentDomainOverview");
+    await expect(fetchCommentDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

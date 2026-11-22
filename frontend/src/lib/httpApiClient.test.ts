@@ -7230,6 +7230,74 @@ describe("createHttpApiClient comment calendar (C402)", () => {
   });
 });
 
+describe("createHttpApiClient comment-domain overview (C500)", () => {
+  const project = "22222222-2222-4222-8222-222222222222";
+  const overview = {
+    counts: { total_comments: 3, total_authors: 2, total_projects: 2 },
+    by_reference: [
+      { reference: "asset", count: 1 },
+      { reference: "project", count: 2 },
+    ],
+    by_project: [
+      { project_id: project, comments: 3, authors: 2 },
+    ],
+    by_author: [
+      { author_id: "user-1", comments: 2 },
+      { author_id: "user-2", comments: 1 },
+    ],
+    recent_comments: [
+      {
+        comment_id: "11111111-1111-4111-8111-111111111111",
+        project_id: project,
+        project_name: "CI smoke",
+        asset_id: null,
+        author_id: "user-1",
+        body: "hello",
+        created_at: "2026-01-02T09:00:00Z",
+      },
+    ],
+    newest_comment_at: "2026-01-02T09:00:00Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /comments/overview with scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/comments/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getCommentDomainOverview({ projectId: project, recentLimit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/comments/overview`);
+    expect(url.searchParams.get("project_id")).toBe(project);
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/comments/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getCommentDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid project id." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getCommentDomainOverview({ projectId: "bad" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid project id.",
+    });
+  });
+});
+
 describe("createHttpApiClient upload calendar (C406)", () => {
   const project = { id: "0b5c1e2a-1000-4000-8000-000000000001" };
   const calendar = {

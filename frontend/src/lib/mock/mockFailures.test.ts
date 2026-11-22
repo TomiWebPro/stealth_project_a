@@ -158,6 +158,7 @@ import {
   fetchMembershipStats,
   fetchMembershipCalendar,
   fetchUserOverview,
+  fetchCommentDomainOverview,
   fetchVersionCalendar,
   fetchVersionDomainOverview,
   fetchVersionFeed,
@@ -1322,6 +1323,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchVersionDomainOverview()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the comment-domain overview domain", async () => {
+    setMockFailure("commentDomainOverview");
+
+    await expect(fetchCommentDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchCommentDomainOverview()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the comment calendar domain", async () => {
     setMockFailure("commentCalendar");
 
@@ -1680,6 +1693,7 @@ describe("mock error-state fakes", () => {
         ["assetCalendar", () => fetchAssetCalendar()],
         ["versionCalendar", () => fetchVersionCalendar()],
         ["versionDomainOverview", () => fetchVersionDomainOverview()],
+        ["commentDomainOverview", () => fetchCommentDomainOverview()],
         ["commentCalendar", () => fetchCommentCalendar()],
         ["conversationCalendar", () => fetchConversationCalendar()],
         ["messageCalendar", () => fetchMessageCalendar()],

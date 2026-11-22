@@ -17,6 +17,7 @@ import type { CollaborationFeedOptions } from "./collaborationFeed";
 import type { CollaborationOverviewOptions } from "./collaborationOverview";
 import type { CollaborationStatsOptions } from "./collaborationStats";
 import type { CommentCalendarOptions } from "./commentCalendar";
+import type { CommentDomainOverviewOptions } from "./commentDomainOverview";
 import type { CommentStatsOptions } from "./commentStats";
 import type { CommentFeedOptions } from "./commentFeed";
 import type { CommentOverviewOptions } from "./commentOverview";
@@ -140,6 +141,7 @@ import type {
   CollaborationStats,
   Comment,
   CommentCalendar,
+  CommentDomainOverview,
   CommentFeed,
   CommentOverview,
   CommentStats,
@@ -384,6 +386,15 @@ export interface ApiClient {
   getCommentCalendar(options?: CommentCalendarOptions): Promise<CommentCalendar>;
   /** Authoritative comment metrics derived by `/comments/stats`, optionally project-scoped (C165). */
   getCommentStats(options?: CommentStatsOptions): Promise<CommentStats>;
+  /**
+   * Authoritative comment-domain dashboard snapshot (whole-scope comment/author/
+   * project totals, zero-filled reference/per-project/per-author breakdowns,
+   * comment recency and a bounded newest-first recent-comment page) from
+   * `/comments/overview`, optionally project-scoped (C500).
+   */
+  getCommentDomainOverview(
+    options?: CommentDomainOverviewOptions,
+  ): Promise<CommentDomainOverview>;
   /**
    * Authoritative single-comment snapshot (identity, joined project, reference,
    * whole-project/thread activity and same-thread siblings) from
@@ -946,6 +957,7 @@ export const mockApiClient: ApiClient = {
   getCommentFeed: mockApi.fetchCommentFeed,
   getCommentCalendar: mockApi.fetchCommentCalendar,
   getCommentStats: mockApi.fetchCommentStats,
+  getCommentDomainOverview: mockApi.fetchCommentDomainOverview,
   getCommentOverview: mockApi.fetchCommentOverview,
   getProjectStats: mockApi.fetchProjectStats,
   getProjectDomainOverview: mockApi.fetchProjectDomainOverview,

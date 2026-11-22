@@ -63,6 +63,8 @@ export type {
   CommentAuthorCount,
   CommentCalendar,
   CommentCalendarDay,
+  CommentDomainOverview,
+  CommentDomainOverviewCounts,
   CommentFeed,
   CommentFeedItem,
   CommentOverview,

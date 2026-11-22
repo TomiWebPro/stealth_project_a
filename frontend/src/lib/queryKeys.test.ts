@@ -1101,6 +1101,18 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the comment-domain overview key by project and recent limit", () => {
+    expect(queryKeys.commentDomainOverview.overview()).toEqual([
+      "comment-domain-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.commentDomainOverview.overview({ projectId: "p1", recentLimit: 2 }),
+    ).toEqual(["comment-domain-overview", "overview", "p1", 2]);
+  });
+
   it("scopes the version-domain overview key by project and recent limit", () => {
     expect(queryKeys.versionDomainOverview.overview()).toEqual([
       "version-domain-overview",
