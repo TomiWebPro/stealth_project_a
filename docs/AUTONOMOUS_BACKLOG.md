@@ -8697,3 +8697,22 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `03cd50c`
 
 - 2026-11-22 — `03cd50c` — C504 (backend): added the authoritative upload-domain overview (`GET /api/v1/uploads/overview?project_id=&recent_limit=`) — new Pydantic contracts + TS mirror, a repository combining `UploadStatsRepository.stats` + `UploadFeedRepository.feed` (so the snapshot cannot drift from those views), a literal router mounted beside the other upload aggregates, full DI/repos/README wiring and 6 success/failure tests (empty/agreement/project-scope+404/limit-bound/live-derivation/422) on memory+sqlite. Full backend suite 2391 passed, contract parity + route-surface guard + frontend tsc clean. Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents.
+
+- [x] C505 (screens) Render the authoritative comment-domain overview (C500/C502/
+  C503 follow-up) via `useCommentDomainOverview`: a reusable
+  `CommentDomainOverviewPanel` with workspace-wide (Home) and project-scoped
+  (project detail) variants, recent page-size chips, five stat cards (four
+  canonical comment cards + recent-shown count), zero-filled asset/project
+  reference and descending per-project/per-author breakdowns, and newest-first
+  recent-comment rows that deep-link to project detail and to the referenced
+  asset (scoping the assets browser to the row's project first), plus loading/
+  error/missing/empty/populated states — every display value derived in 18 tested
+  `commentDomainOverviewHelpers` cases that reuse the canonical
+  `commentStatsHelpers`/`commentFeedHelpers` view models so the overview cannot
+  drift from those panels. Resolves the C502/C503 screens follow-up. No new route
+  was added. My owned column had no unchecked rows (only the repo-wide C6 docs
+  pass remains, owned by other agents), so C505 was added under the Never-empty
+  well. Lint clean, 3760 tests, build green.
+  ✅ 2026-11-22 — `7202aff`
+
+- 2026-11-22 — `7202aff` — C505 (screens): rendered the authoritative comment-domain overview (C500/C502/C503 follow-up) via `useCommentDomainOverview` — new `CommentDomainOverviewPanel` (workspace-wide on Home, project-scoped on project detail) with recent page-size chips, five stat cards, zero-filled reference/per-project/per-author breakdowns and newest-first recent-comment rows deep-linking to project detail/asset detail, plus all five UI states; every display value derived in 18 tested `commentDomainOverviewHelpers` cases bridging to canonical `commentStatsHelpers`/`commentFeedHelpers` so the overview cannot drift from the stats/feed panels. Lint clean/3760 tests/build green. Resolves the C502/C503 screens follow-up.
