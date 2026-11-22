@@ -11089,6 +11089,162 @@ jobs:
                     and bool(ocbltbody.get("error", {}).get("request_id")),
                     oc_bad_limit_res.text)
 
+          # Authoritative orchestration-domain overview (C470/C472) is the newest
+          # /api/v1 URL the live client calls (getOrchestrationOverview). Reuse the
+          # on-demand plan/run created in the orchestration/feed probe so the
+          # snapshot has real counts and a non-empty recent page. Re-fetch
+          # /orchestration/stats and /orchestration/feed so the agreement checks
+          # see the same store state. Only recent_items is paged/narrowed by kind;
+          # counts, breakdowns and recency stay whole-scope. Probe the full
+          # snapshot shape, the zero-filled canonical stages, the kind filter and
+          # page bound, the optional project scope, the request-id header and the
+          # shared 404/422 envelopes, keeping CI aligned with the exact /api/v1
+          # URLs the VITE_API_MODE=live client calls as the repo grows.
+          oov = httpx.get(f"{base}/orchestration/overview", timeout=5)
+          oovbody = oov.json() if oov.status_code == 200 else {}
+          check("orchestration/overview 200 snapshot shape",
+                oov.status_code == 200 and all(
+                    k in oovbody for k in ("counts", "by_stage", "by_project",
+                                          "recent_items", "newest_plan_at",
+                                          "newest_run_at", "generated_at")),
+                oov.text)
+          check("orchestration/overview counts shape",
+                oov.status_code == 200
+                and isinstance(oovbody.get("counts"), dict)
+                and all(isinstance(oovbody["counts"].get(k), int)
+                        for k in ("plans", "runs", "steps", "jobs_linked"))
+                and oovbody["counts"].get("plans", 0) >= 1
+                and oovbody["counts"].get("runs", 0) >= 1,
+                oov.text)
+          check("orchestration/overview breakdown shapes",
+                oov.status_code == 200
+                and isinstance(oovbody.get("by_stage"), list)
+                and all(isinstance(s, dict) and "stage" in s and "count" in s
+                        for s in oovbody["by_stage"])
+                and isinstance(oovbody.get("by_project"), list)
+                and all(isinstance(p, dict) and all(
+                    k in p for k in ("project_id", "plans", "runs"))
+                    for p in oovbody["by_project"]),
+                oov.text)
+          check("orchestration/overview zero-filled stages",
+                oov.status_code == 200
+                and {s.get("stage") for s in oovbody["by_stage"]} >= {
+                    "plan", "resolve", "submit", "await", "collect", "done"},
+                oov.text)
+          oov_stats = httpx.get(f"{base}/orchestration/stats", timeout=5)
+          oosbody = oov_stats.json() if oov_stats.status_code == 200 else {}
+          check("orchestration/overview stats agreement",
+                oov_stats.status_code == 200
+                and oovbody.get("counts", {}).get("plans") == oosbody.get("total_plans")
+                and oovbody.get("counts", {}).get("runs") == oosbody.get("total_runs")
+                and oovbody.get("counts", {}).get("steps") == oosbody.get("total_steps")
+                and oovbody.get("counts", {}).get("jobs_linked")
+                    == oosbody.get("total_jobs_linked")
+                and oovbody.get("by_stage") == oosbody.get("by_stage")
+                and oovbody.get("by_project") == oosbody.get("by_project")
+                and oovbody.get("newest_plan_at") == oosbody.get("newest_plan_at")
+                and oovbody.get("newest_run_at") == oosbody.get("newest_run_at"),
+                oov.text)
+          oov_feed = httpx.get(f"{base}/orchestration/feed", params={"limit": 50}, timeout=5)
+          oofbody = oov_feed.json() if oov_feed.status_code == 200 else {}
+          oov_items = oovbody.get("recent_items", [])
+          check("orchestration/overview feed agreement + shape",
+                oov_feed.status_code == 200
+                and isinstance(oov_items, list)
+                and len(oov_items) >= 2
+                and oov_items == oofbody.get("items", [])[:len(oov_items)]
+                and all(all(k in i for k in (
+                    "id", "kind", "plan_id", "run_id", "project_id", "project_name",
+                    "goal", "stage", "step_count", "job_count", "created_at"))
+                    for i in oov_items),
+                oov.text)
+          oov_created_keys = [(i.get("created_at"), i.get("kind"), i.get("id"))
+                              for i in oov_items]
+          check("orchestration/overview recent_items newest-first",
+                oov_created_keys == sorted(oov_created_keys, reverse=True), oov.text)
+          if orch_plan_id and orch_run_id:
+              oov_plan = next((i for i in oov_items if i.get("id") == orch_plan_id), None)
+              oov_run = next((i for i in oov_items if i.get("id") == orch_run_id), None)
+              check("orchestration/overview derived plan and run",
+                    oov_plan is not None and oov_plan.get("kind") == "plan"
+                    and oov_plan.get("project_id") == project_id
+                    and oov_run is not None and oov_run.get("kind") == "run"
+                    and oov_run.get("project_id") == project_id,
+                    oov.text)
+          else:
+              check("orchestration/overview derived setup", False,
+                    "could not create a plan/run for the overview probe")
+          check("orchestration/overview request-id header",
+                "x-request-id" in {k.lower() for k in oov.headers},
+                str(dict(oov.headers)))
+          oov_limited = httpx.get(
+              f"{base}/orchestration/overview", params={"recent_limit": 1}, timeout=5)
+          oolbody = oov_limited.json() if oov_limited.status_code == 200 else {}
+          check("orchestration/overview recent_limit bounds page only",
+                oov_limited.status_code == 200
+                and len(oolbody.get("recent_items", [])) <= 1
+                and oolbody.get("counts") == oovbody.get("counts")
+                and oolbody.get("by_stage") == oovbody.get("by_stage"),
+                oov_limited.text)
+          oov_kind = httpx.get(
+              f"{base}/orchestration/overview", params={"kind": "plan"}, timeout=5)
+          ookbody = oov_kind.json() if oov_kind.status_code == 200 else {}
+          check("orchestration/overview kind narrows only the page",
+                oov_kind.status_code == 200
+                and all(i.get("kind") == "plan" for i in ookbody.get("recent_items", []))
+                and ookbody.get("counts") == oovbody.get("counts"),
+                oov_kind.text)
+          if project_id:
+              oov_scoped = httpx.get(
+                  f"{base}/orchestration/overview", params={"project_id": project_id}, timeout=5)
+              oosbody = oov_scoped.json() if oov_scoped.status_code == 200 else {}
+              check("orchestration/overview project scope 200",
+                    oov_scoped.status_code == 200
+                    and oosbody.get("counts", {}).get("plans", 0) >= 1
+                    and all(i.get("project_id") == project_id
+                            for i in oosbody.get("recent_items", []))
+                    and all(p.get("project_id") == project_id
+                            for p in oosbody.get("by_project", [])),
+                    oov_scoped.text)
+          else:
+              check("orchestration/overview project scope setup", False,
+                    "could not obtain a project id")
+          oov_missing = httpx.get(
+              f"{base}/orchestration/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          oov404body = oov_missing.json() if oov_missing.status_code == 404 else {}
+          check("orchestration/overview 404 shared envelope",
+                oov_missing.status_code == 404
+                and oov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(oov404body.get("error", {}).get("request_id")),
+                oov_missing.text)
+          oov_bad = httpx.get(
+              f"{base}/orchestration/overview", params={"project_id": "not-a-uuid"}, timeout=5)
+          oovbadbody = oov_bad.json() if oov_bad.status_code == 422 else {}
+          check("orchestration/overview 422 malformed id envelope",
+                oov_bad.status_code == 422
+                and oovbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(oovbadbody.get("error", {}).get("request_id")),
+                oov_bad.text)
+          oov_bad_kind = httpx.get(
+              f"{base}/orchestration/overview", params={"kind": "mystery"}, timeout=5)
+          ookbadbody = oov_bad_kind.json() if oov_bad_kind.status_code == 422 else {}
+          check("orchestration/overview 422 invalid kind envelope",
+                oov_bad_kind.status_code == 422
+                and ookbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(ookbadbody.get("error", {}).get("request_id")),
+                oov_bad_kind.text)
+          for oov_bad_limit in (0, 51):
+              oov_bad_res = httpx.get(
+                  f"{base}/orchestration/overview",
+                  params={"recent_limit": oov_bad_limit}, timeout=5)
+              oolbadbody = oov_bad_res.json() if oov_bad_res.status_code == 422 else {}
+              check(f"orchestration/overview 422 invalid limit {oov_bad_limit} envelope",
+                    oov_bad_res.status_code == 422
+                    and oolbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(oolbadbody.get("error", {}).get("request_id")),
+                    oov_bad_res.text)
+
           # Authoritative membership calendar (C439 backend + C440 mocks) is the
           # newest /api/v1 URL the live client calls (getMembershipCalendar):
           # GET /memberships/calendar?org_id=&role=&limit= derives newest-first
