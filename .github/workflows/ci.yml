@@ -11287,6 +11287,173 @@ jobs:
                     and bool(ecbltbody.get("error", {}).get("request_id")),
                     ec_bad_limit_res.text)
 
+          # Authoritative production-pipeline calendar (C446 backend + C448
+          # mocks) is the newest /api/v1 URL the live client calls
+          # (getPipelineCalendar): GET /pipelines/calendar?project_id=&kind=&limit=
+          # derives newest-first active UTC-day buckets from the same pipeline
+          # feed /pipelines/feed reads (no second index; chains bucketed by their
+          # created_at UTC day, so the calendar agrees with the feed and
+          # /pipelines/stats). Reuse the on-demand training chain created in the
+          # pipelines/feed probe above and re-fetch /pipelines/feed (limit 200)
+          # so the agreement checks see the same store state, then probe the
+          # snapshot shape, the zero-filled canonical training/shot/splat by_kind
+          # breakdown and its total_chains partition, active-day shapes +
+          # newest-first ISO-date ordering with per-day partition/invariants,
+          # agreement with the feed, the kind filter, the project scope, the
+          # limit page bound and the shared 404/422 envelopes.
+          pgcal_kinds = {"training", "shot", "splat"}
+          pgcal_feed = httpx.get(f"{base}/pipelines/feed", params={"limit": 200}, timeout=5)
+          pgcfbody = pgcal_feed.json() if pgcal_feed.status_code == 200 else {}
+          pgcal = httpx.get(f"{base}/pipelines/calendar", timeout=5)
+          pgcbody = pgcal.json() if pgcal.status_code == 200 else {}
+          check("pipelines/calendar 200 snapshot shape",
+                pgcal.status_code == 200 and all(
+                    k in pgcbody for k in ("days", "total", "total_chains",
+                                          "by_kind", "newest_chain_at",
+                                          "generated_at"))
+                and isinstance(pgcbody.get("days"), list)
+                and isinstance(pgcbody.get("total"), int) and pgcbody.get("total", -1) >= 0
+                and isinstance(pgcbody.get("total_chains"), int)
+                and pgcbody.get("total_chains", -1) >= 0
+                and isinstance(pgcbody.get("by_kind"), list)
+                and bool(pgcbody.get("generated_at")),
+                pgcal.text)
+          check("pipelines/calendar by_kind breakdown shapes",
+                pgcal.status_code == 200
+                and all(isinstance(k, dict) and k.get("kind") in pgcal_kinds
+                        and isinstance(k.get("count"), int) and k.get("count", -1) >= 0
+                        for k in pgcbody.get("by_kind", [])),
+                pgcal.text)
+          check("pipelines/calendar by_kind zero-filled canonical kinds",
+                pgcal.status_code == 200
+                and {k.get("kind") for k in pgcbody.get("by_kind", [])} == pgcal_kinds
+                and len(pgcbody.get("by_kind", [])) == len(pgcal_kinds),
+                pgcal.text)
+          check("pipelines/calendar by_kind partitions total_chains",
+                pgcal.status_code == 200
+                and sum(k.get("count", 0) for k in pgcbody.get("by_kind", []))
+                    == pgcbody.get("total_chains"),
+                pgcal.text)
+          check("pipelines/calendar day shapes",
+                pgcal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_kind"), list)
+                        and all(isinstance(k, dict) and k.get("kind") in pgcal_kinds
+                                and isinstance(k.get("count"), int)
+                                for k in day.get("by_kind", []))
+                        for day in pgcbody.get("days", [])),
+                pgcal.text)
+          check("pipelines/calendar day by_kind partitions count",
+                pgcal.status_code == 200
+                and all(sum(k.get("count", 0) for k in day.get("by_kind", []))
+                        == day.get("count") for day in pgcbody.get("days", [])),
+                pgcal.text)
+          pgc_dates = [day.get("date") for day in pgcbody.get("days", [])]
+          check("pipelines/calendar days newest-first",
+                pgc_dates == sorted(pgc_dates, reverse=True),
+                pgcal.text)
+          check("pipelines/calendar totals invariants",
+                pgcal.status_code == 200
+                and pgcbody.get("total") == len(pgcbody.get("days", []))
+                and sum(day.get("count", 0) for day in pgcbody.get("days", []))
+                    == pgcbody.get("total_chains"),
+                pgcal.text)
+          check("pipelines/calendar agrees with feed total",
+                pgcal.status_code == 200 and pgcal_feed.status_code == 200
+                and pgcbody.get("total_chains") == pgcfbody.get("total"),
+                pgcal.text)
+          check("pipelines/calendar newest-chain recency",
+                pgcal.status_code == 200 and pgcal_feed.status_code == 200
+                and pgcbody.get("newest_chain_at")
+                    == max((i.get("created_at") for i in pgcfbody.get("items", [])),
+                           default=None),
+                pgcal.text)
+          check("pipelines/calendar derives active days",
+                pgcal.status_code == 200 and pgcbody.get("total", 0) >= 1
+                and pgcbody.get("total_chains", 0) >= 1
+                and len(pgcbody.get("days", [])) >= 1,
+                pgcal.text)
+          check("pipelines/calendar request-id header",
+                "x-request-id" in {k.lower() for k in pgcal.headers},
+                str(dict(pgcal.headers)))
+          pgc_limited = httpx.get(f"{base}/pipelines/calendar", params={"limit": 1}, timeout=5)
+          pgclb = pgc_limited.json() if pgc_limited.status_code == 200 else {}
+          check("pipelines/calendar limit=1 page bound",
+                pgc_limited.status_code == 200 and len(pgclb.get("days", [])) <= 1
+                and pgclb.get("total") == pgcbody.get("total")
+                and pgclb.get("total_chains") == pgcbody.get("total_chains"),
+                pgc_limited.text)
+          pgc_kind = httpx.get(
+              f"{base}/pipelines/calendar", params={"kind": "training"}, timeout=5)
+          pgckb = pgc_kind.json() if pgc_kind.status_code == 200 else {}
+          pgc_kind_feed = httpx.get(
+              f"{base}/pipelines/feed", params={"kind": "training", "limit": 200}, timeout=5)
+          pgkfb = pgc_kind_feed.json() if pgc_kind_feed.status_code == 200 else {}
+          check("pipelines/calendar kind filter 200",
+                pgc_kind.status_code == 200
+                and 0 <= pgckb.get("total_chains", -1) <= pgcbody.get("total_chains", 0)
+                and pgckb.get("total_chains") == pgkfb.get("total")
+                and sum(k.get("count", 0) for k in pgckb.get("by_kind", []))
+                    == pgckb.get("total_chains")
+                and all(k.get("count") == 0 for k in pgckb.get("by_kind", [])
+                        if k.get("kind") != "training"),
+                pgc_kind.text)
+          if project_id:
+              pgc_scoped = httpx.get(
+                  f"{base}/pipelines/calendar", params={"project_id": project_id}, timeout=5)
+              pgsb = pgc_scoped.json() if pgc_scoped.status_code == 200 else {}
+              pgc_scoped_feed = httpx.get(
+                  f"{base}/pipelines/feed", params={"project_id": project_id, "limit": 200},
+                  timeout=5)
+              pgsfb = pgc_scoped_feed.json() if pgc_scoped_feed.status_code == 200 else {}
+              check("pipelines/calendar project scope 200",
+                    pgc_scoped.status_code == 200
+                    and 0 <= pgsb.get("total_chains", -1) <= pgcbody.get("total_chains", 0)
+                    and pgsb.get("total_chains") == pgsfb.get("total")
+                    and sum(k.get("count", 0) for k in pgsb.get("by_kind", []))
+                        == pgsb.get("total_chains"),
+                    pgc_scoped.text)
+          else:
+              check("pipelines/calendar project scope setup", False,
+                    "could not obtain a project id")
+          pg_missing = httpx.get(
+              f"{base}/pipelines/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          pg404body = pg_missing.json() if pg_missing.status_code == 404 else {}
+          check("pipelines/calendar 404 shared envelope",
+                pg_missing.status_code == 404
+                and pg404body.get("error", {}).get("code") == "project_not_found"
+                and bool(pg404body.get("error", {}).get("request_id")),
+                pg_missing.text)
+          pg_bad = httpx.get(
+              f"{base}/pipelines/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          pgbadbody = pg_bad.json() if pg_bad.status_code == 422 else {}
+          check("pipelines/calendar 422 malformed id envelope",
+                pg_bad.status_code == 422
+                and pgbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(pgbadbody.get("error", {}).get("request_id")),
+                pg_bad.text)
+          pg_bad_kind = httpx.get(
+              f"{base}/pipelines/calendar", params={"kind": "mystery"}, timeout=5)
+          pgbkbody = pg_bad_kind.json() if pg_bad_kind.status_code == 422 else {}
+          check("pipelines/calendar 422 invalid kind envelope",
+                pg_bad_kind.status_code == 422
+                and pgbkbody.get("error", {}).get("code") == "validation_error"
+                and bool(pgbkbody.get("error", {}).get("request_id")),
+                pg_bad_kind.text)
+          for pg_bad_limit in (0, 366):
+              pg_bad_limit_res = httpx.get(
+                  f"{base}/pipelines/calendar", params={"limit": pg_bad_limit}, timeout=5)
+              pgbltbody = pg_bad_limit_res.json() if pg_bad_limit_res.status_code == 422 else {}
+              check(f"pipelines/calendar 422 invalid limit {pg_bad_limit} envelope",
+                    pg_bad_limit_res.status_code == 422
+                    and pgbltbody.get("error", {}).get("code") == "validation_error"
+                    and bool(pgbltbody.get("error", {}).get("request_id")),
+                    pg_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
