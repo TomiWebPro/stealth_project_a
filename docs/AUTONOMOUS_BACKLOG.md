@@ -8899,6 +8899,26 @@ this file is the execution checklist.
 
 - 2026-11-23 — `3add698` — C515 (mocks): wired the authoritative activity-domain overview (C513 follow-up) end to end — `getActivityDomainOverview`/`useActivityDomainOverview` across mockApi (stats/feed-shared derivation reusing `deriveActivityStats` + `deriveActivityFeed` over the shared asset/job/comment seeds, only `recent_events` paged, router-style 422 + normalized 404 + injectable `activityDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /activity/overview?project_id=&recent_limit=`), `queryKeys` and `useQueries`, with a shared `lib/activityDomainOverview` helper and derivation/mock/live/query-key/parity/failure-domain tests; parity guard extended to both transports. Lint clean/3853 tests/build green. Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
+- [x] C516 (backend) Authoritative provider-domain overview API:
+  `GET /api/v1/providers/overview?location=&status=&limit=` — a provider-fleet
+  dashboard snapshot combining the `/providers/stats` whole-scope fleet counts
+  (total/available/degraded/unavailable/total_capabilities/unique_operations) and
+  zero-filled status/location/operation breakdowns with a bounded deterministic
+  `/providers/feed` `providers` page from the same authoritative `PROVIDERS` store
+  (no second index, views cannot drift); only the page is bounded by `limit`,
+  `location`/`status` narrow the whole snapshot identically to stats/feed, invalid
+  filters/`limit` use the shared 422 envelope, and the literal path is registered
+  before `/providers/{provider_id}`. `ProviderDomainOverview`/
+  `ProviderDomainOverviewCounts` mirrored in `frontend/src/types/providerDomainOverview.ts`
+  + exported from the types index, README endpoint list synced, 7 tests × 2 storage
+  backends green (14 new; 2429 passed, contract parity + route-surface guard +
+  frontend tsc clean). Mocks/screens/CI wiring of the snapshot is a follow-up. My
+  owned backend column had no unchecked items (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C516 was added under the Never-empty well.
+  ✅ 2026-11-23 — `c1aeb41`
+
+- 2026-11-23 — `c1aeb41` — C516 (backend): added authoritative `GET /api/v1/providers/overview?location=&status=&limit=` — a provider-fleet dashboard combining `/providers/stats` whole-scope totals + zero-filled status/location/operation breakdowns with a bounded deterministic `/providers/feed` page over the same authoritative provider store (no second index; views cannot drift); only the page is bounded by `limit`, both filters narrow the whole snapshot, shared 422 envelopes for invalid filters/limit, literal path mounted before `/providers/{provider_id}`. New Pydantic contracts + TS mirror, repository combining the stats/feed repositories, full DI/repos/README wiring and 7 success/failure tests (empty/agreement/filters/limit/live-derivation/literal-route/422) on memory+sqlite. Full suite 2429 passed, contract parity + route-surface guard + frontend tsc clean. Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents. My owned backend column had no unchecked items, so C516 was added under the Never-empty well.
+
 - [x] C516 (CI) Extend the live-mode HTTP smoke job with the authoritative
   activity-domain overview endpoint from C513/C515
   (`GET /api/v1/activity/overview?project_id=&recent_limit=`), the CI follow-up to
