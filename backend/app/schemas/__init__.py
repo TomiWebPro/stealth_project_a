@@ -478,6 +478,10 @@ from .search_feed import (
     SearchFeed,
     SearchFeedItem,
 )
+from .search_calendar import (
+    SearchCalendar,
+    SearchCalendarDay,
+)
 from .search_stats import (
     SearchKindCount,
     SearchStats,
@@ -973,6 +977,9 @@ __all__ = [
     # search feed
     "SearchFeed",
     "SearchFeedItem",
+    # search calendar
+    "SearchCalendar",
+    "SearchCalendarDay",
     # search stats
     "SearchKindCount",
     "SearchStats",

@@ -103,6 +103,7 @@ from .repositories.retry_stats import RetryStatsRepository
 from .repositories.retry_overview import RetryOverviewRepository
 from .repositories.search import SearchRepository
 from .repositories.search_feed import SearchFeedRepository
+from .repositories.search_calendar import SearchCalendarRepository
 from .repositories.search_stats import SearchStatsRepository
 from .repositories.search_suggest import SearchSuggestRepository
 from .repositories.search_overview import SearchOverviewRepository
@@ -809,6 +810,12 @@ def get_search_feed_repository(
     return repositories.search_feed
 
 
+def get_search_calendar_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> SearchCalendarRepository:
+    return repositories.search_calendar
+
+
 def get_search_stats_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> SearchStatsRepository:
@@ -1048,6 +1055,7 @@ __all__ = [
     "get_splat_service",
     "get_search_repository",
     "get_search_feed_repository",
+    "get_search_calendar_repository",
     "get_search_stats_repository",
     "get_search_suggest_repository",
     "get_search_overview_repository",

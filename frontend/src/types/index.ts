@@ -55,6 +55,7 @@ export * from "./planOverview";
 export * from "./runOverview";
 export * from "./search";
 export * from "./searchFeed";
+export * from "./searchCalendar";
 export * from "./searchStats";
 export * from "./searchSuggest";
 export * from "./searchOverview";
