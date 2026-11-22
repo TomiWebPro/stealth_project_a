@@ -38,6 +38,11 @@ import {
 } from "../chainOverview";
 import type { ChainOverviewOptions } from "../chainOverview";
 import {
+  deriveCollaborationCalendar,
+  validateCollaborationCalendarArgs,
+} from "../collaborationCalendar";
+import type { CollaborationCalendarOptions } from "../collaborationCalendar";
+import {
   deriveCollaborationFeed,
   validateCollaborationFeedArgs,
 } from "../collaborationFeed";
@@ -320,6 +325,7 @@ import type {
   CapabilityOverview,
   CapabilityStats,
   ChainOverview,
+  CollaborationCalendar,
   CollaborationFeed,
   CollaborationOverview,
   CollaborationStats,
@@ -1490,6 +1496,32 @@ export async function fetchCollaborationFeed(
     });
   }
   return delay(deriveCollaborationFeed(PRESENCE, COMMENTS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative collaboration calendar (C454 follow-up) derived from the same
+ * presence/comment/project seeds as the live `/collaboration/calendar` endpoint.
+ * Every active UTC day carries a zero-filled presence/comment breakdown and the
+ * whole-scope `total`/`total_signals` are counted before the bounded `limit`
+ * page. Router-style 422 validation (project id / signal / limit), a normalized
+ * 404 for an unknown project scope and the injectable `"collaborationCalendar"`
+ * failure domain keep error and empty states at parity with live mode.
+ */
+export async function fetchCollaborationCalendar(
+  options?: CollaborationCalendarOptions,
+): Promise<CollaborationCalendar> {
+  failIfEnabled("collaborationCalendar");
+  validateCollaborationCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveCollaborationCalendar(PRESENCE, COMMENTS, PROJECTS, REFERENCE_NOW, options),
+  );
 }
 
 /**

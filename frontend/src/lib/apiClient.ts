@@ -11,6 +11,7 @@ import type { AuditQuery } from "./audit";
 import type { CapabilityFeedOptions } from "./capabilityFeed";
 import type { CapabilityMatch } from "./catalog";
 import type { ChainOverviewOptions } from "./chainOverview";
+import type { CollaborationCalendarOptions } from "./collaborationCalendar";
 import type { CollaborationFeedOptions } from "./collaborationFeed";
 import type { CollaborationOverviewOptions } from "./collaborationOverview";
 import type { CollaborationStatsOptions } from "./collaborationStats";
@@ -122,6 +123,7 @@ import type {
   CapabilityOverview,
   CapabilityStats,
   ChainOverview,
+  CollaborationCalendar,
   CollaborationFeed,
   CollaborationOverview,
   CollaborationStats,
@@ -464,6 +466,13 @@ export interface ApiClient {
   getCollaborationStats(options?: CollaborationStatsOptions): Promise<CollaborationStats>;
   /** Newest-first authoritative collaboration feed derived by `/collaboration/feed`, optionally project/signal-scoped (C197). */
   getCollaborationFeed(options?: CollaborationFeedOptions): Promise<CollaborationFeed>;
+  /**
+   * Authoritative collaboration calendar from `/collaboration/calendar`, a newest-first
+   * page of active UTC days optionally scoped by project/signal (C454).
+   */
+  getCollaborationCalendar(
+    options?: CollaborationCalendarOptions,
+  ): Promise<CollaborationCalendar>;
   /**
    * Authoritative single collaboration-signal snapshot (identity, joined project,
    * project-scoped counts and same-project siblings) from
@@ -865,6 +874,7 @@ export const mockApiClient: ApiClient = {
   getLineageOverview: mockApi.fetchLineageOverview,
   getCollaborationStats: mockApi.fetchCollaborationStats,
   getCollaborationFeed: mockApi.fetchCollaborationFeed,
+  getCollaborationCalendar: mockApi.fetchCollaborationCalendar,
   getCollaborationOverview: mockApi.fetchCollaborationOverview,
   getOrchestrationStats: mockApi.fetchOrchestrationStats,
   getOrchestrationFeed: mockApi.fetchOrchestrationFeed,

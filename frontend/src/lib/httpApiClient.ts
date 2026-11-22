@@ -33,6 +33,8 @@ import type { CapabilityFeedOptions } from "./capabilityFeed";
 import type { CapabilityMatch } from "./catalog";
 import { chainOverviewQueryParams } from "./chainOverview";
 import type { ChainOverviewOptions } from "./chainOverview";
+import { collaborationCalendarQueryParams } from "./collaborationCalendar";
+import type { CollaborationCalendarOptions } from "./collaborationCalendar";
 import { collaborationFeedQueryParams } from "./collaborationFeed";
 import type { CollaborationFeedOptions } from "./collaborationFeed";
 import { collaborationOverviewQueryParams } from "./collaborationOverview";
@@ -226,6 +228,7 @@ import type {
   CapabilityOverview,
   CapabilityStats,
   ChainOverview,
+  CollaborationCalendar,
   CollaborationFeed,
   CollaborationOverview,
   CollaborationStats,
@@ -948,6 +951,16 @@ export function createHttpApiClient(
       return request<CollaborationFeed>(
         "/collaboration/feed",
         collaborationFeedQueryParams(options),
+      );
+    },
+
+    /** Authoritative collaboration calendar derived by `/collaboration/calendar` (C454). */
+    getCollaborationCalendar(
+      options?: CollaborationCalendarOptions,
+    ): Promise<CollaborationCalendar> {
+      return request<CollaborationCalendar>(
+        "/collaboration/calendar",
+        collaborationCalendarQueryParams(options),
       );
     },
 

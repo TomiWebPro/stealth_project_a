@@ -48,6 +48,7 @@ import {
   fetchCapabilityFeed,
   fetchCapabilityStats,
   fetchChainOverview,
+  fetchCollaborationCalendar,
   fetchCollaborationFeed,
   fetchCollaborationOverview,
   fetchCollaborationStats,
@@ -4455,6 +4456,89 @@ describe("mock API collaboration feed (C197 follow-up)", () => {
 
     setMockFailure("collaborationFeed");
     await expect(fetchCollaborationFeed()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API collaboration calendar (C454 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+
+  it("derives newest-first UTC days with zero-filled kind breakdowns from the signal seeds", async () => {
+    const calendar = await fetchCollaborationCalendar();
+    expect(calendar.total_signals).toBe(PRESENCE.length + COMMENTS.length);
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.by_kind?.map((entry) => entry.kind)).toEqual(["presence", "comment"]);
+    expect(calendar.by_kind?.reduce((sum, entry) => sum + entry.count, 0)).toBe(
+      calendar.total_signals,
+    );
+    expect(calendar.total).toBe(calendar.days?.length);
+    expect(calendar.days?.every((day) => /^\d{4}-\d{2}-\d{2}$/.test(day.date))).toBe(true);
+    expect(calendar.days?.every((day) => day.by_kind?.length === 2)).toBe(true);
+    expect(
+      calendar.days?.every(
+        (day) => day.by_kind?.reduce((sum, entry) => sum + entry.count, 0) === day.count,
+      ),
+    ).toBe(true);
+    expect(calendar.newest_signal_at).toBeTruthy();
+  });
+
+  it("filters to one signal and scopes to a project, zero-filling an unseeded project", async () => {
+    const presence = await fetchCollaborationCalendar({ signal: "presence" });
+    expect(presence.total_signals).toBe(PRESENCE.length);
+    expect(presence.by_kind).toEqual([
+      { kind: "presence", count: PRESENCE.length },
+      { kind: "comment", count: 0 },
+    ]);
+
+    const scoped = await fetchCollaborationCalendar({ projectId: filmId });
+    expect(scoped.total_signals).toBeGreaterThan(0);
+    expect(scoped.days?.every((day) => day.by_kind?.every((entry) => entry.count >= 0))).toBe(true);
+
+    const empty = await fetchCollaborationCalendar({ projectId: emptyId });
+    expect(empty).toMatchObject({
+      days: [],
+      total: 0,
+      total_signals: 0,
+      newest_signal_at: null,
+    });
+    expect(empty.by_kind?.every((entry) => entry.count === 0)).toBe(true);
+  });
+
+  it("bounds the active-day page without changing whole-scope totals", async () => {
+    const whole = await fetchCollaborationCalendar();
+    const limited = await fetchCollaborationCalendar({ limit: 1 });
+    expect(limited.days?.length).toBe(1);
+    expect(limited.total).toBe(whole.total);
+    expect(limited.total_signals).toBe(whole.total_signals);
+    expect(limited.newest_signal_at).toBe(whole.newest_signal_at);
+  });
+
+  it("mirrors router validation, the unknown-project 404 and the injected failure", async () => {
+    await expect(fetchCollaborationCalendar({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchCollaborationCalendar({ signal: "bogus" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchCollaborationCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchCollaborationCalendar({ limit: 366 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(
+      fetchCollaborationCalendar({ projectId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    setMockFailure("collaborationCalendar");
+    await expect(fetchCollaborationCalendar()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

@@ -33,6 +33,11 @@ import type { PlanOverviewOptions } from "./planOverview";
 import { deriveRunOverview, validateRunOverviewArgs } from "./runOverview";
 import type { RunOverviewOptions } from "./runOverview";
 import {
+  deriveCollaborationCalendar,
+  validateCollaborationCalendarArgs,
+} from "./collaborationCalendar";
+import type { CollaborationCalendarOptions } from "./collaborationCalendar";
+import {
   deriveCollaborationFeed,
   validateCollaborationFeedArgs,
 } from "./collaborationFeed";
@@ -3022,6 +3027,38 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveCollaborationFeed(PRESENCE, COMMENTS, PROJECTS, REFERENCE_NOW, options);
   }
 
+  // Authoritative collaboration calendar buckets the same presence/comment
+  // signal projection as the feed by UTC day; reproduce its 422 validation,
+  // unknown-project 404 and derivation.
+  if (path === "/collaboration/calendar") {
+    const projectId = params.get("project_id") ?? undefined;
+    const rawSignal = params.get("signal");
+    const rawLimit = params.get("limit");
+    const options: CollaborationCalendarOptions = {
+      projectId,
+      signal:
+        rawSignal === "presence" || rawSignal === "comment"
+          ? rawSignal
+          : rawSignal === null
+            ? undefined
+            : (rawSignal as never),
+      limit: rawLimit !== null ? Number(rawLimit) : undefined,
+    };
+    try {
+      validateCollaborationCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveCollaborationCalendar(PRESENCE, COMMENTS, PROJECTS, REFERENCE_NOW, options);
+  }
+
   // Authoritative collaboration stats are derived from the presence + comment
   // stores on every call; reproduce the router's 422 validation, unknown-project
   // 404 and the repository derivation over the shared seeds so live and mock
@@ -3780,6 +3817,21 @@ describe("live vs mock transport parity", () => {
         "getCollaborationFeed scoped, filtered and limited",
         (api) => api.getCollaborationFeed({ projectId: filmId, signal: "presence", limit: 1 }),
       ],
+      ["getCollaborationCalendar", (api) => api.getCollaborationCalendar()],
+      [
+        "getCollaborationCalendar scoped",
+        (api) => api.getCollaborationCalendar({ projectId: filmId }),
+      ],
+      [
+        "getCollaborationCalendar filtered",
+        (api) => api.getCollaborationCalendar({ signal: "comment" }),
+      ],
+      ["getCollaborationCalendar limited", (api) => api.getCollaborationCalendar({ limit: 2 })],
+      [
+        "getCollaborationCalendar scoped, filtered and limited",
+        (api) =>
+          api.getCollaborationCalendar({ projectId: filmId, signal: "presence", limit: 1 }),
+      ],
       ["getOrchestrationStats", (api) => api.getOrchestrationStats()],
       ["getOrchestrationStats scoped", (api) => api.getOrchestrationStats({ projectId: filmId })],
       ["getOrchestrationFeed", (api) => api.getOrchestrationFeed()],
@@ -4094,6 +4146,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getCollaborationFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getCollaborationFeed({ projectId: emptyId }),
+    );
+    expect(await live.getCollaborationCalendar({ projectId: emptyId })).toEqual(
+      await mockApiClient.getCollaborationCalendar({ projectId: emptyId }),
     );
     expect(await live.getOrchestrationStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getOrchestrationStats({ projectId: emptyId }),
@@ -5616,6 +5671,30 @@ describe("live vs mock transport parity", () => {
       expect(liveCause).toMatchObject({ status: 422, code: "validation_error" });
     }
 
+    // Both transports 404 identically for an unknown collaboration-calendar
+    // project scope and reject a malformed id, signal or out-of-range limit with
+    // the same 422 envelope.
+    const [mockCollabCal404, liveCollabCal404] = await Promise.all([
+      mockApiClient.getCollaborationCalendar({ projectId: missingId }).catch((cause) => cause),
+      live.getCollaborationCalendar({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockCollabCal404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveCollabCal404).toMatchObject({ status: 404, code: "not_found" });
+    const badCollaborationCalendarOptions = [
+      { projectId: "not-a-uuid" },
+      { signal: "bogus" },
+      { limit: 0 },
+      { limit: 366 },
+    ];
+    for (const bad of badCollaborationCalendarOptions) {
+      const [mockCause, liveCause] = await Promise.all([
+        mockApiClient.getCollaborationCalendar(bad as never).catch((cause) => cause),
+        live.getCollaborationCalendar(bad as never).catch((cause) => cause),
+      ]);
+      expect(mockCause).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveCause).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
     // Both transports 404 identically for an unknown orchestration-stats project
     // scope and reject a malformed project id with the same 422 envelope.
     const [mockOrch404, liveOrch404] = await Promise.all([
@@ -6711,6 +6790,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getLineageOverview).toBe("function");
     expect(typeof typed.getCollaborationStats).toBe("function");
     expect(typeof typed.getCollaborationFeed).toBe("function");
+    expect(typeof typed.getCollaborationCalendar).toBe("function");
     expect(typeof typed.getCollaborationOverview).toBe("function");
     expect(typeof typed.getOrchestrationStats).toBe("function");
     expect(typeof typed.getOrchestrationFeed).toBe("function");

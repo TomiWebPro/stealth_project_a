@@ -38,6 +38,7 @@ import {
   fetchCapabilityFeed,
   fetchCapabilityStats,
   fetchChainOverview,
+  fetchCollaborationCalendar,
   fetchCollaborationFeed,
   fetchCollaborationOverview,
   fetchCollaborationStats,
@@ -258,6 +259,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchLineageCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCollaborationStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCollaborationFeed()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchCollaborationCalendar()).rejects.toBeInstanceOf(ApiError);
     const collabPresence = PRESENCE.find((entry) => entry.project_id === projectId);
     await expect(
       fetchCollaborationOverview(
@@ -769,6 +771,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchCollaborationFeed()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the collaboration calendar domain", async () => {
+    setMockFailure("collaborationCalendar");
+
+    await expect(fetchCollaborationCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchCollaborationCalendar()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the asset overview domain", async () => {

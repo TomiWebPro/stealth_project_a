@@ -15,6 +15,7 @@ import type { AssetStatsOptions } from "./assetStats";
 import type { AuditQuery } from "./audit";
 import type { CapabilityFeedOptions } from "./capabilityFeed";
 import type { ChainOverviewOptions } from "./chainOverview";
+import type { CollaborationCalendarOptions } from "./collaborationCalendar";
 import type { CollaborationFeedOptions } from "./collaborationFeed";
 import type { CollaborationStatsOptions } from "./collaborationStats";
 import type { CommentCalendarOptions } from "./commentCalendar";
@@ -501,6 +502,16 @@ export const queryKeys = {
       [
         "collaboration-feed",
         "feed",
+        options.projectId ?? "all",
+        options.signal ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  collaborationCalendar: {
+    days: (options: CollaborationCalendarOptions = {}) =>
+      [
+        "collaboration-calendar",
+        "days",
         options.projectId ?? "all",
         options.signal ?? "all",
         options.limit ?? "all",

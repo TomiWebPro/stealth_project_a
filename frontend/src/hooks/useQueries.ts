@@ -20,6 +20,7 @@ import type { AuditQuery } from "../lib/audit";
 import type { CapabilityFeedOptions } from "../lib/capabilityFeed";
 import type { CapabilityMatch } from "../lib/catalog";
 import type { ChainOverviewOptions } from "../lib/chainOverview";
+import type { CollaborationCalendarOptions } from "../lib/collaborationCalendar";
 import type { CollaborationFeedOptions } from "../lib/collaborationFeed";
 import type { CollaborationOverviewOptions } from "../lib/collaborationOverview";
 import type { CollaborationStatsOptions } from "../lib/collaborationStats";
@@ -124,6 +125,7 @@ import type {
   CapabilityOverview,
   CapabilityStats,
   ChainOverview,
+  CollaborationCalendar,
   CollaborationFeed,
   CollaborationOverview,
   CollaborationStats,
@@ -884,6 +886,17 @@ export function useCollaborationFeed(
   return useQuery({
     queryKey: queryKeys.collaborationFeed.feed(options),
     queryFn: () => api.getCollaborationFeed(options),
+  });
+}
+
+/** Authoritative collaboration calendar from `/collaboration/calendar`, optionally project/signal-scoped (C454). */
+export function useCollaborationCalendar(
+  options?: CollaborationCalendarOptions,
+): UseQueryResult<CollaborationCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.collaborationCalendar.days(options),
+    queryFn: () => api.getCollaborationCalendar(options),
   });
 }
 

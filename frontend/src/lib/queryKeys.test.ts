@@ -667,6 +667,19 @@ describe("queryKeys", () => {
     ).toEqual(["collaboration-feed", "feed", "p1", "comment", 5]);
   });
 
+  it("scopes the collaboration calendar key by project, signal and limit", () => {
+    expect(queryKeys.collaborationCalendar.days()).toEqual([
+      "collaboration-calendar",
+      "days",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.collaborationCalendar.days({ projectId: "p1", signal: "presence", limit: 5 }),
+    ).toEqual(["collaboration-calendar", "days", "p1", "presence", 5]);
+  });
+
   it("scopes the collaboration stats key by project", () => {
     expect(queryKeys.collaborationStats.summary()).toEqual([
       "collaboration-stats",
