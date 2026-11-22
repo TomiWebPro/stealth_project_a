@@ -8001,3 +8001,18 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `bb81538`
 
 - 2026-11-22 — `bb81538` — C470 (backend): added authoritative `GET /api/v1/orchestration/overview?project_id=&kind=&recent_limit=` — orchestration-domain dashboard combining `/orchestration/stats` whole-scope totals/stage+project breakdowns/plan+run recency with a bounded newest-first `/orchestration/feed` page over the same authoritative plan/run stores (no second index, views cannot drift); `kind` narrows only `recent_items`, optional project scope with shared 404/422 envelopes + request-id. Completes the orchestration family (feed/stats/calendar/overview). Contracts mirrored in `frontend/src/types/orchestrationOverview.ts` + types index, README synced; 7 new tests green on memory+sqlite (2291 passed, parity + route guard + tsc clean). Mocks/screens/CI wiring are follow-ups.
+
+- [x] C471 (screens) Render the authoritative pipeline-domain overview (C466/C468/
+  C469 follow-up) via `usePipelineOverview`: a reusable `PipelineOverviewPanel` with
+  workspace-wide (Projects) and project-scoped (project detail) variants, recent
+  page-size chips, four stat cards, zero-filled per-kind/per-project breakdowns and
+  newest-first recent-chain rows deep-linking to project detail, plus loading/error/
+  missing/empty/populated states — every display value derived in tested
+  `pipelineOverviewHelpers` that reuse the canonical stats/feed view models so the
+  overview cannot drift from those panels. Resolves the C469 screens follow-up. No
+  new route was added. My owned column had no unchecked rows (only the repo-wide C6
+  docs pass remains, owned by other agents), so C471 was added under the Never-empty
+  well. Lint clean, 3445 tests, build green.
+  ✅ 2026-11-22 — `954f814`
+
+- 2026-11-22 — `954f814` — C471 (screens): rendered the authoritative pipeline-domain overview (C466/C468/C469 follow-up) via `usePipelineOverview` — new `PipelineOverviewPanel` (workspace-wide on Projects, project-scoped on project detail) with recent page-size chips, four stat cards, zero-filled per-kind/per-project breakdowns and newest-first recent-chain rows that deep-link to project detail, plus all five UI states; every display value derived in 17 tested `pipelineOverviewHelpers` cases that bridge to the canonical `pipelineStatsHelpers`/`pipelineFeedHelpers` view models so the overview cannot drift from the stats/feed panels. Lint clean/3445 tests/build green. Resolves the C469 screens follow-up.
