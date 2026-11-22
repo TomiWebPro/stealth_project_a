@@ -7639,3 +7639,27 @@ this file is the execution checklist.
   Screens search-calendar rendering remains a screens follow-up.
 
 - 2026-11-22 — `501a903` — C453 (CI): extended the live-mode HTTP smoke job with the authoritative search-document calendar endpoint (`GET /api/v1/search/calendar?project_id=&kind=&limit=`, C450/C452 follow-up). Re-fetches `/search/feed` (limit 200) for agreement and probes the snapshot shape, zero-filled canonical project/asset/conversation `by_kind` + whole-scope `total_documents` partition, active-day shapes/ordering/invariants, feed total + newest-document recency, `kind` filter, project scope, `limit` page bound and 404/422 envelopes with request-id. Verified the exact embedded smoke script against a real ASGI server (1256 checks OK, 20 new checks, exit 0) with YAML parse + actionlint clean; frontend lint/3312 tests/build and backend pytest (2219) green. Resolves the C452 CI live-smoke follow-up; screens search-calendar rendering remains a screens follow-up.
+
+- [x] C454 (backend) Authoritative collaboration calendar API:
+  `GET /api/v1/collaboration/calendar?project_id=&signal=&limit=` derives a
+  newest-first page of active UTC calendar days from the same authoritative
+  presence/comment signal projection `/collaboration/feed` reads (no second
+  index; signals bucketed by their unified `occurred_at` UTC day, so the calendar
+  agrees with the feed and `/collaboration/stats`), each day with an ISO date,
+  signal count and a zero-filled canonical presence/comment `by_kind` breakdown,
+  plus whole-scope `total`/`total_signals` and `by_kind` counted before the
+  bounded 1..365 `limit` page and newest-signal recency; optional `project_id`
+  (unknown → shared 404 `project_not_found`) and `signal` scopes with shared 422
+  `validation_error` envelopes and request-id on all paths. Completes the
+  collaboration family (feed/stats/overview/calendar).
+  `CollaborationCalendar`/`CollaborationCalendarDay`/
+  `CollaborationCalendarKindCount` mirrored in
+  `frontend/src/types/collaborationCalendar.ts` + exported from the types index,
+  README endpoint list synced, 7 tests × 2 storage backends green (14 new; 2233
+  passed, contract parity + route-surface guard). Mocks/screens/CI wiring of the
+  calendar is a follow-up. My owned backend column had no unchecked items (only
+  the repo-wide C6 docs pass remains, owned by other agents), so C454 was added
+  under the Never-empty well.
+  ✅ 2026-11-22 — `20b0617`
+
+- 2026-11-22 — `20b0617` — C454 (backend): added authoritative `GET /api/v1/collaboration/calendar?project_id=&signal=&limit=` — a newest-first page of active UTC calendar days derived fresh from the same presence/comment projection as `/collaboration/feed` (no second index; bucketed by unified `occurred_at`, so the calendar, feed and stats cannot drift), each day with an ISO date, signal count and a zero-filled canonical presence/comment `by_kind`, plus whole-scope `total`/`total_signals`/`by_kind` before the bounded 1..365 page and newest-signal recency; optional project/signal scopes, shared 404/422 envelopes + request-id. Completes the collaboration family (feed/stats/overview/calendar). Contracts mirrored in `frontend/src/types/collaborationCalendar.ts`, README synced, 7 tests × 2 backends green (2233 passed, contract parity + route guard clean). Mocks/screens/CI wiring are follow-ups.
