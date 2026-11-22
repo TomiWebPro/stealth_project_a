@@ -8356,3 +8356,24 @@ this file is the execution checklist.
 
 - 2026-11-22 — `44d951e` — C488 (backend): added the authoritative conversation-domain overview (`GET /api/v1/conversations/overview?project_id=&recent_limit=`) — new Pydantic contracts + TS mirror, a repository combining `ConversationStatsRepository.stats` + `ConversationFeedRepository.feed` (so the snapshot cannot drift from those views), a literal router mounted before the UUID-templated conversation routes, full DI/repos/README wiring and success/failure tests (empty/agreement/project-scope/unknown-project-404/limit-bound/live-derivation/422). Full backend suite 2339 passed, contract parity + route-surface guard + frontend tsc clean. Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents.
 
+- [x] C490 (mocks) Wire the authoritative conversation-domain overview API (C488
+  follow-up) end to end: expose `getConversationDomainOverview` /
+  `useConversationDomainOverview` atomically across mockApi (seed-derived
+  whole-scope totals, zero-filled message role/status breakdowns and activity
+  recency reusing `deriveConversationStats`, plus a bounded newest-first recent
+  page reusing `deriveConversationFeed`; router-style 422 for a malformed project
+  id or invalid recent limit, normalized 404 for an unknown project and injectable
+  `conversationDomainOverview` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /conversations/overview?project_id=&recent_limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/conversationDomainOverview`
+  derivation/validation helper and populated/empty/error tests; parity guard
+  extended to both transports (shape/scoped/limited/zero-filled/404/422 + surface
+  guard) and the new failure domain added to the injectable-failure coverage. My
+  owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C490 was added under the Never-empty well. Resolves
+  the C488 mocks-transport follow-up. Lint clean, 3624 tests, build green.
+  ✅ 2026-11-22 — `f7b267c`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-22 — `f7b267c` — C490 (mocks): wired the authoritative conversation-domain overview (C488 follow-up) end to end — `getConversationDomainOverview`/`useConversationDomainOverview` across mockApi (reusing `lib/conversationStats` + `lib/conversationFeed` derivations over the shared conversation/message/project seeds with only `recent_conversations` paged, router-style 422 + normalized 404 + injectable `conversationDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /conversations/overview`), `queryKeys` and `useQueries`, with a shared `lib/conversationDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean/3624 tests/build green. Resolves the C488 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
+
