@@ -75,6 +75,7 @@ from .repositories.operation_job_feed import OperationJobFeedRepository
 from .repositories.pipeline_stats import PipelineStatsRepository
 from .repositories.pipeline_feed import PipelineFeedRepository
 from .repositories.pipeline_calendar import PipelineCalendarRepository
+from .repositories.pipeline_overview import PipelineOverviewRepository
 from .repositories.chain_overview import ChainOverviewRepository
 from .repositories.organization_feed import OrganizationFeedRepository
 from .repositories.organization_calendar import OrganizationCalendarRepository
@@ -573,6 +574,12 @@ def get_pipeline_calendar_repository(
     return repositories.pipeline_calendar
 
 
+def get_pipeline_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> PipelineOverviewRepository:
+    return repositories.pipeline_overview
+
+
 def get_chain_overview_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> ChainOverviewRepository:
@@ -1042,6 +1049,7 @@ __all__ = [
     "get_pipeline_stats_repository",
     "get_pipeline_feed_repository",
     "get_pipeline_calendar_repository",
+    "get_pipeline_overview_repository",
     "get_chain_overview_repository",
     "get_organization_feed_repository",
     "get_organization_calendar_repository",

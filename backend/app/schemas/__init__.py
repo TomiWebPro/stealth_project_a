@@ -342,6 +342,10 @@ from .pipeline_calendar import (
     PipelineCalendarDay,
     PipelineCalendarKindCount,
 )
+from .pipeline_overview import (
+    PipelineOverview,
+    PipelineOverviewCounts,
+)
 from .chain_overview import (
     ChainOverview,
     ChainOverviewCounts,
@@ -931,6 +935,9 @@ __all__ = [
     "PipelineCalendar",
     "PipelineCalendarDay",
     "PipelineCalendarKindCount",
+    # pipeline overview
+    "PipelineOverview",
+    "PipelineOverviewCounts",
     # chain overview
     "ChainOverview",
     "ChainOverviewCounts",

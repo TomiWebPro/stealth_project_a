@@ -88,6 +88,7 @@ export * from "./organizationOverview";
 export * from "./pipelineStats";
 export * from "./pipelineFeed";
 export * from "./pipelineCalendar";
+export * from "./pipelineOverview";
 export * from "./chainOverview";
 export * from "./lineageStats";
 export * from "./uploadStats";

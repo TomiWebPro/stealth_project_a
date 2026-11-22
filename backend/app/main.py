@@ -86,6 +86,7 @@ from .routers import (
     chain_overview,
     pipeline_feed,
     pipeline_calendar,
+    pipeline_overview,
     pipeline_stats,
     organization_feed,
     organization_calendar,
@@ -567,12 +568,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(publish_overview.router, prefix=API_PREFIX)
     app.include_router(publish.router, prefix=API_PREFIX)
     app.include_router(links.router, prefix=API_PREFIX)
-    # "/pipelines/stats", "/pipelines/feed" and "/pipelines/calendar" are literal
-    # paths; register them before the chain routers so they are unambiguous against
-    # the "/pipelines/{kind}/{chain_id}" detail routes. The calendar reuses the
-    # authoritative feed derivation, so the two cannot drift.
+    # "/pipelines/stats", "/pipelines/feed", "/pipelines/calendar" and
+    # "/pipelines/overview" are literal paths; register them before the chain
+    # routers so they are unambiguous against the "/pipelines/{kind}/{chain_id}"
+    # detail routes. The calendar and overview reuse the authoritative feed/stats
+    # derivations, so they cannot drift from them.
     app.include_router(pipeline_feed.router, prefix=API_PREFIX)
     app.include_router(pipeline_calendar.router, prefix=API_PREFIX)
+    app.include_router(pipeline_overview.router, prefix=API_PREFIX)
     app.include_router(pipeline_stats.router, prefix=API_PREFIX)
     # "/pipelines/{chain_id}/overview" is a nested single-chain view; mount it
     # beside the other pipeline routers so the literal feed/stats paths still win.

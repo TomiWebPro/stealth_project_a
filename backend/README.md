@@ -537,6 +537,12 @@ All paths are prefixed with `/api/v1`.
   plus whole-scope day/chain totals, an overall `by_kind` and newest-chain recency;
   only active days emitted with `total`/`total_chains` before the bounded `limit`
   page, optional `project_id`/`kind` filters and shared 404/422 envelopes
+  `GET /pipelines/overview?project_id=&recent_limit=` — pipeline-domain dashboard
+  snapshot combining the authoritative stats and feed projections (no second index):
+  whole-scope chain/job/asset counts, zero-filled per-kind/per-project breakdowns
+  (agreeing with `/pipelines/stats`), a bounded newest-first `recent_chains` page from
+  `/pipelines/feed` and newest-chain recency; only `recent_chains` is bounded by
+  `recent_limit`, optional `project_id` scope, shared 404/422 envelopes
   `GET /pipelines/{chain_id}/overview?recent_limit=` — compact single-chain snapshot:
   identity/canonical kind, joined project name, whole-scope job/asset counts (reusing
   the stats/feed derivation) and bounded newest-first linked jobs/assets resolved from
