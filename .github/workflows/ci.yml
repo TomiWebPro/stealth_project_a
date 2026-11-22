@@ -12323,6 +12323,161 @@ jobs:
                     and bool(ucblbody.get("error", {}).get("request_id")),
                     ucal_bad_res.text)
 
+          # Authoritative asset-domain overview (C474/C476) is the newest
+          # /api/v1 URL the live client calls (getAssetDomainOverview):
+          # GET /assets/overview?project_id=&recent_limit= combines the
+          # /assets/stats whole-scope totals, zero-filled type/status
+          # breakdowns and newest-asset recency with a bounded newest-first
+          # /assets/feed recent_assets page from the same authoritative store
+          # (no second index; the three views cannot drift). Re-fetch
+          # /assets/stats and /assets/feed so the agreement checks see the same
+          # store state, reusing the on-demand asset registered earlier so the
+          # recent page is non-empty. Only recent_assets is paged; counts,
+          # breakdowns and recency stay whole-scope. Probe the full snapshot
+          # shape, stats/feed agreement, zero-filled canonical types/statuses,
+          # newest-first recency, the recent_limit page-only bound, the optional
+          # project scope, the request-id header and the shared 404/422
+          # envelopes, keeping CI aligned with the exact /api/v1 URLs the
+          # VITE_API_MODE=live client calls as the repo grows.
+          aov = httpx.get(f"{base}/assets/overview", timeout=5)
+          aovbody = aov.json() if aov.status_code == 200 else {}
+          check("assets/overview 200 snapshot shape",
+                aov.status_code == 200 and all(
+                    k in aovbody for k in ("counts", "by_type", "by_status",
+                                          "recent_assets", "newest_asset_at",
+                                          "generated_at")),
+                aov.text)
+          check("assets/overview counts shape",
+                aov.status_code == 200
+                and isinstance(aovbody.get("counts"), dict)
+                and all(isinstance(aovbody["counts"].get(k), int)
+                        for k in ("total", "total_size_bytes", "total_versions"))
+                and aovbody["counts"].get("total", 0) >= 1,
+                aov.text)
+          check("assets/overview breakdown shapes",
+                aov.status_code == 200
+                and isinstance(aovbody.get("by_type"), list)
+                and all(isinstance(t, dict) and "type" in t and "count" in t
+                        for t in aovbody["by_type"])
+                and isinstance(aovbody.get("by_status"), list)
+                and all(isinstance(s, dict) and "status" in s and "count" in s
+                        for s in aovbody["by_status"]),
+                aov.text)
+          check("assets/overview zero-filled types",
+                aov.status_code == 200
+                and {t.get("type") for t in aovbody["by_type"]} >= {
+                    "image", "video", "audio", "model3d", "splat", "texture",
+                    "dataset", "lora", "scene", "resource"},
+                aov.text)
+          check("assets/overview zero-filled statuses",
+                aov.status_code == 200
+                and {s.get("status") for s in aovbody["by_status"]} >= {
+                    "pending", "processing", "ready", "failed", "deleted"},
+                aov.text)
+          aov_stats = httpx.get(f"{base}/assets/stats", timeout=5)
+          aostbody = aov_stats.json() if aov_stats.status_code == 200 else {}
+          check("assets/overview stats agreement",
+                aov_stats.status_code == 200
+                and aovbody.get("counts", {}).get("total") == aostbody.get("total")
+                and aovbody.get("counts", {}).get("total_size_bytes")
+                    == aostbody.get("total_size_bytes")
+                and aovbody.get("counts", {}).get("total_versions")
+                    == aostbody.get("total_versions")
+                and aovbody.get("by_type") == aostbody.get("by_type")
+                and aovbody.get("by_status") == aostbody.get("by_status")
+                and aovbody.get("newest_asset_at") == aostbody.get("newest_asset_at"),
+                aov.text + " | " + aov_stats.text)
+          # Fetch a full page so the on-demand asset is included regardless of
+          # how many newer assets later probes registered.
+          aov_full = httpx.get(
+              f"{base}/assets/overview", params={"recent_limit": 50}, timeout=5)
+          aofbody = aov_full.json() if aov_full.status_code == 200 else {}
+          aov_feed = httpx.get(f"{base}/assets/feed", params={"limit": 50}, timeout=5)
+          aoffbody = aov_feed.json() if aov_feed.status_code == 200 else {}
+          aov_items = aofbody.get("recent_assets", [])
+          check("assets/overview feed agreement + shape",
+                aov_full.status_code == 200 and aov_feed.status_code == 200
+                and isinstance(aov_items, list)
+                and len(aov_items) >= 1
+                and aov_items == aoffbody.get("items", [])[:len(aov_items)]
+                and all(all(k in i for k in (
+                    "asset_id", "project_id", "project_name", "type", "name",
+                    "status", "version", "size_bytes", "created_at", "updated_at"))
+                    for i in aov_items),
+                aov_full.text + " | " + aov_feed.text)
+          aov_created_keys = [(i.get("created_at"), i.get("asset_id"))
+                              for i in aov_items]
+          check("assets/overview recent_assets newest-first",
+                aov_created_keys == sorted(aov_created_keys, reverse=True),
+                aov_full.text)
+          if asset_id:
+              aov_asset = next((i for i in aov_items if i.get("asset_id") == asset_id), None)
+              check("assets/overview derived asset",
+                    aov_asset is not None
+                    and aov_asset.get("project_id") == project_id
+                    and aov_asset.get("type") == "image",
+                    aov_full.text)
+          else:
+              check("assets/overview derived setup", False,
+                    "could not register an asset for the overview probe")
+          check("assets/overview request-id header",
+                "x-request-id" in {k.lower() for k in aov.headers},
+                str(dict(aov.headers)))
+          aov_limited = httpx.get(
+              f"{base}/assets/overview", params={"recent_limit": 1}, timeout=5)
+          aolbody = aov_limited.json() if aov_limited.status_code == 200 else {}
+          check("assets/overview recent_limit bounds page only",
+                aov_limited.status_code == 200
+                and len(aolbody.get("recent_assets", [])) <= 1
+                and aolbody.get("counts") == aovbody.get("counts")
+                and aolbody.get("by_type") == aovbody.get("by_type")
+                and aolbody.get("by_status") == aovbody.get("by_status"),
+                aov_limited.text)
+          if project_id:
+              aov_scoped = httpx.get(
+                  f"{base}/assets/overview", params={"project_id": project_id}, timeout=5)
+              aosbody = aov_scoped.json() if aov_scoped.status_code == 200 else {}
+              aos_stats = httpx.get(
+                  f"{base}/assets/stats", params={"project_id": project_id}, timeout=5)
+              aosstbody = aos_stats.json() if aos_stats.status_code == 200 else {}
+              check("assets/overview project scope 200",
+                    aov_scoped.status_code == 200 and aos_stats.status_code == 200
+                    and aosbody.get("counts", {}).get("total")
+                        == aosstbody.get("total")
+                    and all(i.get("project_id") == project_id
+                            for i in aosbody.get("recent_assets", [])),
+                    aov_scoped.text + " | " + aos_stats.text)
+          else:
+              check("assets/overview project scope setup", False,
+                    "could not obtain a project id")
+          aov_missing = httpx.get(
+              f"{base}/assets/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          aov404body = aov_missing.json() if aov_missing.status_code == 404 else {}
+          check("assets/overview 404 shared envelope",
+                aov_missing.status_code == 404
+                and aov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(aov404body.get("error", {}).get("request_id")),
+                aov_missing.text)
+          aov_bad = httpx.get(
+              f"{base}/assets/overview", params={"project_id": "not-a-uuid"}, timeout=5)
+          aovbadbody = aov_bad.json() if aov_bad.status_code == 422 else {}
+          check("assets/overview 422 malformed id envelope",
+                aov_bad.status_code == 422
+                and aovbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(aovbadbody.get("error", {}).get("request_id")),
+                aov_bad.text)
+          for aov_bad_limit in (0, 51):
+              aov_bad_res = httpx.get(
+                  f"{base}/assets/overview",
+                  params={"recent_limit": aov_bad_limit}, timeout=5)
+              aolbadbody = aov_bad_res.json() if aov_bad_res.status_code == 422 else {}
+              check(f"assets/overview 422 invalid limit {aov_bad_limit} envelope",
+                    aov_bad_res.status_code == 422
+                    and aolbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(aolbadbody.get("error", {}).get("request_id")),
+                    aov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
