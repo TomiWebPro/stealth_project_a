@@ -7287,3 +7287,24 @@ this file is the execution checklist.
 - 2026-11-22 — `ec00d10` — C437 (CI): extended the live-mode HTTP smoke job with the authoritative orchestration calendar endpoint from C434/C436 (`GET /api/v1/orchestration/calendar?project_id=&kind=&limit=`), the CI follow-up to the newest live-wired `/api/v1` URL. Re-fetches `/orchestration/feed` (limit 200) so the agreement checks see the same store state, then probes the snapshot shape (all six fields with types), the zero-filled canonical plan/run `by_kind` breakdown and its `total_items` partition, active-day shapes (ISO date, count, zero-filled per-day `by_kind`) with per-day partition + newest-first ISO-date ordering and the `total == len(days)` / `sum(day.count) == total_items` invariants, agreement with the feed (`total_items == /orchestration/feed.total`, `newest_item_at == max(feed created_at)`), the `kind` filter (agrees with the same filtered feed and zero-fills the other kind), the `limit=1` page bound (totals unchanged), the `project_id` scope (agrees with the same filtered feed) and the shared 404 `project_not_found` / 422 `validation_error` envelopes (malformed id + invalid kind + invalid limit 0/366) with request-id — keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by other agents), so C437 was added under the Never-empty well; resolves the C434/C436 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1177 checks OK, 20 new orchestration/calendar checks, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/3201 tests/build, backend pytest 2161). Screens orchestration-calendar rendering remains a screens follow-up.
   ✅ 2026-11-22 — `ec00d10`
 - 2026-11-22 — `a84f307` — C438 (screens): rendered the authoritative orchestration calendar via a reusable `OrchestrationCalendarPanel` on Jobs (workspace-wide) and project detail (project-scoped), with kind/page-size filter chips, four zero-filled headline cards, a UTC 12-week heatmap, plan/run kind legend and newest-first active-day rows with stacked composition bars, plus all five UI states; every display value derived in 10 tested `orchestrationCalendarHelpers` cases reusing the canonical plan/run and shared calendar helpers so the view cannot drift from the orchestration feed/stats views. Resolves the C437 screens follow-up. Lint clean, 3211 tests (235 files), build green.
+
+- [x] C439 (backend) Authoritative membership calendar API:
+  `GET /api/v1/memberships/calendar?org_id=&role=&limit=` derives a newest-first
+  page of active UTC calendar days from the same authoritative membership feed
+  `/memberships/feed` reads (no second index; memberships bucketed by their
+  `joined_at` UTC day, so the calendar agrees with the feed and
+  `/memberships/stats`), each day with an ISO date, membership count and a
+  zero-filled canonical owner/admin/member/viewer `by_role` breakdown reusing
+  `RoleMemberCount`, plus whole-scope `total`/`total_memberships` and `by_role`
+  counted before the bounded 1..365 `limit` page and newest-membership recency;
+  optional `org_id` (unknown-but-valid → zero-filled 200, matching the feed) and
+  `role` scopes with shared 422 `validation_error` envelopes and request-id on
+  all paths. Completes the membership family (feed/stats/overview/calendar).
+  `MembershipCalendar`/`MembershipCalendarDay` mirrored in
+  `frontend/src/types/membershipCalendar.ts` + exported from the types index,
+  README endpoint list synced, 7 tests × 2 storage backends green (14 new; 2175
+  passed, contract parity + route-surface guard + frontend tsc clean). My owned
+  backend column had no unchecked items (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C439 was added under the Never-empty well. Mocks,
+  screens and CI wiring of the calendar are follow-ups for those agents.
+  ✅ 2026-11-22 — `e93bd0a`
