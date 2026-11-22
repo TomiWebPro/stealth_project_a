@@ -127,6 +127,7 @@ import {
   fetchProviderOverview,
   fetchProviderStats,
   fetchPublishCalendar,
+  fetchPublishDomainOverview,
   fetchPublishFeed,
   fetchPublishOverview,
   fetchPublishStats,
@@ -207,6 +208,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchVersionFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchVersionCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPublishStats()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchPublishDomainOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPublishFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPublishCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPublishOverview(ASSETS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
@@ -1402,6 +1404,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchPublishStats()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the publish-domain overview domain", async () => {
+    setMockFailure("publishDomainOverview");
+
+    await expect(fetchPublishDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchPublishDomainOverview()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the publish feed domain", async () => {
     setMockFailure("publishFeed");
 
@@ -1657,6 +1671,7 @@ describe("mock error-state fakes", () => {
         ["eventCalendar", () => fetchEventCalendar()],
         ["uploadCalendar", () => fetchUploadCalendar()],
         ["publishCalendar", () => fetchPublishCalendar()],
+        ["publishDomainOverview", () => fetchPublishDomainOverview()],
         ["timeline", () => fetchTimeline()],
         ["timelineCalendar", () => fetchTimelineCalendar()],
         ["timelineStats", () => fetchTimelineStats()],

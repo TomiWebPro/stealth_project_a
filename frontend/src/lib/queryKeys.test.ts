@@ -1110,6 +1110,18 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the publish-domain overview key by project and recent limit", () => {
+    expect(queryKeys.publishDomainOverview.overview()).toEqual([
+      "publish-domain-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.publishDomainOverview.overview({ projectId: "p1", recentLimit: 2 }),
+    ).toEqual(["publish-domain-overview", "overview", "p1", 2]);
+  });
+
   it("scopes the publish feed key by project and limit", () => {
     expect(queryKeys.publishFeed.feed()).toEqual(["publish-feed", "feed", "all", "all"]);
     expect(queryKeys.publishFeed.feed({ projectId: "p1", limit: 5 })).toEqual([

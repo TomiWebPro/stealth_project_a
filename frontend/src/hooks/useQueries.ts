@@ -93,6 +93,7 @@ import type { ProjectStatsOptions } from "../lib/projectStats";
 import type { ProviderFeedOptions } from "../lib/providerFeed";
 import type { ProviderStatsOptions } from "../lib/providerStats";
 import type { PublishCalendarOptions } from "../lib/publishCalendar";
+import type { PublishDomainOverviewOptions } from "../lib/publishDomainOverview";
 import type { PublishFeedOptions } from "../lib/publishFeed";
 import type { PublishOverviewOptions } from "../lib/publishOverview";
 import type { PublishStatsOptions } from "../lib/publishStats";
@@ -216,6 +217,7 @@ import type {
   ProviderOverview,
   ProviderStats,
   PublishCalendar,
+  PublishDomainOverview,
   PublishFeed,
   PublishOverview,
   PublishStats,
@@ -1799,6 +1801,17 @@ export function usePublishStats(
   return useQuery({
     queryKey: queryKeys.publishStats.summary(options),
     queryFn: () => api.getPublishStats(options),
+  });
+}
+
+/** Authoritative publish-domain dashboard snapshot from `/publishes/overview`, optionally project-scoped (C492). */
+export function usePublishDomainOverview(
+  options?: PublishDomainOverviewOptions,
+): UseQueryResult<PublishDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.publishDomainOverview.overview(options),
+    queryFn: () => api.getPublishDomainOverview(options),
   });
 }
 

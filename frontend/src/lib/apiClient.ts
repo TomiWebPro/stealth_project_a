@@ -87,6 +87,7 @@ import type { ProjectStatsOptions } from "./projectStats";
 import type { ProviderFeedOptions } from "./providerFeed";
 import type { ProviderStatsOptions } from "./providerStats";
 import type { PublishCalendarOptions } from "./publishCalendar";
+import type { PublishDomainOverviewOptions } from "./publishDomainOverview";
 import type { PublishFeedOptions } from "./publishFeed";
 import type { PublishOverviewOptions } from "./publishOverview";
 import type { PublishStatsOptions } from "./publishStats";
@@ -211,6 +212,7 @@ import type {
   ProviderOverview,
   ProviderStats,
   PublishCalendar,
+  PublishDomainOverview,
   PublishFeed,
   PublishOverview,
   PublishStats,
@@ -860,6 +862,15 @@ export interface ApiClient {
   getVersionCalendar(options?: VersionCalendarOptions): Promise<VersionCalendar>;
   /** Authoritative publish-receipt metrics derived by `/publishes/stats`, optionally project-scoped (C113). */
   getPublishStats(options?: PublishStatsOptions): Promise<PublishStats>;
+  /**
+   * Authoritative publish-domain dashboard snapshot (whole-scope totals,
+   * by-version/per-project breakdowns, publish recency and a bounded newest-first
+   * recent-publication page) from `/publishes/overview`, optionally project-scoped
+   * (C492).
+   */
+  getPublishDomainOverview(
+    options?: PublishDomainOverviewOptions,
+  ): Promise<PublishDomainOverview>;
   /** Newest-first authoritative publish feed derived by `/publishes`, optionally project-scoped (C125). */
   getPublishFeed(options?: PublishFeedOptions): Promise<PublishFeed>;
   /**
@@ -1040,6 +1051,7 @@ export const mockApiClient: ApiClient = {
   getVersionCalendar: mockApi.fetchVersionCalendar,
   getVersionOverview: mockApi.fetchVersionOverview,
   getPublishStats: mockApi.fetchPublishStats,
+  getPublishDomainOverview: mockApi.fetchPublishDomainOverview,
   getPublishFeed: mockApi.fetchPublishFeed,
   getPublishCalendar: mockApi.fetchPublishCalendar,
   getPublishOverview: mockApi.fetchPublishOverview,

@@ -175,6 +175,8 @@ import { providerStatsQueryParams } from "./providerStats";
 import type { ProviderStatsOptions } from "./providerStats";
 import { publishCalendarQueryParams } from "./publishCalendar";
 import type { PublishCalendarOptions } from "./publishCalendar";
+import { publishDomainOverviewQueryParams } from "./publishDomainOverview";
+import type { PublishDomainOverviewOptions } from "./publishDomainOverview";
 import { publishFeedQueryParams } from "./publishFeed";
 import type { PublishFeedOptions } from "./publishFeed";
 import { publishOverviewQueryParams } from "./publishOverview";
@@ -324,6 +326,7 @@ import type {
   ProviderOverview,
   ProviderStats,
   PublishCalendar,
+  PublishDomainOverview,
   PublishFeed,
   PublishOverview,
   PublishStats,
@@ -1749,6 +1752,16 @@ export function createHttpApiClient(
     /** Authoritative publish-receipt metrics derived by the backend `/publishes/stats`. */
     getPublishStats(options?: PublishStatsOptions): Promise<PublishStats> {
       return request<PublishStats>("/publishes/stats", publishStatsQueryParams(options));
+    },
+
+    /** Authoritative publish-domain dashboard snapshot derived by `/publishes/overview` (C492). */
+    getPublishDomainOverview(
+      options?: PublishDomainOverviewOptions,
+    ): Promise<PublishDomainOverview> {
+      return request<PublishDomainOverview>(
+        "/publishes/overview",
+        publishDomainOverviewQueryParams(options),
+      );
     },
 
     /** Newest-first authoritative publish feed derived by the backend `/publishes`. */

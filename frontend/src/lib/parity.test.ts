@@ -238,6 +238,11 @@ import { deriveCapabilityStats } from "./capabilityStats";
 import { deriveProviderStats, validateProviderStatsArgs } from "./providerStats";
 import { derivePublishCalendar, validatePublishCalendarArgs } from "./publishCalendar";
 import type { PublishCalendarOptions } from "./publishCalendar";
+import {
+  derivePublishDomainOverview,
+  validatePublishDomainOverviewArgs,
+} from "./publishDomainOverview";
+import type { PublishDomainOverviewOptions } from "./publishDomainOverview";
 import { derivePublishFeed, validatePublishFeedArgs } from "./publishFeed";
 import type { PublishFeedOptions } from "./publishFeed";
 import {
@@ -1123,6 +1128,33 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
       throw cause;
     }
+  }
+
+  // Authoritative publish-domain overview combines the same stats and feed
+  // projections the dedicated endpoints use; mirror the router's 422 validation
+  // and repository derivation over the shared asset/project seeds so live and
+  // mock agree exactly. An unknown project is a shared 404 here. This literal
+  // path must precede the dynamic /publishes/{...} branches below.
+  if (path === "/publishes/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: PublishDomainOverviewOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validatePublishDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return derivePublishDomainOverview(ASSETS, PROJECTS, REFERENCE_NOW, options);
   }
 
   // Authoritative publish calendar buckets the same publish-feed derivation by
@@ -4388,6 +4420,16 @@ describe("live vs mock transport parity", () => {
       ],
       ["getPublishStats", (api) => api.getPublishStats()],
       ["getPublishStats scoped", (api) => api.getPublishStats({ projectId: filmId })],
+      ["getPublishDomainOverview", (api) => api.getPublishDomainOverview()],
+      [
+        "getPublishDomainOverview scoped",
+        (api) => api.getPublishDomainOverview({ projectId: filmId }),
+      ],
+      ["getPublishDomainOverview limited", (api) => api.getPublishDomainOverview({ recentLimit: 1 })],
+      [
+        "getPublishDomainOverview scoped and limited",
+        (api) => api.getPublishDomainOverview({ projectId: filmId, recentLimit: 2 }),
+      ],
       ["getPublishFeed", (api) => api.getPublishFeed()],
       ["getPublishFeed scoped", (api) => api.getPublishFeed({ projectId: filmId })],
       ["getPublishFeed limited", (api) => api.getPublishFeed({ limit: 3 })],
@@ -4608,6 +4650,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getPublishStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getPublishStats({ projectId: emptyId }),
+    );
+    expect(await live.getPublishDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getPublishDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getPublishFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getPublishFeed({ projectId: emptyId }),
@@ -5714,6 +5759,30 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockPublishStats422).toMatchObject({ status: 422, code: "validation_error" });
     expect(livePublishStats422).toMatchObject({ status: 422, code: "validation_error" });
+
+    // Both transports 404 identically for an unknown publish-domain-overview
+    // project scope and reject a malformed id / out-of-range recent limit with
+    // the same 422 envelope (C492).
+    const [mockPublishDomainOverview404, livePublishDomainOverview404] = await Promise.all([
+      mockApiClient.getPublishDomainOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getPublishDomainOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockPublishDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    expect(livePublishDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockPublishDomainOverview422, livePublishDomainOverview422] = await Promise.all([
+        mockApiClient.getPublishDomainOverview(bad).catch((cause) => cause),
+        live.getPublishDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockPublishDomainOverview422).toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+      expect(livePublishDomainOverview422).toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
 
     // Both transports 404 identically for an unknown publish-feed project scope
     // and reject a malformed id / out-of-range limit with the same 422 envelope.
@@ -7258,6 +7327,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getVersionCalendar).toBe("function");
     expect(typeof typed.getVersionOverview).toBe("function");
     expect(typeof typed.getPublishStats).toBe("function");
+    expect(typeof typed.getPublishDomainOverview).toBe("function");
     expect(typeof typed.getPublishFeed).toBe("function");
     expect(typeof typed.getPublishCalendar).toBe("function");
     expect(typeof typed.getPublishOverview).toBe("function");

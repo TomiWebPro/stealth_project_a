@@ -282,6 +282,11 @@ import type { CapabilityFeedOptions } from "../capabilityFeed";
 import { deriveCapabilityStats } from "../capabilityStats";
 import { derivePublishCalendar, validatePublishCalendarArgs } from "../publishCalendar";
 import type { PublishCalendarOptions } from "../publishCalendar";
+import {
+  derivePublishDomainOverview,
+  validatePublishDomainOverviewArgs,
+} from "../publishDomainOverview";
+import type { PublishDomainOverviewOptions } from "../publishDomainOverview";
 import { derivePublishFeed, validatePublishFeedArgs } from "../publishFeed";
 import type { PublishFeedOptions } from "../publishFeed";
 import {
@@ -436,6 +441,7 @@ import type {
   ProviderOverview,
   ProviderStats,
   PublishCalendar,
+  PublishDomainOverview,
   PublishFeed,
   PublishOverview,
   PublishStats,
@@ -524,7 +530,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -3512,6 +3518,30 @@ export async function fetchPublishStats(options?: PublishStatsOptions): Promise<
     });
   }
   return delay(derivePublishStats(ASSETS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative publish-domain overview (C492 follow-up) derived from the same
+ * asset publish receipts as the live `/publishes/overview` endpoint. Whole-scope
+ * totals, the by-version/per-project breakdowns and publish recency agree with
+ * `/publishes/stats`, while only `recent_publishes` is bounded by `recent_limit`
+ * (matching `/publishes`). Router-style 422 validation, a normalized 404 for an
+ * unknown project scope and the injectable `"publishDomainOverview"` failure
+ * keep error and empty states at parity with live mode.
+ */
+export async function fetchPublishDomainOverview(
+  options?: PublishDomainOverviewOptions,
+): Promise<PublishDomainOverview> {
+  failIfEnabled("publishDomainOverview");
+  validatePublishDomainOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(derivePublishDomainOverview(ASSETS, PROJECTS, REFERENCE_NOW, options));
 }
 
 /**

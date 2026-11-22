@@ -128,8 +128,10 @@ import {
   fetchProviderStats,
   fetchCommentCalendar,
   fetchPublishCalendar,
+  fetchPublishDomainOverview,
   fetchPublishFeed,
   fetchPublishOverview,
+  fetchPublishStats,
   fetchRecentAssets,
   fetchRetryCalendar,
   fetchRetryFeed,
@@ -5272,6 +5274,71 @@ describe("mock API publish feed (C125 follow-up)", () => {
 
     setMockFailure("publishFeed");
     await expect(fetchPublishFeed()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API publish-domain overview (C492 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchPublishDomainOverview();
+    const stats = await fetchPublishStats();
+    const feed = await fetchPublishFeed({ limit: 5 });
+
+    expect(overview.counts).toEqual({
+      total_published: stats.total_published,
+      total_bytes: stats.total_bytes,
+    });
+    expect(overview.by_version).toEqual(stats.by_version);
+    expect(overview.by_project).toEqual(stats.by_project);
+    expect(overview.recent_publishes).toEqual(feed.items);
+    expect((overview.recent_publishes ?? []).length).toBeGreaterThan(0);
+    expect(overview.newest_published_at).toBe(stats.newest_published_at);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("scopes the whole snapshot to one project", async () => {
+    const scoped = await fetchPublishDomainOverview({ projectId: filmId });
+    expect(scoped.counts.total_published).toBeGreaterThan(0);
+    expect(scoped.recent_publishes?.every((item) => item.project_id === filmId)).toBe(true);
+
+    const empty = await fetchPublishDomainOverview({ projectId: emptyId });
+    expect(empty.counts).toEqual({ total_published: 0, total_bytes: 0 });
+    expect(empty.recent_publishes).toEqual([]);
+    expect(empty.newest_published_at).toBeNull();
+  });
+
+  it("bounds only the recent page and mirrors validation, 404 and injected failure", async () => {
+    const whole = await fetchPublishDomainOverview();
+    const limited = await fetchPublishDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_version).toEqual(whole.by_version);
+    expect(limited.by_project).toEqual(whole.by_project);
+    expect(limited.newest_published_at).toBe(whole.newest_published_at);
+    expect(limited.recent_publishes).toEqual(whole.recent_publishes?.slice(0, 1));
+
+    await expect(fetchPublishDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    for (const recentLimit of [0, 51]) {
+      await expect(fetchPublishDomainOverview({ recentLimit })).rejects.toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+    await expect(fetchPublishDomainOverview({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    setMockFailure("publishDomainOverview");
+    await expect(fetchPublishDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

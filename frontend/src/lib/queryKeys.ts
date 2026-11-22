@@ -85,6 +85,7 @@ import type { ProjectStatsOptions } from "./projectStats";
 import type { ProviderFeedOptions } from "./providerFeed";
 import type { ProviderStatsOptions } from "./providerStats";
 import type { PublishCalendarOptions } from "./publishCalendar";
+import type { PublishDomainOverviewOptions } from "./publishDomainOverview";
 import type { PublishFeedOptions } from "./publishFeed";
 import type { PublishOverviewOptions } from "./publishOverview";
 import type { PublishStatsOptions } from "./publishStats";
@@ -854,6 +855,15 @@ export const queryKeys = {
   publishStats: {
     summary: (options: PublishStatsOptions = {}) =>
       ["publish-stats", "summary", options.projectId ?? "all"] as const,
+  },
+  publishDomainOverview: {
+    overview: (options: PublishDomainOverviewOptions = {}) =>
+      [
+        "publish-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
+      ] as const,
   },
   publishFeed: {
     feed: (options: PublishFeedOptions = {}) =>
