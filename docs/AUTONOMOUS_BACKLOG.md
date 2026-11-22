@@ -8759,3 +8759,20 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `c337026`
 
 - 2026-11-22 — `c337026` — C507 (CI): extended the live-mode HTTP smoke job with the authoritative upload-domain overview (`GET /api/v1/uploads/overview?project_id=&recent_limit=`, C504/C506 follow-up), reusing the on-demand ticket issued in the upload-feed probe and re-fetching `/uploads/stats` + `/uploads/feed` for agreement; probes the full snapshot/count/breakdown shapes, exact stats agreement, zero-filled pending/complete buckets, the recent-uploads page shape + feed agreement + newest-first recency, the derived on-demand ticket, the `recent_limit` page-only bound, the project scope, request-id and shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1459 checks OK, 15 new checks, exit 0) with YAML parse + actionlint clean; both suites green. Resolves the C504/C506 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
+- [x] C508 (screens) Render the authoritative upload-domain overview (C504/C506/
+  C507 follow-up) via `useUploadDomainOverview`: a reusable
+  `UploadDomainOverviewPanel` with workspace-wide (Home) and project-scoped
+  (project detail) variants, recent page-size chips, five stat cards (four
+  canonical upload cards + recent-shown count), zero-filled pending/complete and
+  descending per-project breakdowns, and newest-first recent-ticket rows that
+  deep-link to project detail, plus loading/error/missing/empty/populated states
+  — every display value derived in 17 tested `uploadDomainOverviewHelpers` cases
+  that reuse the canonical `uploadStatsHelpers`/`uploadFeedHelpers` view models so
+  the overview cannot drift from those panels. Resolves the C506/C507 screens
+  follow-up. No new route was added. My owned column had no unchecked rows (only
+  the repo-wide C6 docs pass remains, owned by other agents), so C508 was added
+  under the Never-empty well. Lint clean, 3797 tests, build green.
+  ✅ 2026-11-22 — `8e23005`
+
+- 2026-11-22 — `8e23005` — C508 (screens): rendered the authoritative upload-domain overview (C504/C506/C507 follow-up) via `useUploadDomainOverview` — new `UploadDomainOverviewPanel` (workspace-wide on Home, project-scoped on project detail) with recent page-size chips, five stat cards, zero-filled status/per-project breakdowns and newest-first recent-ticket rows deep-linking to project detail, plus all five UI states; every display value derived in 17 tested `uploadDomainOverviewHelpers` cases bridging to canonical `uploadStatsHelpers`/`uploadFeedHelpers` so the overview cannot drift from the stats/feed panels. Lint clean/3797 tests/build green. Resolves the C506/C507 screens follow-up.
