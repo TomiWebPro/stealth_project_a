@@ -10663,6 +10663,144 @@ jobs:
                     and bool(rcbltbody.get("error", {}).get("request_id")),
                     rc_bad_limit_res.text)
 
+          # Authoritative asset lineage calendar (C430/C432) is the newest /api/v1
+          # URL the live client calls (getLineageCalendar). Re-fetch /lineage/feed
+          # (limit 200) so the agreement checks see the same store state, then
+          # probe the snapshot shape, the zero-filled canonical relationship-type
+          # breakdown and its total_relationships partition, active-day shapes +
+          # newest-first ordering, agreement with the feed, the limit page bound,
+          # the project_id scope and the shared 404/422 envelopes.
+          lc_feed = httpx.get(f"{base}/lineage/feed", params={"limit": 200}, timeout=5)
+          lcfbody = lc_feed.json() if lc_feed.status_code == 200 else {}
+          lc = httpx.get(f"{base}/lineage/calendar", timeout=5)
+          lcbody = lc.json() if lc.status_code == 200 else {}
+          check("lineage/calendar 200 snapshot shape",
+                lc.status_code == 200 and all(
+                    k in lcbody for k in ("days", "total", "total_relationships",
+                                          "by_type", "newest_relationship_at",
+                                          "generated_at"))
+                and isinstance(lcbody.get("days"), list)
+                and isinstance(lcbody.get("total"), int) and lcbody.get("total", -1) >= 0
+                and isinstance(lcbody.get("total_relationships"), int)
+                and lcbody.get("total_relationships", -1) >= 0
+                and isinstance(lcbody.get("by_type"), list)
+                and bool(lcbody.get("generated_at")),
+                lc.text)
+          check("lineage/calendar by_type breakdown shapes",
+                lc.status_code == 200
+                and all(isinstance(t, dict) and "type" in t and "count" in t
+                        and isinstance(t.get("type"), str) and isinstance(t.get("count"), int)
+                        and t.get("count") >= 0
+                        for t in lcbody.get("by_type", [])),
+                lc.text)
+          lc_types = {t.get("type") for t in lcbody.get("by_type", [])}
+          check("lineage/calendar by_type zero-filled canonical types",
+                lc.status_code == 200
+                and lc_types >= {"derived_from", "variant_of", "uses_input",
+                                 "related_to", "duplicate_of"},
+                lc.text)
+          check("lineage/calendar by_type partitions total_relationships",
+                lc.status_code == 200
+                and sum(t.get("count", 0) for t in lcbody.get("by_type", []))
+                    == lcbody.get("total_relationships"),
+                lc.text)
+          check("lineage/calendar day shapes",
+                lc.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_type"), list)
+                        and all(isinstance(t, dict) and isinstance(t.get("type"), str)
+                                and isinstance(t.get("count"), int)
+                                for t in day.get("by_type", []))
+                        for day in lcbody.get("days", [])),
+                lc.text)
+          check("lineage/calendar day by_type partitions count",
+                lc.status_code == 200
+                and all(sum(t.get("count", 0) for t in day.get("by_type", []))
+                        == day.get("count") for day in lcbody.get("days", [])),
+                lc.text)
+          lc_dates = [day.get("date") for day in lcbody.get("days", [])]
+          check("lineage/calendar days newest-first",
+                lc_dates == sorted(lc_dates, reverse=True),
+                lc.text)
+          check("lineage/calendar totals invariants",
+                lc.status_code == 200
+                and lcbody.get("total") == len(lcbody.get("days", []))
+                and sum(day.get("count", 0) for day in lcbody.get("days", []))
+                    == lcbody.get("total_relationships"),
+                lc.text)
+          check("lineage/calendar agrees with feed total",
+                lc.status_code == 200 and lc_feed.status_code == 200
+                and lcbody.get("total_relationships") == lcfbody.get("total"),
+                lc.text)
+          check("lineage/calendar newest-relationship recency",
+                lc.status_code == 200 and lc_feed.status_code == 200
+                and lcbody.get("newest_relationship_at")
+                    == max((i.get("created_at") for i in lcfbody.get("items", [])),
+                           default=None),
+                lc.text)
+          check("lineage/calendar derives active days",
+                lc.status_code == 200 and lcbody.get("total", 0) >= 1
+                and lcbody.get("total_relationships", 0) >= 1
+                and len(lcbody.get("days", [])) >= 1,
+                lc.text)
+          check("lineage/calendar request-id header",
+                "x-request-id" in {k.lower() for k in lc.headers},
+                str(dict(lc.headers)))
+          lc_limited = httpx.get(f"{base}/lineage/calendar", params={"limit": 1}, timeout=5)
+          lclb = lc_limited.json() if lc_limited.status_code == 200 else {}
+          check("lineage/calendar limit=1 page bound",
+                lc_limited.status_code == 200 and len(lclb.get("days", [])) <= 1
+                and lclb.get("total") == lcbody.get("total")
+                and lclb.get("total_relationships") == lcbody.get("total_relationships"),
+                lc_limited.text)
+          if project_id:
+              lc_scoped = httpx.get(
+                  f"{base}/lineage/calendar", params={"project_id": project_id}, timeout=5)
+              lcsb = lc_scoped.json() if lc_scoped.status_code == 200 else {}
+              lc_scoped_feed = httpx.get(
+                  f"{base}/lineage/feed", params={"project_id": project_id, "limit": 200},
+                  timeout=5)
+              lcsfb = lc_scoped_feed.json() if lc_scoped_feed.status_code == 200 else {}
+              check("lineage/calendar project scope 200",
+                    lc_scoped.status_code == 200
+                    and 1 <= lcsb.get("total_relationships", -1) <= lcbody.get("total_relationships", 0)
+                    and lcsb.get("total_relationships") == lcsfb.get("total")
+                    and sum(t.get("count", 0) for t in lcsb.get("by_type", []))
+                        == lcsb.get("total_relationships"),
+                    lc_scoped.text)
+          else:
+              check("lineage/calendar project scope setup", False,
+                    "could not obtain a project id")
+          lc_missing = httpx.get(
+              f"{base}/lineage/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          lc404body = lc_missing.json() if lc_missing.status_code == 404 else {}
+          check("lineage/calendar 404 shared envelope",
+                lc_missing.status_code == 404
+                and lc404body.get("error", {}).get("code") == "project_not_found"
+                and bool(lc404body.get("error", {}).get("request_id")),
+                lc_missing.text)
+          lc_bad_id = httpx.get(
+              f"{base}/lineage/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          lcbadbody = lc_bad_id.json() if lc_bad_id.status_code == 422 else {}
+          check("lineage/calendar 422 malformed id envelope",
+                lc_bad_id.status_code == 422
+                and lcbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(lcbadbody.get("error", {}).get("request_id")),
+                lc_bad_id.text)
+          for lc_bad_limit in (0, 366):
+              lc_bad_limit_res = httpx.get(
+                  f"{base}/lineage/calendar", params={"limit": lc_bad_limit}, timeout=5)
+              lcbltbody = lc_bad_limit_res.json() if lc_bad_limit_res.status_code == 422 else {}
+              check(f"lineage/calendar 422 invalid limit {lc_bad_limit} envelope",
+                    lc_bad_limit_res.status_code == 422
+                    and lcbltbody.get("error", {}).get("code") == "validation_error"
+                    and bool(lcbltbody.get("error", {}).get("request_id")),
+                    lc_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
