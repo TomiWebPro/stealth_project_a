@@ -221,6 +221,10 @@ from .conversation_stats import (
     RoleMessageCount,
     StatusMessageCount,
 )
+from .conversation_domain_overview import (
+    ConversationDomainOverview,
+    ConversationDomainOverviewCounts,
+)
 from .conversation_overview import (
     ConversationOverview,
     ConversationOverviewCounts,
@@ -859,6 +863,9 @@ __all__ = [
     "ConversationStats",
     "RoleMessageCount",
     "StatusMessageCount",
+    # conversation domain overview
+    "ConversationDomainOverview",
+    "ConversationDomainOverviewCounts",
     # conversation overview
     "ConversationOverview",
     "ConversationOverviewCounts",

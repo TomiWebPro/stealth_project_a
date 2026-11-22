@@ -33,6 +33,7 @@ from .repositories.conversations import ConversationRepository
 from .repositories.conversation_feed import ConversationFeedRepository
 from .repositories.conversation_calendar import ConversationCalendarRepository
 from .repositories.conversation_stats import ConversationStatsRepository
+from .repositories.conversation_domain_overview import ConversationDomainOverviewRepository
 from .repositories.conversation_overview import ConversationOverviewRepository
 from .repositories.message_overview import MessageOverviewRepository
 from .repositories.message_feed import MessageFeedRepository
@@ -318,6 +319,12 @@ def get_conversation_stats_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> ConversationStatsRepository:
     return repositories.conversation_stats
+
+
+def get_conversation_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> ConversationDomainOverviewRepository:
+    return repositories.conversation_domain_overview
 
 
 def get_conversation_overview_repository(
@@ -1039,6 +1046,7 @@ __all__ = [
     "get_conversation_feed_repository",
     "get_conversation_calendar_repository",
     "get_conversation_stats_repository",
+    "get_conversation_domain_overview_repository",
     "get_conversation_overview_repository",
     "get_message_overview_repository",
     "get_message_feed_repository",

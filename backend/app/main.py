@@ -40,6 +40,7 @@ from .routers import (
     conversation_feed,
     conversation_calendar,
     conversation_stats,
+    conversation_domain_overview,
     conversation_overview,
     message_overview,
     message_feed,
@@ -360,6 +361,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/conversations/stats" must be registered before "/conversations/{id}" so
     # the literal path wins over the UUID-templated one.
     app.include_router(conversation_stats.router, prefix=API_PREFIX)
+    # "/conversations/overview" is a literal dashboard snapshot; register it
+    # before the UUID-templated "/conversations/{id}" route so "overview" is never
+    # parsed as a conversation id. It reuses the authoritative stats/feed
+    # derivations, so all three views cannot drift.
+    app.include_router(conversation_domain_overview.router, prefix=API_PREFIX)
     # "/conversations/feed" is a literal path; register it before the
     # UUID-templated "/conversations/{conversation_id}" route so "feed" is never
     # parsed as a conversation id.

@@ -22,6 +22,7 @@ export * from "./conversation";
 export * from "./conversationFeed";
 export * from "./conversationCalendar";
 export * from "./conversationStats";
+export * from "./conversationDomainOverview";
 export * from "./conversationOverview";
 export * from "./messageOverview";
 export * from "./messageFeed";

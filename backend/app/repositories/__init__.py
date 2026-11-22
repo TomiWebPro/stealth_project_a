@@ -23,6 +23,7 @@ from .conversations import ConversationRepository
 from .conversation_feed import ConversationFeedRepository
 from .conversation_calendar import ConversationCalendarRepository
 from .conversation_stats import ConversationStatsRepository
+from .conversation_domain_overview import ConversationDomainOverviewRepository
 from .conversation_overview import ConversationOverviewRepository
 from .message_overview import MessageOverviewRepository
 from .message_feed import MessageFeedRepository
@@ -156,6 +157,7 @@ class Repositories:
     conversation_feed: ConversationFeedRepository
     conversation_calendar: ConversationCalendarRepository
     conversation_stats: ConversationStatsRepository
+    conversation_domain_overview: ConversationDomainOverviewRepository
     conversation_overview: ConversationOverviewRepository
     message_overview: MessageOverviewRepository
     message_feed: MessageFeedRepository
@@ -289,6 +291,9 @@ class Repositories:
         conversation_feed = ConversationFeedRepository(store, projects, clock=clock)
         conversation_calendar = ConversationCalendarRepository(conversation_feed, clock=clock)
         conversation_stats = ConversationStatsRepository(store, projects, clock=clock)
+        conversation_domain_overview = ConversationDomainOverviewRepository(
+            conversation_stats, conversation_feed, clock=clock
+        )
         conversation_overview = ConversationOverviewRepository(store, conversations, clock=clock)
         message_overview = MessageOverviewRepository(store, conversations, clock=clock)
         message_feed = MessageFeedRepository(store, conversations, projects, clock=clock)
@@ -440,6 +445,7 @@ class Repositories:
             conversation_feed=conversation_feed,
             conversation_calendar=conversation_calendar,
             conversation_stats=conversation_stats,
+            conversation_domain_overview=conversation_domain_overview,
             conversation_overview=conversation_overview,
             message_overview=message_overview,
             message_feed=message_feed,

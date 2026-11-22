@@ -124,7 +124,12 @@ All paths are prefixed with `/api/v1`.
   `GET /conversations/stats?project_id=` — authoritative conversation metrics
   (zero-filled role/status breakdowns, totals, average and recency) derived from
   the conversation/message stores; optional project scope with shared 404/422
-  envelopes; `GET /conversations/{id}/overview?recent_limit=` — compact
+  envelopes; `GET /conversations/overview?project_id=&recent_limit=` — compact
+  conversation-domain dashboard snapshot combining the stats-shared whole-scope
+  totals, zero-filled message role/status breakdowns and activity recency with a
+  bounded newest-first `recent_conversations` page from `/conversations/feed`
+  (counts/breakdowns/recency never bounded by the page; shared 404/422 envelopes);
+  `GET /conversations/{id}/overview?recent_limit=` — compact
   single-conversation snapshot with identity, zero-filled role/status message
   breakdowns, a last-message role/excerpt preview and the newest messages,
   derived fresh from the conversation/message stores (no second index; shared
