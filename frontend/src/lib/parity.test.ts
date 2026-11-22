@@ -243,6 +243,8 @@ import {
 import { createHttpApiClient } from "./httpApiClient";
 import { deriveSearchResponse, validateSearchArgs } from "./search";
 import type { SearchOptions } from "./search";
+import { deriveSearchCalendar, validateSearchCalendarArgs } from "./searchCalendar";
+import type { SearchCalendarOptions } from "./searchCalendar";
 import { deriveSearchFeed, validateSearchFeedArgs } from "./searchFeed";
 import type { SearchFeedOptions } from "./searchFeed";
 import { deriveSearchOverview, validateSearchOverviewArgs } from "./searchOverview";
@@ -636,6 +638,32 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveSearchFeed(PROJECTS, ASSETS, CONVERSATIONS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative search-document calendar buckets the same document feed by
+  // UTC day; reproduce its 422 validation, unknown-project 404 and derivation.
+  if (path === "/search/calendar") {
+    const projectId = params.get("project_id") ?? undefined;
+    const kindRaw = params.get("kind");
+    const limitRaw = params.get("limit");
+    const options: SearchCalendarOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(kindRaw !== null ? { kind: kindRaw as SearchCalendarOptions["kind"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateSearchCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveSearchCalendar(PROJECTS, ASSETS, CONVERSATIONS, REFERENCE_NOW, options);
   }
 
   // Authoritative single search-document overview derives the same snapshot as
@@ -3853,6 +3881,14 @@ describe("live vs mock transport parity", () => {
         "getSearchFeed scoped, filtered and limited",
         (api) => api.getSearchFeed({ projectId: filmId, kind: "conversation", limit: 1 }),
       ],
+      ["getSearchCalendar", (api) => api.getSearchCalendar()],
+      ["getSearchCalendar scoped", (api) => api.getSearchCalendar({ projectId: filmId })],
+      ["getSearchCalendar kind filtered", (api) => api.getSearchCalendar({ kind: "asset" })],
+      ["getSearchCalendar limited", (api) => api.getSearchCalendar({ limit: 2 })],
+      [
+        "getSearchCalendar scoped, filtered and limited",
+        (api) => api.getSearchCalendar({ projectId: filmId, kind: "conversation", limit: 1 }),
+      ],
       ["getSearchOverview project", (api) => api.getSearchOverview("project", filmId)],
       ["getSearchOverview asset", (api) => api.getSearchOverview("asset", ASSETS[0]?.id ?? "")],
       ["getSearchOverview conversation", (api) => api.getSearchOverview("conversation", conversationId)],
@@ -4103,6 +4139,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getSearchFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getSearchFeed({ projectId: emptyId }),
+    );
+    expect(await live.getSearchCalendar({ projectId: emptyId })).toEqual(
+      await mockApiClient.getSearchCalendar({ projectId: emptyId }),
     );
     expect(await live.getSearchStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getSearchStats({ projectId: emptyId }),
@@ -4849,6 +4888,28 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockSearchFeedKind422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveSearchFeedKind422).toMatchObject({ status: 422, code: "validation_error" });
+
+    // Both transports 404 identically for an unknown search-calendar project
+    // scope and reject an invalid kind, page bound and project id with the same
+    // 422 envelope.
+    const [mockSearchCal404, liveSearchCal404] = await Promise.all([
+      mockApiClient.getSearchCalendar({ projectId: missingId }).catch((cause) => cause),
+      live.getSearchCalendar({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockSearchCal404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveSearchCal404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockSearchCal422, liveSearchCal422] = await Promise.all([
+      mockApiClient.getSearchCalendar({ limit: 0 }).catch((cause) => cause),
+      live.getSearchCalendar({ limit: 0 }).catch((cause) => cause),
+    ]);
+    expect(mockSearchCal422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveSearchCal422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockSearchCalKind422, liveSearchCalKind422] = await Promise.all([
+      mockApiClient.getSearchCalendar({ kind: "mystery" as never }).catch((cause) => cause),
+      live.getSearchCalendar({ kind: "mystery" as never }).catch((cause) => cause),
+    ]);
+    expect(mockSearchCalKind422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveSearchCalKind422).toMatchObject({ status: 422, code: "validation_error" });
 
     // Both transports normalize an unknown search document to undefined and
     // reject an invalid kind, malformed id and out-of-range page with the same
@@ -6582,6 +6643,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getAssetExports).toBe("function");
     expect(typeof typed.search).toBe("function");
     expect(typeof typed.getSearchFeed).toBe("function");
+    expect(typeof typed.getSearchCalendar).toBe("function");
     expect(typeof typed.getSearchOverview).toBe("function");
     expect(typeof typed.getSearchStats).toBe("function");
     expect(typeof typed.getUploadStats).toBe("function");

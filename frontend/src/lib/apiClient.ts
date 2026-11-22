@@ -86,6 +86,7 @@ import type { RetryFeedOptions } from "./retryFeed";
 import type { RetryOverviewOptions } from "./retryOverview";
 import type { RetryStatsOptions } from "./retryStats";
 import type { SearchOptions } from "./search";
+import type { SearchCalendarOptions } from "./searchCalendar";
 import type { SearchFeedOptions } from "./searchFeed";
 import type { SearchOverviewOptions } from "./searchOverview";
 import type { SearchStatsOptions } from "./searchStats";
@@ -201,6 +202,7 @@ import type {
   RetryOverview,
   RetryStats,
   RunOverview,
+  SearchCalendar,
   SearchFeed,
   SearchOverview,
   SearchResponse,
@@ -699,6 +701,11 @@ export interface ApiClient {
   /** Newest-first authoritative searchable-document feed derived by `/search/feed`, optionally project/kind-scoped (C302). */
   getSearchFeed(options?: SearchFeedOptions): Promise<SearchFeed>;
   /**
+   * Authoritative search-document calendar from `/search/calendar`, a newest-first
+   * page of active UTC days optionally scoped by project/kind (C450).
+   */
+  getSearchCalendar(options?: SearchCalendarOptions): Promise<SearchCalendar>;
+  /**
    * Authoritative single searchable-document snapshot (identity, joined project,
    * whole-project/workspace counts and a bounded newest-sibling page) from
    * `/search/{kind}/{id}/overview`; an unknown document resolves to `undefined` (C306).
@@ -919,6 +926,7 @@ export const mockApiClient: ApiClient = {
   search: mockApi.fetchSearch,
   searchSuggest: mockApi.fetchSearchSuggest,
   getSearchFeed: mockApi.fetchSearchFeed,
+  getSearchCalendar: mockApi.fetchSearchCalendar,
   getSearchOverview: mockApi.fetchSearchOverview,
   getSearchStats: mockApi.fetchSearchStats,
   getUploadStats: mockApi.fetchUploadStats,

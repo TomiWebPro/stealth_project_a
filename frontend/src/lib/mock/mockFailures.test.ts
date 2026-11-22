@@ -127,6 +127,7 @@ import {
   fetchRetryOverview,
   fetchRetryStats,
   fetchSearchFeed,
+  fetchSearchCalendar,
   fetchSearchOverview,
   fetchSearchStats,
   fetchSearchSuggest,
@@ -182,6 +183,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchActivityStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchActivityOverview(`asset-${ASSETS[0]?.id ?? ""}`)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchFeed()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchSearchCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchOverview("project", PROJECTS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchSuggest("moon")).rejects.toBeInstanceOf(ApiError);
@@ -962,6 +964,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchSearchFeed()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the search calendar domain", async () => {
+    setMockFailure("searchCalendar");
+
+    await expect(fetchSearchCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchSearchCalendar()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the search overview domain", async () => {

@@ -177,6 +177,8 @@ import { lineageFeedQueryParams } from "./lineageFeed";
 import type { LineageFeedOptions } from "./lineageFeed";
 import { searchQueryParams } from "./search";
 import type { SearchOptions } from "./search";
+import { searchCalendarQueryParams } from "./searchCalendar";
+import type { SearchCalendarOptions } from "./searchCalendar";
 import { searchFeedQueryParams } from "./searchFeed";
 import type { SearchFeedOptions } from "./searchFeed";
 import { searchOverviewQueryParams } from "./searchOverview";
@@ -304,6 +306,7 @@ import type {
   RetryOverview,
   RetryStats,
   RunOverview,
+  SearchCalendar,
   SearchFeed,
   SearchOverview,
   SearchResponse,
@@ -1507,6 +1510,11 @@ export function createHttpApiClient(
     /** Newest-first authoritative searchable-document feed derived by `/search/feed` (C302). */
     getSearchFeed(options?: SearchFeedOptions): Promise<SearchFeed> {
       return request<SearchFeed>("/search/feed", searchFeedQueryParams(options));
+    },
+
+    /** Authoritative search-document calendar derived by `/search/calendar` (C450). */
+    getSearchCalendar(options?: SearchCalendarOptions): Promise<SearchCalendar> {
+      return request<SearchCalendar>("/search/calendar", searchCalendarQueryParams(options));
     },
 
     /**

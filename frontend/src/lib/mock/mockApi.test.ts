@@ -124,6 +124,7 @@ import {
   fetchRetryOverview,
   fetchRetryStats,
   fetchSearch,
+  fetchSearchCalendar,
   fetchSearchFeed,
   fetchSearchOverview,
   fetchSearchStats,
@@ -2680,6 +2681,85 @@ describe("mock API search feed (C302 follow-up)", () => {
 
     setMockFailure("searchFeed");
     await expect(fetchSearchFeed()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API search calendar (C450 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const liveAssets = ASSETS.filter((asset) => asset.status !== "deleted");
+
+  it("derives newest-first UTC days with zero-filled kind breakdowns from the document seeds", async () => {
+    const calendar = await fetchSearchCalendar();
+    expect(calendar.total_documents).toBe(PROJECTS.length + liveAssets.length + CONVERSATIONS.length);
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.by_kind?.map((entry) => entry.kind)).toEqual(["project", "asset", "conversation"]);
+    expect(calendar.by_kind?.reduce((sum, entry) => sum + entry.count, 0)).toBe(
+      calendar.total_documents,
+    );
+    expect(calendar.total).toBe(calendar.days?.length);
+    expect(calendar.days?.every((day) => /^\d{4}-\d{2}-\d{2}$/.test(day.date))).toBe(true);
+    expect(calendar.days?.every((day) => day.by_kind?.length === 3)).toBe(true);
+    expect(
+      calendar.days?.every(
+        (day) => day.by_kind?.reduce((sum, entry) => sum + entry.count, 0) === day.count,
+      ),
+    ).toBe(true);
+    expect(calendar.newest_document_at).toBeTruthy();
+  });
+
+  it("scopes to one project and zero-fills an unseeded project", async () => {
+    const scoped = await fetchSearchCalendar({ projectId: filmId });
+    expect(scoped.days?.every((day) => day.by_kind?.every((entry) => entry.count >= 0))).toBe(true);
+
+    const empty = await fetchSearchCalendar({ projectId: emptyId, kind: "asset" });
+    expect(empty).toMatchObject({ days: [], total: 0, total_documents: 0, newest_document_at: null });
+    expect(empty.by_kind?.every((entry) => entry.count === 0)).toBe(true);
+  });
+
+  it("filters to one kind and bounds the active-day page without changing totals", async () => {
+    const whole = await fetchSearchCalendar();
+    const assets = await fetchSearchCalendar({ kind: "asset" });
+    expect(assets.total_documents).toBe(liveAssets.length);
+    expect(assets.by_kind).toEqual([
+      { kind: "project", count: 0 },
+      { kind: "asset", count: liveAssets.length },
+      { kind: "conversation", count: 0 },
+    ]);
+
+    const limited = await fetchSearchCalendar({ limit: 1 });
+    expect(limited.days?.length).toBe(1);
+    expect(limited.total).toBe(whole.total);
+    expect(limited.total_documents).toBe(whole.total_documents);
+    expect(limited.newest_document_at).toBe(whole.newest_document_at);
+  });
+
+  it("mirrors router validation, the unknown-project 404 and the injected failure", async () => {
+    await expect(fetchSearchCalendar({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchSearchCalendar({ kind: "mystery" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchSearchCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchSearchCalendar({ limit: 366 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(
+      fetchSearchCalendar({ projectId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    setMockFailure("searchCalendar");
+    await expect(fetchSearchCalendar()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

@@ -3921,6 +3921,84 @@ describe("createHttpApiClient /search/feed", () => {
   });
 });
 
+describe("createHttpApiClient /search/calendar (C450)", () => {
+  const calendar = {
+    days: [
+      {
+        date: "2026-01-06",
+        count: 2,
+        by_kind: [
+          { kind: "project", count: 1 },
+          { kind: "asset", count: 1 },
+          { kind: "conversation", count: 0 },
+        ],
+      },
+    ],
+    total: 1,
+    total_documents: 2,
+    by_kind: [
+      { kind: "project", count: 1 },
+      { kind: "asset", count: 1 },
+      { kind: "conversation", count: 0 },
+    ],
+    newest_document_at: "2026-01-06T12:00:00Z",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /search/calendar with the project/kind scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/search/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getSearchCalendar({
+        projectId: "0b5c1e2a-1000-4000-8000-000000000005",
+        kind: "asset",
+        limit: 7,
+      }),
+    ).resolves.toEqual(calendar);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/search/calendar`);
+    expect(url.searchParams.get("project_id")).toBe("0b5c1e2a-1000-4000-8000-000000000005");
+    expect(url.searchParams.get("kind")).toBe("asset");
+    expect(url.searchParams.get("limit")).toBe("7");
+  });
+
+  it("omits the query string when no scope, filter or page is supplied", async () => {
+    const { fetchImpl, calls } = router({ "/search/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getSearchCalendar()).resolves.toEqual(calendar);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("surfaces normalized 404 and 422 failures", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "project_not_found", message: "Project not found." } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(
+      missing.getSearchCalendar({ projectId: "22222222-2222-4222-8222-222222222222" }),
+    ).rejects.toMatchObject({ status: 404, code: "project_not_found" });
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad limit" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getSearchCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad limit",
+    });
+  });
+});
+
 describe("createHttpApiClient /search/suggest", () => {
   const suggestions = {
     query: "moon",

@@ -92,6 +92,7 @@ import type { RetryFeedOptions } from "../lib/retryFeed";
 import type { RetryOverviewOptions } from "../lib/retryOverview";
 import type { RetryStatsOptions } from "../lib/retryStats";
 import type { SearchOptions } from "../lib/search";
+import type { SearchCalendarOptions } from "../lib/searchCalendar";
 import type { SearchFeedOptions } from "../lib/searchFeed";
 import type { SearchOverviewOptions } from "../lib/searchOverview";
 import type { SearchStatsOptions } from "../lib/searchStats";
@@ -204,6 +205,7 @@ import type {
   RetryFeed,
   RetryOverview,
   RetryStats,
+  SearchCalendar,
   SearchFeed,
   SearchOverview,
   SearchResponse,
@@ -1477,6 +1479,17 @@ export function useSearchFeed(options?: SearchFeedOptions): UseQueryResult<Searc
   return useQuery({
     queryKey: queryKeys.searchFeed.feed(options),
     queryFn: () => api.getSearchFeed(options),
+  });
+}
+
+/** Authoritative search-document calendar from `/search/calendar`, optionally project/kind-scoped (C450). */
+export function useSearchCalendar(
+  options?: SearchCalendarOptions,
+): UseQueryResult<SearchCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.searchCalendar.days(options),
+    queryFn: () => api.getSearchCalendar(options),
   });
 }
 

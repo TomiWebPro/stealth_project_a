@@ -1375,6 +1375,23 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the search calendar key by project, kind and limit", () => {
+    expect(queryKeys.searchCalendar.days()).toEqual([
+      "search-calendar",
+      "days",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.searchCalendar.days({ projectId: "p1", kind: "asset", limit: 5 })).toEqual([
+      "search-calendar",
+      "days",
+      "p1",
+      "asset",
+      5,
+    ]);
+  });
+
   it("scopes the search overview key by kind, document id and page bound", () => {
     expect(queryKeys.searchOverview.detail("asset", "doc-1")).toEqual([
       "search-overview",

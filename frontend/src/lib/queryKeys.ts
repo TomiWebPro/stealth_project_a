@@ -84,6 +84,7 @@ import type { RetryFeedOptions } from "./retryFeed";
 import type { RetryOverviewOptions } from "./retryOverview";
 import type { RetryStatsOptions } from "./retryStats";
 import type { SearchOptions } from "./search";
+import type { SearchCalendarOptions } from "./searchCalendar";
 import type { SearchFeedOptions } from "./searchFeed";
 import type { SearchOverviewOptions } from "./searchOverview";
 import type { SearchStatsOptions } from "./searchStats";
@@ -670,6 +671,16 @@ export const queryKeys = {
       [
         "search-feed",
         "feed",
+        options.projectId ?? "all",
+        options.kind ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  searchCalendar: {
+    days: (options: SearchCalendarOptions = {}) =>
+      [
+        "search-calendar",
+        "days",
         options.projectId ?? "all",
         options.kind ?? "all",
         options.limit ?? "all",

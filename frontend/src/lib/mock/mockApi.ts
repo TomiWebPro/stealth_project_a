@@ -273,6 +273,8 @@ import {
   validateSearchSuggestArgs,
 } from "../searchSuggest";
 import type { SearchSuggestOptions } from "../searchSuggest";
+import { deriveSearchCalendar, validateSearchCalendarArgs } from "../searchCalendar";
+import type { SearchCalendarOptions } from "../searchCalendar";
 import { deriveSearchFeed, validateSearchFeedArgs } from "../searchFeed";
 import type { SearchFeedOptions } from "../searchFeed";
 import { deriveSearchOverview, validateSearchOverviewArgs } from "../searchOverview";
@@ -396,6 +398,7 @@ import type {
   RetryFeed,
   RetryOverview,
   RetryStats,
+  SearchCalendar,
   SearchFeed,
   SearchOverview,
   SearchResponse,
@@ -2819,6 +2822,38 @@ export async function fetchSearchFeed(options?: SearchFeedOptions): Promise<Sear
   }
   return delay(
     deriveSearchFeed(
+      PROJECTS,
+      ASSETS.map(withAssetOverrides),
+      CONVERSATIONS,
+      REFERENCE_NOW,
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative search-document calendar (C450 follow-up) derived from the same
+ * document/project seeds as the live `/search/calendar` endpoint. Every active
+ * UTC day carries a zero-filled project/asset/conversation breakdown and the
+ * whole-scope `total`/`total_documents` are counted before the bounded `limit`
+ * page. Router-style 422 validation (project id / kind / limit), a normalized
+ * 404 for an unknown project scope and the injectable `"searchCalendar"`
+ * failure domain keep error and empty states at parity with live mode.
+ */
+export async function fetchSearchCalendar(
+  options?: SearchCalendarOptions,
+): Promise<SearchCalendar> {
+  failIfEnabled("searchCalendar");
+  validateSearchCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveSearchCalendar(
       PROJECTS,
       ASSETS.map(withAssetOverrides),
       CONVERSATIONS,
