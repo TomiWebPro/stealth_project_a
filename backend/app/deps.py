@@ -77,6 +77,7 @@ from .repositories.pipeline_feed import PipelineFeedRepository
 from .repositories.pipeline_calendar import PipelineCalendarRepository
 from .repositories.chain_overview import ChainOverviewRepository
 from .repositories.organization_feed import OrganizationFeedRepository
+from .repositories.organization_calendar import OrganizationCalendarRepository
 from .repositories.organization_stats import OrganizationStatsRepository
 from .repositories.organization_overview import OrganizationOverviewRepository
 from .repositories.orchestration import OrchestrationRepository
@@ -577,6 +578,12 @@ def get_organization_feed_repository(
     return repositories.organization_feed
 
 
+def get_organization_calendar_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> OrganizationCalendarRepository:
+    return repositories.organization_calendar
+
+
 def get_organization_stats_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> OrganizationStatsRepository:
@@ -1030,6 +1037,7 @@ __all__ = [
     "get_pipeline_calendar_repository",
     "get_chain_overview_repository",
     "get_organization_feed_repository",
+    "get_organization_calendar_repository",
     "get_organization_stats_repository",
     "get_organization_overview_repository",
     "get_orchestration_repository",

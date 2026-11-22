@@ -88,6 +88,7 @@ from .routers import (
     pipeline_calendar,
     pipeline_stats,
     organization_feed,
+    organization_calendar,
     organization_stats,
     organization_overview,
     orchestration,
@@ -508,10 +509,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # stays explicit and cannot collide with the stream/polling paths.
     app.include_router(event_overview.router, prefix=API_PREFIX)
     app.include_router(events.router, prefix=API_PREFIX)
-    # "/orgs/stats" and "/orgs/feed" must be registered before "/orgs/{org_id}"
-    # in auth.router so the literal paths win over the UUID-templated one.
+    # "/orgs/stats", "/orgs/feed" and "/orgs/calendar" must be registered before
+    # "/orgs/{org_id}" in auth.router so the literal paths win over the
+    # UUID-templated one.
     app.include_router(organization_stats.router, prefix=API_PREFIX)
     app.include_router(organization_feed.router, prefix=API_PREFIX)
+    app.include_router(organization_calendar.router, prefix=API_PREFIX)
     # "/orgs/{org_id}/overview" is a nested single-organization view; mount it
     # beside the organization routers and before auth.router so its literal
     # suffix stays explicit.

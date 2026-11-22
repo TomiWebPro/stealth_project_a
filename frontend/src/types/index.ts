@@ -82,6 +82,7 @@ export * from "./extensionOverview";
 export * from "./extensionStats";
 export * from "./operationStats";
 export * from "./organizationFeed";
+export * from "./organizationCalendar";
 export * from "./organizationStats";
 export * from "./organizationOverview";
 export * from "./pipelineStats";

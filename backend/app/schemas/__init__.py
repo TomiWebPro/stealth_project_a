@@ -312,6 +312,12 @@ from .organization_feed import (
     OrganizationFeed,
     OrganizationFeedItem,
 )
+from .organization_calendar import (
+    OrganizationActivity,
+    OrganizationActivityCount,
+    OrganizationCalendar,
+    OrganizationCalendarDay,
+)
 from .organization_stats import (
     OrganizationMemberCount,
     OrganizationStats,
@@ -895,6 +901,11 @@ __all__ = [
     # organization feed
     "OrganizationFeed",
     "OrganizationFeedItem",
+    # organization calendar
+    "OrganizationActivity",
+    "OrganizationActivityCount",
+    "OrganizationCalendar",
+    "OrganizationCalendarDay",
     # organization stats
     "OrganizationMemberCount",
     "OrganizationStats",
