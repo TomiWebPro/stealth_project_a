@@ -76,6 +76,7 @@ import type { PublishCalendarOptions } from "./publishCalendar";
 import type { PublishFeedOptions } from "./publishFeed";
 import type { PublishOverviewOptions } from "./publishOverview";
 import type { PublishStatsOptions } from "./publishStats";
+import type { RetryCalendarOptions } from "./retryCalendar";
 import type { RetryFeedOptions } from "./retryFeed";
 import type { RetryOverviewOptions } from "./retryOverview";
 import type { RetryStatsOptions } from "./retryStats";
@@ -185,6 +186,7 @@ import type {
   PublishFeed,
   PublishOverview,
   PublishStats,
+  RetryCalendar,
   RetryFeed,
   RetryOverview,
   RetryStats,
@@ -698,6 +700,12 @@ export interface ApiClient {
   /** Newest-first authoritative job retry feed derived by `/retries/feed`, optionally project-scoped (C193). */
   getRetryFeed(options?: RetryFeedOptions): Promise<RetryFeed>;
   /**
+   * Authoritative retry calendar from `/retries/calendar`, a newest-first page of
+   * active UTC days optionally scoped by project. An unknown project scope
+   * surfaces a normalized 404 `ApiError` on both transports (C426).
+   */
+  getRetryCalendar(options?: RetryCalendarOptions): Promise<RetryCalendar>;
+  /**
    * Authoritative single-retried-job snapshot (identity, joined project, whole-scope
    * retry counts and same-project siblings) from `/retries/{id}/overview`; unknown
    * jobs and jobs without accepted retries resolve to `undefined` (C286).
@@ -876,6 +884,7 @@ export const mockApiClient: ApiClient = {
   getEventCalendar: mockApi.fetchEventCalendar,
   getRetryStats: mockApi.fetchRetryStats,
   getRetryFeed: mockApi.fetchRetryFeed,
+  getRetryCalendar: mockApi.fetchRetryCalendar,
   getRetryOverview: mockApi.fetchRetryOverview,
   getVersionStats: mockApi.fetchVersionStats,
   getVersionFeed: mockApi.fetchVersionFeed,

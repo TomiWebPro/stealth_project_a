@@ -116,6 +116,7 @@ import {
   fetchPublishFeed,
   fetchPublishOverview,
   fetchRecentAssets,
+  fetchRetryCalendar,
   fetchRetryFeed,
   fetchRetryOverview,
   fetchRetryStats,
@@ -4247,6 +4248,102 @@ describe("mock API job retry feed (C193 follow-up)", () => {
 
     setMockFailure("retryFeed");
     await expect(fetchRetryFeed()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API job retry calendar (C426 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+
+  it("derives newest-first UTC days whose totals agree with the retry ledger seeds", async () => {
+    const calendar = await fetchRetryCalendar();
+    const jobsById = new Map(JOBS.map((job) => [job.id, job]));
+    const attributed = JOB_RETRIES.filter((entry) => jobsById.has(entry.job_id));
+
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.total_retries).toBe(attributed.length);
+    expect(calendar.total_jobs).toBe(new Set(attributed.map((entry) => entry.job_id)).size);
+    expect(calendar.total).toBe((calendar.days ?? []).length);
+    expect(calendar.by_status?.map((bucket) => bucket.status)).toEqual([
+      "queued",
+      "running",
+      "succeeded",
+      "failed",
+      "canceled",
+    ]);
+    expect(calendar.by_status?.reduce((sum, bucket) => sum + bucket.jobs, 0)).toBe(
+      calendar.total_jobs,
+    );
+    expect((calendar.days ?? []).reduce((sum, day) => sum + day.count, 0)).toBe(
+      calendar.total_jobs,
+    );
+    for (const day of calendar.days ?? []) {
+      expect(day.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(day.by_status?.reduce((sum, bucket) => sum + bucket.jobs, 0)).toBe(day.count);
+    }
+    // ISO dates sort chronologically, so newest-first is descending.
+    const dates = (calendar.days ?? []).map((day) => day.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+    expect(calendar.newest_retry_at).toBeTruthy();
+  });
+
+  it("scopes to one project, zero-fills an unseeded project and bounds the page", async () => {
+    const jobProjects = new Map(JOBS.map((job) => [job.id, job.project_id]));
+    const filmRetries = JOB_RETRIES.filter(
+      (entry) => jobProjects.get(entry.job_id) === filmId,
+    ).length;
+
+    const scoped = await fetchRetryCalendar({ projectId: filmId });
+    expect(scoped.total_jobs).toBeGreaterThan(0);
+    expect(scoped.total_retries).toBe(filmRetries);
+
+    const empty = await fetchRetryCalendar({ projectId: emptyId });
+    expect(empty).toEqual({
+      days: [],
+      total: 0,
+      total_jobs: 0,
+      total_retries: 0,
+      by_status: [
+        { status: "queued", jobs: 0 },
+        { status: "running", jobs: 0 },
+        { status: "succeeded", jobs: 0 },
+        { status: "failed", jobs: 0 },
+        { status: "canceled", jobs: 0 },
+      ],
+      newest_retry_at: null,
+      generated_at: REFERENCE_NOW,
+    });
+
+    const whole = await fetchRetryCalendar();
+    const limited = await fetchRetryCalendar({ limit: 1 });
+    expect(limited.days ?? []).toHaveLength(1);
+    expect(limited.total).toBe(whole.total);
+    expect(limited.total_jobs).toBe(whole.total_jobs);
+    expect(limited.total_retries).toBe(whole.total_retries);
+  });
+
+  it("mirrors router validation, the unknown-project 404 and the injected failure", async () => {
+    await expect(fetchRetryCalendar({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchRetryCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchRetryCalendar({ limit: 366 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(
+      fetchRetryCalendar({ projectId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    setMockFailure("retryCalendar");
+    await expect(fetchRetryCalendar()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

@@ -236,6 +236,8 @@ import {
 import type { PublishOverviewOptions } from "../publishOverview";
 import { derivePublishStats, validatePublishStatsArgs } from "../publishStats";
 import type { PublishStatsOptions } from "../publishStats";
+import { deriveRetryCalendar, validateRetryCalendarArgs } from "../retryCalendar";
+import type { RetryCalendarOptions } from "../retryCalendar";
 import { deriveRetryFeed, validateRetryFeedArgs } from "../retryFeed";
 import type { RetryFeedOptions } from "../retryFeed";
 import {
@@ -368,6 +370,7 @@ import type {
   PublishFeed,
   PublishOverview,
   PublishStats,
+  RetryCalendar,
   RetryFeed,
   RetryOverview,
   RetryStats,
@@ -451,7 +454,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -2927,6 +2930,27 @@ export async function fetchRetryFeed(options?: RetryFeedOptions): Promise<RetryF
     });
   }
   return delay(deriveRetryFeed(JOB_RETRIES, JOBS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative job retry calendar (C426) derived from the same retry ledger/job/
+ * project seeds as the live `/retries/calendar` endpoint. Router-style 422
+ * validation (project id / limit), a normalized 404 for an unknown project scope
+ * and the `"retryCalendar"` failure domain keep error and empty states at parity.
+ */
+export async function fetchRetryCalendar(
+  options?: RetryCalendarOptions,
+): Promise<RetryCalendar> {
+  failIfEnabled("retryCalendar");
+  validateRetryCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(deriveRetryCalendar(JOB_RETRIES, JOBS, PROJECTS, REFERENCE_NOW, options));
 }
 
 /**

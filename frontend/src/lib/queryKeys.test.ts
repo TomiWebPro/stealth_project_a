@@ -840,6 +840,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the retry calendar key by project and limit", () => {
+    expect(queryKeys.retryCalendar.calendar()).toEqual([
+      "retry-calendar",
+      "calendar",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.retryCalendar.calendar({ projectId: "p1", limit: 5 })).toEqual([
+      "retry-calendar",
+      "calendar",
+      "p1",
+      5,
+    ]);
+  });
+
   it("scopes the retry stats key by project", () => {
     expect(queryKeys.retryStats.summary()).toEqual(["retry-stats", "summary", "all"]);
     expect(queryKeys.retryStats.summary({ projectId: "p1" })).toEqual([

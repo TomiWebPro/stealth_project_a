@@ -74,6 +74,7 @@ import type { PublishCalendarOptions } from "./publishCalendar";
 import type { PublishFeedOptions } from "./publishFeed";
 import type { PublishOverviewOptions } from "./publishOverview";
 import type { PublishStatsOptions } from "./publishStats";
+import type { RetryCalendarOptions } from "./retryCalendar";
 import type { RetryFeedOptions } from "./retryFeed";
 import type { RetryOverviewOptions } from "./retryOverview";
 import type { RetryStatsOptions } from "./retryStats";
@@ -679,6 +680,10 @@ export const queryKeys = {
   eventOverview: {
     detail: (jobId: string, seq: number, options: EventOverviewOptions = {}) =>
       ["event-overview", "detail", jobId, seq, options.recentLimit ?? "all"] as const,
+  },
+  retryCalendar: {
+    calendar: (options: RetryCalendarOptions = {}) =>
+      ["retry-calendar", "calendar", options.projectId ?? "all", options.limit ?? "all"] as const,
   },
   retryStats: {
     summary: (options: RetryStatsOptions = {}) =>

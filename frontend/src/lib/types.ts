@@ -212,6 +212,8 @@ export type {
   PublishStats,
   PublishVersionCount,
   RelationshipType,
+  RetryCalendar,
+  RetryCalendarDay,
   RetryFeed,
   RetryFeedItem,
   RetryOverview,

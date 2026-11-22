@@ -187,6 +187,8 @@ import {
   validatePublishOverviewArgs,
 } from "./publishOverview";
 import { derivePublishStats, validatePublishStatsArgs } from "./publishStats";
+import { deriveRetryCalendar, validateRetryCalendarArgs } from "./retryCalendar";
+import type { RetryCalendarOptions } from "./retryCalendar";
 import { deriveRetryFeed, validateRetryFeedArgs } from "./retryFeed";
 import type { RetryFeedOptions } from "./retryFeed";
 import { deriveRetryOverview, validateRetryOverviewArgs } from "./retryOverview";
@@ -854,6 +856,32 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
       throw cause;
     }
+  }
+
+  // Authoritative retry calendar buckets the same retry-feed projection by UTC
+  // day; reproduce the router's 422 validation, unknown-project 404 and repository
+  // derivation over the shared seeds so live and mock agree exactly (C426). This
+  // must precede the dynamic /retries/{...} branch below.
+  if (path === "/retries/calendar") {
+    const projectId = params.get("project_id") ?? undefined;
+    const rawLimit = params.get("limit");
+    const options: RetryCalendarOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(rawLimit !== null ? { limit: Number(rawLimit) } : {}),
+    };
+    try {
+      validateRetryCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveRetryCalendar(JOB_RETRIES, JOBS, PROJECTS, REFERENCE_NOW, options);
   }
 
   // Authoritative job retry feed derives the same ledger the `/retries/feed`
@@ -3661,6 +3689,13 @@ describe("live vs mock transport parity", () => {
         "getRetryFeed scoped and limited",
         (api) => api.getRetryFeed({ projectId: filmId, limit: 1 }),
       ],
+      ["getRetryCalendar", (api) => api.getRetryCalendar()],
+      ["getRetryCalendar scoped", (api) => api.getRetryCalendar({ projectId: filmId })],
+      ["getRetryCalendar limited", (api) => api.getRetryCalendar({ limit: 2 })],
+      [
+        "getRetryCalendar scoped and limited",
+        (api) => api.getRetryCalendar({ projectId: filmId, limit: 1 }),
+      ],
       ["getRetryOverview", (api) => api.getRetryOverview(retryOverviewJobId)],
       [
         "getRetryOverview limited",
@@ -3862,6 +3897,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getRetryFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getRetryFeed({ projectId: emptyId }),
+    );
+    expect(await live.getRetryCalendar({ projectId: emptyId })).toEqual(
+      await mockApiClient.getRetryCalendar({ projectId: emptyId }),
     );
     expect(await live.getVersionStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getVersionStats({ projectId: emptyId }),
@@ -4829,6 +4867,29 @@ describe("live vs mock transport parity", () => {
       const [mockErr, liveErr] = await Promise.all([
         mockApiClient.getRetryFeed(bad).catch((cause) => cause),
         live.getRetryFeed(bad).catch((cause) => cause),
+      ]);
+      expect(mockErr).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveErr).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
+    // Both transports 404 identically for an unknown retry-calendar project scope
+    // and reject a malformed project id / out-of-range limit with the same envelope.
+    const [mockRetryCalendar404, liveRetryCalendar404] = await Promise.all([
+      mockApiClient.getRetryCalendar({ projectId: missingId }).catch((cause) => cause),
+      live.getRetryCalendar({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockRetryCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveRetryCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    const badRetryCalendarOptions = [
+      { projectId: "not-a-uuid" },
+      { limit: 0 },
+      { limit: 366 },
+      { limit: 1.5 },
+    ];
+    for (const bad of badRetryCalendarOptions) {
+      const [mockErr, liveErr] = await Promise.all([
+        mockApiClient.getRetryCalendar(bad).catch((cause) => cause),
+        live.getRetryCalendar(bad).catch((cause) => cause),
       ]);
       expect(mockErr).toMatchObject({ status: 422, code: "validation_error" });
       expect(liveErr).toMatchObject({ status: 422, code: "validation_error" });
@@ -6208,6 +6269,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getEventCalendar).toBe("function");
     expect(typeof typed.getRetryStats).toBe("function");
     expect(typeof typed.getRetryFeed).toBe("function");
+    expect(typeof typed.getRetryCalendar).toBe("function");
     expect(typeof typed.getVersionStats).toBe("function");
     expect(typeof typed.getVersionFeed).toBe("function");
     expect(typeof typed.getVersionCalendar).toBe("function");

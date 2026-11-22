@@ -155,6 +155,8 @@ import { publishOverviewQueryParams } from "./publishOverview";
 import type { PublishOverviewOptions } from "./publishOverview";
 import { publishStatsQueryParams } from "./publishStats";
 import type { PublishStatsOptions } from "./publishStats";
+import { retryCalendarQueryParams } from "./retryCalendar";
+import type { RetryCalendarOptions } from "./retryCalendar";
 import { retryFeedQueryParams } from "./retryFeed";
 import type { RetryFeedOptions } from "./retryFeed";
 import { retryOverviewQueryParams } from "./retryOverview";
@@ -282,6 +284,7 @@ import type {
   PublishFeed,
   PublishOverview,
   PublishStats,
+  RetryCalendar,
   RetryFeed,
   RetryOverview,
   RetryStats,
@@ -1531,6 +1534,11 @@ export function createHttpApiClient(
     /** Newest-first authoritative job retry feed derived by `/retries/feed` (C193). */
     getRetryFeed(options?: RetryFeedOptions): Promise<RetryFeed> {
       return request<RetryFeed>("/retries/feed", retryFeedQueryParams(options));
+    },
+
+    /** Authoritative retry calendar derived by `/retries/calendar` (C426). */
+    getRetryCalendar(options?: RetryCalendarOptions): Promise<RetryCalendar> {
+      return request<RetryCalendar>("/retries/calendar", retryCalendarQueryParams(options));
     },
 
     /**

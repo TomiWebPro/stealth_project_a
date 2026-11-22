@@ -118,6 +118,7 @@ import {
   fetchPublishOverview,
   fetchPublishStats,
   fetchRecentAssets,
+  fetchRetryCalendar,
   fetchRetryFeed,
   fetchRetryOverview,
   fetchRetryStats,
@@ -185,6 +186,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchEventStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchRetryStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchRetryFeed()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchRetryCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchVersionStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchVersionFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchVersionCalendar()).rejects.toBeInstanceOf(ApiError);
@@ -1170,6 +1172,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchRetryFeed()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the retry calendar domain", async () => {
+    setMockFailure("retryCalendar");
+
+    await expect(fetchRetryCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchRetryCalendar()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the version stats domain", async () => {

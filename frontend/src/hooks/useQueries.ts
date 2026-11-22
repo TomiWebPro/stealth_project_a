@@ -82,6 +82,7 @@ import type { PublishCalendarOptions } from "../lib/publishCalendar";
 import type { PublishFeedOptions } from "../lib/publishFeed";
 import type { PublishOverviewOptions } from "../lib/publishOverview";
 import type { PublishStatsOptions } from "../lib/publishStats";
+import type { RetryCalendarOptions } from "../lib/retryCalendar";
 import type { RetryFeedOptions } from "../lib/retryFeed";
 import type { RetryOverviewOptions } from "../lib/retryOverview";
 import type { RetryStatsOptions } from "../lib/retryStats";
@@ -190,6 +191,7 @@ import type {
   PublishFeed,
   PublishOverview,
   PublishStats,
+  RetryCalendar,
   RetryFeed,
   RetryOverview,
   RetryStats,
@@ -1534,6 +1536,17 @@ export function useRetryFeed(
   return useQuery({
     queryKey: queryKeys.retryFeed.feed(options),
     queryFn: () => api.getRetryFeed(options),
+  });
+}
+
+/** Authoritative retry calendar from `/retries/calendar`, optionally project-scoped (C426). */
+export function useRetryCalendar(
+  options?: RetryCalendarOptions,
+): UseQueryResult<RetryCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.retryCalendar.calendar(options),
+    queryFn: () => api.getRetryCalendar(options),
   });
 }
 

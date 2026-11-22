@@ -4238,6 +4238,84 @@ describe("createHttpApiClient retry feed", () => {
   });
 });
 
+describe("createHttpApiClient retry calendar", () => {
+  const calendar = {
+    days: [
+      {
+        date: "2026-01-06",
+        count: 2,
+        by_status: [
+          { status: "queued", jobs: 0 },
+          { status: "running", jobs: 1 },
+          { status: "succeeded", jobs: 0 },
+          { status: "failed", jobs: 1 },
+          { status: "canceled", jobs: 0 },
+        ],
+      },
+    ],
+    total: 1,
+    total_jobs: 2,
+    total_retries: 3,
+    by_status: [
+      { status: "queued", jobs: 0 },
+      { status: "running", jobs: 1 },
+      { status: "succeeded", jobs: 0 },
+      { status: "failed", jobs: 1 },
+      { status: "canceled", jobs: 0 },
+    ],
+    newest_retry_at: "2026-01-06T12:00:00Z",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /retries/calendar with the project scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/retries/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getRetryCalendar({ projectId: "11111111-1111-4111-8111-111111111111", limit: 7 }),
+    ).resolves.toEqual(calendar);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/retries/calendar`);
+    expect(url.searchParams.get("project_id")).toBe("11111111-1111-4111-8111-111111111111");
+    expect(url.searchParams.get("limit")).toBe("7");
+  });
+
+  it("omits the query string when no scope or page is supplied", async () => {
+    const { fetchImpl, calls } = router({ "/retries/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getRetryCalendar()).resolves.toEqual(calendar);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("surfaces normalized 404 and 422 failures", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "project_not_found", message: "Project not found." } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(
+      missing.getRetryCalendar({ projectId: "22222222-2222-4222-8222-222222222222" }),
+    ).rejects.toMatchObject({ status: 404, code: "project_not_found" });
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad limit" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getRetryCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad limit",
+    });
+  });
+});
+
 describe("createHttpApiClient collaboration feed", () => {
   const feed = {
     items: [
