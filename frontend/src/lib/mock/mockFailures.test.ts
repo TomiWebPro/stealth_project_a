@@ -27,6 +27,7 @@ import {
   fetchActivityStats,
   fetchAsset,
   fetchAssetCalendar,
+  fetchAssetDomainOverview,
   fetchAssetFeed,
   fetchAssetImpact,
   fetchAssetOverview,
@@ -1505,6 +1506,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchPipelineOverview()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the asset-domain overview domain", async () => {
+    setMockFailure("assetDomainOverview");
+
+    await expect(fetchAssetDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchAssetDomainOverview()).resolves.toBeDefined();
   });
 
   it("exposes injectable failures for the tags, tag-overview, tag-stats and impact domains", async () => {

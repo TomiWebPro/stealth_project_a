@@ -18,6 +18,8 @@ import { activityStatsQueryParams } from "./activityStats";
 import type { ActivityStatsOptions } from "./activityStats";
 import { assetCalendarQueryParams } from "./assetCalendar";
 import type { AssetCalendarOptions } from "./assetCalendar";
+import { assetDomainOverviewQueryParams } from "./assetDomainOverview";
+import type { AssetDomainOverviewOptions } from "./assetDomainOverview";
 import { assetFeedQueryParams } from "./assetFeed";
 import type { AssetFeedOptions } from "./assetFeed";
 import { assetOverviewQueryParams } from "./assetOverview";
@@ -226,6 +228,7 @@ import type {
   ActivityStats,
   Asset,
   AssetCalendar,
+  AssetDomainOverview,
   AssetFeed,
   AssetImpact,
   AssetOverview,
@@ -631,6 +634,16 @@ export function createHttpApiClient(
     /** Newest-first authoritative asset feed derived by the backend `/assets/feed`. */
     getAssetFeed(options?: AssetFeedOptions): Promise<AssetFeed> {
       return request<AssetFeed>("/assets/feed", assetFeedQueryParams(options));
+    },
+
+    /** Authoritative asset-domain dashboard snapshot derived by `/assets/overview` (C474). */
+    getAssetDomainOverview(
+      options?: AssetDomainOverviewOptions,
+    ): Promise<AssetDomainOverview> {
+      return request<AssetDomainOverview>(
+        "/assets/overview",
+        assetDomainOverviewQueryParams(options),
+      );
     },
 
     /** Authoritative conversation metrics derived by the backend `/conversations/stats`. */

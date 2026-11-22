@@ -12,6 +12,7 @@ import type { TimelineStatsOptions } from "../lib/timelineStats";
 import type { ActivityOverviewOptions } from "../lib/activityOverview";
 import type { ActivityStatsOptions } from "../lib/activityStats";
 import type { AssetCalendarOptions } from "../lib/assetCalendar";
+import type { AssetDomainOverviewOptions } from "../lib/assetDomainOverview";
 import type { AssetFeedOptions } from "../lib/assetFeed";
 import type { AssetOverviewOptions } from "../lib/assetOverview";
 import type { VersionOverviewOptions } from "../lib/versionOverview";
@@ -119,6 +120,7 @@ import type {
   ActivityStats,
   Asset,
   AssetCalendar,
+  AssetDomainOverview,
   AssetFeed,
   AssetImpact,
   AssetOverview,
@@ -406,6 +408,17 @@ export function useAssetFeed(options?: AssetFeedOptions): UseQueryResult<AssetFe
   return useQuery({
     queryKey: queryKeys.assetFeed.feed(options),
     queryFn: () => api.getAssetFeed(options),
+  });
+}
+
+/** Authoritative asset-domain dashboard snapshot from `/assets/overview`, optionally project-scoped (C474). */
+export function useAssetDomainOverview(
+  options?: AssetDomainOverviewOptions,
+): UseQueryResult<AssetDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.assetDomainOverview.overview(options),
+    queryFn: () => api.getAssetDomainOverview(options),
   });
 }
 

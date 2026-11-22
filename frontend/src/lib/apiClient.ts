@@ -3,6 +3,7 @@ import type { ActivityCalendarOptions } from "./activityCalendar";
 import type { ActivityOverviewOptions } from "./activityOverview";
 import type { ActivityStatsOptions } from "./activityStats";
 import type { AssetCalendarOptions } from "./assetCalendar";
+import type { AssetDomainOverviewOptions } from "./assetDomainOverview";
 import type { AssetFeedOptions } from "./assetFeed";
 import type { AssetOverviewOptions } from "./assetOverview";
 import type { VersionOverviewOptions } from "./versionOverview";
@@ -117,6 +118,7 @@ import type {
   ActivityStats,
   Asset,
   AssetCalendar,
+  AssetDomainOverview,
   AssetFeed,
   AssetImpact,
   AssetOverview,
@@ -327,6 +329,14 @@ export interface ApiClient {
   getAssetStats(options?: AssetStatsOptions): Promise<AssetStats>;
   /** Newest-first authoritative asset feed derived by `/assets/feed`, optionally project-scoped (C137). */
   getAssetFeed(options?: AssetFeedOptions): Promise<AssetFeed>;
+  /**
+   * Authoritative asset-domain dashboard snapshot (whole-scope counts, zero-filled
+   * breakdowns and a bounded newest-first recent-asset page) from
+   * `/assets/overview`, optionally project-scoped (C474).
+   */
+  getAssetDomainOverview(
+    options?: AssetDomainOverviewOptions,
+  ): Promise<AssetDomainOverview>;
   /** Authoritative conversation/message metrics derived by `/conversations/stats`, optionally project-scoped (C45). */
   getConversationStats(options?: ConversationStatsOptions): Promise<ConversationStats>;
   /** Newest-first authoritative conversation feed derived by `/conversations/feed`, optionally project-scoped (C133). */
@@ -874,6 +884,7 @@ export const mockApiClient: ApiClient = {
   getAssetCalendar: mockApi.fetchAssetCalendar,
   getAssetStats: mockApi.fetchAssetStats,
   getAssetFeed: mockApi.fetchAssetFeed,
+  getAssetDomainOverview: mockApi.fetchAssetDomainOverview,
   getConversationStats: mockApi.fetchConversationStats,
   getConversationFeed: mockApi.fetchConversationFeed,
   getConversationCalendar: mockApi.fetchConversationCalendar,

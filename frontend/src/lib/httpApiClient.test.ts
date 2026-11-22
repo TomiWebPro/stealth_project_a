@@ -3495,6 +3495,70 @@ describe("createHttpApiClient /pipelines/feed", () => {
   });
 });
 
+describe("createHttpApiClient /assets/overview (C474)", () => {
+  const overview = {
+    counts: { total: 3, total_size_bytes: 450, total_versions: 5 },
+    by_type: [{ type: "image", count: 2 }],
+    by_status: [{ status: "ready", count: 3 }],
+    recent_assets: [
+      {
+        asset_id: "0b5c1e2a-4000-4000-8000-000000000002",
+        project_id: "11111111-1111-4111-8111-111111111111",
+        project_name: "Moonshot",
+        type: "image",
+        name: "concept",
+        status: "ready",
+        version: 2,
+        size_bytes: 100,
+        created_at: "2026-01-06T00:00:00Z",
+        updated_at: "2026-01-06T00:00:00Z",
+      },
+    ],
+    newest_asset_at: "2026-01-06T00:00:00Z",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /assets/overview with scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/assets/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getAssetDomainOverview({
+        projectId: "11111111-1111-4111-8111-111111111111",
+        recentLimit: 2,
+      }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/assets/overview`);
+    expect(url.searchParams.get("project_id")).toBe("11111111-1111-4111-8111-111111111111");
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/assets/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getAssetDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "project_not_found", message: "Project not found." } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getAssetDomainOverview({ projectId: "bad" })).rejects.toMatchObject({
+      status: 404,
+      code: "project_not_found",
+      message: "Project not found.",
+    });
+  });
+});
+
 describe("createHttpApiClient /pipelines/overview (C466)", () => {
   const overview = {
     counts: { chains: 3, jobs: 5, assets: 7 },

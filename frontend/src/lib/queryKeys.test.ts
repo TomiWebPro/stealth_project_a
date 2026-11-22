@@ -615,6 +615,18 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the asset-domain overview key by project and recent limit", () => {
+    expect(queryKeys.assetDomainOverview.overview()).toEqual([
+      "asset-domain-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.assetDomainOverview.overview({ projectId: "p1", recentLimit: 2 }),
+    ).toEqual(["asset-domain-overview", "overview", "p1", 2]);
+  });
+
   it("scopes the chain overview key by chain id and recent limit", () => {
     expect(queryKeys.chainOverview.detail("chain-1")).toEqual([
       "chain-overview",

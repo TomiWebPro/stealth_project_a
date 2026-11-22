@@ -20,6 +20,8 @@ export type {
   Asset,
   AssetCalendar,
   AssetCalendarDay,
+  AssetDomainOverview,
+  AssetDomainOverviewCounts,
   AssetFeed,
   AssetFeedItem,
   AssetImpact,

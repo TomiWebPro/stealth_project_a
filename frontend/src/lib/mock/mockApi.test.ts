@@ -39,6 +39,7 @@ import {
   fetchActivityStats,
   fetchAsset,
   fetchAssetCalendar,
+  fetchAssetDomainOverview,
   fetchAssetOverview,
   fetchAssetStats,
   fetchAssets,
@@ -1263,6 +1264,75 @@ describe("mock API pipeline overview (C466 follow-up)", () => {
 
     setMockFailure("pipelineOverview");
     await expect(fetchPipelineOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API asset-domain overview (C474 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchAssetDomainOverview();
+    const stats = await fetchAssetStats();
+
+    expect(overview.counts).toEqual({
+      total: stats.total,
+      total_size_bytes: stats.total_size_bytes,
+      total_versions: stats.total_versions,
+    });
+    expect(overview.by_type).toEqual(stats.by_type);
+    expect(overview.by_status).toEqual(stats.by_status);
+    expect(overview.recent_assets).toHaveLength(5);
+    expect(overview.recent_assets?.map((item) => item.created_at)).toEqual(
+      [...(overview.recent_assets ?? [])]
+        .map((item) => item.created_at)
+        .sort((a, b) => b.localeCompare(a)),
+    );
+    expect(overview.newest_asset_at).toBe(stats.newest_asset_at);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("scopes to one project and zero-fills an unseeded project", async () => {
+    const scoped = await fetchAssetDomainOverview({ projectId: filmId });
+    expect(scoped.recent_assets?.every((item) => item.project_id === filmId)).toBe(true);
+    expect(scoped.counts.total).toBeGreaterThan(0);
+
+    const empty = await fetchAssetDomainOverview({ projectId: emptyId });
+    expect(empty.counts).toEqual({ total: 0, total_size_bytes: 0, total_versions: 0 });
+    expect(empty.recent_assets).toEqual([]);
+    expect(empty.newest_asset_at).toBeNull();
+  });
+
+  it("bounds only the recent page and mirrors validation, 404 and injected failure", async () => {
+    const whole = await fetchAssetDomainOverview();
+    const limited = await fetchAssetDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_type).toEqual(whole.by_type);
+    expect(limited.by_status).toEqual(whole.by_status);
+    expect(limited.newest_asset_at).toBe(whole.newest_asset_at);
+    expect(limited.recent_assets).toEqual(whole.recent_assets?.slice(0, 1));
+
+    await expect(fetchAssetDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchAssetDomainOverview({ recentLimit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchAssetDomainOverview({ recentLimit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(
+      fetchAssetDomainOverview({ projectId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    setMockFailure("assetDomainOverview");
+    await expect(fetchAssetDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

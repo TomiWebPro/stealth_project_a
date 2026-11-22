@@ -20,6 +20,11 @@ import {
 import type { ActivityOverviewOptions } from "../activityOverview";
 import { deriveActivityStats, validateActivityStatsArgs } from "../activityStats";
 import type { ActivityStatsOptions } from "../activityStats";
+import {
+  deriveAssetDomainOverview,
+  validateAssetDomainOverviewArgs,
+} from "../assetDomainOverview";
+import type { AssetDomainOverviewOptions } from "../assetDomainOverview";
 import { deriveAssetFeed, validateAssetFeedArgs } from "../assetFeed";
 import type { AssetFeedOptions } from "../assetFeed";
 import {
@@ -323,6 +328,7 @@ import type { VersionStatsOptions } from "../versionStats";
 import type {
   Asset,
   AssetCalendar,
+  AssetDomainOverview,
   AssetFeed,
   AssetImpact,
   AssetOverview,
@@ -495,7 +501,7 @@ function delay<T>(value: T): Promise<T> {
  * state so mock mode exercises the same error paths as live mode; `"*"` fails
  * every guarded query. Guarded domains: `home`, `dashboard`, `activity`,
  * `activityCalendar`, `activityStats`, `activityOverview`, `jobStats`,
- * `assetStats`, `assetFeed`, `assetCalendar`, `conversationStats`, `projectStats`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
+ * `assetStats`, `assetFeed`, `assetDomainOverview`, `assetCalendar`, `conversationStats`, `projectStats`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
@@ -666,6 +672,30 @@ export async function fetchAssetFeed(options?: AssetFeedOptions): Promise<AssetF
     });
   }
   return delay(deriveAssetFeed(ASSETS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative asset-domain overview (C474 follow-up) derived from the same
+ * asset/project seeds as the live `/assets/overview` endpoint. Whole-scope counts
+ * and zero-filled breakdowns agree with `/assets/stats` while only
+ * `recent_assets` is bounded by `recent_limit` (matching `/assets/feed`).
+ * Router-style 422 validation, a normalized 404 for an unknown project scope
+ * and the injectable `"assetDomainOverview"` failure domain keep error and empty
+ * states at parity with live mode.
+ */
+export async function fetchAssetDomainOverview(
+  options?: AssetDomainOverviewOptions,
+): Promise<AssetDomainOverview> {
+  failIfEnabled("assetDomainOverview");
+  validateAssetDomainOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(deriveAssetDomainOverview(ASSETS, PROJECTS, REFERENCE_NOW, options));
 }
 
 /**

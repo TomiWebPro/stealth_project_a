@@ -8,6 +8,7 @@ import type { ActivityOverviewOptions } from "./activityOverview";
 import type { CollaborationOverviewOptions } from "./collaborationOverview";
 import type { ActivityStatsOptions } from "./activityStats";
 import type { AssetCalendarOptions } from "./assetCalendar";
+import type { AssetDomainOverviewOptions } from "./assetDomainOverview";
 import type { AssetFeedOptions } from "./assetFeed";
 import type { AssetOverviewOptions } from "./assetOverview";
 import type { VersionOverviewOptions } from "./versionOverview";
@@ -217,6 +218,15 @@ export const queryKeys = {
   assetFeed: {
     feed: (options: AssetFeedOptions = {}) =>
       ["asset-feed", "feed", options.projectId ?? "all", options.limit ?? "all"] as const,
+  },
+  assetDomainOverview: {
+    overview: (options: AssetDomainOverviewOptions = {}) =>
+      [
+        "asset-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
+      ] as const,
   },
   assetCalendar: {
     calendar: (options: AssetCalendarOptions = {}) =>

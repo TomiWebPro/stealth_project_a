@@ -54,6 +54,11 @@ import {
 } from "./collaborationStats";
 import { deriveAssetCalendar, validateAssetCalendarArgs } from "./assetCalendar";
 import type { AssetCalendarOptions } from "./assetCalendar";
+import {
+  deriveAssetDomainOverview,
+  validateAssetDomainOverviewArgs,
+} from "./assetDomainOverview";
+import type { AssetDomainOverviewOptions } from "./assetDomainOverview";
 import { deriveAssetFeed, validateAssetFeedArgs } from "./assetFeed";
 import type { AssetFeedOptions } from "./assetFeed";
 import { deriveAssetOverview, validateAssetOverviewArgs } from "./assetOverview";
@@ -1622,6 +1627,32 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveAssetCalendar(ASSETS, PROJECTS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative asset-domain overview combines the same stats and feed
+  // projections the dedicated endpoints use; mirror the router's 422 validation
+  // and the unknown-project 404 over the shared asset/project seeds. This must
+  // precede the dynamic /assets/{id} branch below.
+  if (path === "/assets/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: AssetDomainOverviewOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateAssetDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveAssetDomainOverview(ASSETS, PROJECTS, REFERENCE_NOW, options);
   }
 
   // Authoritative single-asset overview derives a compact snapshot from the
@@ -3719,6 +3750,19 @@ describe("live vs mock transport parity", () => {
       ["getAssetFeed scoped", (api) => api.getAssetFeed({ projectId: filmId })],
       ["getAssetFeed limited", (api) => api.getAssetFeed({ limit: 2 })],
       ["getAssetFeed scoped and limited", (api) => api.getAssetFeed({ projectId: filmId, limit: 1 })],
+      ["getAssetDomainOverview", (api) => api.getAssetDomainOverview()],
+      [
+        "getAssetDomainOverview scoped",
+        (api) => api.getAssetDomainOverview({ projectId: filmId }),
+      ],
+      [
+        "getAssetDomainOverview limited",
+        (api) => api.getAssetDomainOverview({ recentLimit: 1 }),
+      ],
+      [
+        "getAssetDomainOverview scoped and limited",
+        (api) => api.getAssetDomainOverview({ projectId: filmId, recentLimit: 2 }),
+      ],
       ["getAssetCalendar", (api) => api.getAssetCalendar()],
       ["getAssetCalendar scoped", (api) => api.getAssetCalendar({ projectId: filmId })],
       ["getAssetCalendar typed", (api) => api.getAssetCalendar({ type: "image" })],
@@ -4272,6 +4316,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getAssetFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getAssetFeed({ projectId: emptyId }),
+    );
+    expect(await live.getAssetDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getAssetDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getAssetCalendar({ projectId: emptyId })).toEqual(
       await mockApiClient.getAssetCalendar({ projectId: emptyId }),
@@ -5640,6 +5687,24 @@ describe("live vs mock transport parity", () => {
       expect(liveAssetFeed422).toMatchObject({ status: 422, code: "validation_error" });
     }
 
+    // Both transports 404 identically for an unknown asset-domain-overview project
+    // scope and reject a malformed id / out-of-range recent limit with the same
+    // 422 envelope (C474).
+    const [mockAssetDomainOverview404, liveAssetDomainOverview404] = await Promise.all([
+      mockApiClient.getAssetDomainOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getAssetDomainOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockAssetDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveAssetDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockAssetDomainOverview422, liveAssetDomainOverview422] = await Promise.all([
+        mockApiClient.getAssetDomainOverview(bad).catch((cause) => cause),
+        live.getAssetDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockAssetDomainOverview422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveAssetDomainOverview422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
     // Both transports 404 identically for an unknown asset-calendar project scope
     // and reject a malformed id / invalid type / out-of-range day limit with the
     // same 422 envelope (C390).
@@ -6934,6 +6999,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getJobQueue).toBe("function");
     expect(typeof typed.getAssetStats).toBe("function");
     expect(typeof typed.getAssetFeed).toBe("function");
+    expect(typeof typed.getAssetDomainOverview).toBe("function");
     expect(typeof typed.getAssetCalendar).toBe("function");
     expect(typeof typed.getConversationStats).toBe("function");
     expect(typeof typed.getConversationFeed).toBe("function");
