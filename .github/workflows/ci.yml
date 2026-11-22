@@ -13074,6 +13074,169 @@ jobs:
                     and bool(pubdovlbadbody.get("error", {}).get("request_id")),
                     pubdov_bad_res.text)
 
+          # Authoritative version-domain overview (C496/C498) is the newest
+          # /api/v1 URL the live client calls (getVersionDomainOverview):
+          # GET /versions/overview?project_id=&recent_limit= combines the
+          # /versions/stats whole-scope version-record/versioned-asset/revision
+          # totals, by-version and per-project breakdowns and version recency with
+          # a bounded newest-first /versions/feed page from the same authoritative
+          # asset version store (no second index; the two views cannot drift).
+          # Re-fetch /versions/stats and /versions/feed so the agreement checks
+          # see the same store state, reusing the on-demand registered asset
+          # (v1 + appended v2) seeded above. Only recent_versions is paged; counts,
+          # breakdowns and recency stay whole-scope. Probe the full snapshot shape,
+          # stats/feed agreement, breakdown shapes, newest-first recency, the
+          # recent_limit page-only bound, the optional project scope, the
+          # request-id header and the shared 404/422 envelopes, keeping CI aligned
+          # with the exact /api/v1 URLs the VITE_API_MODE=live client calls as the
+          # repo grows.
+          verov_res = httpx.get(f"{base}/versions/overview", timeout=5)
+          verov_body = verov_res.json() if verov_res.status_code == 200 else {}
+          check("versions/overview 200 snapshot shape",
+                verov_res.status_code == 200 and all(
+                    k in verov_body for k in ("counts", "by_version", "by_project",
+                                             "recent_versions", "newest_version_at",
+                                             "generated_at")),
+                verov_res.text)
+          check("versions/overview counts shape",
+                verov_res.status_code == 200
+                and isinstance(verov_body.get("counts"), dict)
+                and isinstance(verov_body["counts"].get("total_versions"), int)
+                and isinstance(verov_body["counts"].get("total_assets"), int)
+                and isinstance(verov_body["counts"].get("revisions"), int)
+                and verov_body["counts"].get("total_versions", 0) >= 2
+                and verov_body["counts"].get("total_assets", 0) >= 1
+                and verov_body["counts"].get("revisions", 0) >= 1,
+                verov_res.text)
+          check("versions/overview breakdown shapes",
+                verov_res.status_code == 200
+                and isinstance(verov_body.get("by_version"), list)
+                and all(isinstance(v, dict) and "version" in v and "count" in v
+                        for v in verov_body["by_version"])
+                and isinstance(verov_body.get("by_project"), list)
+                and all(isinstance(p, dict) and all(
+                    k in p for k in ("project_id", "versions", "assets"))
+                    for p in verov_body["by_project"]),
+                verov_res.text)
+          verov_stats = httpx.get(f"{base}/versions/stats", timeout=5)
+          verov_stats_body = verov_stats.json() if verov_stats.status_code == 200 else {}
+          check("versions/overview stats agreement",
+                verov_stats.status_code == 200
+                and verov_body.get("counts") == {
+                    "total_versions": verov_stats_body.get("total_versions"),
+                    "total_assets": verov_stats_body.get("total_assets"),
+                    "revisions": verov_stats_body.get("revisions")}
+                and verov_body.get("by_version") == verov_stats_body.get("by_version")
+                and verov_body.get("by_project") == verov_stats_body.get("by_project")
+                and verov_body.get("newest_version_at")
+                    == verov_stats_body.get("newest_version_at"),
+                verov_res.text + " | " + verov_stats.text)
+          verov_full = httpx.get(
+              f"{base}/versions/overview", params={"recent_limit": 50}, timeout=5)
+          verov_full_body = verov_full.json() if verov_full.status_code == 200 else {}
+          verov_feed = httpx.get(f"{base}/versions/feed", params={"limit": 50}, timeout=5)
+          verov_feed_body = verov_feed.json() if verov_feed.status_code == 200 else {}
+          verov_items = verov_full_body.get("recent_versions", [])
+          check("versions/overview feed agreement + shape",
+                verov_full.status_code == 200 and verov_feed.status_code == 200
+                and isinstance(verov_items, list)
+                and len(verov_items) >= 1
+                and verov_items == verov_feed_body.get("items", [])[:len(verov_items)]
+                and all(all(k in i for k in (
+                    "asset_id", "project_id", "project_name", "asset_name",
+                    "asset_type", "version", "created_by", "created_at"))
+                    for i in verov_items),
+                verov_full.text + " | " + verov_feed.text)
+          verov_created_keys = [
+              (i.get("created_at"), i.get("asset_id"), i.get("version"))
+              for i in verov_items]
+          check("versions/overview recent_versions newest-first",
+                verov_full.status_code == 200
+                and verov_created_keys == sorted(verov_created_keys, reverse=True),
+                verov_full.text)
+          if asset_id:
+              verov_derived = [i for i in verov_items if i.get("asset_id") == asset_id]
+              check("versions/overview derived asset versions",
+                    verov_full.status_code == 200
+                    and any(i.get("version", 0) >= 2 for i in verov_derived)
+                    and all(i.get("project_id") == project_id
+                            and isinstance(i.get("project_name"), str)
+                            and i.get("asset_type") == "image"
+                            for i in verov_derived),
+                    verov_full.text)
+          else:
+              check("versions/overview derived setup", False,
+                    "could not obtain an asset for the overview probe")
+          check("versions/overview request-id header",
+                "x-request-id" in {k.lower() for k in verov_res.headers},
+                str(dict(verov_res.headers)))
+          verov_limited = httpx.get(
+              f"{base}/versions/overview", params={"recent_limit": 1}, timeout=5)
+          verov_limited_body = (verov_limited.json()
+                                if verov_limited.status_code == 200 else {})
+          check("versions/overview recent_limit bounds page only",
+                verov_limited.status_code == 200
+                and len(verov_limited_body.get("recent_versions", [])) <= 1
+                and verov_limited_body.get("counts") == verov_body.get("counts")
+                and verov_limited_body.get("by_version") == verov_body.get("by_version")
+                and verov_limited_body.get("by_project") == verov_body.get("by_project")
+                and verov_limited_body.get("newest_version_at")
+                    == verov_body.get("newest_version_at"),
+                verov_limited.text)
+          if project_id:
+              verov_scoped = httpx.get(
+                  f"{base}/versions/overview",
+                  params={"project_id": project_id}, timeout=5)
+              verov_scoped_body = (verov_scoped.json()
+                                   if verov_scoped.status_code == 200 else {})
+              verov_scoped_stats = httpx.get(
+                  f"{base}/versions/stats",
+                  params={"project_id": project_id}, timeout=5)
+              verov_scoped_stats_body = (verov_scoped_stats.json()
+                                         if verov_scoped_stats.status_code == 200 else {})
+              check("versions/overview project scope 200",
+                    verov_scoped.status_code == 200 and verov_scoped_stats.status_code == 200
+                    and verov_scoped_body.get("counts") == {
+                        "total_versions": verov_scoped_stats_body.get("total_versions"),
+                        "total_assets": verov_scoped_stats_body.get("total_assets"),
+                        "revisions": verov_scoped_stats_body.get("revisions")}
+                    and verov_scoped_body.get("by_version")
+                        == verov_scoped_stats_body.get("by_version")
+                    and all(i.get("project_id") == project_id
+                            for i in verov_scoped_body.get("recent_versions", [])),
+                    verov_scoped.text + " | " + verov_scoped_stats.text)
+          else:
+              check("versions/overview project scope setup", False,
+                    "could not obtain a project id")
+          verov_missing = httpx.get(
+              f"{base}/versions/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          verov404body = verov_missing.json() if verov_missing.status_code == 404 else {}
+          check("versions/overview 404 shared envelope",
+                verov_missing.status_code == 404
+                and verov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(verov404body.get("error", {}).get("request_id")),
+                verov_missing.text)
+          verov_bad = httpx.get(
+              f"{base}/versions/overview",
+              params={"project_id": "not-a-uuid"}, timeout=5)
+          verovbadbody = verov_bad.json() if verov_bad.status_code == 422 else {}
+          check("versions/overview 422 malformed id envelope",
+                verov_bad.status_code == 422
+                and verovbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(verovbadbody.get("error", {}).get("request_id")),
+                verov_bad.text)
+          for verov_bad_limit in (0, 51):
+              verov_bad_res = httpx.get(
+                  f"{base}/versions/overview",
+                  params={"recent_limit": verov_bad_limit}, timeout=5)
+              verovlbadbody = verov_bad_res.json() if verov_bad_res.status_code == 422 else {}
+              check(f"versions/overview 422 invalid limit {verov_bad_limit} envelope",
+                    verov_bad_res.status_code == 422
+                    and verovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(verovlbadbody.get("error", {}).get("request_id")),
+                    verov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
