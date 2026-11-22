@@ -12629,6 +12629,140 @@ jobs:
                     and bool(jolbadbody.get("error", {}).get("request_id")),
                     jov_bad_res.text)
 
+          # Authoritative project-domain overview (C483/C485) is the newest
+          # /api/v1 URL the live client calls (getProjectDomainOverview):
+          # GET /projects/overview?org_id=&recent_limit= combines the
+          # /projects/stats whole-scope portfolio counts, zero-filled lifecycle
+          # breakdown and newest-project recency with a bounded newest-first
+          # /projects/feed recent_projects page from the same authoritative
+          # stores (no second index; the two views cannot drift). Re-fetch
+          # /projects/stats and /projects/feed so the agreement checks see the
+          # same store state, reusing the on-demand CI-smoke project so the
+          # recent page is non-empty. Only recent_projects is paged; counts,
+          # breakdown and recency stay whole-scope. An unknown-but-valid org
+          # yields a zero-filled 200 (matching /projects?org_id=), never a 404.
+          # Probe the full snapshot shape, stats/feed agreement, zero-filled
+          # canonical lifecycles, newest-first recency, the recent_limit
+          # page-only bound, the optional org scope, the request-id header and
+          # the shared 422 envelopes, keeping CI aligned with the exact /api/v1
+          # URLs the VITE_API_MODE=live client calls as the repo grows.
+          pov = httpx.get(f"{base}/projects/overview", timeout=5)
+          povbody = pov.json() if pov.status_code == 200 else {}
+          check("projects/overview 200 snapshot shape",
+                pov.status_code == 200 and all(
+                    k in povbody for k in ("counts", "by_lifecycle",
+                                           "recent_projects", "generated_at")),
+                pov.text)
+          check("projects/overview counts shape",
+                pov.status_code == 200
+                and isinstance(povbody.get("counts"), dict)
+                and all(isinstance(povbody["counts"].get(k), int)
+                        for k in ("total", "active", "archived", "total_assets",
+                                  "total_conversations", "total_jobs"))
+                and all(isinstance(povbody["counts"].get(k), (int, float))
+                        for k in ("average_assets_per_project",
+                                  "average_jobs_per_project"))
+                and povbody["counts"].get("total", 0) >= 1,
+                pov.text)
+          check("projects/overview breakdown shapes",
+                pov.status_code == 200
+                and isinstance(povbody.get("by_lifecycle"), list)
+                and all(isinstance(l, dict) and "lifecycle" in l and "count" in l
+                        for l in povbody["by_lifecycle"])
+                and isinstance(povbody.get("recent_projects"), list)
+                and all(all(k in p for k in (
+                    "project_id", "org_id", "org_name", "name", "description",
+                    "lifecycle", "created_by", "created_at", "updated_at"))
+                    for p in povbody["recent_projects"]),
+                pov.text)
+          check("projects/overview zero-filled lifecycles",
+                pov.status_code == 200
+                and {l.get("lifecycle") for l in povbody["by_lifecycle"]} >= {
+                    "active", "archived"},
+                pov.text)
+          pov_stats = httpx.get(f"{base}/projects/stats", timeout=5)
+          postbody = pov_stats.json() if pov_stats.status_code == 200 else {}
+          check("projects/overview stats agreement",
+                pov_stats.status_code == 200
+                and all(povbody.get("counts", {}).get(k) == postbody.get(k)
+                        for k in ("total", "active", "archived", "total_assets",
+                                  "total_conversations", "total_jobs",
+                                  "average_assets_per_project",
+                                  "average_jobs_per_project"))
+                and povbody.get("by_lifecycle") == postbody.get("by_lifecycle")
+                and povbody.get("newest_project_at") == postbody.get("newest_project_at"),
+                pov.text + " | " + pov_stats.text)
+          # Fetch a full page so the on-demand project is included regardless
+          # of how many newer projects later probes submitted.
+          pov_full = httpx.get(
+              f"{base}/projects/overview", params={"recent_limit": 50}, timeout=5)
+          pofbody = pov_full.json() if pov_full.status_code == 200 else {}
+          pov_feed = httpx.get(f"{base}/projects/feed", params={"limit": 50}, timeout=5)
+          poffbody = pov_feed.json() if pov_feed.status_code == 200 else {}
+          pov_items = pofbody.get("recent_projects", [])
+          check("projects/overview feed agreement + shape",
+                pov_full.status_code == 200 and pov_feed.status_code == 200
+                and isinstance(pov_items, list)
+                and len(pov_items) >= 1
+                and pov_items == poffbody.get("items", [])[:len(pov_items)],
+                pov_full.text + " | " + pov_feed.text)
+          pov_created_keys = [p.get("created_at") for p in pov_items]
+          check("projects/overview recent_projects newest-first",
+                pov_created_keys == sorted(pov_created_keys, reverse=True),
+                pov_full.text)
+          if project_id:
+              pov_project = next(
+                  (p for p in pov_items if p.get("project_id") == project_id), None)
+              check("projects/overview derived project",
+                    pov_project is not None
+                    and pov_project.get("lifecycle") in ("active", "archived")
+                    and isinstance(pov_project.get("org_name"), str)
+                    and bool(pov_project.get("org_name")),
+                    pov_full.text)
+          else:
+              check("projects/overview derived setup", False,
+                    "could not obtain a project id for the overview probe")
+          check("projects/overview request-id header",
+                "x-request-id" in {k.lower() for k in pov.headers},
+                str(dict(pov.headers)))
+          pov_limited = httpx.get(
+              f"{base}/projects/overview", params={"recent_limit": 1}, timeout=5)
+          polbody = pov_limited.json() if pov_limited.status_code == 200 else {}
+          check("projects/overview recent_limit bounds page only",
+                pov_limited.status_code == 200
+                and len(polbody.get("recent_projects", [])) <= 1
+                and polbody.get("counts") == povbody.get("counts")
+                and polbody.get("by_lifecycle") == povbody.get("by_lifecycle")
+                and polbody.get("newest_project_at") == povbody.get("newest_project_at"),
+                pov_limited.text)
+          pov_unknown = httpx.get(
+              f"{base}/projects/overview",
+              params={"org_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          poubody = pov_unknown.json() if pov_unknown.status_code == 200 else {}
+          check("projects/overview unknown org zero-filled 200",
+                pov_unknown.status_code == 200
+                and poubody.get("counts", {}).get("total") == 0
+                and poubody.get("recent_projects") == [],
+                pov_unknown.text)
+          pov_bad = httpx.get(
+              f"{base}/projects/overview", params={"org_id": "not-a-uuid"}, timeout=5)
+          povbadbody = pov_bad.json() if pov_bad.status_code == 422 else {}
+          check("projects/overview 422 malformed org envelope",
+                pov_bad.status_code == 422
+                and povbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(povbadbody.get("error", {}).get("request_id")),
+                pov_bad.text)
+          for pov_bad_limit in (0, 51):
+              pov_bad_res = httpx.get(
+                  f"{base}/projects/overview",
+                  params={"recent_limit": pov_bad_limit}, timeout=5)
+              polbadbody = pov_bad_res.json() if pov_bad_res.status_code == 422 else {}
+              check(f"projects/overview 422 invalid limit {pov_bad_limit} envelope",
+                    pov_bad_res.status_code == 422
+                    and polbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(polbadbody.get("error", {}).get("request_id")),
+                    pov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
