@@ -10363,6 +10363,164 @@ jobs:
                     and bool(ecblb.get("error", {}).get("request_id")),
                     ec_bad_limit_res.text)
 
+          # Authoritative daily project calendar (C423/C424) is the newest /api/v1
+          # URL the live client calls (getProjectCalendar). Re-fetch the project
+          # feed (limit 200) so the agreement checks see the same store state, then
+          # probe the snapshot shape, the zero-filled lifecycle breakdown and its
+          # partition invariant, day shapes + newest-first ordering, agreement with
+          # the feed, the org/lifecycle scopes, the limit page bound, the unknown-
+          # org zero-filled 200 and the shared 422 envelopes.
+          pjc_feed = httpx.get(f"{base}/projects/feed", params={"limit": 200}, timeout=5)
+          pjcfbody = pjc_feed.json() if pjc_feed.status_code == 200 else {}
+          pjc = httpx.get(f"{base}/projects/calendar", timeout=5)
+          pjcbody = pjc.json() if pjc.status_code == 200 else {}
+          check("projects/calendar 200 snapshot shape",
+                pjc.status_code == 200 and all(
+                    k in pjcbody for k in ("days", "total", "total_projects",
+                                           "by_lifecycle", "newest_project_at",
+                                           "generated_at"))
+                and isinstance(pjcbody.get("days"), list)
+                and isinstance(pjcbody.get("total"), int) and pjcbody.get("total", -1) >= 0
+                and isinstance(pjcbody.get("total_projects"), int)
+                and pjcbody.get("total_projects", -1) >= 0
+                and isinstance(pjcbody.get("by_lifecycle"), list)
+                and bool(pjcbody.get("generated_at")),
+                pjc.text)
+          check("projects/calendar by_lifecycle breakdown shapes",
+                pjc.status_code == 200
+                and all(isinstance(l, dict) and "lifecycle" in l and "count" in l
+                        and isinstance(l.get("lifecycle"), str) and isinstance(l.get("count"), int)
+                        and l.get("count") >= 0
+                        for l in pjcbody.get("by_lifecycle", [])),
+                pjc.text)
+          pjc_lifecycles = {l.get("lifecycle") for l in pjcbody.get("by_lifecycle", [])}
+          check("projects/calendar by_lifecycle zero-filled canonical lifecycles",
+                pjc.status_code == 200 and pjc_lifecycles >= {"active", "archived"},
+                pjc.text)
+          check("projects/calendar by_lifecycle partitions total_projects",
+                pjc.status_code == 200
+                and sum(l.get("count", 0) for l in pjcbody.get("by_lifecycle", []))
+                    == pjcbody.get("total_projects"),
+                pjc.text)
+          check("projects/calendar day shapes",
+                pjc.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_lifecycle"), list)
+                        and all(isinstance(l, dict) and isinstance(l.get("lifecycle"), str)
+                                and isinstance(l.get("count"), int)
+                                for l in day.get("by_lifecycle", []))
+                        for day in pjcbody.get("days", [])),
+                pjc.text)
+          check("projects/calendar day by_lifecycle partitions count",
+                pjc.status_code == 200
+                and all(sum(l.get("count", 0) for l in day.get("by_lifecycle", []))
+                        == day.get("count") for day in pjcbody.get("days", [])),
+                pjc.text)
+          pjc_dates = [day.get("date") for day in pjcbody.get("days", [])]
+          check("projects/calendar days newest-first",
+                pjc_dates == sorted(pjc_dates, reverse=True),
+                pjc.text)
+          check("projects/calendar totals invariants",
+                pjc.status_code == 200
+                and pjcbody.get("total") == len(pjcbody.get("days", []))
+                and sum(day.get("count", 0) for day in pjcbody.get("days", []))
+                    == pjcbody.get("total_projects"),
+                pjc.text)
+          check("projects/calendar agrees with feed total",
+                pjc.status_code == 200 and pjc_feed.status_code == 200
+                and pjcbody.get("total_projects") == pjcfbody.get("total"),
+                pjc.text)
+          check("projects/calendar newest-project recency",
+                pjc.status_code == 200 and pjc_feed.status_code == 200
+                and pjcbody.get("newest_project_at")
+                    == max((i.get("created_at") for i in pjcfbody.get("items", [])),
+                           default=None),
+                pjc.text)
+          check("projects/calendar derives active days",
+                pjc.status_code == 200 and pjcbody.get("total", 0) >= 1
+                and pjcbody.get("total_projects", 0) >= 1
+                and len(pjcbody.get("days", [])) >= 1,
+                pjc.text)
+          check("projects/calendar request-id header",
+                "x-request-id" in {k.lower() for k in pjc.headers},
+                str(dict(pjc.headers)))
+          pjc_limited = httpx.get(f"{base}/projects/calendar", params={"limit": 1}, timeout=5)
+          pjclb = pjc_limited.json() if pjc_limited.status_code == 200 else {}
+          check("projects/calendar limit=1 page bound",
+                pjc_limited.status_code == 200 and len(pjclb.get("days", [])) <= 1
+                and pjclb.get("total") == pjcbody.get("total")
+                and pjclb.get("total_projects") == pjcbody.get("total_projects"),
+                pjc_limited.text)
+          pjc_life_feed = httpx.get(
+              f"{base}/projects/feed", params={"lifecycle": "active", "limit": 200}, timeout=5)
+          pjclfb = pjc_life_feed.json() if pjc_life_feed.status_code == 200 else {}
+          pjc_life = httpx.get(
+              f"{base}/projects/calendar", params={"lifecycle": "active"}, timeout=5)
+          pjclcb = pjc_life.json() if pjc_life.status_code == 200 else {}
+          check("projects/calendar lifecycle filter 200",
+                pjc_life.status_code == 200
+                and pjclcb.get("total_projects", -1) >= 1
+                and pjclcb.get("total_projects") == pjclfb.get("total")
+                and sum(l.get("count", 0) for l in pjclcb.get("by_lifecycle", []))
+                    == pjclcb.get("total_projects")
+                and all(l.get("count", 0) == 0 for l in pjclcb.get("by_lifecycle", [])
+                        if l.get("lifecycle") != "active"),
+                pjc_life.text)
+          if pf_org:
+              pjc_org = httpx.get(
+                  f"{base}/projects/calendar", params={"org_id": pf_org}, timeout=5)
+              pjcob = pjc_org.json() if pjc_org.status_code == 200 else {}
+              check("projects/calendar org scope 200",
+                    pjc_org.status_code == 200
+                    and 0 <= pjcob.get("total", -1) <= pjcbody.get("total", 0)
+                    and 1 <= pjcob.get("total_projects", -1)
+                        <= pjcbody.get("total_projects", 0)
+                    and sum(l.get("count", 0) for l in pjcob.get("by_lifecycle", []))
+                        == pjcob.get("total_projects"),
+                    pjc_org.text)
+          else:
+              check("projects/calendar org scope setup", False,
+                    "no org id available from the project feed")
+          pjc_unknown_org = httpx.get(
+              f"{base}/projects/calendar",
+              params={"org_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          pjcuob = pjc_unknown_org.json() if pjc_unknown_org.status_code == 200 else {}
+          check("projects/calendar unknown org zero-filled 200",
+                pjc_unknown_org.status_code == 200
+                and pjcuob.get("total") == 0 and pjcuob.get("total_projects") == 0
+                and pjcuob.get("days") == []
+                and not any(l.get("count", 0) for l in pjcuob.get("by_lifecycle", []))
+                and pjcuob.get("newest_project_at") is None,
+                pjc_unknown_org.text)
+          pjc_bad_org = httpx.get(
+              f"{base}/projects/calendar", params={"org_id": "not-a-uuid"}, timeout=5)
+          pjcbob = pjc_bad_org.json() if pjc_bad_org.status_code == 422 else {}
+          check("projects/calendar 422 malformed org id envelope",
+                pjc_bad_org.status_code == 422
+                and pjcbob.get("error", {}).get("code") == "validation_error"
+                and bool(pjcbob.get("error", {}).get("request_id")),
+                pjc_bad_org.text)
+          pjc_bad_life = httpx.get(
+              f"{base}/projects/calendar", params={"lifecycle": "mystery"}, timeout=5)
+          pjcblb = pjc_bad_life.json() if pjc_bad_life.status_code == 422 else {}
+          check("projects/calendar 422 invalid lifecycle envelope",
+                pjc_bad_life.status_code == 422
+                and pjcblb.get("error", {}).get("code") == "validation_error"
+                and bool(pjcblb.get("error", {}).get("request_id")),
+                pjc_bad_life.text)
+          for pjc_bad_limit in (0, 366):
+              pjc_bad_limit_res = httpx.get(
+                  f"{base}/projects/calendar", params={"limit": pjc_bad_limit}, timeout=5)
+              pjcbltbody = pjc_bad_limit_res.json() if pjc_bad_limit_res.status_code == 422 else {}
+              check(f"projects/calendar 422 invalid limit {pjc_bad_limit} envelope",
+                    pjc_bad_limit_res.status_code == 422
+                    and pjcbltbody.get("error", {}).get("code") == "validation_error"
+                    and bool(pjcbltbody.get("error", {}).get("request_id")),
+                    pjc_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
