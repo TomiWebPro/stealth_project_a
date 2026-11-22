@@ -8611,3 +8611,21 @@ this file is the execution checklist.
 
 - 2026-11-22 — `210c4c8` — C500 (backend): added authoritative `GET /api/v1/comments/overview?project_id=&recent_limit=` — a comment-domain dashboard combining `/comments/stats` whole-scope totals, zero-filled reference/per-project/per-author breakdowns and newest-comment recency with a bounded newest-first `/comments/feed` `recent_comments` page over the same authoritative comment store (no second index, views cannot drift); only the recent page bounded by `recent_limit`, optional project scope with shared 404/422 envelopes + request-id, literal path registered before `/comments/{comment_id}/overview`. Contracts mirrored in `frontend/src/types/commentDomainOverview.ts` + types index, README synced; 6 new tests green on memory+sqlite (2379 passed, parity + route guard + tsc clean). Mocks transport, screens rendering and CI live-smoke probe are follow-ups.
 
+- [x] C501 (screens) Render the authoritative version-domain overview (C496/C498/
+  C499 follow-up) via `useVersionDomainOverview`: a reusable
+  `VersionDomainOverviewPanel` with workspace-wide (Home) and project-scoped
+  (project detail, Assets browser) variants, recent page-size chips, five stat
+  cards, zero-filled ascending version and descending per-project breakdowns, and
+  newest-first recent-version rows that deep-link to the asset detail panel
+  (scoping the assets browser to the row's project first), plus loading/error/
+  missing/empty/populated states — every display value derived in tested
+  `versionDomainOverviewHelpers` that reuse the canonical `versionStatsHelpers`/
+  `versionFeedHelpers` view models so the overview cannot drift from those panels.
+  Resolves the C499 screens follow-up. No new route was added. My owned column had
+  no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C501 was added under the Never-empty well. Lint clean, 3722 tests,
+  build green.
+  ✅ 2026-11-22 — `ba1c6db`
+
+- 2026-11-22 — `ba1c6db` — C501 (screens): rendered the authoritative version-domain overview (C496/C498/C499 follow-up) via `useVersionDomainOverview` — new `VersionDomainOverviewPanel` (workspace-wide on Home, project-scoped on project detail and the Assets browser) with recent page-size chips, five stat cards + recent-shown count, zero-filled version-number/per-project breakdowns and newest-first recent-version rows deep-linking to asset detail, plus all five UI states; every display value derived in 19 tested `versionDomainOverviewHelpers` cases bridging to canonical `versionStatsHelpers`/`versionFeedHelpers` so the overview cannot drift from the stats/feed panels. Lint clean/3722 tests/build green. Resolves the C499 screens follow-up.
+
