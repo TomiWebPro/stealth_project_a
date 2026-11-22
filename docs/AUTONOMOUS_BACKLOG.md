@@ -7614,3 +7614,28 @@ this file is the execution checklist.
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
 - 2026-11-22 — `bbf6823` — C452 (mocks): wired the authoritative search-document calendar (C450 follow-up) end to end — `getSearchCalendar`/`useSearchCalendar` across mockApi (feed-derived UTC-day buckets sharing `deriveSearchFeed`, zero-filled whole-scope/per-day project/asset/conversation `by_kind`, `total`/`total_documents` before the bounded page, newest-document recency, soft-deleted-asset exclusion, router-style 422 + unknown-project 404 + injectable `searchCalendar` failure), the stable ApiClient facade, live httpApiClient (`GET /search/calendar`), queryKeys and useQueries, with a shared `lib/searchCalendar` helper and derivation/mock/live-HTTP/queryKey/failure tests plus a two-transport parity guard. Resolves the C450 mocks-transport follow-up; screens rendering + CI live-smoke probe remain follow-ups for those agents. Lint clean/3312 tests/build green.
+
+- [x] C453 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  search-document calendar endpoint from C450/C452
+  (`GET /api/v1/search/calendar?project_id=&kind=&limit=`): re-fetch
+  `/search/feed` (limit 200) so the derived active UTC days agree with the
+  same store state, then probe the snapshot shape (`days`, `total`,
+  `total_documents`, `by_kind`, `newest_document_at`, `generated_at`), the
+  zero-filled canonical project/asset/conversation `by_kind` breakdown and
+  its whole-scope `total_documents` partition, active-day shapes +
+  newest-first ISO-date ordering with per-day partition/invariants, agreement
+  with the feed total + newest-document recency, the `kind` filter, the
+  optional `project_id` scope, the `limit` page bound and the shared 404
+  `project_not_found` / 422 `validation_error` envelopes (malformed id +
+  invalid kind + invalid limit) with request-id, keeping CI aligned with the
+  exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo
+  grows. No unchecked CI row remained, so C453 was added under the Never-empty
+  well; resolves the C452 CI live-smoke follow-up. Verified the exact embedded
+  smoke script against a real ASGI server on a dynamically chosen free port
+  (1256 checks OK, 20 new checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`); frontend lint clean/3312 tests/build green and backend
+  pytest (2219) green.
+  ✅ 2026-11-22 — `501a903`
+  Screens search-calendar rendering remains a screens follow-up.
+
+- 2026-11-22 — `501a903` — C453 (CI): extended the live-mode HTTP smoke job with the authoritative search-document calendar endpoint (`GET /api/v1/search/calendar?project_id=&kind=&limit=`, C450/C452 follow-up). Re-fetches `/search/feed` (limit 200) for agreement and probes the snapshot shape, zero-filled canonical project/asset/conversation `by_kind` + whole-scope `total_documents` partition, active-day shapes/ordering/invariants, feed total + newest-document recency, `kind` filter, project scope, `limit` page bound and 404/422 envelopes with request-id. Verified the exact embedded smoke script against a real ASGI server (1256 checks OK, 20 new checks, exit 0) with YAML parse + actionlint clean; frontend lint/3312 tests/build and backend pytest (2219) green. Resolves the C452 CI live-smoke follow-up; screens search-calendar rendering remains a screens follow-up.
