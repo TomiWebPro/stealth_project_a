@@ -37,6 +37,7 @@ import { RetryFeedPanel } from "../jobs/RetryFeedPanel";
 import { RetryOverviewPanel } from "../jobs/RetryOverviewPanel";
 import { RetryStatsPanel } from "../jobs/RetryStatsPanel";
 import { ConversationCalendarPanel } from "../chat/ConversationCalendarPanel";
+import { ConversationDomainOverviewPanel } from "../chat/ConversationDomainOverviewPanel";
 import { ConversationFeedPanel } from "../chat/ConversationFeedPanel";
 import { ConversationStatsPanel } from "../chat/ConversationStatsPanel";
 import { MessageCalendarPanel } from "../chat/MessageCalendarPanel";
@@ -439,6 +440,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project conversation stats"
         description="Authoritative message metrics scoped to this project."
+      />
+      <ConversationDomainOverviewPanel
+        projectId={projectId}
+        title="Project conversation overview"
+        description="Authoritative conversation counts, breakdowns and newest threads scoped to this project."
       />
       <ConversationFeedPanel
         projectId={projectId}

@@ -36,6 +36,7 @@ import { VersionFeedPanel } from "../assets/VersionFeedPanel";
 import { VersionOverviewPanel } from "../assets/VersionOverviewPanel";
 import { VersionStatsPanel } from "../assets/VersionStatsPanel";
 import { ConversationCalendarPanel } from "../chat/ConversationCalendarPanel";
+import { ConversationDomainOverviewPanel } from "../chat/ConversationDomainOverviewPanel";
 import { ConversationFeedPanel } from "../chat/ConversationFeedPanel";
 import { ConversationStatsPanel } from "../chat/ConversationStatsPanel";
 import { MessageCalendarPanel } from "../chat/MessageCalendarPanel";
@@ -231,6 +232,10 @@ export function HomeScreen() {
         <ConversationStatsPanel
           title="Workspace conversation stats"
           description="Authoritative message metrics across every project in the workspace."
+        />
+        <ConversationDomainOverviewPanel
+          title="Workspace conversation overview"
+          description="Authoritative conversation counts, breakdowns and newest threads across every project in the workspace."
         />
         <ConversationFeedPanel
           title="Workspace conversations"

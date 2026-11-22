@@ -17,6 +17,7 @@ import { EmptyState, Skeleton } from "../../ui/Feedback";
 import { AudioPanel } from "../audio/AudioPanel";
 import { formatRelative } from "../home/format";
 import { ConversationCalendarPanel } from "./ConversationCalendarPanel";
+import { ConversationDomainOverviewPanel } from "./ConversationDomainOverviewPanel";
 import { ConversationOverviewPanel } from "./ConversationOverviewPanel";
 import { ConversationStatsPanel } from "./ConversationStatsPanel";
 import { MessageCalendarPanel } from "./MessageCalendarPanel";
@@ -332,6 +333,11 @@ export function ChatScreen() {
             projectId={selectedProjectId}
             title="Project conversation stats"
             description="Authoritative message metrics scoped to the selected project."
+          />
+          <ConversationDomainOverviewPanel
+            projectId={selectedProjectId}
+            title="Project conversation overview"
+            description="Authoritative conversation counts, breakdowns and newest threads scoped to the selected project."
           />
           <ConversationCalendarPanel
             projectId={selectedProjectId}
