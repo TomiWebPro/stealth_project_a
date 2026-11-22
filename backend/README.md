@@ -469,6 +469,14 @@ All paths are prefixed with `/api/v1`.
   `(created_at, user_id)` tie-break; the `org_id` scope narrows only the membership
   counts while the account list stays global (matching `/users/stats?org_id=`),
   with shared 404-free/422 envelopes
+  `GET /users/calendar?org_id=&limit=` — authoritative newest-first page of active
+  UTC account-registration days derived from the same feed projection (date,
+  account count and zero-filled avatar-coverage breakdown per day; whole-scope
+  day/account/membership totals, overall avatar breakdown and newest-account
+  recency; only active days emitted, newest-first ISO ordering and `total`/
+  `total_users` before the bounded `limit` page); `org_id` narrows only the
+  membership total while account identity stays global, with a shared 422
+  envelope
   `GET /orgs/{org_id}/members/{user_id}/overview?recent_limit=` — authoritative
   single-membership snapshot (joined org/user identity, role + join date,
   whole-scope project/conversation/comment/presence activity scoped to the org,

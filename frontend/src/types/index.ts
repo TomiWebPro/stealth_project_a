@@ -97,6 +97,7 @@ export * from "./uploadOverview";
 export * from "./userOverview";
 export * from "./userFeed";
 export * from "./userStats";
+export * from "./userCalendar";
 export * from "./membershipFeed";
 export * from "./membershipStats";
 export * from "./membershipCalendar";

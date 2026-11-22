@@ -119,6 +119,7 @@ from .repositories.upload_calendar import UploadCalendarRepository
 from .repositories.upload_overview import UploadOverviewRepository
 from .repositories.upload_stats import UploadStatsRepository
 from .repositories.user_feed import UserFeedRepository
+from .repositories.user_calendar import UserCalendarRepository
 from .repositories.user_overview import UserOverviewRepository
 from .repositories.user_stats import UserStatsRepository
 from .repositories.membership_feed import MembershipFeedRepository
@@ -414,6 +415,12 @@ def get_user_feed_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> UserFeedRepository:
     return repositories.user_feed
+
+
+def get_user_calendar_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> UserCalendarRepository:
+    return repositories.user_calendar
 
 
 def get_user_overview_repository(
@@ -1087,6 +1094,7 @@ __all__ = [
     "get_upload_overview_repository",
     "get_upload_stats_repository",
     "get_user_feed_repository",
+    "get_user_calendar_repository",
     "get_user_overview_repository",
     "get_user_stats_repository",
     "get_membership_feed_repository",

@@ -112,6 +112,7 @@ from .upload_calendar import UploadCalendarRepository
 from .upload_overview import UploadOverviewRepository
 from .upload_stats import UploadStatsRepository
 from .user_feed import UserFeedRepository
+from .user_calendar import UserCalendarRepository
 from .user_overview import UserOverviewRepository
 from .user_stats import UserStatsRepository
 from .membership_feed import MembershipFeedRepository
@@ -167,6 +168,7 @@ class Repositories:
     upload_overview: UploadOverviewRepository
     upload_stats: UploadStatsRepository
     user_feed: UserFeedRepository
+    user_calendar: UserCalendarRepository
     user_overview: UserOverviewRepository
     user_stats: UserStatsRepository
     membership_feed: MembershipFeedRepository
@@ -296,8 +298,9 @@ class Repositories:
         upload_overview = UploadOverviewRepository(store, projects, clock=clock)
         upload_stats = UploadStatsRepository(store, projects, clock=clock)
         user_feed = UserFeedRepository(store, clock=clock)
-        user_overview = UserOverviewRepository(store, clock=clock)
         user_stats = UserStatsRepository(store, clock=clock)
+        user_calendar = UserCalendarRepository(user_feed, user_stats, clock=clock)
+        user_overview = UserOverviewRepository(store, clock=clock)
         membership_feed = MembershipFeedRepository(store, clock=clock)
         membership_stats = MembershipStatsRepository(store, clock=clock)
         membership_calendar = MembershipCalendarRepository(membership_feed, clock=clock)
@@ -433,6 +436,7 @@ class Repositories:
             upload_overview=upload_overview,
             upload_stats=upload_stats,
             user_feed=user_feed,
+            user_calendar=user_calendar,
             user_overview=user_overview,
             user_stats=user_stats,
             membership_feed=membership_feed,

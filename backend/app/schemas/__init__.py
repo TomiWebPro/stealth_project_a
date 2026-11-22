@@ -551,6 +551,12 @@ from .user_overview import (
 from .user_stats import (
     UserStats,
 )
+from .user_calendar import (
+    UserAvatar,
+    UserAvatarCount,
+    UserCalendar,
+    UserCalendarDay,
+)
 from .membership_feed import (
     MembershipFeed,
     MembershipFeedItem,
@@ -1057,6 +1063,11 @@ __all__ = [
     "UserFeedItem",
     # user stats
     "UserStats",
+    # user calendar
+    "UserAvatar",
+    "UserAvatarCount",
+    "UserCalendar",
+    "UserCalendarDay",
     # membership feed
     "MembershipFeed",
     "MembershipFeedItem",
