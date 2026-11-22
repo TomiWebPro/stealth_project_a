@@ -8115,3 +8115,27 @@ this file is the execution checklist.
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
 - 2026-11-22 — `6240d60` — C476 (mocks): wired the authoritative asset-domain overview (C474 follow-up) end to end — `getAssetDomainOverview`/`useAssetDomainOverview` across mockApi (reusing `lib/assetStats` + `lib/assetFeed` derivations over the shared asset/project seeds with only `recent_assets` paged, router-style 422 + unknown-project 404 + injectable `assetDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /assets/overview`), `queryKeys` and `useQueries`, with a shared `lib/assetDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean/3507 tests/build green. Resolves the C474 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
+
+- [x] C477 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  asset-domain overview endpoint from C474/C476
+  (`GET /api/v1/assets/overview?project_id=&recent_limit=`), the CI follow-up
+  to the newest live-wired `/api/v1` URL. Reuses the on-demand asset registered
+  in the tags/impact probe (and enriched by the later version/publish probes) so
+  the snapshot has real counts and a non-empty recent page, then probes the full
+  snapshot shape, the stats-shared whole-scope counts and zero-filled
+  type/status breakdowns, agreement with a re-fetched `/assets/stats` and
+  `/assets/feed`, the derived asset's identity, newest-first recency, the
+  `recent_limit` page-only bound, the optional `project_id` scope, the
+  request-id header and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes (malformed id + invalid limit 0/51). No unchecked
+  CI row remained (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C477 was added under the Never-empty well; resolves the C474/C476
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a
+  real ASGI server on a dynamically chosen free port (1357 checks OK, 16 new
+  assets/overview checks, exit 0) with actionlint v1.7.12 (`-shellcheck=`, no
+  findings); both suites green (frontend lint clean/3507 tests/build, backend
+  pytest 2303).
+  ✅ 2026-11-22 — `efd87f1`
+  Screens asset-domain overview rendering remains a screens follow-up.
+
+- 2026-11-22 — `efd87f1` — C477 (CI): extended the live-mode HTTP smoke job with the authoritative asset-domain overview (`GET /api/v1/assets/overview?project_id=&recent_limit=`, C474/C476 follow-up), reusing the on-demand asset; probes the snapshot shape, stats-shared whole-scope counts and zero-filled type/status breakdowns, stats/feed agreement, the derived asset's identity, newest-first recency, the recent_limit page-only bound, the project scope, the request-id header and the shared 404/422 envelopes (malformed id + invalid limit 0/51). Verified the exact embedded smoke script against a real ASGI server on a free port (1357 checks OK, 16 new checks, exit 0) with actionlint clean; both suites green (frontend lint/3507 tests/build, backend pytest 2303). Resolves the C474/C476 CI live-smoke follow-up; screens rendering remains a screens follow-up.
