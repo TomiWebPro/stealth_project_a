@@ -7360,3 +7360,25 @@ this file is the execution checklist.
   pytest 2175). Screens membership-calendar rendering remains a screens
   follow-up.
   ✅ 2026-11-22 — `3e874db`
+
+- [x] C441 (backend) Authoritative extension-installation calendar API:
+  `GET /api/v1/extensions/calendar?type=&status=&limit=` derives a newest-first
+  page of active UTC calendar days from the same authoritative extension feed
+  `/extensions/feed` reads (no second index; installations bucketed by their
+  `installed_at` UTC day, so the calendar agrees with the feed and
+  `/extensions/stats`), each day with an ISO date, installation count and a
+  zero-filled canonical capability/ui/provider/runtime/bundle `by_type`
+  breakdown reusing `ExtensionTypeCount`, plus whole-scope `total`/
+  `total_extensions` and `by_type` counted before the bounded 1..365 `limit`
+  page and newest-install recency; optional `type`/`status` scopes with shared
+  422 `validation_error` envelopes and request-id on all paths. Completes the
+  extension family (feed/stats/overview/calendar). `ExtensionCalendar`/
+  `ExtensionCalendarDay` mirrored in `frontend/src/types/extensionCalendar.ts`
+  + exported from the types index, README endpoint list synced, 7 tests × 2
+  storage backends green (14 new; 2189 passed, contract parity + route-surface
+  guard). Mocks/screens/CI wiring of the calendar is a follow-up. My owned
+  backend column had no unchecked items (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C441 was added under the Never-empty
+  well. ✅ 2026-11-22 — `954cb7a`
+
+- 2026-11-22 — `954cb7a` — C441 (backend): added authoritative `GET /api/v1/extensions/calendar?type=&status=&limit=` — a newest-first page of active UTC calendar days derived fresh from the same extension feed `/extensions/feed` reads (no second index; installations bucketed by `installed_at`, missing install times excluded, agreeing with the feed and `/extensions/stats`), each day with an ISO date, count and a zero-filled capability/ui/provider/runtime/bundle `by_type` reusing `ExtensionTypeCount`, plus whole-scope `total`/`total_extensions`/`by_type` before the bounded 1..365 page and newest-install recency; optional `type`/`status` scopes, shared 422 envelope + request-id. Completes the extension family (feed/stats/overview/calendar). Contracts mirrored in `frontend/src/types/extensionCalendar.ts`, README synced, 7 tests × 2 backends green (2189 passed, parity + route guard clean). Mocks/screens/CI wiring of the calendar are follow-ups.
