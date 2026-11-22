@@ -8287,3 +8287,31 @@ this file is the execution checklist.
 
 - 2026-11-22 — `3caa0d6` — C485 (mocks): wired the authoritative project-domain overview (C483 follow-up) end to end — `getProjectDomainOverview`/`useProjectDomainOverview` across mockApi (reusing `lib/projectStats` + `lib/projectFeed` derivations over the shared project/asset/conversation/job/organization seeds with only `recent_projects` paged, router-style 422 + zero-filled unknown-org snapshot + injectable `projectDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /projects/overview`), `queryKeys` and `useQueries`, with a shared `lib/projectDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports and the sequential parity timeout raised to fit the four new matrix cases. Lint clean/3585 tests/build green. Resolves the C483 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
 
+- [x] C486 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  project-domain overview endpoint from C483/C485
+  (`GET /api/v1/projects/overview?org_id=&recent_limit=`), the newest live-wired
+  `/api/v1` URL the `VITE_API_MODE=live` client calls (`getProjectDomainOverview`).
+  Re-fetch `/projects/stats` and `/projects/feed` (reusing the on-demand CI-smoke
+  project) so the agreement checks see the same store state, then probe the
+  snapshot shape (`counts`/`by_lifecycle`/`recent_projects`/`generated_at`), the
+  whole-scope portfolio counts and their exact agreement with `/projects/stats`
+  (including the zero-filled active/archived lifecycle breakdown and
+  newest-project recency), the `recent_projects` page shape and agreement with
+  `/projects/feed` with newest-first `(created_at, project_id)` ordering, the
+  derived on-demand project, the `recent_limit=1` page-only bound (counts and
+  breakdown unchanged), the optional `org_id` scope (an unknown-but-valid org
+  yields a zero-filled 200, matching `/projects?org_id=`, never a 404), the
+  request-id header and the shared 422 `validation_error` envelopes (malformed
+  id + invalid limit 0/51) — keeping CI aligned with the exact `/api/v1` URLs as
+  the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C486 was added under the Never-empty
+  well; resolves the C483/C485 CI live-smoke follow-up. Verified the exact
+  embedded smoke script against a real ASGI server on a dynamically chosen free
+  port (1386 checks OK, 14 new projects/overview checks, exit 0) with YAML parse
+  + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend
+  lint clean/3585 tests/build, backend pytest 2327). Screens project-domain
+  overview rendering remains a screens follow-up.
+  ✅ 2026-11-22 — `eca52df`
+
+- 2026-11-22 — `eca52df` — C486 (CI): extended the live-mode HTTP smoke job with the authoritative project-domain overview (`GET /api/v1/projects/overview?org_id=&recent_limit=`, C483/C485 follow-up), reusing the on-demand CI-smoke project and re-fetching `/projects/stats` + `/projects/feed` for agreement; probes the snapshot shape, whole-scope portfolio counts and their exact stats agreement, zero-filled active/archived lifecycle breakdown and newest-project recency, the recent-projects page shape + feed agreement + newest-first ordering, the derived project, the recent_limit page-only bound, the unknown-org zero-filled 200, the request-id header and the shared 422 envelopes (malformed org + invalid limit 0/51). Verified the exact embedded smoke script against a real ASGI server (1386 checks OK, 14 new checks, exit 0) with YAML parse + actionlint clean; both suites green (frontend lint/3585 tests/build, backend 2327). Resolves the C483/C485 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
