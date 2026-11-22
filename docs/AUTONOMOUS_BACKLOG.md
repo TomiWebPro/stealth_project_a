@@ -8250,3 +8250,19 @@ this file is the execution checklist.
 
 - 2026-11-22 — `71735b6` — C483 (backend): added the authoritative project-domain overview (`GET /api/v1/projects/overview?org_id=&recent_limit=`) — new Pydantic contracts + TS mirror, a repository combining `ProjectStatsRepository.stats` + `ProjectFeedRepository.feed` (so the snapshot cannot drift from those views), a literal router mounted before the UUID-templated project routes, full DI/repos/README wiring and success/failure tests (empty/agreement/org-scope/unknown-org/limit-bound/live-derivation/422). Full backend suite 2327 passed, contract parity + route-surface guard + frontend tsc clean. Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents.
 
+- [x] C484 (screens) Render the authoritative job-domain overview (C479/C481/C482
+  follow-up) via `useJobDomainOverview`: a reusable `JobDomainOverviewPanel` with
+  workspace-wide (Jobs) and project-scoped (project detail) variants, recent
+  page-size chips, five whole-scope stat cards plus a recent-shown count, zero-filled
+  status and busiest-first per-operation breakdowns, and newest-first recent-job
+  rows deep-linking to project detail, plus loading/error/missing/empty/populated
+  states — every display value derived in tested `jobDomainOverviewHelpers` that
+  reuse the canonical `jobStatsHelpers`/`jobFeedHelpers` view models so the
+  overview cannot drift from those panels. Resolves the C482 screens follow-up.
+  No new route was added. My owned column had no unchecked rows (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C484 was added under the
+  Never-empty well. Lint clean, 3565 tests, build green.
+  ✅ 2026-11-22 — `1210ff2`
+
+- 2026-11-22 — `1210ff2` — C484 (screens): rendered the authoritative job-domain overview (C479/C481/C482 follow-up) via `useJobDomainOverview` — new `JobDomainOverviewPanel` (workspace-wide on Jobs, project-scoped on project detail) with recent page-size chips, five whole-scope stat cards + recent-shown count, zero-filled status and busiest-first per-operation breakdowns and newest-first recent-job rows that deep-link to project detail, plus all five UI states; every display value derived in tested `jobDomainOverviewHelpers` cases that bridge to the canonical `jobStatsHelpers`/`jobFeedHelpers` view models so the overview cannot drift from the stats/feed panels. Lint clean/3565 tests/build green. Resolves the C482 screens follow-up.
+
