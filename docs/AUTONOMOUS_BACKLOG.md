@@ -8315,7 +8315,7 @@ this file is the execution checklist.
 
 - 2026-11-22 — `eca52df` — C486 (CI): extended the live-mode HTTP smoke job with the authoritative project-domain overview (`GET /api/v1/projects/overview?org_id=&recent_limit=`, C483/C485 follow-up), reusing the on-demand CI-smoke project and re-fetching `/projects/stats` + `/projects/feed` for agreement; probes the snapshot shape, whole-scope portfolio counts and their exact stats agreement, zero-filled active/archived lifecycle breakdown and newest-project recency, the recent-projects page shape + feed agreement + newest-first ordering, the derived project, the recent_limit page-only bound, the unknown-org zero-filled 200, the request-id header and the shared 422 envelopes (malformed org + invalid limit 0/51). Verified the exact embedded smoke script against a real ASGI server (1386 checks OK, 14 new checks, exit 0) with YAML parse + actionlint clean; both suites green (frontend lint/3585 tests/build, backend 2327). Resolves the C483/C485 CI live-smoke follow-up; screens rendering remains a screens follow-up.
 
-- [x] C487 (screens) Render the authoritative project-domain overview (C483/C485/
+- [x] C489 (screens) Render the authoritative project-domain overview (C483/C485/
   C486 follow-up) via `useProjectDomainOverview`: a reusable
   `ProjectDomainOverviewPanel` with workspace-wide (Projects) and org-scoped
   (Workspaces) variants, recent page-size chips, five whole-scope stat cards plus
@@ -8328,11 +8328,11 @@ this file is the execution checklist.
   (the endpoint takes `org_id`, not `project_id`), so no project-detail variant
   was added and no new route was introduced. Resolves the C486 screens follow-up.
   My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
-  owned by other agents), so C487 was added under the Never-empty well. Lint
+  owned by other agents), so C489 was added under the Never-empty well. Lint
   clean, 3604 tests, build green.
   ✅ 2026-11-22 — `0629208`
 
-- 2026-11-22 — `0629208` — C487 (screens): rendered the authoritative project-domain overview (C483/C485/C486 follow-up) via `useProjectDomainOverview` — new `ProjectDomainOverviewPanel` (workspace-wide on Projects, org-scoped on Workspaces) with recent page-size chips, five stat cards + recent-shown count, zero-filled lifecycle/cross-domain breakdowns with per-project averages and newest-first recent-project rows deep-linking to project detail, plus all five UI states; every display value derived in tested `projectDomainOverviewHelpers` bridging to canonical `projectStatsHelpers`/`projectFeedHelpers` so the overview cannot drift from those panels. Scope is org-only, so no project-detail variant or new route. Resolves the C486 screens follow-up. Lint clean/3604 tests/build green.
+- 2026-11-22 — `0629208` — C489 (screens): rendered the authoritative project-domain overview (C483/C485/C486 follow-up) via `useProjectDomainOverview` — new `ProjectDomainOverviewPanel` (workspace-wide on Projects, org-scoped on Workspaces) with recent page-size chips, five stat cards + recent-shown count, zero-filled lifecycle/cross-domain breakdowns with per-project averages and newest-first recent-project rows deep-linking to project detail, plus all five UI states; every display value derived in tested `projectDomainOverviewHelpers` bridging to canonical `projectStatsHelpers`/`projectFeedHelpers` so the overview cannot drift from those panels. Scope is org-only, so no project-detail variant or new route. Resolves the C486 screens follow-up. Lint clean/3604 tests/build green.
 
 - [x] C488 (backend) Authoritative conversation-domain overview API:
   `GET /api/v1/conversations/overview?project_id=&recent_limit=` derives a compact
@@ -8351,7 +8351,7 @@ this file is the execution checklist.
   follow-up. My owned backend column had no unchecked items (only the repo-wide C6
   docs pass remains, owned by other agents), so C488 was added under the Never-empty
   well. (Code commit message labels this slice C487; the canonical backlog id is
-  C488 because a sibling screens agent claimed C487 mid-run.)
+  C488 because a sibling screens agent claimed C488 mid-run.)
   ✅ 2026-11-22 — `44d951e`
 
 - 2026-11-22 — `44d951e` — C488 (backend): added the authoritative conversation-domain overview (`GET /api/v1/conversations/overview?project_id=&recent_limit=`) — new Pydantic contracts + TS mirror, a repository combining `ConversationStatsRepository.stats` + `ConversationFeedRepository.feed` (so the snapshot cannot drift from those views), a literal router mounted before the UUID-templated conversation routes, full DI/repos/README wiring and success/failure tests (empty/agreement/project-scope/unknown-project-404/limit-bound/live-derivation/422). Full backend suite 2339 passed, contract parity + route-surface guard + frontend tsc clean. Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents.
