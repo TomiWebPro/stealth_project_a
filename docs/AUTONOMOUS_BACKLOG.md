@@ -6722,6 +6722,24 @@ this file is the execution checklist.
   (only the repo-wide C6 docs pass remains, owned by other agents), so C434 was
   added under the Never-empty well. ✅ 2026-11-22 — `6f8ff97`
 
+- [x] C435 (screens) Render the authoritative asset lineage calendar (C430/C432/C433
+  follow-up) via `useLineageCalendar`: a reusable `LineageCalendarPanel` on Projects
+  (workspace-wide) and project detail (project-scoped) with active-day page-size
+  filter chips wired to the endpoint's `limit` param, four zero-filled headline cards
+  (active days, relationships, busiest day, newest link), a UTC Sunday-first 12-week
+  heatmap with intensity legend, a zero-filled derived_from/variant_of/uses_input/
+  related_to/duplicate_of relationship-type legend and newest-first active-day rows
+  with stacked per-type composition bars, plus explicit loading/error/missing/empty/
+  populated states — every display value derived in 11 tested `lineageCalendarHelpers`
+  cases that reuse the canonical relationship-type order/labels/tones from
+  `lib/lineageStats` and `lineageStatsHelpers` and the shared heatmap palette/day
+  labels from `activityCalendarHelpers`, so the view cannot drift from the lineage
+  stats/feed views; read-only (no calendar-day detail route), no new route was added.
+  Resolves the C433 screens follow-up. My owned column had no unchecked rows (only
+  the repo-wide C6 docs pass remains, owned by other agents), so C435 was added under
+  the Never-empty well. Lint clean, 3181 tests (233 files), build green.
+  ✅ 2026-11-22 — `27ea42d`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -7199,3 +7217,5 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `1a40be1`
 - 2026-11-22 — `6f8ff97` — C434 (backend): added authoritative `GET /api/v1/orchestration/calendar?project_id=&kind=&limit=` — a newest-first page of active UTC calendar days derived fresh from the same authoritative plan/run feed `/orchestration/feed` reads (no second index; runs joined to plans for project attribution, orphan runs excluded, so the calendar agrees with both the feed and `/orchestration/stats`), each day with an ISO date, item count and a zero-filled canonical plan/run `by_kind` breakdown, plus whole-scope day/item totals, an overall `by_kind` and newest-item recency before the bounded 1..365 `limit` page; only active days emitted, newest-first ISO ordering and `total`/`total_items` counted before the page; optional `project_id` (unknown → shared 404 `project_not_found`) and `kind` filters with shared 422 `validation_error` envelopes + request-id, literal calendar path registered before the orchestration router. Completes the orchestration family (stats/feed/overview/calendar). `OrchestrationCalendar`/`OrchestrationCalendarDay`/`OrchestrationCalendarKindCount` mirrored in `frontend/src/types/orchestrationCalendar.ts` + exported from the types index, README endpoint list synced, 7 tests × 2 storage backends green (2161 passed, contract parity + route-surface guard + frontend tsc clean). Mocks/screens/CI wiring of the calendar is a follow-up. My owned backend column had no unchecked items (only the repo-wide C6 docs pass remains, owned by other agents), so C434 was added under the Never-empty well.
   ✅ 2026-11-22 — `6f8ff97`
+- 2026-11-22 — `27ea42d` — C435 (screens): rendered the authoritative asset lineage calendar (C430/C432/C433 follow-up) via `useLineageCalendar` — a reusable `LineageCalendarPanel` on Projects (workspace-wide) and project detail (project-scoped) with active-day page-size chips wired to the endpoint's `limit` param, four zero-filled headline cards (active days, relationships, busiest day, newest link), a UTC Sunday-first 12-week heatmap with intensity legend, a zero-filled derived_from/variant_of/uses_input/related_to/duplicate_of relationship-type legend and newest-first active-day rows with stacked per-type composition bars, plus explicit loading/error/missing/empty/populated states. Every display value is derived in 11 tested `lineageCalendarHelpers` cases that reuse the canonical relationship-type order/labels/tones from `lib/lineageStats` and `lineageStatsHelpers` plus the shared heatmap palette/day labels from `activityCalendarHelpers`, so the view cannot drift from the lineage stats/feed views; read-only (no calendar-day detail route) and no new route was added. Resolves the C433 screens follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C435 was added under the Never-empty well. Lint clean, 3181 tests (233 files), build green.
+  ✅ 2026-11-22 — `27ea42d`
