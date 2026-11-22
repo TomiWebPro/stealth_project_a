@@ -8956,3 +8956,21 @@ this file is the execution checklist.
   ✅ 2026-11-23 — `0743abd`
 
 - 2026-11-23 — `0743abd` — C518 (screens): rendered the authoritative activity-domain overview (C513/C515/C516 follow-up) via `useActivityDomainOverview` — new `ActivityDomainOverviewPanel` (workspace-wide on Home, project-scoped on project detail) with recent-page chips, four canonical activity cards + recent-shown card, zero-filled per-kind/per-project breakdowns and newest-first recent-event rows deep-linking to project detail, plus all five UI states; every display value derived in 16 tested `activityDomainOverviewHelpers` cases bridging to canonical `activityStatsHelpers`/`activityHelpers` so the overview cannot drift from the activity stats/feed panels. Lint clean/3870 tests/build green. Resolves the C513/C515 screens follow-up.
+
+- [x] C519 (mocks) Wire the authoritative provider-domain overview API (C517
+  follow-up) end to end: expose `getProviderDomainOverview` /
+  `useProviderDomainOverview` atomically across mockApi (stats/feed-shared
+  derivation reusing `deriveProviderStats` + `deriveProviderFeed` over the shared
+  provider seeds, both filters narrowing the whole snapshot, only `providers`
+  bounded by `limit` with the router's 1–50 default 5, router-style 422 for an
+  invalid location/status/limit + injectable `providerDomainOverview` failure),
+  the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /providers/overview?location=&status=&limit=`), `queryKeys` and
+  `useQueries`, with a shared `lib/providerDomainOverview` derivation/validation
+  helper and derivation/mock/live/query-key/parity/failure-domain tests; parity
+  guard extended to both transports. Resolves the C517 mocks-transport follow-up.
+  My owned column had no unchecked rows, so C519 was added under the Never-empty
+  well. Lint clean, 3890 tests, build green.
+  ✅ 2026-11-23 — `8b3c8ae`
+
+- 2026-11-23 — `8b3c8ae` — C519 (mocks): wired the authoritative provider-domain overview (C517 follow-up) end to end — `getProviderDomainOverview`/`useProviderDomainOverview` across mockApi (stats/feed-shared derivation reusing `deriveProviderStats` + `deriveProviderFeed` over the shared provider seeds, both filters narrowing the whole snapshot, only `providers` paged by `limit` with the router's 1–50/default-5 bound, router-style 422 + injectable `providerDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /providers/overview?location=&status=&limit=`), `queryKeys` and `useQueries`, with a shared `lib/providerDomainOverview` helper and derivation/mock/live/query-key/parity/failure-domain tests; parity guard extended to both transports. Lint clean/3890 tests/build green. Screens rendering + CI live-smoke probe are follow-ups for those agents.
