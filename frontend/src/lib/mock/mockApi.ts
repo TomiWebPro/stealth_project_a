@@ -191,6 +191,11 @@ import {
 } from "../orchestrationFeed";
 import type { OrchestrationFeedOptions } from "../orchestrationFeed";
 import {
+  deriveOrchestrationCalendar,
+  validateOrchestrationCalendarArgs,
+} from "../orchestrationCalendar";
+import type { OrchestrationCalendarOptions } from "../orchestrationCalendar";
+import {
   deriveOrchestrationStats,
   validateOrchestrationStatsArgs,
 } from "../orchestrationStats";
@@ -352,6 +357,7 @@ import type {
   OrganizationStats,
   UserFeed,
   UserStats,
+  OrchestrationCalendar,
   OrchestrationFeed,
   OrchestrationRun,
   OrchestrationStats,
@@ -458,7 +464,7 @@ function delay<T>(value: T): Promise<T> {
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
  * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
- * `lineageStats`, `lineageFeed`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
+ * `lineageStats`, `lineageFeed`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
@@ -1481,6 +1487,30 @@ export async function fetchOrchestrationFeed(
   }
   return delay(
     deriveOrchestrationFeed(ORCHESTRATION_PLANS, ORCHESTRATION_RUNS, PROJECTS, REFERENCE_NOW, options),
+  );
+}
+
+/**
+ * Authoritative orchestration calendar (C434) derived from the same plan/run/
+ * project seeds as the live `/orchestration/calendar` endpoint. Router-style 422
+ * validation (project id / kind / limit), a normalized 404 for an unknown project
+ * scope and the `"orchestrationCalendar"` failure domain keep error and empty
+ * states at parity with live mode.
+ */
+export async function fetchOrchestrationCalendar(
+  options?: OrchestrationCalendarOptions,
+): Promise<OrchestrationCalendar> {
+  failIfEnabled("orchestrationCalendar");
+  validateOrchestrationCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveOrchestrationCalendar(ORCHESTRATION_PLANS, ORCHESTRATION_RUNS, PROJECTS, REFERENCE_NOW, options),
   );
 }
 

@@ -68,6 +68,7 @@ import type { UserFeedOptions } from "../lib/userFeed";
 import type { UserStatsOptions } from "../lib/userStats";
 import type { OrchestrationStatsOptions } from "../lib/orchestrationStats";
 import type { OrchestrationFeedOptions } from "../lib/orchestrationFeed";
+import type { OrchestrationCalendarOptions } from "../lib/orchestrationCalendar";
 import type { PipelineFeedOptions } from "../lib/pipelineFeed";
 import type { PipelineStatsOptions } from "../lib/pipelineStats";
 import type { PlanOverviewOptions } from "../lib/planOverview";
@@ -172,6 +173,7 @@ import type {
   UserFeed,
   UserOverview,
   UserStats,
+  OrchestrationCalendar,
   OrchestrationFeed,
   OrchestrationRun,
   OrchestrationStats,
@@ -880,6 +882,17 @@ export function useOrchestrationFeed(
   return useQuery({
     queryKey: queryKeys.orchestrationFeed.feed(options),
     queryFn: () => api.getOrchestrationFeed(options),
+  });
+}
+
+/** Authoritative orchestration calendar from `/orchestration/calendar` (C434). */
+export function useOrchestrationCalendar(
+  options?: OrchestrationCalendarOptions,
+): UseQueryResult<OrchestrationCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.orchestrationCalendar.calendar(options),
+    queryFn: () => api.getOrchestrationCalendar(options),
   });
 }
 

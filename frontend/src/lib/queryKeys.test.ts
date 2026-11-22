@@ -611,6 +611,19 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the orchestration calendar key by project, kind and limit", () => {
+    expect(queryKeys.orchestrationCalendar.calendar()).toEqual([
+      "orchestration-calendar",
+      "calendar",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.orchestrationCalendar.calendar({ projectId: "p1", kind: "run", limit: 5 }),
+    ).toEqual(["orchestration-calendar", "calendar", "p1", "run", 5]);
+  });
+
   it("scopes the collaboration feed key by project, signal and limit", () => {
     expect(queryKeys.collaborationFeed.feed()).toEqual([
       "collaboration-feed",

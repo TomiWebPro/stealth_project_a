@@ -62,6 +62,7 @@ import type { UserFeedOptions } from "./userFeed";
 import type { UserStatsOptions } from "./userStats";
 import type { OrchestrationStatsOptions } from "./orchestrationStats";
 import type { OrchestrationFeedOptions } from "./orchestrationFeed";
+import type { OrchestrationCalendarOptions } from "./orchestrationCalendar";
 import type { PipelineFeedOptions } from "./pipelineFeed";
 import type { PipelineStatsOptions } from "./pipelineStats";
 import type { PlanOverviewOptions } from "./planOverview";
@@ -168,6 +169,7 @@ import type {
   OrganizationFeed,
   OrganizationOverview,
   OrganizationStats,
+  OrchestrationCalendar,
   OrchestrationFeed,
   OrchestrationRun,
   OrchestrationStats,
@@ -452,6 +454,15 @@ export interface ApiClient {
   getOrchestrationStats(options?: OrchestrationStatsOptions): Promise<OrchestrationStats>;
   /** Newest-first authoritative orchestration feed derived by `/orchestration/feed`, optionally project/kind-scoped (C181). */
   getOrchestrationFeed(options?: OrchestrationFeedOptions): Promise<OrchestrationFeed>;
+  /**
+   * Authoritative orchestration calendar from `/orchestration/calendar`, a
+   * newest-first page of active UTC days optionally scoped by project/kind.
+   * An unknown project scope surfaces a normalized 404 `ApiError` on both
+   * transports (C434).
+   */
+  getOrchestrationCalendar(
+    options?: OrchestrationCalendarOptions,
+  ): Promise<OrchestrationCalendar>;
   /**
    * Authoritative single-plan snapshot (identity, project, whole-scope step/run/
    * job totals, zero-filled run-stage breakdown and bounded newest-first runs)
@@ -825,6 +836,7 @@ export const mockApiClient: ApiClient = {
   getCollaborationOverview: mockApi.fetchCollaborationOverview,
   getOrchestrationStats: mockApi.fetchOrchestrationStats,
   getOrchestrationFeed: mockApi.fetchOrchestrationFeed,
+  getOrchestrationCalendar: mockApi.fetchOrchestrationCalendar,
   getPlanOverview: mockApi.fetchPlanOverview,
   getRunOverview: mockApi.fetchRunOverview,
   listProjects: mockApi.fetchProjects,

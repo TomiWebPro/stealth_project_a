@@ -99,6 +99,7 @@ import {
   fetchOrganizations,
   fetchOrchestrationRun,
   fetchOrchestrationStats,
+  fetchOrchestrationCalendar,
   fetchPlanOverview,
   fetchRunOverview,
   fetchPresence,
@@ -1265,6 +1266,93 @@ describe("mock API lineage calendar (C430 follow-up)", () => {
 
     setMockFailure("lineageCalendar");
     await expect(fetchLineageCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API orchestration calendar (C434 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const planProjects = new Map(ORCHESTRATION_PLANS.map((plan) => [plan.plan_id, plan.project_id]));
+  const canonical = [
+    ...ORCHESTRATION_PLANS.map((plan) => ({ kind: "plan", projectId: plan.project_id })),
+    ...ORCHESTRATION_RUNS.filter((run) => planProjects.has(run.plan_id)).map((run) => ({
+      kind: "run",
+      projectId: planProjects.get(run.plan_id),
+    })),
+  ];
+
+  it("derives newest-first UTC days whose totals agree with the plan/run seeds", async () => {
+    const calendar = await fetchOrchestrationCalendar();
+
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.total_items).toBe(canonical.length);
+    expect(calendar.total).toBe((calendar.days ?? []).length);
+    expect(calendar.by_kind?.map((bucket) => bucket.kind)).toEqual(["plan", "run"]);
+    expect(calendar.by_kind?.reduce((sum, bucket) => sum + bucket.count, 0)).toBe(
+      calendar.total_items,
+    );
+    expect((calendar.days ?? []).reduce((sum, day) => sum + day.count, 0)).toBe(
+      calendar.total_items,
+    );
+    for (const day of calendar.days ?? []) {
+      expect(day.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(day.by_kind?.reduce((sum, bucket) => sum + bucket.count, 0)).toBe(day.count);
+    }
+    const dates = (calendar.days ?? []).map((day) => day.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+    expect(calendar.newest_item_at).toBeTruthy();
+  });
+
+  it("scopes to one project, filters by kind, zero-fills an unseeded project and bounds the page", async () => {
+    const scoped = await fetchOrchestrationCalendar({ projectId: filmId });
+    expect(scoped.total_items).toBe(canonical.filter((item) => item.projectId === filmId).length);
+    expect(scoped.total_items).toBeGreaterThan(0);
+
+    const empty = await fetchOrchestrationCalendar({ projectId: emptyId });
+    expect(empty.total_items).toBe(0);
+    expect(empty).toMatchObject({ days: [], total: 0, newest_item_at: null });
+    expect(empty.by_kind?.every((bucket) => bucket.count === 0)).toBe(true);
+
+    const runs = await fetchOrchestrationCalendar({ kind: "run" });
+    expect(runs.total_items).toBe(canonical.filter((item) => item.kind === "run").length);
+    expect(runs.by_kind).toEqual([
+      { kind: "plan", count: 0 },
+      { kind: "run", count: runs.total_items },
+    ]);
+
+    const whole = await fetchOrchestrationCalendar();
+    const limited = await fetchOrchestrationCalendar({ limit: 1 });
+    expect((limited.days ?? []).length).toBe(Math.min(1, whole.total));
+    expect(limited.total).toBe(whole.total);
+    expect(limited.total_items).toBe(whole.total_items);
+  });
+
+  it("mirrors router validation, the unknown-project 404 and the injected failure", async () => {
+    await expect(fetchOrchestrationCalendar({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchOrchestrationCalendar({ kind: "mystery" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchOrchestrationCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchOrchestrationCalendar({ limit: 366 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(
+      fetchOrchestrationCalendar({ projectId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    setMockFailure("orchestrationCalendar");
+    await expect(fetchOrchestrationCalendar()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

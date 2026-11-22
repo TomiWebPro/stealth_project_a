@@ -3617,6 +3617,82 @@ describe("createHttpApiClient lineage calendar (C430)", () => {
   });
 });
 
+describe("createHttpApiClient orchestration calendar (C434)", () => {
+  const calendar = {
+    days: [
+      {
+        date: "2026-01-06",
+        count: 2,
+        by_kind: [
+          { kind: "plan", count: 1 },
+          { kind: "run", count: 1 },
+        ],
+      },
+    ],
+    total: 1,
+    total_items: 2,
+    by_kind: [
+      { kind: "plan", count: 1 },
+      { kind: "run", count: 1 },
+    ],
+    newest_item_at: "2026-01-06T12:00:00Z",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /orchestration/calendar with the project/kind scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/orchestration/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getOrchestrationCalendar({
+        projectId: "11111111-1111-4111-8111-111111111111",
+        kind: "run",
+        limit: 7,
+      }),
+    ).resolves.toEqual(calendar);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/orchestration/calendar`);
+    expect(url.searchParams.get("project_id")).toBe("11111111-1111-4111-8111-111111111111");
+    expect(url.searchParams.get("kind")).toBe("run");
+    expect(url.searchParams.get("limit")).toBe("7");
+  });
+
+  it("omits the query string when no scope, filter or page is supplied", async () => {
+    const { fetchImpl, calls } = router({ "/orchestration/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getOrchestrationCalendar()).resolves.toEqual(calendar);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("surfaces normalized 404 and 422 failures", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "project_not_found", message: "Project not found." } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(
+      missing.getOrchestrationCalendar({ projectId: "22222222-2222-4222-8222-222222222222" }),
+    ).rejects.toMatchObject({ status: 404, code: "project_not_found" });
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad limit" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getOrchestrationCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad limit",
+    });
+  });
+});
+
 describe("createHttpApiClient collaboration stats", () => {
   const stats = {
     total_presence: 3,

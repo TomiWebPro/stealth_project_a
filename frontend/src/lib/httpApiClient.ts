@@ -117,6 +117,8 @@ import type { UserFeedOptions } from "./userFeed";
 import { userStatsQueryParams } from "./userStats";
 import type { UserStatsOptions } from "./userStats";
 import { orchestrationFeedQueryParams } from "./orchestrationFeed";
+import { orchestrationCalendarQueryParams } from "./orchestrationCalendar";
+import type { OrchestrationCalendarOptions } from "./orchestrationCalendar";
 import { operationFeedQueryParams } from "./operationFeed";
 import type { OperationFeedOptions } from "./operationFeed";
 import { operationJobFeedQueryParams } from "./operationJobFeed";
@@ -267,6 +269,7 @@ import type {
   OrganizationFeed,
   OrganizationOverview,
   OrganizationStats,
+  OrchestrationCalendar,
   OrchestrationFeed,
   OrchestrationRun,
   OrchestrationStats,
@@ -943,6 +946,16 @@ export function createHttpApiClient(
     /** Newest-first authoritative orchestration feed derived by `/orchestration/feed` (C181). */
     getOrchestrationFeed(options?: OrchestrationFeedOptions): Promise<OrchestrationFeed> {
       return request<OrchestrationFeed>("/orchestration/feed", orchestrationFeedQueryParams(options));
+    },
+
+    /** Authoritative orchestration calendar from `/orchestration/calendar` (C434). */
+    getOrchestrationCalendar(
+      options?: OrchestrationCalendarOptions,
+    ): Promise<OrchestrationCalendar> {
+      return request<OrchestrationCalendar>(
+        "/orchestration/calendar",
+        orchestrationCalendarQueryParams(options),
+      );
     },
 
     /**
