@@ -16,6 +16,7 @@ export * from "./auth";
 export * from "./projectFeed";
 export * from "./projectCalendar";
 export * from "./projectStats";
+export * from "./projectDomainOverview";
 export * from "./projectOverview";
 export * from "./conversation";
 export * from "./conversationFeed";

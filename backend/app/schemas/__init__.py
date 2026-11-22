@@ -415,6 +415,10 @@ from .project_stats import (
     ProjectLifecycleCount,
     ProjectStats,
 )
+from .project_domain_overview import (
+    ProjectDomainOverview,
+    ProjectDomainOverviewCounts,
+)
 from .project_overview import (
     ProjectOverview,
     ProjectOverviewCounts,
@@ -765,6 +769,9 @@ __all__ = [
     "ProjectLifecycle",
     "ProjectLifecycleCount",
     "ProjectStats",
+    # project domain overview
+    "ProjectDomainOverview",
+    "ProjectDomainOverviewCounts",
     # project overview
     "ProjectOverview",
     "ProjectOverviewCounts",

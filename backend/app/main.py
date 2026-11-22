@@ -106,6 +106,7 @@ from .routers import (
     project_feed,
     project_calendar,
     project_stats,
+    project_domain_overview,
     project_overview,
     provider_feed,
     provider_overview,
@@ -346,6 +347,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # UUID-templated "/projects/{project_id}" route so "feed" is never parsed as
     # a project id.
     app.include_router(project_feed.router, prefix=API_PREFIX)
+    # "/projects/overview" is a literal portfolio dashboard snapshot; register it
+    # before the UUID-templated "/projects/{project_id}" route so "overview" is
+    # never parsed as a project id. It reuses the authoritative stats/feed
+    # derivations, so all three views cannot drift.
+    app.include_router(project_domain_overview.router, prefix=API_PREFIX)
     # "/projects/calendar" is a literal daily-project path; register it before
     # the UUID-templated "/projects/{project_id}" route so "calendar" is never
     # parsed as a project id.

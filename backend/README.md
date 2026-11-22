@@ -98,6 +98,10 @@ All paths are prefixed with `/api/v1`.
   `GET /projects/stats?org_id=` — authoritative portfolio metrics (lifecycle
   breakdown, cross-domain totals/averages, recency) derived from the stores;
   soft-deleted assets are excluded;
+  `GET /projects/overview?org_id=&recent_limit=` — project-domain dashboard
+  combining the portfolio totals/lifecycle breakdown/recency from `/projects/stats`
+  with a bounded newest-first `recent_projects` page from `/projects/feed`;
+  an unknown-but-valid org yields a zero-filled snapshot;
   `GET /projects/{id}/overview?recent_limit=` — authoritative single-project
   snapshot (identity + lifecycle, cross-domain counts and the newest jobs/assets)
   derived fresh from the stores; soft-deleted assets are excluded; unknown project
