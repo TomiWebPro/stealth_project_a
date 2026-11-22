@@ -8514,3 +8514,30 @@ this file is the execution checklist.
 
 - 2026-11-22 — `b6607c8` — C496 (backend): added the authoritative version-domain overview (`GET /api/v1/versions/overview?project_id=&recent_limit=`) — new Pydantic contracts + TS mirror, a repository combining `VersionStatsRepository.stats` + `VersionFeedRepository.feed` (so the snapshot cannot drift from those views), a literal router mounted beside the other version routers, full DI/repos/README wiring and 7 success/failure tests (empty/agreement/project-scope+404/limit-bound/live-derivation/deleted-asset-exclusion/422) on memory+sqlite. Full backend suite 2367 passed, contract parity + route-surface guard clean. Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents.
 
+- [x] C497 (screens) Render the authoritative publish-domain overview (C492/C494/
+  C495 follow-up) via `usePublishDomainOverview`: a reusable
+  `PublishDomainOverviewPanel` with workspace-wide (Home) and project-scoped
+  (project detail) variants, recent page-size chips, four zero-filled stat cards
+  plus a recent-shown count, zero-filled ascending version and descending
+  per-project publish breakdowns, and newest-first recent-publication rows that
+  deep-link to the asset detail panel (scoping the assets browser to the row's
+  project first), plus loading/error/missing/empty/populated states — every
+  display value derived in tested `publishDomainOverviewHelpers` that reuse the
+  canonical `publishStatsHelpers`/`publishFeedHelpers` view models so the
+  overview cannot drift from those panels. Resolves the C495 screens follow-up.
+  My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C497 was added under the Never-empty well. No new
+  route was added. Lint clean, 3682 tests, build green.
+  ✅ 2026-11-22 — `9cc3880`
+
+- 2026-11-22 — `9cc3880` — C497 (screens): rendered the authoritative
+  publish-domain overview (C492/C494/C495 follow-up) via
+  `usePublishDomainOverview` — new `PublishDomainOverviewPanel` (workspace-wide
+  on Home, project-scoped on project detail) with recent page-size chips, four
+  stat cards + recent-shown count, zero-filled version/project breakdowns and
+  newest-first recent-publication rows deep-linking to the asset detail panel,
+  plus all five UI states; every display value derived in tested
+  `publishDomainOverviewHelpers` bridging to canonical `publishStatsHelpers`/
+  `publishFeedHelpers` so the overview cannot drift from the stats/feed panels.
+  Lint clean/3682 tests/build green. Resolves the C495 screens follow-up.
+
