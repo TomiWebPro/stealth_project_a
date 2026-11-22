@@ -8716,3 +8716,23 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `7202aff`
 
 - 2026-11-22 — `7202aff` — C505 (screens): rendered the authoritative comment-domain overview (C500/C502/C503 follow-up) via `useCommentDomainOverview` — new `CommentDomainOverviewPanel` (workspace-wide on Home, project-scoped on project detail) with recent page-size chips, five stat cards, zero-filled reference/per-project/per-author breakdowns and newest-first recent-comment rows deep-linking to project detail/asset detail, plus all five UI states; every display value derived in 18 tested `commentDomainOverviewHelpers` cases bridging to canonical `commentStatsHelpers`/`commentFeedHelpers` so the overview cannot drift from the stats/feed panels. Lint clean/3760 tests/build green. Resolves the C502/C503 screens follow-up.
+
+- [x] C506 (mocks) Wire the authoritative upload-domain overview API (C504
+  follow-up) end to end: expose `getUploadDomainOverview` /
+  `useUploadDomainOverview` atomically across mockApi (stats/feed-shared
+  derivation reusing `deriveUploadStats` + `deriveUploadFeed` over the shared
+  upload/project seeds with only `recent_uploads` paged, router-style 422 for a
+  malformed project id / out-of-range `recent_limit`, normalized 404 for an
+  unknown project + injectable `uploadDomainOverview` failure), the stable
+  `ApiClient` facade, live `httpApiClient` (`GET /uploads/overview?project_id=&recent_limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/uploadDomainOverview`
+  derivation/validation helper and populated/empty/error seeds and derivation/
+  mock/live/query-key/parity/failure tests; parity guard extended to both
+  transports (shape/scoped/limited/empty/404/422 cases + surface guard). Resolves
+  the C504 mocks-transport follow-up. My owned column had no unchecked rows
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C506 was
+  added under the Never-empty well. Lint clean, 3780 tests (268 files), build green.
+  ✅ 2026-11-22 — `eba6f89`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-22 — `eba6f89` — C506 (mocks): wired the authoritative upload-domain overview (C504 follow-up) end to end — `getUploadDomainOverview`/`useUploadDomainOverview` across mockApi (stats/feed-shared derivation reusing `deriveUploadStats` + `deriveUploadFeed` over the shared upload/project seeds with only `recent_uploads` paged, router-style 422 + normalized 404 + injectable `uploadDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /uploads/overview`), `queryKeys` and `useQueries`, with a shared `lib/uploadDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean/3780 tests/build green. Resolves the C504 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
