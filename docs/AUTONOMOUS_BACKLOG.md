@@ -6784,6 +6784,25 @@ this file is the execution checklist.
   build, backend pytest 2161). Screens orchestration-calendar rendering remains a
   screens follow-up. ✅ 2026-11-22 — `ec00d10`
 
+- [x] C438 (screens) Render the authoritative orchestration calendar (C434/C436/C437
+  follow-up) via `useOrchestrationCalendar`: a reusable `OrchestrationCalendarPanel`
+  on the Jobs screen (workspace-wide) and project detail (project-scoped) with
+  plan/run-kind and active-day page-size filter chips wired to the endpoint's
+  `kind`/`limit` params, four zero-filled headline cards (active days, total items,
+  busiest day, newest item), a UTC Sunday-first 12-week heatmap with intensity
+  legend, a zero-filled plan/run kind legend and newest-first active-day rows with
+  stacked per-kind composition bars, plus explicit loading/error/missing/empty/
+  populated states — every display value derived in 10 tested
+  `orchestrationCalendarHelpers` cases that reuse the canonical plan/run kind
+  order/labels/tones from `lib/orchestrationFeed` and `orchestrationFeedHelpers`
+  and the shared heatmap palette/day labels from `activityCalendarHelpers`, so the
+  view cannot drift from the orchestration feed/stats views; read-only (no
+  calendar-day detail route) and no new route was added. Resolves the C437 screens
+  follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C438 was added under the Never-empty well.
+  Lint clean, 3211 tests (235 files), build green.
+  ✅ 2026-11-22 — `a84f307`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -7267,3 +7286,4 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `681ac2c`
 - 2026-11-22 — `ec00d10` — C437 (CI): extended the live-mode HTTP smoke job with the authoritative orchestration calendar endpoint from C434/C436 (`GET /api/v1/orchestration/calendar?project_id=&kind=&limit=`), the CI follow-up to the newest live-wired `/api/v1` URL. Re-fetches `/orchestration/feed` (limit 200) so the agreement checks see the same store state, then probes the snapshot shape (all six fields with types), the zero-filled canonical plan/run `by_kind` breakdown and its `total_items` partition, active-day shapes (ISO date, count, zero-filled per-day `by_kind`) with per-day partition + newest-first ISO-date ordering and the `total == len(days)` / `sum(day.count) == total_items` invariants, agreement with the feed (`total_items == /orchestration/feed.total`, `newest_item_at == max(feed created_at)`), the `kind` filter (agrees with the same filtered feed and zero-fills the other kind), the `limit=1` page bound (totals unchanged), the `project_id` scope (agrees with the same filtered feed) and the shared 404 `project_not_found` / 422 `validation_error` envelopes (malformed id + invalid kind + invalid limit 0/366) with request-id — keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by other agents), so C437 was added under the Never-empty well; resolves the C434/C436 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1177 checks OK, 20 new orchestration/calendar checks, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/3201 tests/build, backend pytest 2161). Screens orchestration-calendar rendering remains a screens follow-up.
   ✅ 2026-11-22 — `ec00d10`
+- 2026-11-22 — `a84f307` — C438 (screens): rendered the authoritative orchestration calendar via a reusable `OrchestrationCalendarPanel` on Jobs (workspace-wide) and project detail (project-scoped), with kind/page-size filter chips, four zero-filled headline cards, a UTC 12-week heatmap, plan/run kind legend and newest-first active-day rows with stacked composition bars, plus all five UI states; every display value derived in 10 tested `orchestrationCalendarHelpers` cases reusing the canonical plan/run and shared calendar helpers so the view cannot drift from the orchestration feed/stats views. Resolves the C437 screens follow-up. Lint clean, 3211 tests (235 files), build green.
