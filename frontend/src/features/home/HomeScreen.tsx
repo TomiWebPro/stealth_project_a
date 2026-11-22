@@ -9,6 +9,7 @@ import { Card, SectionHeader } from "../../ui/Card";
 import { EmptyState, Skeleton } from "../../ui/Feedback";
 import { ProgressBar } from "../../ui/ProgressBar";
 import { ActivityCalendarPanel } from "../activity/ActivityCalendarPanel";
+import { ActivityDomainOverviewPanel } from "../activity/ActivityDomainOverviewPanel";
 import { ActivityFeedPanel } from "../activity/ActivityFeedPanel";
 import { ActivityOverviewPanel } from "../activity/ActivityOverviewPanel";
 import { ActivityStatsPanel } from "../activity/ActivityStatsPanel";
@@ -217,6 +218,10 @@ export function HomeScreen() {
         <ActivityOverviewPanel
           title="Workspace activity overview"
           description="Select any activity event to inspect its identity, project activity and newest siblings."
+        />
+        <ActivityDomainOverviewPanel
+          title="Workspace activity domain overview"
+          description="Authoritative event counts, breakdowns and newest events across every project in the workspace."
         />
         <ProjectStatsPanel
           title="Workspace project stats"

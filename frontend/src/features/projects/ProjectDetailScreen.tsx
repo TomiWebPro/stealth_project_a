@@ -7,6 +7,7 @@ import { Button } from "../../ui/Button";
 import { Card, SectionHeader } from "../../ui/Card";
 import { EmptyState, Skeleton } from "../../ui/Feedback";
 import { ActivityCalendarPanel } from "../activity/ActivityCalendarPanel";
+import { ActivityDomainOverviewPanel } from "../activity/ActivityDomainOverviewPanel";
 import { ActivityOverviewPanel } from "../activity/ActivityOverviewPanel";
 import { ActivityStatsPanel } from "../activity/ActivityStatsPanel";
 import { CommentCalendarPanel } from "../comments/CommentCalendarPanel";
@@ -278,6 +279,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project activity overview"
         description="Select an event in this project to inspect its identity, activity and newest siblings."
+      />
+      <ActivityDomainOverviewPanel
+        projectId={projectId}
+        title="Project activity domain overview"
+        description="Authoritative event counts, breakdowns and newest events scoped to this project."
       />
       <AssetStatsPanel
         projectId={projectId}
