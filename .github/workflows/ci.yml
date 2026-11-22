@@ -12478,6 +12478,157 @@ jobs:
                     and bool(aolbadbody.get("error", {}).get("request_id")),
                     aov_bad_res.text)
 
+          # Authoritative job-domain overview (C479/C481) is the newest
+          # /api/v1 URL the live client calls (getJobDomainOverview):
+          # GET /jobs/overview?project_id=&recent_limit= combines the
+          # /jobs/stats whole-scope totals, zero-filled status/per-operation
+          # breakdowns and success/timing signals with a bounded newest-first
+          # /jobs/feed recent_jobs page from the same authoritative store
+          # (no second index; the three views cannot drift). Re-fetch
+          # /jobs/stats and /jobs/feed so the agreement checks see the same
+          # store state, reusing the on-demand submitted job so the recent
+          # page is non-empty. Only recent_jobs is paged; counts, breakdowns
+          # and signals stay whole-scope. Probe the full snapshot shape,
+          # stats/feed agreement, zero-filled canonical statuses, newest-first
+          # recency, the recent_limit page-only bound, the optional project
+          # scope, the request-id header and the shared 404/422 envelopes,
+          # keeping CI aligned with the exact /api/v1 URLs the
+          # VITE_API_MODE=live client calls as the repo grows.
+          jov = httpx.get(f"{base}/jobs/overview", timeout=5)
+          jovbody = jov.json() if jov.status_code == 200 else {}
+          check("jobs/overview 200 snapshot shape",
+                jov.status_code == 200 and all(
+                    k in jovbody for k in ("counts", "by_status", "by_operation",
+                                           "recent_jobs", "generated_at")),
+                jov.text)
+          check("jobs/overview counts shape",
+                jov.status_code == 200
+                and isinstance(jovbody.get("counts"), dict)
+                and all(isinstance(jovbody["counts"].get(k), int)
+                        for k in ("total", "in_flight", "completed"))
+                and isinstance(jovbody["counts"].get("success_rate"), (int, float))
+                and jovbody["counts"].get("total", 0) >= 1,
+                jov.text)
+          check("jobs/overview breakdown shapes",
+                jov.status_code == 200
+                and isinstance(jovbody.get("by_status"), list)
+                and all(isinstance(s, dict) and "status" in s and "count" in s
+                        for s in jovbody["by_status"])
+                and isinstance(jovbody.get("by_operation"), list)
+                and all(isinstance(op, dict) and all(
+                    k in op for k in ("operation_id", "total", "succeeded", "failed"))
+                    for op in jovbody["by_operation"]),
+                jov.text)
+          check("jobs/overview zero-filled statuses",
+                jov.status_code == 200
+                and {s.get("status") for s in jovbody["by_status"]} >= {
+                    "queued", "running", "succeeded", "failed", "canceled"},
+                jov.text)
+          jov_stats = httpx.get(f"{base}/jobs/stats", timeout=5)
+          jostbody = jov_stats.json() if jov_stats.status_code == 200 else {}
+          check("jobs/overview stats agreement",
+                jov_stats.status_code == 200
+                and jovbody.get("counts", {}).get("total") == jostbody.get("total")
+                and jovbody.get("counts", {}).get("in_flight") == jostbody.get("in_flight")
+                and jovbody.get("counts", {}).get("completed") == jostbody.get("completed")
+                and jovbody.get("counts", {}).get("success_rate")
+                    == jostbody.get("success_rate")
+                and jovbody.get("counts", {}).get("average_duration_seconds")
+                    == jostbody.get("average_duration_seconds")
+                and jovbody.get("by_status") == jostbody.get("by_status")
+                and jovbody.get("by_operation") == jostbody.get("by_operation"),
+                jov.text + " | " + jov_stats.text)
+          # Fetch a full page so the on-demand job is included regardless of
+          # how many newer jobs later probes submitted.
+          jov_full = httpx.get(
+              f"{base}/jobs/overview", params={"recent_limit": 50}, timeout=5)
+          jofbody = jov_full.json() if jov_full.status_code == 200 else {}
+          jov_feed = httpx.get(f"{base}/jobs/feed", params={"limit": 50}, timeout=5)
+          joffbody = jov_feed.json() if jov_feed.status_code == 200 else {}
+          jov_items = jofbody.get("recent_jobs", [])
+          check("jobs/overview feed agreement + shape",
+                jov_full.status_code == 200 and jov_feed.status_code == 200
+                and isinstance(jov_items, list)
+                and len(jov_items) >= 1
+                and jov_items == joffbody.get("items", [])[:len(jov_items)]
+                and all(all(k in i for k in (
+                    "job_id", "project_id", "project_name", "operation_id",
+                    "status", "progress", "attempt", "created_by", "created_at"))
+                    for i in jov_items),
+                jov_full.text + " | " + jov_feed.text)
+          jov_created_keys = [(i.get("created_at"), i.get("job_id"))
+                              for i in jov_items]
+          check("jobs/overview recent_jobs newest-first",
+                jov_created_keys == sorted(jov_created_keys, reverse=True),
+                jov_full.text)
+          if job_id:
+              jov_job = next((i for i in jov_items if i.get("job_id") == job_id), None)
+              check("jobs/overview derived job",
+                    jov_job is not None
+                    and jov_job.get("project_id") == project_id
+                    and jov_job.get("operation_id") == "text-to-image",
+                    jov_full.text)
+          else:
+              check("jobs/overview derived setup", False,
+                    "could not submit a job for the overview probe")
+          check("jobs/overview request-id header",
+                "x-request-id" in {k.lower() for k in jov.headers},
+                str(dict(jov.headers)))
+          jov_limited = httpx.get(
+              f"{base}/jobs/overview", params={"recent_limit": 1}, timeout=5)
+          jolbody = jov_limited.json() if jov_limited.status_code == 200 else {}
+          check("jobs/overview recent_limit bounds page only",
+                jov_limited.status_code == 200
+                and len(jolbody.get("recent_jobs", [])) <= 1
+                and jolbody.get("counts") == jovbody.get("counts")
+                and jolbody.get("by_status") == jovbody.get("by_status")
+                and jolbody.get("by_operation") == jovbody.get("by_operation"),
+                jov_limited.text)
+          if project_id:
+              jov_scoped = httpx.get(
+                  f"{base}/jobs/overview", params={"project_id": project_id}, timeout=5)
+              josbody = jov_scoped.json() if jov_scoped.status_code == 200 else {}
+              jos_stats = httpx.get(
+                  f"{base}/jobs/stats", params={"project_id": project_id}, timeout=5)
+              josstbody = jos_stats.json() if jos_stats.status_code == 200 else {}
+              check("jobs/overview project scope 200",
+                    jov_scoped.status_code == 200 and jos_stats.status_code == 200
+                    and josbody.get("counts", {}).get("total")
+                        == josstbody.get("total")
+                    and all(i.get("project_id") == project_id
+                            for i in josbody.get("recent_jobs", [])),
+                    jov_scoped.text + " | " + jos_stats.text)
+          else:
+              check("jobs/overview project scope setup", False,
+                    "could not obtain a project id")
+          jov_missing = httpx.get(
+              f"{base}/jobs/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          jov404body = jov_missing.json() if jov_missing.status_code == 404 else {}
+          check("jobs/overview 404 shared envelope",
+                jov_missing.status_code == 404
+                and jov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(jov404body.get("error", {}).get("request_id")),
+                jov_missing.text)
+          jov_bad = httpx.get(
+              f"{base}/jobs/overview", params={"project_id": "not-a-uuid"}, timeout=5)
+          jovbadbody = jov_bad.json() if jov_bad.status_code == 422 else {}
+          check("jobs/overview 422 malformed id envelope",
+                jov_bad.status_code == 422
+                and jovbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(jovbadbody.get("error", {}).get("request_id")),
+                jov_bad.text)
+          for jov_bad_limit in (0, 51):
+              jov_bad_res = httpx.get(
+                  f"{base}/jobs/overview",
+                  params={"recent_limit": jov_bad_limit}, timeout=5)
+              jolbadbody = jov_bad_res.json() if jov_bad_res.status_code == 422 else {}
+              check(f"jobs/overview 422 invalid limit {jov_bad_limit} envelope",
+                    jov_bad_res.status_code == 422
+                    and jolbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(jolbadbody.get("error", {}).get("request_id")),
+                    jov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
