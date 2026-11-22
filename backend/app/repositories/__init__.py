@@ -66,6 +66,7 @@ from .operation_execution_stats import OperationExecutionStatsRepository
 from .operation_job_feed import OperationJobFeedRepository
 from .pipeline_stats import PipelineStatsRepository
 from .pipeline_feed import PipelineFeedRepository
+from .pipeline_calendar import PipelineCalendarRepository
 from .chain_overview import ChainOverviewRepository
 from .organization_feed import OrganizationFeedRepository
 from .organization_stats import OrganizationStatsRepository
@@ -186,6 +187,7 @@ class Repositories:
     operation_job_feed: OperationJobFeedRepository
     pipeline_stats: PipelineStatsRepository
     pipeline_feed: PipelineFeedRepository
+    pipeline_calendar: PipelineCalendarRepository
     chain_overview: ChainOverviewRepository
     organization_feed: OrganizationFeedRepository
     organization_stats: OrganizationStatsRepository
@@ -308,6 +310,7 @@ class Repositories:
         operation_job_feed = OperationJobFeedRepository(store, projects, clock=clock)
         pipeline_stats = PipelineStatsRepository(store, projects, clock=clock)
         pipeline_feed = PipelineFeedRepository(store, projects, clock=clock)
+        pipeline_calendar = PipelineCalendarRepository(pipeline_feed, clock=clock)
         chain_overview = ChainOverviewRepository(store, projects, clock=clock)
         organization_feed = OrganizationFeedRepository(store, clock=clock)
         organization_stats = OrganizationStatsRepository(store, clock=clock)
@@ -442,6 +445,7 @@ class Repositories:
             operation_job_feed=operation_job_feed,
             pipeline_stats=pipeline_stats,
             pipeline_feed=pipeline_feed,
+            pipeline_calendar=pipeline_calendar,
             chain_overview=chain_overview,
             organization_feed=organization_feed,
             organization_stats=organization_stats,

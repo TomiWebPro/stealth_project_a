@@ -326,6 +326,11 @@ from .pipeline_feed import (
     PipelineFeed,
     PipelineFeedItem,
 )
+from .pipeline_calendar import (
+    PipelineCalendar,
+    PipelineCalendarDay,
+    PipelineCalendarKindCount,
+)
 from .chain_overview import (
     ChainOverview,
     ChainOverviewCounts,
@@ -892,6 +897,10 @@ __all__ = [
     # pipeline feed
     "PipelineFeed",
     "PipelineFeedItem",
+    # pipeline calendar
+    "PipelineCalendar",
+    "PipelineCalendarDay",
+    "PipelineCalendarKindCount",
     # chain overview
     "ChainOverview",
     "ChainOverviewCounts",

@@ -512,6 +512,12 @@ All paths are prefixed with `/api/v1`.
   (zero-filled per-kind chain/job/asset breakdowns, per-project chain counts,
   totals and newest-chain recency) derived from the chain stores; unknown
   `project_id` uses the shared 404 envelope
+  `GET /pipelines/calendar?project_id=&kind=&limit=` — newest-first page of active
+  UTC days derived from the same chain feed (no second index), each day with an ISO
+  date, chain count and a zero-filled per-kind (training/shot/splat) breakdown,
+  plus whole-scope day/chain totals, an overall `by_kind` and newest-chain recency;
+  only active days emitted with `total`/`total_chains` before the bounded `limit`
+  page, optional `project_id`/`kind` filters and shared 404/422 envelopes
   `GET /pipelines/{chain_id}/overview?recent_limit=` — compact single-chain snapshot:
   identity/canonical kind, joined project name, whole-scope job/asset counts (reusing
   the stats/feed derivation) and bounded newest-first linked jobs/assets resolved from
