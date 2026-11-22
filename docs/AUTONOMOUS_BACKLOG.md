@@ -8447,3 +8447,22 @@ this file is the execution checklist.
 
 - 2026-11-22 — `ff4b6fe` — C493 (screens): rendered the authoritative conversation-domain overview (C488/C490/C491 follow-up) via `useConversationDomainOverview` — new `ConversationDomainOverviewPanel` (workspace-wide on Home, project-scoped on Chat + project detail) with recent page-size chips, four stat cards + recent-shown count, zero-filled role/status distributions and newest-first recent-conversation rows deep-linking to the chat route, plus all five UI states; every display value derived in 19 tested `conversationDomainOverviewHelpers` cases bridging to canonical `conversationStatsHelpers`/`conversationFeedHelpers` so the overview cannot drift from the stats/feed panels. Lint clean, 3643 tests, build green.
 
+- [x] C494 (mocks) Wire the authoritative publish-domain overview API (C492
+  follow-up) end to end: expose `getPublishDomainOverview` / `usePublishDomainOverview`
+  atomically across mockApi (reusing `lib/publishStats` + `lib/publishFeed`
+  derivations over the shared asset/project publish-receipt seeds with only
+  `recent_publishes` paged, router-style 422 for a malformed project id or
+  out-of-range `recent_limit`, normalized 404 for an unknown project + injectable
+  `publishDomainOverview` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /publishes/overview?project_id=&recent_limit=`), `queryKeys`
+  and `useQueries`, with a shared `lib/publishDomainOverview` derivation/validation
+  helper, populated/empty/error seeds and derivation/mock/live/query-key/parity/
+  failure tests; parity guard extended to both transports. Resolves the C492
+  mocks-transport follow-up. My owned column had no unchecked rows (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C494 was added under
+  the Never-empty well. Lint clean, 3663 tests, build green.
+  ✅ 2026-11-22 — `d3fea61`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-22 — `d3fea61` — C494 (mocks): wired the authoritative publish-domain overview (C492 follow-up) end to end — `getPublishDomainOverview`/`usePublishDomainOverview` across mockApi (reusing `lib/publishStats` + `lib/publishFeed` derivations over shared publish-receipt seeds, only `recent_publishes` paged, router-style 422 + normalized 404 + injectable `publishDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /publishes/overview?project_id=&recent_limit=`), `queryKeys` and `useQueries`, with a shared `lib/publishDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean, 3663 tests, build green. Resolves the C492 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
+
