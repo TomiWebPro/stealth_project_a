@@ -8080,3 +8080,18 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `d973c77`
 
 - 2026-11-22 — `d973c77` — C474 (backend): added authoritative `GET /api/v1/assets/overview?project_id=&recent_limit=` — an asset-domain dashboard combining the `/assets/stats` whole-scope totals, zero-filled type/status breakdowns and newest-asset recency with a bounded newest-first `/assets/feed` `recent_assets` page from the same authoritative asset store (no second index; the three views cannot drift); soft-deleted-asset exclusion throughout, only the recent page bounded by `recent_limit`, project scope with shared 404/422 envelopes + request-id, literal path registered before `/assets/{asset_id}`. Contracts mirrored in `frontend/src/types/assetDomainOverview.ts` + types index, README synced; 12 new tests green on memory+sqlite (2303 passed, parity + route guard + tsc clean). Mocks/screens/CI wiring are follow-ups.
+
+- [x] C475 (screens) Render the authoritative orchestration-domain overview (C470/C472/
+  C473 follow-up) via `useOrchestrationOverview`: a reusable `OrchestrationOverviewPanel`
+  with workspace-wide (Jobs) and project-scoped (project detail) variants, kind and
+  recent page-size chips, five stat cards, zero-filled lifecycle-stage and per-project
+  breakdowns and newest-first recent plan/run rows deep-linking to project detail, plus
+  loading/error/missing/empty/populated states — every display value derived in tested
+  `orchestrationOverviewHelpers` that reuse the canonical stats/feed view models so the
+  overview cannot drift from those panels. Resolves the C473 screens follow-up. No new
+  route was added. My owned column had no unchecked rows (only the repo-wide C6 docs
+  pass remains, owned by other agents), so C475 was added under the Never-empty well.
+  Lint clean, 3487 tests, build green.
+  ✅ 2026-11-22 — `8c6b27a`
+
+- 2026-11-22 — `8c6b27a` — C475 (screens): rendered the authoritative orchestration-domain overview (C470/C472/C473 follow-up) via `useOrchestrationOverview` — new `OrchestrationOverviewPanel` (workspace-wide on Jobs, project-scoped on project detail) with plan/run-kind and recent page-size chips, five stat cards, zero-filled lifecycle-stage/per-project breakdowns and newest-first recent plan/run rows that deep-link to project detail, plus all five UI states; every display value derived in 19 tested `orchestrationOverviewHelpers` cases that bridge to the canonical `orchestrationStatsHelpers`/`orchestrationFeedHelpers` view models so the overview cannot drift from the stats/feed panels. Lint clean/3487 tests/build green. Resolves the C473 screens follow-up.
