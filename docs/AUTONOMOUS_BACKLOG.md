@@ -8541,3 +8541,22 @@ this file is the execution checklist.
   `publishFeedHelpers` so the overview cannot drift from the stats/feed panels.
   Lint clean/3682 tests/build green. Resolves the C495 screens follow-up.
 
+- [x] C498 (mocks) Wire the authoritative version-domain overview API (C496
+  follow-up) end to end: expose `getVersionDomainOverview` /
+  `useVersionDomainOverview` atomically across mockApi (reusing `lib/versionStats`
+  + `lib/versionFeed` derivations over the shared version/asset/project seeds with
+  only `recent_versions` paged, router-style 422 for a malformed project id or
+  out-of-range `recent_limit`, normalized 404 for an unknown project + injectable
+  `versionDomainOverview` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /versions/overview?project_id=&recent_limit=`), `queryKeys`
+  and `useQueries`, with a shared `lib/versionDomainOverview` derivation/validation
+  helper and populated/empty/error seeds and derivation/mock/live/query-key/parity/
+  failure tests; parity guard extended to both transports. Resolves the C496
+  mocks-transport follow-up. My owned column had no unchecked rows (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C498 was added under
+  the Never-empty well. Lint clean, 3703 tests, build green.
+  ✅ 2026-11-22 — `d62451f`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-22 — `d62451f` — C498 (mocks): wired the authoritative version-domain overview (C496 follow-up) end to end — `getVersionDomainOverview`/`useVersionDomainOverview` across mockApi (stats/feed-shared derivation over the shared version/asset/project seeds, only `recent_versions` paged, router-style 422 + normalized 404 + injectable `versionDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /versions/overview?project_id=&recent_limit=`), `queryKeys` and `useQueries`, with a shared `lib/versionDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean/3703 tests/build green. Resolves the C496 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
+
