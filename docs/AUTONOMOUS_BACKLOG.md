@@ -8179,3 +8179,23 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `443fff4`
 
 - 2026-11-22 — `443fff4` — C480 (screens): rendered the authoritative asset-domain overview (C474/C476/C477 follow-up) via `useAssetDomainOverview` — new `AssetDomainOverviewPanel` (workspace-wide on Home, project-scoped on project detail and the Assets browser) with recent page-size chips, five stat cards, zero-filled type/status breakdowns and newest-first recent-asset rows that deep-link to asset detail, plus all five UI states; every display value derived in 19 tested `assetDomainOverviewHelpers` cases that bridge to the canonical `assetStatsHelpers`/`assetFeedHelpers` view models so the overview cannot drift from the stats/feed panels. Lint clean/3526 tests/build green. Resolves the C477 screens follow-up.
+
+- [x] C481 (mocks) Wire the authoritative job-domain overview API (C479
+  follow-up) end to end: expose `getJobDomainOverview` / `useJobDomainOverview`
+  atomically across mockApi (seed-derived whole-scope counts, zero-filled status/
+  per-operation breakdowns and success/timing signals reusing `/jobs/stats`, plus
+  a bounded newest-first `recent_jobs` page from `/jobs/feed`; router-style 422
+  for a malformed project id / out-of-range `recent_limit`, normalized
+  unknown-project 404 + injectable `jobDomainOverview` failure), the stable
+  `ApiClient` facade, live `httpApiClient` (`GET /jobs/overview?project_id=&recent_limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/jobDomainOverview`
+  derivation/validation helper and populated/scoped/limited/empty/error tests;
+  parity guard extended to both transports (shape/scoped/limited/404/422 + surface
+  guard) and the new failure domain added to the injectable-failure coverage.
+  Resolves the C479 mocks-transport follow-up. My owned column had no unchecked
+  rows (only the repo-wide C6 docs pass remains, owned by other agents), so C481
+  was added under the Never-empty well. Lint clean, 3546 tests, build green.
+  ✅ 2026-11-22 — `eff7e93`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-22 — `eff7e93` — C481 (mocks): wired the authoritative job-domain overview (C479 follow-up) end to end — `getJobDomainOverview`/`useJobDomainOverview` across mockApi (reusing `lib/jobStats` + `lib/jobFeed` derivations over the shared job/project seeds with only `recent_jobs` paged, router-style 422 + unknown-project 404 + injectable `jobDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /jobs/overview`), `queryKeys` and `useQueries`, with a shared `lib/jobDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean/3546 tests/build green. Resolves the C479 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
