@@ -8840,3 +8840,24 @@ this file is the execution checklist.
 - 2026-11-22 — `7edbc8b` — C511 (mocks): wired the authoritative tag-domain overview (C509 follow-up) end to end — `getTagDomainOverview`/`useTagDomainOverview` across mockApi (stats/feed-shared derivation reusing `deriveTagStats` + `deriveTagFeed` over the shared asset/project seeds with only `recent_tags` paged, router-style 422 + normalized 404 + injectable `tagDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /tags/overview?project_id=&recent_limit=`), `queryKeys` and `useQueries`, with a shared `lib/tagDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
 - 2026-11-22 — `71ea817` — C512 (CI): extended the live-mode HTTP smoke job with the authoritative tag-domain overview (`GET /api/v1/tags/overview?project_id=&recent_limit=`, C509/C511 follow-up), reusing the on-demand tagged asset and re-fetching `/tags/stats` + `/tags/feed` for agreement; probes the full snapshot/count/breakdown/most-used-tag shapes, exact stats agreement, recent-tags page shape + feed agreement + newest-first recency, the derived ci-smoke tag, the `recent_limit` page-only bound, the project scope, request-id and shared 404/422 envelopes (malformed id + invalid limit 0/51). Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1473 checks OK, 14 new checks, exit 0) with YAML parse + actionlint v1.7.12 clean; both suites green (frontend lint clean/3817 tests/build, backend pytest 2403). Resolves the C511 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
+- [x] C513 (backend) Authoritative activity-domain overview API:
+  `GET /api/v1/activity/overview?project_id=&recent_limit=` derives a compact
+  activity-domain dashboard snapshot from the same authoritative event stream the
+  `/activity` feed and `/activity/stats` read (no second index) — whole-scope
+  event/participant counts and zero-filled per-kind/per-project breakdowns reusing
+  `ActivityStatsRepository.stats`, the whole-scope newest-event recency signal and
+  a bounded newest-first `recent_events` page reusing the `ActivityEvent` feed
+  shape; the recency signal is whole-scope and never bounded by the page. Optional
+  `project_id` scope uses the shared 404 `project_not_found` envelope, malformed
+  id / invalid `recent_limit` the shared 422 `validation_error` envelope, with
+  request-id on all paths. `ActivityDomainOverview`/`ActivityDomainOverviewCounts`
+  mirrored in `frontend/src/types/activityDomainOverview.ts` + exported from the
+  types index, README endpoint list synced, 6 tests x 2 storage backends green
+  (12 new; 2415 passed, contract parity + route-surface guard clean). Mocks/screens/CI
+  wiring of the snapshot is a follow-up for those agents. My owned backend column had
+  no unchecked items (only the repo-wide C6 docs pass remains, owned by other agents),
+  so C513 was added under the Never-empty well.
+  ✅ 2026-11-22 — `adb8f74`
+
+- 2026-11-22 — `adb8f74` — C513 (backend): added authoritative `GET /api/v1/activity/overview?project_id=&recent_limit=` — an activity-domain dashboard combining `/activity/stats` whole-scope event/participant counts, zero-filled per-kind and per-project breakdowns and whole-scope newest-event recency with a bounded newest-first `recent_events` page from `/activity`, all derived from the same authoritative event stream (no second index, views cannot drift). Contracts mirrored in `frontend/src/types/activityDomainOverview.ts` + types index, README synced; 6 new tests green on memory+sqlite (2415 passed, contract parity + route-surface guard clean). Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents. My owned backend column had no unchecked items, so C513 was added under the Never-empty well.
