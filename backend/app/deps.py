@@ -102,6 +102,7 @@ from .repositories.project_overview import ProjectOverviewRepository
 from .repositories.provider_feed import ProviderFeedRepository
 from .repositories.provider_overview import ProviderOverviewRepository
 from .repositories.provider_stats import ProviderStatsRepository
+from .repositories.provider_domain_overview import ProviderDomainOverviewRepository
 from .repositories.providers import ProviderRepository
 from .repositories.publish_feed import PublishFeedRepository
 from .repositories.publish_stats import PublishStatsRepository
@@ -699,6 +700,12 @@ def get_provider_overview_repository(
     return repositories.provider_overview
 
 
+def get_provider_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> ProviderDomainOverviewRepository:
+    return repositories.provider_domain_overview
+
+
 def get_publish_feed_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> PublishFeedRepository:
@@ -1153,6 +1160,7 @@ __all__ = [
     "get_project_tree",
     "get_provider_feed_repository",
     "get_provider_overview_repository",
+    "get_provider_domain_overview_repository",
     "get_provider_repository",
     "get_provider_stats_repository",
     "get_publish_feed_repository",

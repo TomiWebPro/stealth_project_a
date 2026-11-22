@@ -114,6 +114,7 @@ from .routers import (
     provider_feed,
     provider_overview,
     provider_stats,
+    provider_domain_overview,
     providers,
     publish,
     publish_feed,
@@ -502,6 +503,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/providers/{provider_id}" so the literal paths win over the dynamic one.
     app.include_router(provider_stats.router, prefix=API_PREFIX)
     app.include_router(provider_feed.router, prefix=API_PREFIX)
+    # "/providers/overview" is a literal dashboard path; register it before
+    # "/providers/{provider_id}" so "overview" is never parsed as a provider id.
+    app.include_router(provider_domain_overview.router, prefix=API_PREFIX)
     # "/providers/{provider_id}/overview" is a nested single-provider view; mount
     # it beside the provider routers and before providers so its literal suffix
     # stays explicit.

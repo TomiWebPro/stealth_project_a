@@ -404,6 +404,12 @@ All paths are prefixed with `/api/v1`.
   and catalog-backed operations with advertised-vs-catalog schema matching)
   joined fresh from the provider store and the versioned operation catalog;
   unknown provider uses the shared 404 `provider_not_found` envelope
+  `GET /providers/overview?location=&status=&limit=` — authoritative provider-domain
+  dashboard snapshot combining the `/providers/stats` whole-scope fleet counts and
+  zero-filled status/location/operation breakdowns with a bounded deterministic
+  `/providers/feed` page from the same store (no second index, views cannot drift);
+  only the page is bounded by `limit`, filters narrow the whole snapshot, and
+  invalid filters/`limit` use the shared 422 envelope
   `GET /capabilities`, `GET /capabilities/{operation_id}/overview` — authoritative
   single-capability snapshot (catalog binding, sorted/deduplicated advertising
   providers with advertised-vs-catalog schema matching and a zero-filled

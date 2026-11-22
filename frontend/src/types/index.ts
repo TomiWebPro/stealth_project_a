@@ -50,6 +50,7 @@ export * from "./operationOverview";
 export * from "./operationExecutionStats";
 export * from "./operationJobFeed";
 export * from "./provider";
+export * from "./providerDomainOverview";
 export * from "./capabilityOverview";
 export * from "./capabilityStats";
 export * from "./capabilityFeed";

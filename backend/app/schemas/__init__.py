@@ -458,6 +458,10 @@ from .provider_stats import (
     ProviderStats,
     ProviderStatusCount,
 )
+from .provider_domain_overview import (
+    ProviderDomainOverview,
+    ProviderDomainOverviewCounts,
+)
 from .publish_feed import (
     PublishFeed,
     PublishFeedItem,
@@ -827,6 +831,9 @@ __all__ = [
     "ProviderOperationStat",
     "ProviderStats",
     "ProviderStatusCount",
+    # provider domain overview
+    "ProviderDomainOverview",
+    "ProviderDomainOverviewCounts",
     # publish feed
     "PublishFeed",
     "PublishFeedItem",

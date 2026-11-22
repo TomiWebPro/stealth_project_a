@@ -95,6 +95,7 @@ from .project_overview import ProjectOverviewRepository
 from .provider_feed import ProviderFeedRepository
 from .provider_overview import ProviderOverviewRepository
 from .provider_stats import ProviderStatsRepository
+from .provider_domain_overview import ProviderDomainOverviewRepository
 from .providers import ProviderRepository
 from .publish_feed import PublishFeedRepository
 from .publish_stats import PublishStatsRepository
@@ -226,6 +227,7 @@ class Repositories:
     provider_feed: ProviderFeedRepository
     provider_stats: ProviderStatsRepository
     provider_overview: ProviderOverviewRepository
+    provider_domain_overview: ProviderDomainOverviewRepository
     publish_feed: PublishFeedRepository
     publish_stats: PublishStatsRepository
     publish_calendar: PublishCalendarRepository
@@ -376,6 +378,9 @@ class Repositories:
         provider_feed = ProviderFeedRepository(store, clock=clock)
         provider_stats = ProviderStatsRepository(store, clock=clock)
         provider_overview = ProviderOverviewRepository(store, providers, clock=clock)
+        provider_domain_overview = ProviderDomainOverviewRepository(
+            provider_stats, provider_feed, clock=clock
+        )
         publish_feed = PublishFeedRepository(store, projects, clock=clock)
         publish_stats = PublishStatsRepository(store, projects, clock=clock)
         publish_calendar = PublishCalendarRepository(publish_feed, clock=clock)
@@ -538,6 +543,7 @@ class Repositories:
             provider_feed=provider_feed,
             provider_stats=provider_stats,
             provider_overview=provider_overview,
+            provider_domain_overview=provider_domain_overview,
             publish_feed=publish_feed,
             publish_stats=publish_stats,
             publish_calendar=publish_calendar,
