@@ -8059,3 +8059,24 @@ this file is the execution checklist.
   Screens orchestration-overview rendering remains a screens follow-up.
 
 - 2026-11-22 — `46f8af5` — C473 (CI): extended the live-mode HTTP smoke job with the authoritative orchestration-domain overview (`GET /api/v1/orchestration/overview?project_id=&kind=&recent_limit=`, C470/C472 follow-up), reusing the on-demand plan/run from the orchestration/feed probe; probes the snapshot shape, stats-shared counts/breakdowns/recency, stats/feed agreement, derived plan+run items, kind page-only narrowing, recent_limit page bound, project scope, request-id and shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server on a free port (1341 checks OK, 17 new checks, exit 0) with actionlint clean; frontend lint/3468 tests/build and backend pytest (2291) green. Resolves the C470/C472 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
+- [x] C474 (backend) Authoritative asset-domain overview API:
+  `GET /api/v1/assets/overview?project_id=&recent_limit=` derives a compact
+  inventory dashboard snapshot fresh from the authoritative asset store (no second
+  index) — whole-scope asset/byte/version totals, the same zero-filled type/status
+  breakdowns `GET /assets/stats` computes and the newest-asset recency, combined
+  with a bounded newest-first `recent_assets` page from `GET /assets/feed` so the
+  three views cannot drift. Soft-deleted assets are excluded throughout; only
+  `recent_assets` is bounded by `recent_limit`; an optional `project_id` scope uses
+  shared 404 `project_not_found` / 422 `validation_error` envelopes with request-id;
+  the literal path is registered before the templated `/assets/{asset_id}` route.
+  `AssetDomainOverview`/`AssetDomainOverviewCounts` mirrored in
+  `frontend/src/types/assetDomainOverview.ts` + exported from the types index, README
+  endpoint list synced, 6 tests × 2 storage backends green (12 new; 2303 passed,
+  contract parity + route-surface guard + tsc clean). Mocks/screens/CI wiring of
+  the snapshot is a follow-up. My owned backend column had no unchecked items (only
+  the repo-wide C6 docs pass remains, owned by other agents), so C474 was added under
+  the Never-empty well.
+  ✅ 2026-11-22 — `d973c77`
+
+- 2026-11-22 — `d973c77` — C474 (backend): added authoritative `GET /api/v1/assets/overview?project_id=&recent_limit=` — an asset-domain dashboard combining the `/assets/stats` whole-scope totals, zero-filled type/status breakdowns and newest-asset recency with a bounded newest-first `/assets/feed` `recent_assets` page from the same authoritative asset store (no second index; the three views cannot drift); soft-deleted-asset exclusion throughout, only the recent page bounded by `recent_limit`, project scope with shared 404/422 envelopes + request-id, literal path registered before `/assets/{asset_id}`. Contracts mirrored in `frontend/src/types/assetDomainOverview.ts` + types index, README synced; 12 new tests green on memory+sqlite (2303 passed, parity + route guard + tsc clean). Mocks/screens/CI wiring are follow-ups.
