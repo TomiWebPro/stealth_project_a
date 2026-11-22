@@ -7837,3 +7837,17 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `e7479b0`
 
 - 2026-11-22 — `e7479b0` — C462 (backend): added authoritative `GET /api/v1/users/calendar?org_id=&limit=` — daily UTC buckets of the account feed projection with zero-filled avatar-coverage breakdowns, whole-scope day/account/membership totals and newest-account recency; org scope narrows only the stats-shared membership total; shared 422 envelopes + request-id; TS contracts mirrored and exported, README synced; 10 tests × 2 backends green (2263 passed), parity + route guard clean. Mocks/screens/CI wiring is a follow-up.
+
+- [x] C463 (screens) Render the authoritative organization calendar (C458/C460/
+  C461 follow-up) via `useOrganizationCalendar`: a reusable
+  `OrganizationCalendarPanel` on the Workspaces screen with active-day page-size
+  chips, a UTC creation heatmap, a zero-filled active/empty adoption breakdown and
+  newest-first active-day rows with per-day composition, plus loading/error/
+  missing/empty/populated states — every display value derived in tested
+  `organizationCalendarHelpers`. Resolves the C460/C461 screens follow-up. My
+  owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C463 was added under the Never-empty well. Lint
+  clean, 3378 tests (247 files), build green.
+  ✅ 2026-11-22 — `c134638`
+
+- 2026-11-22 — `c134638` — C463 (screens): rendered the authoritative organization calendar (C458/C460/C461 follow-up) on Workspaces via `useOrganizationCalendar` — `OrganizationCalendarPanel` with page-size chips, UTC creation heatmap, zero-filled active/empty adoption legend, newest-first composed day rows and all five UI states; every display value derived in tested `organizationCalendarHelpers`. Lint clean/3378 tests/build green. Resolves the C460/C461 screens follow-up.
