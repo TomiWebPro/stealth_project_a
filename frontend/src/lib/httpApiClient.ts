@@ -223,6 +223,10 @@ import { uploadStatsQueryParams } from "./uploadStats";
 import type { UploadStatsOptions } from "./uploadStats";
 import { versionCalendarQueryParams } from "./versionCalendar";
 import type { VersionCalendarOptions } from "./versionCalendar";
+import {
+  versionDomainOverviewQueryParams,
+} from "./versionDomainOverview";
+import type { VersionDomainOverviewOptions } from "./versionDomainOverview";
 import { versionFeedQueryParams } from "./versionFeed";
 import type { VersionFeedOptions } from "./versionFeed";
 import { versionOverviewQueryParams } from "./versionOverview";
@@ -361,6 +365,7 @@ import type {
   UserOverview,
   UserStats,
   VersionCalendar,
+  VersionDomainOverview,
   VersionFeed,
   VersionOverview,
   VersionStats,
@@ -1747,6 +1752,16 @@ export function createHttpApiClient(
     /** The backend derives the daily version calendar; the live transport forwards it. */
     getVersionCalendar(options?: VersionCalendarOptions): Promise<VersionCalendar> {
       return request<VersionCalendar>("/versions/calendar", versionCalendarQueryParams(options));
+    },
+
+    /** Authoritative version-domain dashboard snapshot derived by `/versions/overview` (C496). */
+    getVersionDomainOverview(
+      options?: VersionDomainOverviewOptions,
+    ): Promise<VersionDomainOverview> {
+      return request<VersionDomainOverview>(
+        "/versions/overview",
+        versionDomainOverviewQueryParams(options),
+      );
     },
 
     /** Authoritative publish-receipt metrics derived by the backend `/publishes/stats`. */

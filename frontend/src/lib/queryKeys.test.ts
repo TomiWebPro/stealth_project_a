@@ -1101,6 +1101,18 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the version-domain overview key by project and recent limit", () => {
+    expect(queryKeys.versionDomainOverview.overview()).toEqual([
+      "version-domain-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.versionDomainOverview.overview({ projectId: "p1", recentLimit: 2 }),
+    ).toEqual(["version-domain-overview", "overview", "p1", 2]);
+  });
+
   it("scopes the publish stats key by project", () => {
     expect(queryKeys.publishStats.summary()).toEqual(["publish-stats", "summary", "all"]);
     expect(queryKeys.publishStats.summary({ projectId: "p1" })).toEqual([

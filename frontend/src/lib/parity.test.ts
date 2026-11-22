@@ -315,6 +315,11 @@ import { deriveUploadOverview, validateUploadOverviewArgs } from "./uploadOvervi
 import { deriveUploadStats, validateUploadStatsArgs } from "./uploadStats";
 import { deriveVersionCalendar, validateVersionCalendarArgs } from "./versionCalendar";
 import type { VersionCalendarOptions } from "./versionCalendar";
+import {
+  deriveVersionDomainOverview,
+  validateVersionDomainOverviewArgs,
+} from "./versionDomainOverview";
+import type { VersionDomainOverviewOptions } from "./versionDomainOverview";
 import { deriveVersionFeed, validateVersionFeedArgs } from "./versionFeed";
 import type { VersionFeedOptions } from "./versionFeed";
 import { deriveVersionOverview, validateVersionOverviewArgs } from "./versionOverview";
@@ -1021,6 +1026,33 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveRetryStats(JOB_RETRIES, JOBS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative version-domain overview combines the same stats and feed
+  // projections the dedicated endpoints use; mirror the router's 422 validation
+  // and repository derivation over the shared version/asset/project seeds so
+  // live and mock agree exactly. An unknown project is a shared 404 here. This
+  // literal path must precede any dynamic /versions/{...} branch below.
+  if (path === "/versions/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: VersionDomainOverviewOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateVersionDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveVersionDomainOverview(ASSET_VERSIONS, ASSETS, PROJECTS, REFERENCE_NOW, options);
   }
 
   // Authoritative asset version feed derives the same newest-first view as the
@@ -4406,6 +4438,19 @@ describe("live vs mock transport parity", () => {
       ["getVersionCalendar", (api) => api.getVersionCalendar()],
       ["getVersionCalendar scoped", (api) => api.getVersionCalendar({ projectId: filmId })],
       ["getVersionCalendar limited", (api) => api.getVersionCalendar({ limit: 2 })],
+      ["getVersionDomainOverview", (api) => api.getVersionDomainOverview()],
+      [
+        "getVersionDomainOverview scoped",
+        (api) => api.getVersionDomainOverview({ projectId: filmId }),
+      ],
+      [
+        "getVersionDomainOverview limited",
+        (api) => api.getVersionDomainOverview({ recentLimit: 1 }),
+      ],
+      [
+        "getVersionDomainOverview scoped and limited",
+        (api) => api.getVersionDomainOverview({ projectId: filmId, recentLimit: 2 }),
+      ],
       ["getPublishCalendar", (api) => api.getPublishCalendar()],
       ["getPublishCalendar scoped", (api) => api.getPublishCalendar({ projectId: filmId })],
       ["getPublishCalendar limited", (api) => api.getPublishCalendar({ limit: 2 })],
@@ -4644,6 +4689,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getVersionCalendar({ projectId: emptyId })).toEqual(
       await mockApiClient.getVersionCalendar({ projectId: emptyId }),
+    );
+    expect(await live.getVersionDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getVersionDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getPublishCalendar({ projectId: emptyId })).toEqual(
       await mockApiClient.getPublishCalendar({ projectId: emptyId }),
@@ -5703,6 +5751,30 @@ describe("live vs mock transport parity", () => {
       ]);
       expect(mockVersionCalendar422).toMatchObject({ status: 422, code: "validation_error" });
       expect(liveVersionCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
+    // Both transports 404 identically for an unknown version-domain-overview
+    // project scope and reject a malformed id / out-of-range recent limit with
+    // the same 422 envelope (C496).
+    const [mockVersionDomainOverview404, liveVersionDomainOverview404] = await Promise.all([
+      mockApiClient.getVersionDomainOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getVersionDomainOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockVersionDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveVersionDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockVersionDomainOverview422, liveVersionDomainOverview422] = await Promise.all([
+        mockApiClient.getVersionDomainOverview(bad).catch((cause) => cause),
+        live.getVersionDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockVersionDomainOverview422).toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+      expect(liveVersionDomainOverview422).toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
     }
 
     // Both transports 404 identically for an unknown publish-calendar project
@@ -7325,6 +7397,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getVersionStats).toBe("function");
     expect(typeof typed.getVersionFeed).toBe("function");
     expect(typeof typed.getVersionCalendar).toBe("function");
+    expect(typeof typed.getVersionDomainOverview).toBe("function");
     expect(typeof typed.getVersionOverview).toBe("function");
     expect(typeof typed.getPublishStats).toBe("function");
     expect(typeof typed.getPublishDomainOverview).toBe("function");

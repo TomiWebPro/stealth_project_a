@@ -115,6 +115,7 @@ import type { UploadCalendarOptions } from "../lib/uploadCalendar";
 import type { UploadFeedOptions } from "../lib/uploadFeed";
 import type { UploadStatsOptions } from "../lib/uploadStats";
 import type { VersionCalendarOptions } from "../lib/versionCalendar";
+import type { VersionDomainOverviewOptions } from "../lib/versionDomainOverview";
 import type { VersionFeedOptions } from "../lib/versionFeed";
 import type { VersionStatsOptions } from "../lib/versionStats";
 import type {
@@ -248,6 +249,7 @@ import type {
   UploadStats,
   User,
   VersionCalendar,
+  VersionDomainOverview,
   VersionFeed,
   VersionOverview,
   VersionStats,
@@ -1790,6 +1792,17 @@ export function useVersionCalendar(
   return useQuery({
     queryKey: queryKeys.versionCalendar.calendar(options),
     queryFn: () => api.getVersionCalendar(options),
+  });
+}
+
+/** Authoritative version-domain dashboard snapshot from `/versions/overview`, optionally project-scoped (C496). */
+export function useVersionDomainOverview(
+  options?: VersionDomainOverviewOptions,
+): UseQueryResult<VersionDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.versionDomainOverview.overview(options),
+    queryFn: () => api.getVersionDomainOverview(options),
   });
 }
 

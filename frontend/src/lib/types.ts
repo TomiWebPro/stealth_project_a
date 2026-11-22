@@ -320,6 +320,8 @@ export type {
   Uuid,
   VersionCalendar,
   VersionCalendarDay,
+  VersionDomainOverview,
+  VersionDomainOverviewCounts,
   VersionFeed,
   VersionFeedItem,
   VersionNumberCount,

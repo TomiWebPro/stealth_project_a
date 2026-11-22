@@ -157,7 +157,10 @@ import {
   fetchMembershipCalendar,
   fetchUserOverview,
   fetchVersionCalendar,
+  fetchVersionDomainOverview,
+  fetchVersionFeed,
   fetchVersionOverview,
+  fetchVersionStats,
   fetchWorkflowTemplates,
   resetMockAssets,
   updateAsset,
@@ -5274,6 +5277,72 @@ describe("mock API publish feed (C125 follow-up)", () => {
 
     setMockFailure("publishFeed");
     await expect(fetchPublishFeed()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API version-domain overview (C496 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchVersionDomainOverview();
+    const stats = await fetchVersionStats();
+    const feed = await fetchVersionFeed({ limit: 5 });
+
+    expect(overview.counts).toEqual({
+      total_versions: stats.total_versions,
+      total_assets: stats.total_assets,
+      revisions: stats.revisions,
+    });
+    expect(overview.by_version).toEqual(stats.by_version);
+    expect(overview.by_project).toEqual(stats.by_project);
+    expect(overview.recent_versions).toEqual(feed.items);
+    expect((overview.recent_versions ?? []).length).toBeGreaterThan(0);
+    expect(overview.newest_version_at).toBe(stats.newest_version_at);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("scopes the whole snapshot to one project", async () => {
+    const scoped = await fetchVersionDomainOverview({ projectId: filmId });
+    expect(scoped.counts.total_versions).toBeGreaterThan(0);
+    expect(scoped.recent_versions?.every((item) => item.project_id === filmId)).toBe(true);
+
+    const empty = await fetchVersionDomainOverview({ projectId: emptyId });
+    expect(empty.counts).toEqual({ total_versions: 0, total_assets: 0, revisions: 0 });
+    expect(empty.recent_versions).toEqual([]);
+    expect(empty.newest_version_at).toBeNull();
+  });
+
+  it("bounds only the recent page and mirrors validation, 404 and injected failure", async () => {
+    const whole = await fetchVersionDomainOverview();
+    const limited = await fetchVersionDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_version).toEqual(whole.by_version);
+    expect(limited.by_project).toEqual(whole.by_project);
+    expect(limited.newest_version_at).toBe(whole.newest_version_at);
+    expect(limited.recent_versions).toEqual(whole.recent_versions?.slice(0, 1));
+
+    await expect(fetchVersionDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    for (const recentLimit of [0, 51]) {
+      await expect(fetchVersionDomainOverview({ recentLimit })).rejects.toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+    await expect(fetchVersionDomainOverview({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    setMockFailure("versionDomainOverview");
+    await expect(fetchVersionDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

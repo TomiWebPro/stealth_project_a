@@ -107,6 +107,7 @@ import type { UploadCalendarOptions } from "./uploadCalendar";
 import type { UploadFeedOptions } from "./uploadFeed";
 import type { UploadStatsOptions } from "./uploadStats";
 import type { VersionCalendarOptions } from "./versionCalendar";
+import type { VersionDomainOverviewOptions } from "./versionDomainOverview";
 import type { VersionFeedOptions } from "./versionFeed";
 import type { VersionStatsOptions } from "./versionStats";
 
@@ -851,6 +852,15 @@ export const queryKeys = {
   versionCalendar: {
     calendar: (options: VersionCalendarOptions = {}) =>
       ["version-calendar", "calendar", options.projectId ?? "all", options.limit ?? "all"] as const,
+  },
+  versionDomainOverview: {
+    overview: (options: VersionDomainOverviewOptions = {}) =>
+      [
+        "version-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
+      ] as const,
   },
   publishStats: {
     summary: (options: PublishStatsOptions = {}) =>

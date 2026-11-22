@@ -5521,6 +5521,73 @@ describe("createHttpApiClient /publishes/overview (C492)", () => {
   });
 });
 
+describe("createHttpApiClient /versions/overview (C496)", () => {
+  const overview = {
+    counts: { total_versions: 9, total_assets: 4, revisions: 3 },
+    by_version: [
+      { version: 1, count: 6 },
+      { version: 2, count: 3 },
+    ],
+    by_project: [
+      { project_id: "22222222-2222-4222-8222-222222222222", versions: 7, assets: 3 },
+    ],
+    recent_versions: [
+      {
+        asset_id: "33333333-3333-4333-8333-333333333333",
+        project_id: "22222222-2222-4222-8222-222222222222",
+        project_name: "Moonshot",
+        asset_name: "Hero frame",
+        asset_type: "image",
+        version: 2,
+        created_by: "user-1",
+        created_at: "2026-01-06T00:00:00Z",
+      },
+    ],
+    newest_version_at: "2026-01-06T00:00:00Z",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /versions/overview with scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/versions/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getVersionDomainOverview({
+        projectId: "22222222-2222-4222-8222-222222222222",
+        recentLimit: 2,
+      }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/versions/overview`);
+    expect(url.searchParams.get("project_id")).toBe("22222222-2222-4222-8222-222222222222");
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/versions/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getVersionDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid project id." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getVersionDomainOverview({ projectId: "bad" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid project id.",
+    });
+  });
+});
+
 describe("createHttpApiClient orchestration stats", () => {
   const stats = {
     total_plans: 3,

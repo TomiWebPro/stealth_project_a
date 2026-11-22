@@ -339,6 +339,11 @@ import { deriveUploadStats, validateUploadStatsArgs } from "../uploadStats";
 import type { UploadStatsOptions } from "../uploadStats";
 import { deriveVersionCalendar, validateVersionCalendarArgs } from "../versionCalendar";
 import type { VersionCalendarOptions } from "../versionCalendar";
+import {
+  deriveVersionDomainOverview,
+  validateVersionDomainOverviewArgs,
+} from "../versionDomainOverview";
+import type { VersionDomainOverviewOptions } from "../versionDomainOverview";
 import { deriveVersionFeed, validateVersionFeedArgs } from "../versionFeed";
 import { deriveVersionOverview, validateVersionOverviewArgs } from "../versionOverview";
 import type { VersionOverviewOptions } from "../versionOverview";
@@ -472,6 +477,7 @@ import type {
   User,
   UserOverview,
   VersionCalendar,
+  VersionDomainOverview,
   VersionFeed,
   VersionOverview,
   VersionStats,
@@ -530,7 +536,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -3498,6 +3504,32 @@ export async function fetchVersionCalendar(
   }
   return delay(
     deriveVersionCalendar(ASSET_VERSIONS, ASSETS, PROJECTS, REFERENCE_NOW, options),
+  );
+}
+
+/**
+ * Authoritative version-domain overview (C496 follow-up) derived from the same
+ * version/asset/project seeds as the live `/versions/overview` endpoint. Whole-scope
+ * totals, the by-version/per-project breakdowns and version recency agree with
+ * `/versions/stats`, while only `recent_versions` is bounded by `recent_limit`
+ * (matching `/versions/feed`). Router-style 422 validation, a normalized 404 for
+ * an unknown project scope and the injectable `"versionDomainOverview"` failure
+ * keep error and empty states at parity with live mode.
+ */
+export async function fetchVersionDomainOverview(
+  options?: VersionDomainOverviewOptions,
+): Promise<VersionDomainOverview> {
+  failIfEnabled("versionDomainOverview");
+  validateVersionDomainOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveVersionDomainOverview(ASSET_VERSIONS, ASSETS, PROJECTS, REFERENCE_NOW, options),
   );
 }
 

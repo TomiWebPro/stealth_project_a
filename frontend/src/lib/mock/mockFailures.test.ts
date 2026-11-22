@@ -159,6 +159,7 @@ import {
   fetchMembershipCalendar,
   fetchUserOverview,
   fetchVersionCalendar,
+  fetchVersionDomainOverview,
   fetchVersionFeed,
   fetchVersionOverview,
   fetchVersionStats,
@@ -207,6 +208,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchVersionStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchVersionFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchVersionCalendar()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchVersionDomainOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPublishStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPublishDomainOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPublishFeed()).rejects.toBeInstanceOf(ApiError);
@@ -1308,6 +1310,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchVersionCalendar()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the version-domain overview domain", async () => {
+    setMockFailure("versionDomainOverview");
+
+    await expect(fetchVersionDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchVersionDomainOverview()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the comment calendar domain", async () => {
     setMockFailure("commentCalendar");
 
@@ -1665,6 +1679,7 @@ describe("mock error-state fakes", () => {
         ["jobCalendar", () => fetchJobCalendar()],
         ["assetCalendar", () => fetchAssetCalendar()],
         ["versionCalendar", () => fetchVersionCalendar()],
+        ["versionDomainOverview", () => fetchVersionDomainOverview()],
         ["commentCalendar", () => fetchCommentCalendar()],
         ["conversationCalendar", () => fetchConversationCalendar()],
         ["messageCalendar", () => fetchMessageCalendar()],

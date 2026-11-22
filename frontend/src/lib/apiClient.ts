@@ -113,6 +113,7 @@ import type { UploadCalendarOptions } from "./uploadCalendar";
 import type { UploadFeedOptions } from "./uploadFeed";
 import type { UploadStatsOptions } from "./uploadStats";
 import type { VersionCalendarOptions } from "./versionCalendar";
+import type { VersionDomainOverviewOptions } from "./versionDomainOverview";
 import type { VersionFeedOptions } from "./versionFeed";
 import type { VersionStatsOptions } from "./versionStats";
 import type {
@@ -247,6 +248,7 @@ import type {
   UserOverview,
   UserStats,
   VersionCalendar,
+  VersionDomainOverview,
   VersionFeed,
   VersionOverview,
   VersionStats,
@@ -860,6 +862,15 @@ export interface ApiClient {
    * surfaces a normalized 404 `ApiError` on both transports (C394).
    */
   getVersionCalendar(options?: VersionCalendarOptions): Promise<VersionCalendar>;
+  /**
+   * Authoritative version-domain dashboard snapshot (whole-scope version/asset/
+   * revision totals, by-version/per-project breakdowns, version recency and a
+   * bounded newest-first recent-version page) from `/versions/overview`,
+   * optionally project-scoped (C496).
+   */
+  getVersionDomainOverview(
+    options?: VersionDomainOverviewOptions,
+  ): Promise<VersionDomainOverview>;
   /** Authoritative publish-receipt metrics derived by `/publishes/stats`, optionally project-scoped (C113). */
   getPublishStats(options?: PublishStatsOptions): Promise<PublishStats>;
   /**
@@ -1049,6 +1060,7 @@ export const mockApiClient: ApiClient = {
   getVersionStats: mockApi.fetchVersionStats,
   getVersionFeed: mockApi.fetchVersionFeed,
   getVersionCalendar: mockApi.fetchVersionCalendar,
+  getVersionDomainOverview: mockApi.fetchVersionDomainOverview,
   getVersionOverview: mockApi.fetchVersionOverview,
   getPublishStats: mockApi.fetchPublishStats,
   getPublishDomainOverview: mockApi.fetchPublishDomainOverview,
