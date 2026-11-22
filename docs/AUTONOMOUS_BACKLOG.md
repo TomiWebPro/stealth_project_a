@@ -7920,3 +7920,18 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `0726d5b`
 
 - 2026-11-22 — `0726d5b` — C465 (CI): extended the live-mode HTTP smoke job with the authoritative user/account calendar endpoint (`GET /api/v1/users/calendar?org_id=&limit=`, C462/C464 follow-up). Re-fetches `/users/feed` (limit 200) for agreement and probes the snapshot shape, zero-filled canonical with_avatar/without_avatar `by_avatar` + `total_users` partition, active-day shapes/ordering/invariants, feed total + newest-user recency, the org scope (identity global, membership total narrowed), unknown-org membership-only zero-fill, `limit=1` page bound and 404-free/422 envelopes (malformed org + limit 0/366) with request-id. Verified the exact embedded smoke script against a real ASGI server (1310 checks OK, 18 new checks, exit 0) with YAML parse + actionlint clean; frontend lint/3397 tests/build and backend pytest (2263) green. Resolves the C462/C464 CI live-smoke follow-up; screens user-calendar rendering remains a screens follow-up.
+
+- [x] C467 (screens) Render the authoritative user/account calendar (C462/C464/C465
+  follow-up) via `useUserCalendar`: a reusable `UserCalendarPanel` on Workspaces
+  (workspace-wide, org-scoped to the first organization) with active-day page-size
+  chips, a UTC account-creation heatmap, a zero-filled with/without-avatar coverage
+  breakdown and newest-first active-day rows with per-day avatar composition, plus
+  loading/error/missing/empty/populated states — every display value derived in
+  tested `userCalendarHelpers` reusing the canonical `lib/userCalendar` avatar order
+  and the shared calendar heatmap helpers. Resolves the C462/C464/C465 screens
+  follow-up. No new route was added. My owned column had no unchecked rows (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C467 was added under the
+  Never-empty well. Lint clean, 3408 tests (249 files), build green.
+  ✅ 2026-11-22 — `7b7ebfd`
+
+- 2026-11-22 — `7b7ebfd` — C467 (screens): rendered the authoritative user/account calendar (C462/C464/C465 follow-up) on Workspaces via `useUserCalendar` — `UserCalendarPanel` with active-day page-size chips, a UTC account-creation heatmap, a zero-filled avatar-coverage legend, newest-first composed day rows and all five UI states, org-scoped to the first organization; every display value derived in 11 tested `userCalendarHelpers` cases that reuse the canonical avatar order and shared calendar helpers. Lint clean/3408 tests/build green. Resolves the C462/C464/C465 screens follow-up.
