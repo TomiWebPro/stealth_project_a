@@ -600,6 +600,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the pipeline overview key by project and recent limit", () => {
+    expect(queryKeys.pipelineOverview.overview()).toEqual([
+      "pipeline-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.pipelineOverview.overview({ projectId: "p1", recentLimit: 2 })).toEqual([
+      "pipeline-overview",
+      "overview",
+      "p1",
+      2,
+    ]);
+  });
+
   it("scopes the chain overview key by chain id and recent limit", () => {
     expect(queryKeys.chainOverview.detail("chain-1")).toEqual([
       "chain-overview",

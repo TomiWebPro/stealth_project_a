@@ -98,6 +98,7 @@ import {
   fetchUserFeed,
   fetchUserStats,
   fetchPipelineCalendar,
+  fetchPipelineOverview,
   fetchPipelineFeed,
   fetchPipelineStats,
   fetchProjectOverview,
@@ -1478,6 +1479,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchPipelineCalendar()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the pipeline overview domain", async () => {
+    setMockFailure("pipelineOverview");
+
+    await expect(fetchPipelineOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchPipelineOverview()).resolves.toBeDefined();
   });
 
   it("exposes injectable failures for the tags, tag-overview, tag-stats and impact domains", async () => {

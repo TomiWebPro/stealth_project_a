@@ -76,6 +76,7 @@ import type { OrchestrationFeedOptions } from "../lib/orchestrationFeed";
 import type { OrchestrationCalendarOptions } from "../lib/orchestrationCalendar";
 import type { PipelineCalendarOptions } from "../lib/pipelineCalendar";
 import type { PipelineFeedOptions } from "../lib/pipelineFeed";
+import type { PipelineOverviewOptions } from "../lib/pipelineOverview";
 import type { PipelineStatsOptions } from "../lib/pipelineStats";
 import type { PlanOverviewOptions } from "../lib/planOverview";
 import type { RunOverviewOptions } from "../lib/runOverview";
@@ -190,6 +191,7 @@ import type {
   OrchestrationStats,
   PipelineCalendar,
   PipelineFeed,
+  PipelineOverview,
   PipelineStats,
   PlanOverview,
   RunOverview,
@@ -824,6 +826,17 @@ export function usePipelineFeed(
   return useQuery({
     queryKey: queryKeys.pipelineFeed.feed(options),
     queryFn: () => api.getPipelineFeed(options),
+  });
+}
+
+/** Authoritative pipeline-domain dashboard snapshot from `/pipelines/overview`, optionally project-scoped (C466). */
+export function usePipelineOverview(
+  options?: PipelineOverviewOptions,
+): UseQueryResult<PipelineOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.pipelineOverview.overview(options),
+    queryFn: () => api.getPipelineOverview(options),
   });
 }
 

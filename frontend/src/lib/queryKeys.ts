@@ -69,6 +69,7 @@ import type { OrchestrationFeedOptions } from "./orchestrationFeed";
 import type { OrchestrationCalendarOptions } from "./orchestrationCalendar";
 import type { PipelineCalendarOptions } from "./pipelineCalendar";
 import type { PipelineFeedOptions } from "./pipelineFeed";
+import type { PipelineOverviewOptions } from "./pipelineOverview";
 import type { PipelineStatsOptions } from "./pipelineStats";
 import type { PlanOverviewOptions } from "./planOverview";
 import type { RunOverviewOptions } from "./runOverview";
@@ -481,6 +482,15 @@ export const queryKeys = {
         options.projectId ?? "all",
         options.kind ?? "all",
         options.limit ?? "all",
+      ] as const,
+  },
+  pipelineOverview: {
+    overview: (options: PipelineOverviewOptions = {}) =>
+      [
+        "pipeline-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
       ] as const,
   },
   chainOverview: {

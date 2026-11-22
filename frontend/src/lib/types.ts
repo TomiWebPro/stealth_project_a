@@ -189,6 +189,8 @@ export type {
   PipelineFeedItem,
   PipelineKind,
   PipelineKindStats,
+  PipelineOverview,
+  PipelineOverviewCounts,
   PipelineProjectCount,
   PipelineStats,
   PlanOverview,

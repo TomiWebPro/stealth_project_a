@@ -142,6 +142,8 @@ import { orchestrationStatsQueryParams } from "./orchestrationStats";
 import type { OrchestrationStatsOptions } from "./orchestrationStats";
 import { pipelineFeedQueryParams } from "./pipelineFeed";
 import type { PipelineFeedOptions } from "./pipelineFeed";
+import { pipelineOverviewQueryParams } from "./pipelineOverview";
+import type { PipelineOverviewOptions } from "./pipelineOverview";
 import { pipelineStatsQueryParams } from "./pipelineStats";
 import type { PipelineStatsOptions } from "./pipelineStats";
 import { planOverviewQueryParams } from "./planOverview";
@@ -293,6 +295,7 @@ import type {
   OrchestrationStats,
   PipelineCalendar,
   PipelineFeed,
+  PipelineOverview,
   PipelineStats,
   PlanOverview,
   Presence,
@@ -901,6 +904,14 @@ export function createHttpApiClient(
     /** Newest-first authoritative production-pipeline feed derived by `/pipelines/feed` (C177). */
     getPipelineFeed(options?: PipelineFeedOptions): Promise<PipelineFeed> {
       return request<PipelineFeed>("/pipelines/feed", pipelineFeedQueryParams(options));
+    },
+
+    /** Authoritative pipeline-domain dashboard snapshot derived by `/pipelines/overview` (C466). */
+    getPipelineOverview(options?: PipelineOverviewOptions): Promise<PipelineOverview> {
+      return request<PipelineOverview>(
+        "/pipelines/overview",
+        pipelineOverviewQueryParams(options),
+      );
     },
 
     /**

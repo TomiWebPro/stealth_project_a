@@ -227,6 +227,8 @@ import { derivePipelineCalendar, validatePipelineCalendarArgs } from "../pipelin
 import type { PipelineCalendarOptions } from "../pipelineCalendar";
 import { derivePipelineFeed, validatePipelineFeedArgs } from "../pipelineFeed";
 import type { PipelineFeedOptions } from "../pipelineFeed";
+import { derivePipelineOverview, validatePipelineOverviewArgs } from "../pipelineOverview";
+import type { PipelineOverviewOptions } from "../pipelineOverview";
 import {
   derivePipelineStats,
   validatePipelineStatsArgs,
@@ -389,6 +391,7 @@ import type {
   OrchestrationStats,
   PipelineCalendar,
   PipelineFeed,
+  PipelineOverview,
   PipelineStats,
   PlanOverview,
   RunOverview,
@@ -491,7 +494,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -1381,6 +1384,30 @@ export async function fetchPipelineCalendar(
     });
   }
   return delay(derivePipelineCalendar(PIPELINE_CHAINS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative pipeline-domain overview (C466 follow-up) derived from the same
+ * chain/project seeds as the live `/pipelines/overview` endpoint. Whole-scope
+ * counts and zero-filled breakdowns agree with `/pipelines/stats` while only
+ * `recent_chains` is bounded by `recent_limit` (matching `/pipelines/feed`).
+ * Router-style 422 validation, a normalized 404 for an unknown project scope
+ * and the injectable `"pipelineOverview"` failure domain keep error and empty
+ * states at parity with live mode.
+ */
+export async function fetchPipelineOverview(
+  options?: PipelineOverviewOptions,
+): Promise<PipelineOverview> {
+  failIfEnabled("pipelineOverview");
+  validatePipelineOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(derivePipelineOverview(PIPELINE_CHAINS, PROJECTS, REFERENCE_NOW, options));
 }
 
 /**

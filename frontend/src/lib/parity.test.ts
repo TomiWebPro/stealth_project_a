@@ -190,6 +190,8 @@ import { derivePipelineCalendar, validatePipelineCalendarArgs } from "./pipeline
 import type { PipelineCalendarOptions } from "./pipelineCalendar";
 import { derivePipelineFeed, validatePipelineFeedArgs } from "./pipelineFeed";
 import type { PipelineFeedOptions } from "./pipelineFeed";
+import { derivePipelineOverview, validatePipelineOverviewArgs } from "./pipelineOverview";
+import type { PipelineOverviewOptions } from "./pipelineOverview";
 import { derivePipelineStats, validatePipelineStatsArgs } from "./pipelineStats";
 import { deriveProjectCalendar, validateProjectCalendarArgs } from "./projectCalendar";
 import type { ProjectCalendarOptions } from "./projectCalendar";
@@ -2867,6 +2869,31 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return derivePipelineFeed(PIPELINE_CHAINS, PROJECTS, REFERENCE_NOW, options);
   }
 
+  // Authoritative pipeline-domain overview combines the same stats and feed
+  // projections the dedicated endpoints use; mirror the router's 422 validation
+  // and the feed's unknown-project 404 over the shared chain/project seeds.
+  if (path === "/pipelines/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("recent_limit");
+    const options: PipelineOverviewOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(limitRaw !== null ? { recentLimit: Number(limitRaw) } : {}),
+    };
+    try {
+      validatePipelineOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return derivePipelineOverview(PIPELINE_CHAINS, PROJECTS, REFERENCE_NOW, options);
+  }
+
   // Authoritative single-chain overview derives a compact snapshot from the
   // same chain/job/asset/project stores on every call; mirror the router's 422
   // validation, unknown-chain 404 and repository derivation over the seeds.
@@ -3853,6 +3880,13 @@ describe("live vs mock transport parity", () => {
         "getPipelineFeed scoped, filtered and limited",
         (api) => api.getPipelineFeed({ projectId: filmId, kind: "training", limit: 1 }),
       ],
+      ["getPipelineOverview", (api) => api.getPipelineOverview()],
+      ["getPipelineOverview scoped", (api) => api.getPipelineOverview({ projectId: filmId })],
+      ["getPipelineOverview limited", (api) => api.getPipelineOverview({ recentLimit: 1 })],
+      [
+        "getPipelineOverview scoped and limited",
+        (api) => api.getPipelineOverview({ projectId: filmId, recentLimit: 2 }),
+      ],
       ["getChainOverview", (api) => api.getChainOverview(chainId)],
       ["getChainOverview limited", (api) => api.getChainOverview(chainId, { recentLimit: 1 })],
       ["getChainOverview missing", (api) => api.getChainOverview("00000000-0000-4000-8000-000000000000")],
@@ -4196,6 +4230,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getPipelineFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getPipelineFeed({ projectId: emptyId }),
+    );
+    expect(await live.getPipelineOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getPipelineOverview({ projectId: emptyId }),
     );
     expect(await live.getLineageStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getLineageStats({ projectId: emptyId }),
@@ -5648,6 +5685,24 @@ describe("live vs mock transport parity", () => {
     expect(mockPipeCalKind422).toMatchObject({ status: 422, code: "validation_error" });
     expect(livePipeCalKind422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // Both transports 404 identically for an unknown pipeline-overview project
+    // scope and reject a malformed id / out-of-range recent limit with the same
+    // 422 envelope.
+    const [mockPipeOv404, livePipeOv404] = await Promise.all([
+      mockApiClient.getPipelineOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getPipelineOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockPipeOv404).toMatchObject({ status: 404, code: "not_found" });
+    expect(livePipeOv404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ recentLimit: 0 }, { recentLimit: 51 }, { projectId: "not-a-uuid" }]) {
+      const [mockPipeOv422, livePipeOv422] = await Promise.all([
+        mockApiClient.getPipelineOverview(bad).catch((cause) => cause),
+        live.getPipelineOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockPipeOv422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(livePipeOv422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
     // Both transports 404 identically for an unknown lineage-stats project
     // scope and reject a malformed project id with the same 422 envelope.
     const [mockLineage404, liveLineage404] = await Promise.all([
@@ -6872,6 +6927,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getPipelineStats).toBe("function");
     expect(typeof typed.getPipelineCalendar).toBe("function");
     expect(typeof typed.getPipelineFeed).toBe("function");
+    expect(typeof typed.getPipelineOverview).toBe("function");
     expect(typeof typed.getChainOverview).toBe("function");
     expect(typeof typed.getLineageStats).toBe("function");
     expect(typeof typed.getLineageFeed).toBe("function");

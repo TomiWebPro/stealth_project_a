@@ -3495,6 +3495,68 @@ describe("createHttpApiClient /pipelines/feed", () => {
   });
 });
 
+describe("createHttpApiClient /pipelines/overview (C466)", () => {
+  const overview = {
+    counts: { chains: 3, jobs: 5, assets: 7 },
+    by_kind: [{ kind: "training", chains: 1, jobs: 2, assets: 3 }],
+    by_project: [{ project_id: "11111111-1111-4111-8111-111111111111", chains: 3 }],
+    recent_chains: [
+      {
+        chain_id: "0b5c1e2a-4000-4000-8000-000000000002",
+        project_id: "11111111-1111-4111-8111-111111111111",
+        project_name: "Moonshot — Short Film",
+        kind: "shot",
+        job_count: 1,
+        asset_count: 1,
+        created_by: "0b5c1e2a-0000-4000-8000-0000000000aa",
+        created_at: "2026-01-06T00:00:00Z",
+      },
+    ],
+    newest_chain_at: "2026-01-06T00:00:00Z",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /pipelines/overview with scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/pipelines/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getPipelineOverview({
+        projectId: "11111111-1111-4111-8111-111111111111",
+        recentLimit: 2,
+      }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/pipelines/overview`);
+    expect(url.searchParams.get("project_id")).toBe("11111111-1111-4111-8111-111111111111");
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/pipelines/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getPipelineOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "project_not_found", message: "Project not found." } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getPipelineOverview({ projectId: "bad" })).rejects.toMatchObject({
+      status: 404,
+      code: "project_not_found",
+      message: "Project not found.",
+    });
+  });
+});
+
 describe("createHttpApiClient /pipelines/calendar (C446)", () => {
   const calendar = {
     days: [

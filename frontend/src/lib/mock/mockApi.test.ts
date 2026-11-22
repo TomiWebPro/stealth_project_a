@@ -94,6 +94,8 @@ import {
   fetchUserCalendar,
   fetchUserStats,
   fetchPipelineCalendar,
+  fetchPipelineFeed,
+  fetchPipelineOverview,
   fetchPipelineStats,
   fetchProjectOverview,
   openConversationStream,
@@ -1197,6 +1199,68 @@ describe("mock API pipeline calendar (C446 follow-up)", () => {
 
     setMockFailure("pipelineCalendar");
     await expect(fetchPipelineCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API pipeline overview (C466 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchPipelineOverview();
+    const [stats, feed] = await Promise.all([fetchPipelineStats(), fetchPipelineFeed()]);
+
+    expect(overview.counts).toEqual({
+      chains: stats.total_chains,
+      jobs: stats.total_jobs,
+      assets: stats.total_assets,
+    });
+    expect(overview.by_kind).toEqual(stats.by_kind);
+    expect(overview.by_project).toEqual(stats.by_project);
+    expect(overview.recent_chains).toEqual((feed.items ?? []).slice(0, 5));
+    expect(overview.newest_chain_at).toBe((feed.items ?? [])[0]?.created_at);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("scopes to one project and zero-fills an unseeded project", async () => {
+    const scoped = await fetchPipelineOverview({ projectId: filmId });
+    expect(scoped.recent_chains?.every((item) => item.project_id === filmId)).toBe(true);
+    expect(scoped.counts.chains).toBe(PIPELINE_CHAINS.filter((c) => c.project_id === filmId).length);
+
+    const empty = await fetchPipelineOverview({ projectId: emptyId });
+    expect(empty.counts).toEqual({ chains: 0, jobs: 0, assets: 0 });
+    expect(empty.recent_chains).toEqual([]);
+    expect(empty.newest_chain_at).toBeNull();
+  });
+
+  it("bounds only the recent page and mirrors validation, 404 and injected failure", async () => {
+    const whole = await fetchPipelineOverview();
+    const limited = await fetchPipelineOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.recent_chains).toEqual(whole.recent_chains?.slice(0, 1));
+    expect(limited.newest_chain_at).toBe(whole.newest_chain_at);
+
+    await expect(fetchPipelineOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchPipelineOverview({ recentLimit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchPipelineOverview({ recentLimit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(
+      fetchPipelineOverview({ projectId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    setMockFailure("pipelineOverview");
+    await expect(fetchPipelineOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

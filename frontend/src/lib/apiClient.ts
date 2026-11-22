@@ -70,6 +70,7 @@ import type { OrchestrationFeedOptions } from "./orchestrationFeed";
 import type { OrchestrationCalendarOptions } from "./orchestrationCalendar";
 import type { PipelineCalendarOptions } from "./pipelineCalendar";
 import type { PipelineFeedOptions } from "./pipelineFeed";
+import type { PipelineOverviewOptions } from "./pipelineOverview";
 import type { PipelineStatsOptions } from "./pipelineStats";
 import type { PlanOverviewOptions } from "./planOverview";
 import type { RunOverviewOptions } from "./runOverview";
@@ -186,6 +187,7 @@ import type {
   OrchestrationStats,
   PipelineCalendar,
   PipelineFeed,
+  PipelineOverview,
   PipelineStats,
   PlanOverview,
   Presence,
@@ -451,6 +453,12 @@ export interface ApiClient {
   getPipelineCalendar(options?: PipelineCalendarOptions): Promise<PipelineCalendar>;
   /** Newest-first authoritative production-pipeline feed derived by `/pipelines/feed`, optionally project/kind-scoped (C177). */
   getPipelineFeed(options?: PipelineFeedOptions): Promise<PipelineFeed>;
+  /**
+   * Authoritative pipeline-domain dashboard snapshot (whole-scope counts,
+   * zero-filled breakdowns and a bounded newest-first recent-chain page) from
+   * `/pipelines/overview`, optionally project-scoped (C466).
+   */
+  getPipelineOverview(options?: PipelineOverviewOptions): Promise<PipelineOverview>;
   /**
    * Authoritative single-chain snapshot (identity, whole-scope job/asset counts
    * and a bounded newest-first list of linked jobs/assets) from
@@ -887,6 +895,7 @@ export const mockApiClient: ApiClient = {
   getPipelineStats: mockApi.fetchPipelineStats,
   getPipelineCalendar: mockApi.fetchPipelineCalendar,
   getPipelineFeed: mockApi.fetchPipelineFeed,
+  getPipelineOverview: mockApi.fetchPipelineOverview,
   getChainOverview: mockApi.fetchChainOverview,
   getLineageStats: mockApi.fetchLineageStats,
   getLineageFeed: mockApi.fetchLineageFeed,
