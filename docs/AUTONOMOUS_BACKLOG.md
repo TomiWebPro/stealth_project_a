@@ -6676,6 +6676,32 @@ this file is the execution checklist.
   under the Never-empty well.
   ✅ 2026-11-22 — `4a55fa8`
 
+- [x] C433 (CI) Extend the live-mode HTTP smoke job with the authoritative asset
+  lineage calendar endpoint from C430/C432
+  (`GET /api/v1/lineage/calendar?project_id=&limit=`): re-fetch `/lineage/feed`
+  (limit 200) so the agreement checks see the same store state, then probe the
+  snapshot shape (`days`/`total`/`total_relationships`/`by_type`/
+  `newest_relationship_at`/`generated_at`), the zero-filled canonical
+  derived_from/variant_of/uses_input/related_to/duplicate_of `by_type` breakdown
+  and its `total_relationships` partition, day shapes (ISO date, count, zero-filled
+  per-day `by_type`) with per-day partition + newest-first ordering and the
+  `total == len(days)` / `sum(day.count) == total_relationships` invariants,
+  agreement with the feed (`total_relationships == /lineage/feed.total`,
+  `newest_relationship_at == max(feed created_at)`), derived active days, the
+  `limit=1` page bound (totals unchanged), the `project_id` scope (agrees with the
+  same filtered feed) and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes (malformed id + invalid limit 0/366) with
+  request-id — keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained, so C433 was added under the Never-empty well; resolves the C430/C432
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a
+  real ASGI server on a dynamically chosen free port (1157 checks OK, 18 new
+  lineage/calendar checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); frontend lint clean/3170 tests/build green and
+  backend pytest (2147) green. Screens lineage-calendar rendering remains a
+  screens follow-up.
+  ✅ 2026-11-22 — `1a40be1`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -7149,3 +7175,5 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `50303bf`
 - 2026-11-22 — `29d32a6` — C432 (mocks): wired the authoritative asset lineage calendar (C430 follow-up) end to end — `getLineageCalendar`/`useLineageCalendar` atomically across mockApi (feed-derived newest-first UTC-day buckets via `deriveLineageFeed` with an unlimited limit, zero-filled whole-scope `by_type` over the canonical relationship-type order plus per-day per-type breakdowns, soft-deleted/unknown-source exclusion, `total`/`total_relationships` before the bounded 1..365 `limit` page, newest-link `(created_at, id)` recency; router-style 422 for a malformed project id / out-of-range limit, unknown-project 404 + injectable `lineageCalendar` failure), the stable ApiClient facade, live httpApiClient (`GET /lineage/calendar?project_id=&limit=`), queryKeys and useQueries, with a shared `lib/lineageCalendar` derivation/validation helper plus derivation/mockApi/live-HTTP/queryKey/failure-domain tests and a `lib/lineageCalendar.test.ts` derivation suite; parity guard extended to both transports (populated/scoped/limited/empty/404/422 cases + surface guard). Resolves the C430 mocks-transport follow-up; screens rendering + CI live-smoke probe remain follow-ups for those agents. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C432 was added under the Never-empty well. Lint clean, 3170 tests, build green.
   ✅ 2026-11-22 — `29d32a6`
+- 2026-11-22 — `1a40be1` — C433 (CI): extended the live-mode HTTP smoke job with the authoritative asset lineage calendar endpoint from C430/C432 (`GET /api/v1/lineage/calendar?project_id=&limit=`), the CI follow-up to the newest live-wired `/api/v1` URL. Re-fetches `/lineage/feed` (limit 200) so the agreement checks see the same store state, then probes the snapshot shape (all six fields with types), the zero-filled canonical derived_from/variant_of/uses_input/related_to/duplicate_of `by_type` breakdown and its `total_relationships` partition, active-day shapes (ISO date, count, zero-filled per-day `by_type`) with per-day partition + newest-first ISO-date ordering and the `total == len(days)` / `sum(day.count) == total_relationships` invariants, agreement with the feed (`total_relationships == /lineage/feed.total`, `newest_relationship_at == max(feed created_at)`), derived active days, the `limit=1` page bound (totals unchanged), the `project_id` scope (bounded by the unscoped totals and agreeing with the same filtered feed) and the shared 404 `project_not_found` / 422 `validation_error` envelopes (malformed id + invalid limit 0/366) with request-id — keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained, so C433 was added under the Never-empty well; resolves the C430/C432 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1157 checks OK, 18 new lineage/calendar checks, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/3170 tests/build, backend pytest 2147). Screens lineage-calendar rendering remains a screens follow-up.
+  ✅ 2026-11-22 — `1a40be1`
