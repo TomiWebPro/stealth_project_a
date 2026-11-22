@@ -37,6 +37,7 @@ export * from "./commentOverview";
 export * from "./asset";
 export * from "./assetCalendar";
 export * from "./assetOverview";
+export * from "./assetDomainOverview";
 export * from "./assetFeed";
 export * from "./assetStats";
 export * from "./operation";

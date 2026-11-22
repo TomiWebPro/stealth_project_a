@@ -27,6 +27,7 @@ from .repositories.asset_calendar import AssetCalendarRepository
 from .repositories.asset_feed import AssetFeedRepository
 from .repositories.asset_stats import AssetStatsRepository
 from .repositories.asset_overview import AssetOverviewRepository
+from .repositories.asset_domain_overview import AssetDomainOverviewRepository
 from .repositories.audit import AuditRepository
 from .repositories.conversations import ConversationRepository
 from .repositories.conversation_feed import ConversationFeedRepository
@@ -279,6 +280,12 @@ def get_asset_overview_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> AssetOverviewRepository:
     return repositories.asset_overview
+
+
+def get_asset_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> AssetDomainOverviewRepository:
+    return repositories.asset_domain_overview
 
 
 def get_conversation_repository(
@@ -999,6 +1006,7 @@ __all__ = [
     "get_asset_feed_repository",
     "get_asset_stats_repository",
     "get_asset_overview_repository",
+    "get_asset_domain_overview_repository",
     "get_audit_repository",
     "get_auth_repository",
     "get_bearer_token",

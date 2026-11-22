@@ -166,6 +166,12 @@ All paths are prefixed with `/api/v1`.
   `GET /assets/stats?project_id=` — inventory metrics (zero-filled type/status
   breakdowns, stored bytes, version revisions, recency) derived from the asset
   store; deleted assets are excluded
+  `GET /assets/overview?project_id=&recent_limit=` — asset-domain dashboard
+  combining the stats-shared whole-scope totals, zero-filled type/status
+  breakdowns and newest-asset recency with a bounded newest-first `recent_assets`
+  page from the feed (no second index; the views cannot drift); only the recent
+  page is bounded, with shared 404 `project_not_found` / 422 `validation_error`
+  envelopes and the request-id header
   `GET /assets/{id}/overview?recent_limit=` — single-asset snapshot (identity +
   joined project name, current version, published flag, cross-domain counts for
   versions/upstream/downstream/comments/tags and the newest version records)

@@ -29,6 +29,7 @@ from .routers import (
     asset_feed,
     asset_stats,
     asset_overview,
+    asset_domain_overview,
     assets,
     audit,
     auth,
@@ -414,6 +415,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/assets/feed" is a literal path; register it before the UUID-templated
     # "/assets/{asset_id}" route so "feed" is never parsed as an asset id.
     app.include_router(asset_feed.router, prefix=API_PREFIX)
+    # "/assets/overview" is a literal dashboard snapshot; register it before the
+    # UUID-templated "/assets/{asset_id}" route so "overview" is never parsed as
+    # an asset id. It reuses the authoritative stats/feed derivations, so the
+    # three views cannot drift.
+    app.include_router(asset_domain_overview.router, prefix=API_PREFIX)
     # "/assets/{asset_id}/overview" is a nested single-asset view; mount it
     # beside the asset routers and before the assets router so its literal
     # suffix stays explicit.

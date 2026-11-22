@@ -69,6 +69,10 @@ from .asset_overview import (
     AssetOverview,
     AssetOverviewCounts,
 )
+from .asset_domain_overview import (
+    AssetDomainOverview,
+    AssetDomainOverviewCounts,
+)
 from .auth import (
     LoginRequest,
     Member,
@@ -741,6 +745,9 @@ __all__ = [
     # asset overview
     "AssetOverview",
     "AssetOverviewCounts",
+    # asset domain overview
+    "AssetDomainOverview",
+    "AssetDomainOverviewCounts",
     # project feed
     "ProjectFeed",
     "ProjectFeedItem",
