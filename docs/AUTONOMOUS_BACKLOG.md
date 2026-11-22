@@ -7402,3 +7402,24 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `dc02d22`
 
 - 2026-11-22 — `dc02d22` — C443 (screens): rendered the authoritative membership calendar (C439/C440/C441 follow-up) via `useMembershipCalendar` as a reusable `MembershipCalendarPanel` on Workspaces with role/day-size filters, four headline cards, a Sunday-first 12-week heatmap, a zero-filled owner/admin/member/viewer role legend and newest-first stacked active-day rows, plus all five UI states; every display value derived in tested `membershipCalendarHelpers` that reuse the canonical membership-role and shared calendar helpers so the view cannot drift from the membership feed/stats views. Resolves the C441 screens follow-up. Lint clean/3237 tests/build green.
+
+- [x] C444 (mocks) Wire the authoritative extension-installation calendar API (C442
+  follow-up) end to end: expose `getExtensionCalendar` / `useExtensionCalendar`
+  atomically across mockApi (feed-derived newest-first UTC-day buckets via
+  `deriveExtensionFeed` with an unlimited limit, zero-filled whole-scope and
+  per-day `by_type` over the canonical capability/ui/provider/runtime/bundle
+  order, `total`/`total_extensions` before the bounded 1..365 `limit` page,
+  newest-install recency, no-install-time exclusion, router-style 422 for an
+  invalid type/status/limit + injectable `extensionCalendar` failure), the stable
+  `ApiClient` facade, live `httpApiClient` (`GET /extensions/calendar?type=&status=&limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/extensionCalendar`
+  derivation/validation helper plus derivation/mockApi/live-HTTP/queryKey/failure-domain
+  tests; parity guard extended to both transports (shape/scoped/filtered/limited/422
+  + surface guard). Resolves the C442 mocks-transport follow-up. My owned column
+  had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C444 was added under the Never-empty well. Lint clean, 3252 tests
+  (238 files), build green.
+  ✅ 2026-11-22 — `e06af97`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-22 — `e06af97` — C444 (mocks): wired the authoritative extension-installation calendar (C442 follow-up) end to end — `getExtensionCalendar`/`useExtensionCalendar` atomically across mockApi (feed-derived UTC-day buckets sharing `deriveExtensionFeed`, zero-filled whole-scope/per-day `by_type`, `total`/`total_extensions` before the bounded page, newest-install recency, no-install-time skip, router-style 422 + injectable `extensionCalendar` failure), the stable ApiClient facade, live httpApiClient (`GET /extensions/calendar`), queryKeys and useQueries, with a shared `lib/extensionCalendar` helper and derivation/live-HTTP/queryKey/failure tests plus a two-transport parity guard. Resolves the C442 mocks-transport follow-up. Lint clean, 3252 tests, build green.
