@@ -12922,6 +12922,158 @@ jobs:
                     and bool(covlbadbody.get("error", {}).get("request_id")),
                     cov_bad_res.text)
 
+          # Authoritative publish-domain overview (C492/C494) is the newest
+          # /api/v1 URL the live client calls (getPublishDomainOverview):
+          # GET /publishes/overview?project_id=&recent_limit= combines the
+          # /publishes/stats whole-scope published-asset/byte totals, by-version
+          # and per-project breakdowns and publish recency with a bounded
+          # newest-first /publishes recent page from the same authoritative
+          # asset store (no second index; the two views cannot drift). Re-fetch
+          # /publishes/stats and /publishes so the agreement checks see the same
+          # store state, reusing the on-demand published asset seeded above. Only
+          # recent_publishes is paged; counts, breakdowns and recency stay
+          # whole-scope. Probe the full snapshot shape, stats/feed agreement,
+          # breakdown shapes, newest-first recency, the recent_limit page-only
+          # bound, the optional project scope, the request-id header and the
+          # shared 404/422 envelopes, keeping CI aligned with the exact /api/v1
+          # URLs the VITE_API_MODE=live client calls as the repo grows.
+          pubdov_res = httpx.get(f"{base}/publishes/overview", timeout=5)
+          pubdov_body = pubdov_res.json() if pubdov_res.status_code == 200 else {}
+          check("publishes/overview 200 snapshot shape",
+                pubdov_res.status_code == 200 and all(
+                    k in pubdov_body for k in ("counts", "by_version", "by_project",
+                                               "recent_publishes", "newest_published_at",
+                                               "generated_at")),
+                pubdov_res.text)
+          check("publishes/overview counts shape",
+                pubdov_res.status_code == 200
+                and isinstance(pubdov_body.get("counts"), dict)
+                and isinstance(pubdov_body["counts"].get("total_published"), int)
+                and isinstance(pubdov_body["counts"].get("total_bytes"), int)
+                and pubdov_body["counts"].get("total_published", 0) >= 1
+                and pubdov_body["counts"].get("total_bytes", 0) >= 8,
+                pubdov_res.text)
+          check("publishes/overview breakdown shapes",
+                pubdov_res.status_code == 200
+                and isinstance(pubdov_body.get("by_version"), list)
+                and all(isinstance(v, dict) and "version" in v and "count" in v
+                        for v in pubdov_body["by_version"])
+                and isinstance(pubdov_body.get("by_project"), list)
+                and all(isinstance(p, dict) and all(
+                    k in p for k in ("project_id", "published", "bytes"))
+                    for p in pubdov_body["by_project"]),
+                pubdov_res.text)
+          pubdov_stats = httpx.get(f"{base}/publishes/stats", timeout=5)
+          pubdov_stats_body = pubdov_stats.json() if pubdov_stats.status_code == 200 else {}
+          check("publishes/overview stats agreement",
+                pubdov_stats.status_code == 200
+                and pubdov_body.get("counts") == {
+                    "total_published": pubdov_stats_body.get("total_published"),
+                    "total_bytes": pubdov_stats_body.get("total_bytes")}
+                and pubdov_body.get("by_version") == pubdov_stats_body.get("by_version")
+                and pubdov_body.get("by_project") == pubdov_stats_body.get("by_project")
+                and pubdov_body.get("newest_published_at")
+                    == pubdov_stats_body.get("newest_published_at"),
+                pubdov_res.text + " | " + pubdov_stats.text)
+          pubdov_full = httpx.get(
+              f"{base}/publishes/overview", params={"recent_limit": 50}, timeout=5)
+          pubdov_full_body = pubdov_full.json() if pubdov_full.status_code == 200 else {}
+          pubdov_feed = httpx.get(f"{base}/publishes", params={"limit": 50}, timeout=5)
+          pubdov_feed_body = pubdov_feed.json() if pubdov_feed.status_code == 200 else {}
+          pubdov_items = pubdov_full_body.get("recent_publishes", [])
+          check("publishes/overview feed agreement + shape",
+                pubdov_full.status_code == 200 and pubdov_feed.status_code == 200
+                and isinstance(pubdov_items, list)
+                and len(pubdov_items) >= 1
+                and pubdov_items == pubdov_feed_body.get("items", [])[:len(pubdov_items)]
+                and all(all(k in i for k in (
+                    "asset_id", "asset_name", "asset_type", "project_id",
+                    "project_name", "version", "size_bytes", "published_at"))
+                    for i in pubdov_items),
+                pubdov_full.text + " | " + pubdov_feed.text)
+          pubdov_published_keys = [i.get("published_at") for i in pubdov_items]
+          check("publishes/overview recent_publishes newest-first",
+                pubdov_published_keys == sorted(pubdov_published_keys, reverse=True),
+                pubdov_full.text)
+          if asset_id:
+              pubdov_derived = next(
+                  (i for i in pubdov_items if i.get("asset_id") == asset_id), None)
+              check("publishes/overview derived published asset",
+                    pubdov_derived is not None
+                    and pubdov_derived.get("version") == 1
+                    and pubdov_derived.get("size_bytes") == 8
+                    and pubdov_derived.get("project_id") == project_id
+                    and isinstance(pubdov_derived.get("project_name"), str),
+                    pubdov_full.text)
+          else:
+              check("publishes/overview derived setup", False,
+                    "could not obtain an asset for the overview probe")
+          check("publishes/overview request-id header",
+                "x-request-id" in {k.lower() for k in pubdov_res.headers},
+                str(dict(pubdov_res.headers)))
+          pubdov_limited = httpx.get(
+              f"{base}/publishes/overview", params={"recent_limit": 1}, timeout=5)
+          pubdov_limited_body = pubdov_limited.json() if pubdov_limited.status_code == 200 else {}
+          check("publishes/overview recent_limit bounds page only",
+                pubdov_limited.status_code == 200
+                and len(pubdov_limited_body.get("recent_publishes", [])) <= 1
+                and pubdov_limited_body.get("counts") == pubdov_body.get("counts")
+                and pubdov_limited_body.get("by_version") == pubdov_body.get("by_version")
+                and pubdov_limited_body.get("by_project") == pubdov_body.get("by_project")
+                and pubdov_limited_body.get("newest_published_at")
+                    == pubdov_body.get("newest_published_at"),
+                pubdov_limited.text)
+          if project_id:
+              pubdov_scoped = httpx.get(
+                  f"{base}/publishes/overview",
+                  params={"project_id": project_id}, timeout=5)
+              pubdov_scoped_body = (pubdov_scoped.json()
+                                    if pubdov_scoped.status_code == 200 else {})
+              pubdov_scoped_stats = httpx.get(
+                  f"{base}/publishes/stats",
+                  params={"project_id": project_id}, timeout=5)
+              pubdov_scoped_stats_body = (pubdov_scoped_stats.json()
+                                          if pubdov_scoped_stats.status_code == 200 else {})
+              check("publishes/overview project scope 200",
+                    pubdov_scoped.status_code == 200 and pubdov_scoped_stats.status_code == 200
+                    and pubdov_scoped_body.get("counts") == {
+                        "total_published": pubdov_scoped_stats_body.get("total_published"),
+                        "total_bytes": pubdov_scoped_stats_body.get("total_bytes")}
+                    and all(i.get("project_id") == project_id
+                            for i in pubdov_scoped_body.get("recent_publishes", [])),
+                    pubdov_scoped.text + " | " + pubdov_scoped_stats.text)
+          else:
+              check("publishes/overview project scope setup", False,
+                    "could not obtain a project id")
+          pubdov_missing = httpx.get(
+              f"{base}/publishes/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          pubdov404body = pubdov_missing.json() if pubdov_missing.status_code == 404 else {}
+          check("publishes/overview 404 shared envelope",
+                pubdov_missing.status_code == 404
+                and pubdov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(pubdov404body.get("error", {}).get("request_id")),
+                pubdov_missing.text)
+          pubdov_bad = httpx.get(
+              f"{base}/publishes/overview",
+              params={"project_id": "not-a-uuid"}, timeout=5)
+          pubdovbadbody = pubdov_bad.json() if pubdov_bad.status_code == 422 else {}
+          check("publishes/overview 422 malformed id envelope",
+                pubdov_bad.status_code == 422
+                and pubdovbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(pubdovbadbody.get("error", {}).get("request_id")),
+                pubdov_bad.text)
+          for pubdov_bad_limit in (0, 51):
+              pubdov_bad_res = httpx.get(
+                  f"{base}/publishes/overview",
+                  params={"recent_limit": pubdov_bad_limit}, timeout=5)
+              pubdovlbadbody = pubdov_bad_res.json() if pubdov_bad_res.status_code == 422 else {}
+              check(f"publishes/overview 422 invalid limit {pubdov_bad_limit} envelope",
+                    pubdov_bad_res.status_code == 422
+                    and pubdovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(pubdovlbadbody.get("error", {}).get("request_id")),
+                    pubdov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
