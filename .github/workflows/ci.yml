@@ -11454,6 +11454,176 @@ jobs:
                     and bool(pgbltbody.get("error", {}).get("request_id")),
                     pg_bad_limit_res.text)
 
+          # Authoritative search-document calendar (C450 backend + C452
+          # mocks) is the newest /api/v1 URL the live client calls
+          # (getSearchCalendar): GET /search/calendar?project_id=&kind=&limit=
+          # derives newest-first active UTC-day buckets from the same
+          # /search/feed projection (no second index; documents are bucketed by
+          # their updated_at UTC day, so the calendar, feed and /search/stats
+          # cannot drift; soft-deleted assets are excluded). Re-fetch
+          # /search/feed (limit 200) so the agreement checks see the same store
+          # state, then probe the snapshot shape, the zero-filled canonical
+          # project/asset/conversation by_kind breakdown and its total_documents
+          # partition, active-day shapes + newest-first ISO-date ordering with
+          # per-day partition/invariants, agreement with the feed, the kind
+          # filter, the project scope, the limit page bound and the shared
+          # 404/422 envelopes with request-id.
+          scal_kinds = {"project", "asset", "conversation"}
+          scal_feed = httpx.get(f"{base}/search/feed", params={"limit": 200}, timeout=5)
+          scalfbody = scal_feed.json() if scal_feed.status_code == 200 else {}
+          scal = httpx.get(f"{base}/search/calendar", timeout=5)
+          scalbody = scal.json() if scal.status_code == 200 else {}
+          check("search/calendar 200 snapshot shape",
+                scal.status_code == 200 and all(
+                    k in scalbody for k in ("days", "total", "total_documents",
+                                           "by_kind", "newest_document_at",
+                                           "generated_at"))
+                and isinstance(scalbody.get("days"), list)
+                and isinstance(scalbody.get("total"), int) and scalbody.get("total", -1) >= 0
+                and isinstance(scalbody.get("total_documents"), int)
+                and scalbody.get("total_documents", -1) >= 0
+                and isinstance(scalbody.get("by_kind"), list)
+                and bool(scalbody.get("generated_at")),
+                scal.text)
+          check("search/calendar by_kind breakdown shapes",
+                scal.status_code == 200
+                and all(isinstance(k, dict) and k.get("kind") in scal_kinds
+                        and isinstance(k.get("count"), int) and k.get("count", -1) >= 0
+                        for k in scalbody.get("by_kind", [])),
+                scal.text)
+          check("search/calendar by_kind zero-filled canonical kinds",
+                scal.status_code == 200
+                and {k.get("kind") for k in scalbody.get("by_kind", [])} == scal_kinds
+                and len(scalbody.get("by_kind", [])) == len(scal_kinds),
+                scal.text)
+          check("search/calendar by_kind partitions total_documents",
+                scal.status_code == 200
+                and sum(k.get("count", 0) for k in scalbody.get("by_kind", []))
+                    == scalbody.get("total_documents"),
+                scal.text)
+          check("search/calendar day shapes",
+                scal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_kind"), list)
+                        and all(isinstance(k, dict) and k.get("kind") in scal_kinds
+                                and isinstance(k.get("count"), int) and k.get("count", -1) >= 0
+                                for k in day.get("by_kind", []))
+                        for day in scalbody.get("days", [])),
+                scal.text)
+          check("search/calendar day by_kind partitions count",
+                scal.status_code == 200
+                and all(sum(k.get("count", 0) for k in day.get("by_kind", []))
+                        == day.get("count") for day in scalbody.get("days", [])),
+                scal.text)
+          scal_dates = [day.get("date") for day in scalbody.get("days", [])]
+          check("search/calendar days newest-first",
+                scal_dates == sorted(scal_dates, reverse=True),
+                scal.text)
+          check("search/calendar totals invariants",
+                scal.status_code == 200
+                and scalbody.get("total") == len(scalbody.get("days", []))
+                and sum(day.get("count", 0) for day in scalbody.get("days", []))
+                    == scalbody.get("total_documents"),
+                scal.text)
+          check("search/calendar agrees with feed total",
+                scal.status_code == 200 and scal_feed.status_code == 200
+                and scalbody.get("total_documents") == scalfbody.get("total"),
+                scal.text)
+          check("search/calendar newest-document recency",
+                scal.status_code == 200 and scal_feed.status_code == 200
+                and scalbody.get("newest_document_at")
+                    == max((i.get("updated_at") for i in scalfbody.get("items", [])),
+                           default=None),
+                scal.text)
+          check("search/calendar derives active days",
+                scal.status_code == 200 and scalbody.get("total", 0) >= 1
+                and scalbody.get("total_documents", 0) >= 1
+                and len(scalbody.get("days", [])) >= 1,
+                scal.text)
+          check("search/calendar request-id header",
+                "x-request-id" in {k.lower() for k in scal.headers},
+                str(dict(scal.headers)))
+          scal_limited = httpx.get(f"{base}/search/calendar", params={"limit": 1}, timeout=5)
+          scalb_limited = scal_limited.json() if scal_limited.status_code == 200 else {}
+          check("search/calendar limit=1 page bound",
+                scal_limited.status_code == 200 and len(scalb_limited.get("days", [])) <= 1
+                and scalb_limited.get("total") == scalbody.get("total")
+                and scalb_limited.get("total_documents") == scalbody.get("total_documents"),
+                scal_limited.text)
+          scal_kind = httpx.get(
+              f"{base}/search/calendar", params={"kind": "asset"}, timeout=5)
+          scakb = scal_kind.json() if scal_kind.status_code == 200 else {}
+          scal_kind_feed = httpx.get(
+              f"{base}/search/feed", params={"kind": "asset", "limit": 200}, timeout=5)
+          scakfb = scal_kind_feed.json() if scal_kind_feed.status_code == 200 else {}
+          check("search/calendar kind filter 200",
+                scal_kind.status_code == 200
+                and 0 <= scakb.get("total_documents", -1) <= scalbody.get("total_documents", 0)
+                and scakb.get("total_documents") == scakfb.get("total")
+                and sum(k.get("count", 0) for k in scakb.get("by_kind", []))
+                    == scakb.get("total_documents")
+                and all(k.get("count") == 0 for k in scakb.get("by_kind", [])
+                        if k.get("kind") != "asset")
+                and all(sum(k.get("count", 0) for k in day.get("by_kind", [])
+                            if k.get("kind") != "asset") == 0
+                        for day in scakb.get("days", [])),
+                scal_kind.text)
+          if project_id:
+              scal_scoped = httpx.get(
+                  f"{base}/search/calendar", params={"project_id": project_id}, timeout=5)
+              scsb = scal_scoped.json() if scal_scoped.status_code == 200 else {}
+              scal_scoped_feed = httpx.get(
+                  f"{base}/search/feed", params={"project_id": project_id, "limit": 200},
+                  timeout=5)
+              scsfb = scal_scoped_feed.json() if scal_scoped_feed.status_code == 200 else {}
+              check("search/calendar project scope 200",
+                    scal_scoped.status_code == 200
+                    and 0 <= scsb.get("total_documents", -1) <= scalbody.get("total_documents", 0)
+                    and scsb.get("total_documents") == scsfb.get("total")
+                    and sum(k.get("count", 0) for k in scsb.get("by_kind", []))
+                        == scsb.get("total_documents"),
+                    scal_scoped.text)
+          else:
+              check("search/calendar project scope setup", False,
+                    "could not obtain a project id")
+          scal_missing = httpx.get(
+              f"{base}/search/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          sc404body = scal_missing.json() if scal_missing.status_code == 404 else {}
+          check("search/calendar 404 shared envelope",
+                scal_missing.status_code == 404
+                and sc404body.get("error", {}).get("code") == "project_not_found"
+                and bool(sc404body.get("error", {}).get("request_id")),
+                scal_missing.text)
+          scal_bad = httpx.get(
+              f"{base}/search/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          scbadbody = scal_bad.json() if scal_bad.status_code == 422 else {}
+          check("search/calendar 422 malformed id envelope",
+                scal_bad.status_code == 422
+                and scbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(scbadbody.get("error", {}).get("request_id")),
+                scal_bad.text)
+          scal_bad_kind = httpx.get(
+              f"{base}/search/calendar", params={"kind": "mystery"}, timeout=5)
+          scbkbody = scal_bad_kind.json() if scal_bad_kind.status_code == 422 else {}
+          check("search/calendar 422 invalid kind envelope",
+                scal_bad_kind.status_code == 422
+                and scbkbody.get("error", {}).get("code") == "validation_error"
+                and bool(scbkbody.get("error", {}).get("request_id")),
+                scal_bad_kind.text)
+          for scal_bad_limit in (0, 366):
+              scal_bad_limit_res = httpx.get(
+                  f"{base}/search/calendar", params={"limit": scal_bad_limit}, timeout=5)
+              scbltbody = scal_bad_limit_res.json() if scal_bad_limit_res.status_code == 422 else {}
+              check(f"search/calendar 422 invalid limit {scal_bad_limit} envelope",
+                    scal_bad_limit_res.status_code == 422
+                    and scbltbody.get("error", {}).get("code") == "validation_error"
+                    and bool(scbltbody.get("error", {}).get("request_id")),
+                    scal_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
