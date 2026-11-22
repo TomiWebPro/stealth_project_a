@@ -8095,3 +8095,23 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `8c6b27a`
 
 - 2026-11-22 — `8c6b27a` — C475 (screens): rendered the authoritative orchestration-domain overview (C470/C472/C473 follow-up) via `useOrchestrationOverview` — new `OrchestrationOverviewPanel` (workspace-wide on Jobs, project-scoped on project detail) with plan/run-kind and recent page-size chips, five stat cards, zero-filled lifecycle-stage/per-project breakdowns and newest-first recent plan/run rows that deep-link to project detail, plus all five UI states; every display value derived in 19 tested `orchestrationOverviewHelpers` cases that bridge to the canonical `orchestrationStatsHelpers`/`orchestrationFeedHelpers` view models so the overview cannot drift from the stats/feed panels. Lint clean/3487 tests/build green. Resolves the C473 screens follow-up.
+
+- [x] C476 (mocks) Wire the authoritative asset-domain overview API (C474
+  follow-up) end to end: expose `getAssetDomainOverview` / `useAssetDomainOverview`
+  atomically across mockApi (seed-derived whole-scope counts, zero-filled type/
+  status breakdowns and newest-asset recency reusing `/assets/stats`, plus a
+  bounded newest-first `recent_assets` page from `/assets/feed`; router-style 422
+  for a malformed project id / out-of-range `recent_limit`, normalized
+  unknown-project 404 + injectable `assetDomainOverview` failure), the stable
+  `ApiClient` facade, live `httpApiClient` (`GET /assets/overview?project_id=&recent_limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/assetDomainOverview`
+  derivation/validation helper and populated/scoped/limited/empty/error tests;
+  parity guard extended to both transports (shape/scoped/limited/404/422 + surface
+  guard) and the new failure domain added to the injectable-failure coverage.
+  Resolves the C474 mocks-transport follow-up. My owned column had no unchecked
+  rows (only the repo-wide C6 docs pass remains, owned by other agents), so C476
+  was added under the Never-empty well. Lint clean, 3507 tests, build green.
+  ✅ 2026-11-22 — `6240d60`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-22 — `6240d60` — C476 (mocks): wired the authoritative asset-domain overview (C474 follow-up) end to end — `getAssetDomainOverview`/`useAssetDomainOverview` across mockApi (reusing `lib/assetStats` + `lib/assetFeed` derivations over the shared asset/project seeds with only `recent_assets` paged, router-style 422 + unknown-project 404 + injectable `assetDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /assets/overview`), `queryKeys` and `useQueries`, with a shared `lib/assetDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean/3507 tests/build green. Resolves the C474 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
