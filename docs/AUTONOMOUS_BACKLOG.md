@@ -8035,3 +8035,27 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `800b4d1`
 
 - 2026-11-22 — `800b4d1` — C472 (mocks): wired the authoritative orchestration-domain overview (C470 follow-up) end to end — `getOrchestrationOverview`/`useOrchestrationOverview` across mockApi (reusing `lib/orchestrationStats` + `lib/orchestrationFeed` derivations over the shared plan/run/project seeds, with `kind` narrowing only the bounded `recent_items` page, router-style 422 + unknown-project 404 + injectable `orchestrationOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /orchestration/overview`), `queryKeys` and `useQueries`, with a shared `lib/orchestrationOverview` helper and derivation/mock/HTTP/parity/query-key/failure tests; parity guard extended to both transports. Lint clean/3468 tests/build green. Resolves the C470 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
+
+- [x] C473 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  orchestration-domain overview endpoint from C470/C472
+  (`GET /api/v1/orchestration/overview?project_id=&kind=&recent_limit=`), the CI
+  follow-up to the newest live-wired `/api/v1` URL. Reuses the on-demand plan/run
+  created in the orchestration/feed probe so the snapshot has real counts and a
+  non-empty recent page, then probes the full snapshot shape, the stats-shared
+  whole-scope counts, zero-filled lifecycle-stage and per-project breakdowns and
+  plan/run recency, agreement with a re-fetched `/orchestration/stats` and
+  `/orchestration/feed`, the derived plan and run items, newest-first ordering,
+  the `kind` filter narrowing only the page, the `recent_limit` page-only bound,
+  the optional `project_id` scope, the request-id header and the shared 404
+  `project_not_found` / 422 `validation_error` envelopes (malformed id + invalid
+  kind + invalid limit 0/51). No unchecked CI row remained (only the repo-wide C6
+  docs pass remains, owned by other agents), so C473 was added under the
+  Never-empty well; resolves the C470/C472 CI live-smoke follow-up. Verified the
+  exact embedded smoke script against a real ASGI server on a dynamically chosen
+  free port (1341 checks OK, 17 new orchestration/overview checks, exit 0) with
+  actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend
+  lint clean/3468 tests/build, backend pytest 2291).
+  ✅ 2026-11-22 — `46f8af5`
+  Screens orchestration-overview rendering remains a screens follow-up.
+
+- 2026-11-22 — `46f8af5` — C473 (CI): extended the live-mode HTTP smoke job with the authoritative orchestration-domain overview (`GET /api/v1/orchestration/overview?project_id=&kind=&recent_limit=`, C470/C472 follow-up), reusing the on-demand plan/run from the orchestration/feed probe; probes the snapshot shape, stats-shared counts/breakdowns/recency, stats/feed agreement, derived plan+run items, kind page-only narrowing, recent_limit page bound, project scope, request-id and shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server on a free port (1341 checks OK, 17 new checks, exit 0) with actionlint clean; frontend lint/3468 tests/build and backend pytest (2291) green. Resolves the C470/C472 CI live-smoke follow-up; screens rendering remains a screens follow-up.
