@@ -9,6 +9,7 @@ import { Card, SectionHeader } from "../../ui/Card";
 import { EmptyState, Skeleton } from "../../ui/Feedback";
 import { ChainOverviewPanel } from "./ChainOverviewPanel";
 import { formatProjectUpdatedAt } from "./helpers";
+import { PipelineCalendarPanel } from "./PipelineCalendarPanel";
 import { PipelineFeedPanel } from "./PipelineFeedPanel";
 import { PipelineStatsPanel } from "./PipelineStatsPanel";
 import { LineageCalendarPanel } from "../lineage/LineageCalendarPanel";
@@ -102,6 +103,11 @@ export function ProjectsScreen() {
       <PipelineFeedPanel
         title="Global production pipeline feed"
         description="Newest-first training, shot and splat chains from the authoritative chain stores, with kind filters."
+      />
+
+      <PipelineCalendarPanel
+        title="Workspace pipeline calendar"
+        description="Authoritative pipeline days derived from the workspace pipeline feed, shown as a UTC heatmap with kind filters."
       />
 
       <ChainOverviewPanel

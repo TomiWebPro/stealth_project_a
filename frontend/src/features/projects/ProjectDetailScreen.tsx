@@ -71,6 +71,7 @@ import { VersionOverviewPanel } from "../assets/VersionOverviewPanel";
 import { VersionStatsPanel } from "../assets/VersionStatsPanel";
 import { formatAssetMeta, isPublishAsset, assetTypeTone, assetPreviewUrl } from "../assets/helpers";
 import { ChainOverviewPanel } from "./ChainOverviewPanel";
+import { PipelineCalendarPanel } from "./PipelineCalendarPanel";
 import { PipelineFeedPanel } from "./PipelineFeedPanel";
 import { PipelineStatsPanel } from "./PipelineStatsPanel";
 import { ProjectFeedPanel } from "./ProjectFeedPanel";
@@ -472,6 +473,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project pipeline feed"
         description="Newest-first training, shot and splat chains from the authoritative stores, scoped to this project."
+      />
+      <PipelineCalendarPanel
+        projectId={projectId}
+        title="Project pipeline calendar"
+        description="Authoritative pipeline days from this project's chain feed, shown as a UTC heatmap with kind filters."
       />
       <ChainOverviewPanel
         projectId={projectId}
