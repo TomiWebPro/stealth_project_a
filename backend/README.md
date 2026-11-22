@@ -643,6 +643,13 @@ All paths are prefixed with `/api/v1`.
   newest-tagged-asset recency, with a case-insensitive tie-break); whole-scope
   `total` before the page, unknown project uses the shared 404 envelope, bad
   id/limit the shared 422
+  `GET /tags/overview?project_id=&recent_limit=` — authoritative tag-domain
+  dashboard snapshot derived from the same asset store as the index/stats/feed
+  (no second index) — whole-scope tag/asset/assignment/most-used counts and a
+  per-project breakdown reusing `/tags/stats`, the most-used tag and a bounded
+  newest-first `recent_tags` page reusing the feed item shape; the recency signal
+  is whole-scope (never bounded by the page); unknown project → shared 404
+  `project_not_found`, malformed id/`recent_limit` → shared 422 `validation_error`
   `GET /tags/{tag}/overview?project_id=&recent_limit=` — compact single-tag snapshot
   with whole-scope counts (tagged assets/projects, assets in scope) and a bounded
   newest-first page of tagged assets reusing the canonical `AssetFeedItem` shape;

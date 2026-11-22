@@ -135,6 +135,7 @@ from .routers import (
     tags,
     tag_stats,
     tag_feed,
+    tag_domain_overview,
     tag_overview,
     timeline,
     timeline_stats,
@@ -661,6 +662,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Register the literal "/tags/feed" before the nested single-tag overview so
     # its path stays explicit against the other tag views.
     app.include_router(tag_feed.router, prefix=API_PREFIX)
+    # "/tags/overview" is a literal dashboard snapshot reusing the stats/feed
+    # derivations; register it beside the other tag aggregates so all three
+    # views cannot drift. Its single segment cannot be captured by "/tags".
+    app.include_router(tag_domain_overview.router, prefix=API_PREFIX)
     # "/tags/{tag}/overview" is a nested single-tag view; mount it beside the
     # tag facet router so its literal suffix stays explicit against "/tags".
     app.include_router(tag_overview.router, prefix=API_PREFIX)

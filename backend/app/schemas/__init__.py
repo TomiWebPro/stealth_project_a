@@ -549,6 +549,10 @@ from .tag_feed import (
     TagFeed,
     TagFeedItem,
 )
+from .tag_domain_overview import (
+    TagDomainOverview,
+    TagDomainOverviewCounts,
+)
 from .tag_overview import (
     TagOverview,
     TagOverviewCounts,
@@ -1088,6 +1092,9 @@ __all__ = [
     # tag feed
     "TagFeed",
     "TagFeedItem",
+    # tag domain overview
+    "TagDomainOverview",
+    "TagDomainOverviewCounts",
     # tag overview
     "TagOverview",
     "TagOverviewCounts",
