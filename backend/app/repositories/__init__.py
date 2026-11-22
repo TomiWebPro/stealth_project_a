@@ -130,6 +130,7 @@ from .version_feed import VersionFeedRepository
 from .version_stats import VersionStatsRepository
 from .version_calendar import VersionCalendarRepository
 from .version_overview import VersionOverviewRepository
+from .version_domain_overview import VersionDomainOverviewRepository
 from .timeline import TimelineRepository
 from .timeline_stats import TimelineStatsRepository
 from .timeline_overview import TimelineOverviewRepository
@@ -261,6 +262,7 @@ class Repositories:
     version_stats: VersionStatsRepository
     version_calendar: VersionCalendarRepository
     version_overview: VersionOverviewRepository
+    version_domain_overview: VersionDomainOverviewRepository
     timeline: TimelineRepository
     timeline_stats: TimelineStatsRepository
     timeline_overview: TimelineOverviewRepository
@@ -425,6 +427,9 @@ class Repositories:
         version_stats = VersionStatsRepository(store, projects, clock=clock)
         version_calendar = VersionCalendarRepository(version_feed, clock=clock)
         version_overview = VersionOverviewRepository(store, assets, projects, clock=clock)
+        version_domain_overview = VersionDomainOverviewRepository(
+            version_stats, version_feed, clock=clock
+        )
         timeline = TimelineRepository(store, projects, clock=clock)
         timeline_stats = TimelineStatsRepository(timeline, clock=clock)
         timeline_overview = TimelineOverviewRepository(store, timeline, clock=clock)
@@ -553,6 +558,7 @@ class Repositories:
             version_stats=version_stats,
             version_calendar=version_calendar,
             version_overview=version_overview,
+            version_domain_overview=version_domain_overview,
             timeline=timeline,
             timeline_stats=timeline_stats,
             timeline_calendar=timeline_calendar,

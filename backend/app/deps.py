@@ -137,6 +137,7 @@ from .repositories.version_feed import VersionFeedRepository
 from .repositories.version_stats import VersionStatsRepository
 from .repositories.version_calendar import VersionCalendarRepository
 from .repositories.version_overview import VersionOverviewRepository
+from .repositories.version_domain_overview import VersionDomainOverviewRepository
 from .repositories.timeline import TimelineRepository
 from .repositories.timeline_stats import TimelineStatsRepository
 from .repositories.timeline_overview import TimelineOverviewRepository
@@ -964,6 +965,12 @@ def get_version_overview_repository(
     return repositories.version_overview
 
 
+def get_version_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> VersionDomainOverviewRepository:
+    return repositories.version_domain_overview
+
+
 def get_timeline_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> TimelineRepository:
@@ -1161,6 +1168,7 @@ __all__ = [
     "get_version_stats_repository",
     "get_version_calendar_repository",
     "get_version_overview_repository",
+    "get_version_domain_overview_repository",
     "get_timeline_repository",
     "get_timeline_stats_repository",
     "get_timeline_overview_repository",

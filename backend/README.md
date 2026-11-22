@@ -222,6 +222,13 @@ All paths are prefixed with `/api/v1`.
   by-version breakdown and newest-version recency) derived from the same
   authoritative version feed; only active days are emitted, bounded by `limit`
   (1..365), with shared 404/422 envelopes
+  `GET /versions/overview?project_id=&recent_limit=` — authoritative version
+  dashboard snapshot (whole-scope version-record/versioned-asset/revision totals,
+  by-version distribution, per-project activity and newest-version recency
+  reusing `/versions/stats`, plus a bounded newest-first `recent_versions` page
+  from `/versions/feed`; counts/breakdowns/recency never bounded by the page),
+  versions of soft-deleted/unknown assets excluded, optional project scope with
+  shared 404 `project_not_found` / 422 envelopes
   `GET /assets/{asset_id}/versions/{version}/overview?recent_limit=` — authoritative
   single-version snapshot (the requested version's identity and storage, joined
   parent-asset/project context, `is_latest` flag, whole-asset version/revision

@@ -617,6 +617,10 @@ from .version_overview import (
     VersionOverview,
     VersionOverviewCounts,
 )
+from .version_domain_overview import (
+    VersionDomainOverview,
+    VersionDomainOverviewCounts,
+)
 from .timeline import (
     Timeline,
     TimelineEntry,
@@ -1103,6 +1107,9 @@ __all__ = [
     # version overview
     "VersionOverview",
     "VersionOverviewCounts",
+    # version domain overview
+    "VersionDomainOverview",
+    "VersionDomainOverviewCounts",
     # user overview
     "UserMembership",
     "UserOverview",

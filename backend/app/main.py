@@ -157,6 +157,7 @@ from .routers import (
     version_stats,
     version_calendar,
     version_overview,
+    version_domain_overview,
 )
 from .schemas.common import API_PREFIX, ErrorBody, ErrorDetail, ErrorResponse, HealthResponse
 from .storage import create_store
@@ -670,6 +671,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(version_feed.router, prefix=API_PREFIX)
     app.include_router(version_stats.router, prefix=API_PREFIX)
     app.include_router(version_calendar.router, prefix=API_PREFIX)
+    # "/versions/overview" is a literal path with no single-segment templated
+    # sibling; mount it beside the other version routers. It reuses the exact
+    # /versions/stats + /versions/feed derivations so the snapshot cannot drift.
+    app.include_router(version_domain_overview.router, prefix=API_PREFIX)
 
     # Backwards-compatible unprefixed probe from the original scaffold.
     @app.get("/health", response_model=HealthResponse, include_in_schema=False)
