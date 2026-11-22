@@ -7978,3 +7978,26 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `2d9caa9`
 
 - 2026-11-22 — `2d9caa9` — C469 (CI): extended the live-mode HTTP smoke job with the authoritative pipeline-domain overview endpoint (`GET /api/v1/pipelines/overview?project_id=&recent_limit=`, C466/C468 follow-up), reusing the on-demand LoRA chain from the pipelines/feed probe; probes snapshot shape, stats-shared counts/breakdowns, stats/feed agreement, the recent_limit page-only bound, project scope, request-id and shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server on a free port (1324 checks OK, 14 new checks, exit 0) with YAML parse + actionlint clean; frontend lint/3428 tests/build and backend pytest (2277) green. Resolves the C466/C468 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
+- [x] C470 (backend) Authoritative orchestration-domain overview API:
+  `GET /api/v1/orchestration/overview?project_id=&kind=&recent_limit=` — a
+  dashboard snapshot combining the existing `/orchestration/stats` whole-scope
+  plan/run/step/job totals, zero-filled lifecycle-stage and per-project breakdowns
+  and newest-plan/run recency with a bounded newest-first plan/run page from
+  `/orchestration/feed` (no second index; the two derivations read the same plan/run
+  stores so the views cannot drift). `kind` narrows only the `recent_items` page;
+  counts, breakdowns and recency stay whole-scope. Optional `project_id` scope with
+  shared 404 `project_not_found` / 422 `validation_error` envelopes and request-id;
+  deterministic cross-backend ordering inherited from feed/stats. Completes the
+  orchestration family (feed/stats/calendar/overview) — it was the only domain with
+  feed+stats+calendar but no overview. `OrchestrationOverview`/
+  `OrchestrationOverviewCounts` mirrored in
+  `frontend/src/types/orchestrationOverview.ts` + exported from the types index,
+  backend README endpoint list synced, 7 tests (success/failure/agreement/kind/
+  paging/live-derivation) green on memory+sqlite (2291 passed, contract parity +
+  route-surface guard + tsc clean). Mocks/screens/CI wiring is a follow-up. My owned
+  backend column had no unchecked items (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C470 was added under the Never-empty well.
+  ✅ 2026-11-22 — `bb81538`
+
+- 2026-11-22 — `bb81538` — C470 (backend): added authoritative `GET /api/v1/orchestration/overview?project_id=&kind=&recent_limit=` — orchestration-domain dashboard combining `/orchestration/stats` whole-scope totals/stage+project breakdowns/plan+run recency with a bounded newest-first `/orchestration/feed` page over the same authoritative plan/run stores (no second index, views cannot drift); `kind` narrows only `recent_items`, optional project scope with shared 404/422 envelopes + request-id. Completes the orchestration family (feed/stats/calendar/overview). Contracts mirrored in `frontend/src/types/orchestrationOverview.ts` + types index, README synced; 7 new tests green on memory+sqlite (2291 passed, parity + route guard + tsc clean). Mocks/screens/CI wiring are follow-ups.
