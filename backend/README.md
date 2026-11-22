@@ -294,6 +294,12 @@ All paths are prefixed with `/api/v1`.
   `GET /jobs/feed?project_id=&status=&limit=` — authoritative newest-first job
   feed (project-name join, lifecycle fields and whole-scope total before the
   bounded page) derived from the job store; shared 404/422 envelopes
+  `GET /jobs/overview?project_id=&recent_limit=` — job-domain dashboard combining
+  the `/jobs/stats` whole-scope totals, zero-filled status/per-operation
+  breakdowns and success/in-flight/completed/timing signals with a bounded
+  newest-first `/jobs/feed` `recent_jobs` page from the same authoritative job
+  store (no second index, views cannot drift); only the recent page is bounded
+  by `recent_limit`, optional project scope with shared 404/422 envelopes
   `GET /jobs/calendar?project_id=&status=&limit=` — authoritative daily job
   calendar (newest-first page of active UTC days, each with a zero-filled
   per-status breakdown, whole-scope day/job totals and newest-job recency) derived

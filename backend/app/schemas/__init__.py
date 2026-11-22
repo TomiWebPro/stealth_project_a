@@ -153,6 +153,10 @@ from .job_stats import (
     JobStatusCount,
     OperationJobStat,
 )
+from .job_domain_overview import (
+    JobDomainOverview,
+    JobDomainOverviewCounts,
+)
 from .job_calendar import (
     JobCalendar,
     JobCalendarDay,
@@ -689,6 +693,9 @@ __all__ = [
     "JobStats",
     "JobStatusCount",
     "OperationJobStat",
+    # job domain overview
+    "JobDomainOverview",
+    "JobDomainOverviewCounts",
     # job calendar
     "JobCalendar",
     "JobCalendarDay",

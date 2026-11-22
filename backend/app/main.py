@@ -69,6 +69,7 @@ from .routers import (
     impact,
     job_feed,
     job_calendar,
+    job_domain_overview,
     job_logs,
     job_overview,
     job_queue,
@@ -444,6 +445,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/jobs/stats" must be registered before "/jobs/{job_id}" so the literal
     # path wins over the UUID-templated one.
     app.include_router(job_stats.router, prefix=API_PREFIX)
+    # "/jobs/overview" is a literal dashboard snapshot; register it before the
+    # UUID-templated "/jobs/{job_id}" route so "overview" is never parsed as a
+    # job id. It reuses the authoritative stats/feed derivations, so all three
+    # views cannot drift.
+    app.include_router(job_domain_overview.router, prefix=API_PREFIX)
     # "/jobs/calendar" is a literal daily-job path; register it before the
     # UUID-templated "/jobs/{job_id}" route so "calendar" is never parsed as a
     # job id. It reuses the same authoritative feed derivation as the jobs views.
