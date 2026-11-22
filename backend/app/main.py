@@ -58,6 +58,7 @@ from .routers import (
     event_stats,
     event_overview,
     exports,
+    extension_calendar,
     extension_feed,
     extension_overview,
     extension_stats,
@@ -529,9 +530,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # stays explicit.
     app.include_router(membership_overview.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
-    # "/extensions/stats" and "/extensions/feed" must be registered before
-    # "/extensions/{extension_id}" so the literal paths win over the
-    # UUID-templated one.
+    # "/extensions/calendar", "/extensions/stats" and "/extensions/feed" must be
+    # registered before "/extensions/{extension_id}" so the literal paths win
+    # over the UUID-templated one.
+    app.include_router(extension_calendar.router, prefix=API_PREFIX)
     app.include_router(extension_feed.router, prefix=API_PREFIX)
     app.include_router(extension_stats.router, prefix=API_PREFIX)
     # "/extensions/{extension_id}/overview" is a nested single-extension view;

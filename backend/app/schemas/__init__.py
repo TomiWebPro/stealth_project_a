@@ -105,6 +105,10 @@ from .event_overview import (
     EventOverview,
     EventOverviewCounts,
 )
+from .extension_calendar import (
+    ExtensionCalendar,
+    ExtensionCalendarDay,
+)
 from .extension_feed import (
     ExtensionFeed,
     ExtensionFeedItem,
@@ -613,6 +617,9 @@ __all__ = [
     # event overview
     "EventOverview",
     "EventOverviewCounts",
+    # extension calendar
+    "ExtensionCalendar",
+    "ExtensionCalendarDay",
     # extension feed
     "ExtensionFeed",
     "ExtensionFeedItem",

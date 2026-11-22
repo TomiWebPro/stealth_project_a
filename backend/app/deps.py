@@ -50,6 +50,7 @@ from .repositories.event_calendar import EventCalendarRepository
 from .repositories.event_stats import EventStatsRepository
 from .repositories.event_overview import EventOverviewRepository
 from .repositories.extensions import ExtensionRepository
+from .repositories.extension_calendar import ExtensionCalendarRepository
 from .repositories.extension_feed import ExtensionFeedRepository
 from .repositories.extension_overview import ExtensionOverviewRepository
 from .repositories.extension_stats import ExtensionStatsRepository
@@ -765,6 +766,12 @@ def get_extension_repository(
     return repositories.extensions
 
 
+def get_extension_calendar_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> ExtensionCalendarRepository:
+    return repositories.extension_calendar
+
+
 def get_extension_feed_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> ExtensionFeedRepository:
@@ -971,6 +978,7 @@ __all__ = [
     "get_event_stats_repository",
     "get_event_overview_repository",
     "get_extension_repository",
+    "get_extension_calendar_repository",
     "get_extension_feed_repository",
     "get_extension_overview_repository",
     "get_extension_stats_repository",

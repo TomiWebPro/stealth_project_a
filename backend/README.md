@@ -489,6 +489,11 @@ All paths are prefixed with `/api/v1`.
   flags and install time; whole-scope `total` before the `limit` page) derived
   from the extension store with a deterministic `(installed_at, extension_id)`
   tie-break and optional type/status filters; shared 422 envelope
+  `GET /extensions/calendar?type=&status=&limit=` — authoritative newest-first
+  page of active UTC installation days (ISO date, count and zero-filled per-type
+  breakdown) derived fresh from the same extension feed so the calendar, feed and
+  stats cannot drift; whole-scope `total`/`total_extensions` and `by_type` before
+  the bounded page, optional type/status filters and a shared 422 envelope
   `GET /extensions/stats?type=&status=` — authoritative registry/installation
   metrics (zero-filled type/status breakdowns, trust flags, permission/capability
   coverage) derived from the extension stores, with optional type/status filters

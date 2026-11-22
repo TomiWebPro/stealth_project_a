@@ -40,6 +40,7 @@ from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
 from .event_overview import EventOverviewRepository
 from .extensions import ExtensionRepository
+from .extension_calendar import ExtensionCalendarRepository
 from .extension_feed import ExtensionFeedRepository
 from .extension_overview import ExtensionOverviewRepository
 from .extension_stats import ExtensionStatsRepository
@@ -216,6 +217,7 @@ class Repositories:
     event_stats: EventStatsRepository
     event_overview: EventOverviewRepository
     extensions: ExtensionRepository
+    extension_calendar: ExtensionCalendarRepository
     extension_feed: ExtensionFeedRepository
     extension_overview: ExtensionOverviewRepository
     extension_stats: ExtensionStatsRepository
@@ -350,6 +352,7 @@ class Repositories:
         event_overview = EventOverviewRepository(store, jobs, clock=clock)
         extensions = ExtensionRepository(store, clock=clock)
         extension_feed = ExtensionFeedRepository(store, clock=clock)
+        extension_calendar = ExtensionCalendarRepository(extension_feed, clock=clock)
         extension_overview = ExtensionOverviewRepository(store, extensions, clock=clock)
         extension_stats = ExtensionStatsRepository(store, clock=clock)
         audit = AuditRepository(store, projects, assets, jobs, clock=clock)
@@ -470,6 +473,7 @@ class Repositories:
             event_stats=event_stats,
             event_overview=event_overview,
             extensions=extensions,
+            extension_calendar=extension_calendar,
             extension_feed=extension_feed,
             extension_overview=extension_overview,
             extension_stats=extension_stats,
