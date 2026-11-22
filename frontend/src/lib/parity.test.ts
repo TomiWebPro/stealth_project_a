@@ -108,6 +108,11 @@ import { deriveExtensionOverview } from "./extensionOverview";
 import { deriveExtensionStats, validateExtensionStatsArgs } from "./extensionStats";
 import type { ExtensionStatsOptions } from "./extensionStats";
 import { deriveAssetImpact, validateImpactArgs } from "./impact";
+import {
+  deriveJobDomainOverview,
+  validateJobDomainOverviewArgs,
+} from "./jobDomainOverview";
+import type { JobDomainOverviewOptions } from "./jobDomainOverview";
 import { deriveJobFeed, validateJobFeedArgs } from "./jobFeed";
 import type { JobFeedOptions } from "./jobFeed";
 import { deriveJobCalendar, validateJobCalendarArgs } from "./jobCalendar";
@@ -1822,6 +1827,32 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveJobFeed(JOBS, PROJECTS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative job-domain overview combines the same stats and feed
+  // projections the dedicated endpoints use; mirror the router's 422 validation
+  // and the unknown-project 404 over the shared job/project seeds. This must
+  // precede the dynamic /jobs/{id} branch below.
+  if (path === "/jobs/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: JobDomainOverviewOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateJobDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveJobDomainOverview(JOBS, PROJECTS, REFERENCE_NOW, options);
   }
 
   // Authoritative job calendar buckets the same job-feed projection by UTC day;
@@ -3744,6 +3775,19 @@ describe("live vs mock transport parity", () => {
         "getJobFeed scoped, filtered and limited",
         (api) => api.getJobFeed({ projectId: filmId, status: "running", limit: 1 }),
       ],
+      ["getJobDomainOverview", (api) => api.getJobDomainOverview()],
+      [
+        "getJobDomainOverview scoped",
+        (api) => api.getJobDomainOverview({ projectId: filmId }),
+      ],
+      [
+        "getJobDomainOverview limited",
+        (api) => api.getJobDomainOverview({ recentLimit: 1 }),
+      ],
+      [
+        "getJobDomainOverview scoped and limited",
+        (api) => api.getJobDomainOverview({ projectId: filmId, recentLimit: 2 }),
+      ],
       ["getAssetStats", (api) => api.getAssetStats()],
       ["getAssetStats scoped", (api) => api.getAssetStats({ projectId: filmId })],
       ["getAssetFeed", (api) => api.getAssetFeed()],
@@ -4307,6 +4351,9 @@ describe("live vs mock transport parity", () => {
     // An empty (but valid) project scope yields the same zero-filled snapshot.
     expect(await live.getJobStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getJobStats({ projectId: emptyId }),
+    );
+    expect(await live.getJobDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getJobDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getJobQueue({ projectId: emptyId })).toEqual(
       await mockApiClient.getJobQueue({ projectId: emptyId }),
@@ -5728,6 +5775,24 @@ describe("live vs mock transport parity", () => {
       expect(liveAssetCalendar422).toMatchObject({ status: 422, code: "validation_error" });
     }
 
+    // Both transports 404 identically for an unknown job-domain-overview project
+    // scope and reject a malformed id / out-of-range recent limit with the same
+    // 422 envelope (C479).
+    const [mockJobDomainOverview404, liveJobDomainOverview404] = await Promise.all([
+      mockApiClient.getJobDomainOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getJobDomainOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockJobDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveJobDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockJobDomainOverview422, liveJobDomainOverview422] = await Promise.all([
+        mockApiClient.getJobDomainOverview(bad).catch((cause) => cause),
+        live.getJobDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockJobDomainOverview422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveJobDomainOverview422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
     // Both transports 404 identically for an unknown job-feed project scope and
     // reject a malformed id, unknown status or out-of-range limit with the same
     // 422 envelope.
@@ -6994,6 +7059,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getDashboard).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
+    expect(typeof typed.getJobDomainOverview).toBe("function");
     expect(typeof typed.getJobCalendar).toBe("function");
     expect(typeof typed.getJobLogs).toBe("function");
     expect(typeof typed.getJobQueue).toBe("function");

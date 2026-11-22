@@ -3559,6 +3559,80 @@ describe("createHttpApiClient /assets/overview (C474)", () => {
   });
 });
 
+describe("createHttpApiClient /jobs/overview (C479)", () => {
+  const overview = {
+    counts: {
+      total: 3,
+      in_flight: 1,
+      completed: 2,
+      success_rate: 0.5,
+      average_duration_seconds: 30,
+    },
+    by_status: [
+      { status: "succeeded", count: 1 },
+      { status: "failed", count: 1 },
+      { status: "running", count: 1 },
+    ],
+    by_operation: [{ operation_id: "lora-train", total: 1, succeeded: 0, failed: 1 }],
+    recent_jobs: [
+      {
+        job_id: "0b5c1e2a-4000-4000-8000-000000000002",
+        project_id: "11111111-1111-4111-8111-111111111111",
+        project_name: "Moonshot",
+        operation_id: "lora-train",
+        status: "running",
+        progress: 40,
+        attempt: 1,
+        created_by: "0b5c1e2a-0000-4000-8000-0000000000aa",
+        created_at: "2026-01-06T00:00:00Z",
+        started_at: "2026-01-06T00:00:10Z",
+        finished_at: null,
+      },
+    ],
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /jobs/overview with scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/jobs/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getJobDomainOverview({
+        projectId: "11111111-1111-4111-8111-111111111111",
+        recentLimit: 2,
+      }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/jobs/overview`);
+    expect(url.searchParams.get("project_id")).toBe("11111111-1111-4111-8111-111111111111");
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/jobs/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getJobDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "project_not_found", message: "Project not found." } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getJobDomainOverview({ projectId: "bad" })).rejects.toMatchObject({
+      status: 404,
+      code: "project_not_found",
+      message: "Project not found.",
+    });
+  });
+});
+
 describe("createHttpApiClient /pipelines/overview (C466)", () => {
   const overview = {
     counts: { chains: 3, jobs: 5, assets: 7 },

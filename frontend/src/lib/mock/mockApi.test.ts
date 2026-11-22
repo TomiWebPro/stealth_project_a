@@ -76,10 +76,12 @@ import {
   fetchHomeSummary,
   fetchJob,
   fetchJobCalendar,
+  fetchJobDomainOverview,
   fetchJobFeed,
   fetchJobLogs,
   fetchJobOverview,
   fetchJobQueue,
+  fetchJobStats,
   fetchJobs,
   fetchJobsByProject,
   fetchLineageCalendar,
@@ -351,6 +353,80 @@ describe("mock API timeline statistics (C369 follow-up)", () => {
       code: "mock_failure",
     });
     clearMockFailures();
+  });
+});
+
+describe("mock API job-domain overview (C479 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchJobDomainOverview();
+    const stats = await fetchJobStats();
+    const feed = await fetchJobFeed({ limit: 5 });
+
+    expect(overview.counts).toEqual({
+      total: stats.total,
+      in_flight: stats.in_flight,
+      completed: stats.completed,
+      success_rate: stats.success_rate,
+      average_duration_seconds: stats.average_duration_seconds,
+    });
+    expect(overview.by_status).toEqual(stats.by_status);
+    expect(overview.by_operation).toEqual(stats.by_operation);
+    expect(overview.recent_jobs).toEqual(feed.items);
+    expect(overview.recent_jobs).toHaveLength(5);
+    expect(overview.recent_jobs?.map((item) => item.created_at)).toEqual(
+      [...(overview.recent_jobs ?? [])]
+        .map((item) => item.created_at)
+        .sort((a, b) => b.localeCompare(a)),
+    );
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("scopes to one project and zero-fills an empty project", async () => {
+    const scoped = await fetchJobDomainOverview({ projectId: filmId });
+    expect(scoped.recent_jobs?.every((item) => item.project_id === filmId)).toBe(true);
+    expect(scoped.counts.total).toBeGreaterThan(0);
+
+    const empty = await fetchJobDomainOverview({ projectId: emptyId });
+    expect(empty.counts.total).toBe(0);
+    expect((empty.by_status ?? []).every((bucket) => bucket.count === 0)).toBe(true);
+    expect(empty.by_operation).toEqual([]);
+    expect(empty.recent_jobs).toEqual([]);
+  });
+
+  it("bounds only the recent page and mirrors validation, 404 and injected failure", async () => {
+    const whole = await fetchJobDomainOverview();
+    const limited = await fetchJobDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_status).toEqual(whole.by_status);
+    expect(limited.by_operation).toEqual(whole.by_operation);
+    expect(limited.recent_jobs).toEqual(whole.recent_jobs?.slice(0, 1));
+
+    await expect(fetchJobDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchJobDomainOverview({ recentLimit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchJobDomainOverview({ recentLimit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchJobDomainOverview({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    setMockFailure("jobDomainOverview");
+    await expect(fetchJobDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
   });
 });
 

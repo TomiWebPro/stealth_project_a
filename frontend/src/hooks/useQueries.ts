@@ -44,6 +44,7 @@ import type { ExtensionStatsOptions } from "../lib/extensionStats";
 import type { HomeSummary } from "../lib/homeSummary";
 import type { ImpactOptions } from "../lib/impact";
 import type { ExportRow } from "../lib/exports";
+import type { JobDomainOverviewOptions } from "../lib/jobDomainOverview";
 import type { JobFeedOptions } from "../lib/jobFeed";
 import type { JobLogsOptions } from "../lib/jobLogs";
 import type { JobOverviewOptions } from "../lib/jobOverview";
@@ -157,6 +158,7 @@ import type {
   ExtensionStats,
   Job,
   JobCalendar,
+  JobDomainOverview,
   JobFeed,
   JobLogFrame,
   JobOverview,
@@ -372,6 +374,17 @@ export function useJobFeed(options?: JobFeedOptions): UseQueryResult<JobFeed> {
   return useQuery({
     queryKey: queryKeys.jobFeed.feed(options),
     queryFn: () => api.getJobFeed(options),
+  });
+}
+
+/** Authoritative job-domain dashboard snapshot from `/jobs/overview`, optionally project-scoped (C479). */
+export function useJobDomainOverview(
+  options?: JobDomainOverviewOptions,
+): UseQueryResult<JobDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.jobDomainOverview.overview(options),
+    queryFn: () => api.getJobDomainOverview(options),
   });
 }
 

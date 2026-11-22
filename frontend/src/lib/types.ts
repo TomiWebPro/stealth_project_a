@@ -108,6 +108,8 @@ export type {
   Job,
   JobCalendar,
   JobCalendarDay,
+  JobDomainOverview,
+  JobDomainOverviewCounts,
   JobEvent,
   JobEventType,
   JobFeed,

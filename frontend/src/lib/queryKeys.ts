@@ -36,6 +36,7 @@ import type { ExtensionCalendarOptions } from "./extensionCalendar";
 import type { ExtensionFeedOptions } from "./extensionFeed";
 import type { ExtensionStatsOptions } from "./extensionStats";
 import type { ImpactOptions } from "./impact";
+import type { JobDomainOverviewOptions } from "./jobDomainOverview";
 import type { JobFeedOptions } from "./jobFeed";
 import type { JobCalendarOptions } from "./jobCalendar";
 import type { JobLogsOptions } from "./jobLogs";
@@ -187,6 +188,15 @@ export const queryKeys = {
         options.projectId ?? "all",
         options.status ?? "all",
         options.limit ?? "all",
+      ] as const,
+  },
+  jobDomainOverview: {
+    overview: (options: JobDomainOverviewOptions = {}) =>
+      [
+        "job-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
       ] as const,
   },
   jobCalendar: {

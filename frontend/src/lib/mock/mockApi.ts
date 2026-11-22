@@ -147,6 +147,11 @@ import { deriveLineageStats, validateLineageStatsArgs } from "../lineageStats";
 import type { LineageStatsOptions } from "../lineageStats";
 import type { ImpactOptions } from "../impact";
 import { deriveAssetImpact, validateImpactArgs } from "../impact";
+import {
+  deriveJobDomainOverview,
+  validateJobDomainOverviewArgs,
+} from "../jobDomainOverview";
+import type { JobDomainOverviewOptions } from "../jobDomainOverview";
 import { deriveJobFeed, validateJobFeedArgs } from "../jobFeed";
 import type { JobFeedOptions } from "../jobFeed";
 import { deriveJobCalendar, validateJobCalendarArgs } from "../jobCalendar";
@@ -366,6 +371,7 @@ import type {
   ExtensionStats,
   Job,
   JobCalendar,
+  JobDomainOverview,
   JobFeed,
   JobLogFrame,
   JobOverview,
@@ -500,7 +506,7 @@ function delay<T>(value: T): Promise<T> {
  * Error-state fakes. Tests and screens can switch a domain into a failing
  * state so mock mode exercises the same error paths as live mode; `"*"` fails
  * every guarded query. Guarded domains: `home`, `dashboard`, `activity`,
- * `activityCalendar`, `activityStats`, `activityOverview`, `jobStats`,
+ * `activityCalendar`, `activityStats`, `activityOverview`, `jobStats`, `jobDomainOverview`,
  * `assetStats`, `assetFeed`, `assetDomainOverview`, `assetCalendar`, `conversationStats`, `projectStats`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
@@ -2511,6 +2517,30 @@ export async function fetchJobFeed(options?: JobFeedOptions): Promise<JobFeed> {
     });
   }
   return delay(deriveJobFeed(JOBS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative job-domain overview (C479 follow-up) derived from the same
+ * job/project seeds as the live `/jobs/overview` endpoint. Whole-scope counts
+ * and zero-filled breakdowns agree with `/jobs/stats` while only
+ * `recent_jobs` is bounded by `recent_limit` (matching `/jobs/feed`).
+ * Router-style 422 validation, a normalized 404 for an unknown project scope
+ * and the injectable `"jobDomainOverview"` failure domain keep error and empty
+ * states at parity with live mode.
+ */
+export async function fetchJobDomainOverview(
+  options?: JobDomainOverviewOptions,
+): Promise<JobDomainOverview> {
+  failIfEnabled("jobDomainOverview");
+  validateJobDomainOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(deriveJobDomainOverview(JOBS, PROJECTS, REFERENCE_NOW, options));
 }
 
 /**

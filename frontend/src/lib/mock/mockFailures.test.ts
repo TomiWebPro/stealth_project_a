@@ -74,6 +74,7 @@ import {
   fetchProjectExports,
   fetchHomeSummary,
   fetchJob,
+  fetchJobDomainOverview,
   fetchJobFeed,
   fetchJobCalendar,
   fetchJobLogs,
@@ -1518,6 +1519,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchAssetDomainOverview()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the job-domain overview domain", async () => {
+    setMockFailure("jobDomainOverview");
+
+    await expect(fetchJobDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchJobDomainOverview()).resolves.toBeDefined();
   });
 
   it("exposes injectable failures for the tags, tag-overview, tag-stats and impact domains", async () => {

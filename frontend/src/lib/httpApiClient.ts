@@ -88,6 +88,8 @@ import type { ExportRow } from "./exports";
 import type { HomeSummary } from "./homeSummary";
 import { impactQueryParams } from "./impact";
 import type { ImpactOptions } from "./impact";
+import { jobDomainOverviewQueryParams } from "./jobDomainOverview";
+import type { JobDomainOverviewOptions } from "./jobDomainOverview";
 import { jobFeedQueryParams } from "./jobFeed";
 import type { JobFeedOptions } from "./jobFeed";
 import { jobCalendarQueryParams } from "./jobCalendar";
@@ -265,6 +267,7 @@ import type {
   ExtensionStats,
   Job,
   JobCalendar,
+  JobDomainOverview,
   JobFeed,
   JobLogFrame,
   JobOverview,
@@ -609,6 +612,16 @@ export function createHttpApiClient(
     /** Newest-first authoritative job feed derived by the backend `/jobs/feed` (C141). */
     getJobFeed(options?: JobFeedOptions): Promise<JobFeed> {
       return request<JobFeed>("/jobs/feed", jobFeedQueryParams(options));
+    },
+
+    /** Authoritative job-domain dashboard snapshot derived by `/jobs/overview` (C479). */
+    getJobDomainOverview(
+      options?: JobDomainOverviewOptions,
+    ): Promise<JobDomainOverview> {
+      return request<JobDomainOverview>(
+        "/jobs/overview",
+        jobDomainOverviewQueryParams(options),
+      );
     },
 
     /** The backend derives the daily job calendar; the live transport forwards it. */

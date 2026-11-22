@@ -38,6 +38,7 @@ import type { ExportRow } from "./exports";
 import type { HomeSummary } from "./homeSummary";
 import type { LineageCalendarOptions } from "./lineageCalendar";
 import type { ImpactOptions } from "./impact";
+import type { JobDomainOverviewOptions } from "./jobDomainOverview";
 import type { JobFeedOptions } from "./jobFeed";
 import type { JobCalendarOptions } from "./jobCalendar";
 import type { JobLogsOptions } from "./jobLogs";
@@ -155,6 +156,7 @@ import type {
   ExtensionStats,
   Job,
   JobCalendar,
+  JobDomainOverview,
   JobFeed,
   JobLogFrame,
   JobOverview,
@@ -313,6 +315,14 @@ export interface ApiClient {
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
   getJobFeed(options?: JobFeedOptions): Promise<JobFeed>;
+  /**
+   * Authoritative job-domain dashboard snapshot (whole-scope counts, zero-filled
+   * status/per-operation breakdowns and a bounded newest-first recent-job page)
+   * from `/jobs/overview`, optionally project-scoped (C479).
+   */
+  getJobDomainOverview(
+    options?: JobDomainOverviewOptions,
+  ): Promise<JobDomainOverview>;
   /**
    * Authoritative job calendar from `/jobs/calendar`, a newest-first page of
    * active UTC days optionally scoped by project/status. An unknown `projectId`
@@ -880,6 +890,7 @@ export const mockApiClient: ApiClient = {
   getDashboard: mockApi.fetchDashboard,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
+  getJobDomainOverview: mockApi.fetchJobDomainOverview,
   getJobCalendar: mockApi.fetchJobCalendar,
   getAssetCalendar: mockApi.fetchAssetCalendar,
   getAssetStats: mockApi.fetchAssetStats,
