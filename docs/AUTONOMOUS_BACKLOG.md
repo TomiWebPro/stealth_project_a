@@ -8940,3 +8940,19 @@ this file is the execution checklist.
   ✅ 2026-11-23 — `f30e734`
 
 - 2026-11-23 — `f30e734` — C516 (CI): extended the live-mode HTTP smoke job with the authoritative activity-domain overview (`GET /api/v1/activity/overview?project_id=&recent_limit=`, C513/C515 follow-up), reusing the seeded activity events and re-fetching `/activity/stats` + `/activity` for agreement; probes the full snapshot/count/breakdown/recency shapes, exact stats agreement, the zero-filled four-kind breakdown, the recent-events page shape + feed agreement + newest-first recency, the `recent_limit` page-only bound, the project scope, request-id and shared 404/422 envelopes (malformed id + invalid limit 0/51). Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (all probes OK, 14 new checks, exit 0) with YAML parse + actionlint v1.7.12 clean; both suites green (frontend lint clean/3853 tests/build, backend pytest 2415). Resolves the C513/C515 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
+- [x] C518 (screens) Render the authoritative activity-domain overview (C513/C515/C516
+  follow-up) via `useActivityDomainOverview`: a reusable `ActivityDomainOverviewPanel`
+  with workspace-wide (Home) and project-scoped (project detail) variants, recent-page
+  chips, four canonical activity cards plus a recent-shown card, zero-filled per-kind
+  asset/publish/job/comment and per-project breakdowns, and newest-first recent-event
+  rows that deep-link to project detail — plus loading/error/missing/empty/populated
+  states — every display value derived in tested `activityDomainOverviewHelpers` that
+  bridge to the canonical `activityStatsHelpers`/`activityHelpers` view models so the
+  overview cannot drift from the activity stats/feed panels. Resolves the C513/C515
+  screens follow-up. No new route was added. My owned column had no unchecked rows
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C518 was added
+  under the Never-empty well. Lint clean, 3870 tests, build green.
+  ✅ 2026-11-23 — `0743abd`
+
+- 2026-11-23 — `0743abd` — C518 (screens): rendered the authoritative activity-domain overview (C513/C515/C516 follow-up) via `useActivityDomainOverview` — new `ActivityDomainOverviewPanel` (workspace-wide on Home, project-scoped on project detail) with recent-page chips, four canonical activity cards + recent-shown card, zero-filled per-kind/per-project breakdowns and newest-first recent-event rows deep-linking to project detail, plus all five UI states; every display value derived in 16 tested `activityDomainOverviewHelpers` cases bridging to canonical `activityStatsHelpers`/`activityHelpers` so the overview cannot drift from the activity stats/feed panels. Lint clean/3870 tests/build green. Resolves the C513/C515 screens follow-up.
