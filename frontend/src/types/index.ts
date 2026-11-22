@@ -8,6 +8,7 @@
 
 export * from "./common";
 export * from "./activity";
+export * from "./activityDomainOverview";
 export * from "./activityStats";
 export * from "./activityCalendar";
 export * from "./activityOverview";

@@ -50,6 +50,14 @@ All paths are prefixed with `/api/v1`.
   per-kind breakdown, per-project event/participant counts, distinct participant
   total and newest-event recency) derived from the same event stream; optional
   project scope with shared 404/422 envelopes;
+  `GET /activity/overview?project_id=&recent_limit=` — authoritative activity-domain
+  dashboard snapshot derived from the same event stream as the feed/stats (no
+  second index) — whole-scope event/participant counts and zero-filled per-kind
+  and per-project breakdowns reusing `/activity/stats`, the whole-scope newest-event
+  recency and a bounded newest-first `recent_events` page reusing the feed event
+  shape; recency is whole-scope (never bounded by the page); optional project scope
+  with shared 404 `project_not_found` / 422 `validation_error` envelopes and the
+  request-id header;
   `GET /activity/{event_id}/overview?recent_limit=` — authoritative single-event
   snapshot (identity + joined project name, project-scoped counts reusing the
   `/activity/stats` buckets plus workspace context, and a bounded newest-first

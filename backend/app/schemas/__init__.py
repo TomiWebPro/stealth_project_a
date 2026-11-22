@@ -549,6 +549,10 @@ from .tag_feed import (
     TagFeed,
     TagFeedItem,
 )
+from .activity_domain_overview import (
+    ActivityDomainOverview,
+    ActivityDomainOverviewCounts,
+)
 from .tag_domain_overview import (
     TagDomainOverview,
     TagDomainOverviewCounts,
@@ -671,6 +675,9 @@ __all__ = [
     # activity overview
     "ActivityOverview",
     "ActivityOverviewCounts",
+    # activity domain overview
+    "ActivityDomainOverview",
+    "ActivityDomainOverviewCounts",
     # dashboard
     "DashboardCounts",
     "DashboardSummary",

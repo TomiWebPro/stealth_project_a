@@ -10,6 +10,7 @@ from ..storage.base import DocumentStore
 from .activity import ActivityRepository
 from .activity_stats import ActivityStatsRepository
 from .activity_calendar import ActivityCalendarRepository
+from .activity_domain_overview import ActivityDomainOverviewRepository
 from .activity_overview import ActivityOverviewRepository
 from .assets import AssetRepository
 from .asset_calendar import AssetCalendarRepository
@@ -145,6 +146,7 @@ class Repositories:
     activity: ActivityRepository
     activity_stats: ActivityStatsRepository
     activity_calendar: ActivityCalendarRepository
+    activity_domain_overview: ActivityDomainOverviewRepository
     activity_overview: ActivityOverviewRepository
     projects: ProjectRepository
     project_feed: ProjectFeedRepository
@@ -427,6 +429,9 @@ class Repositories:
         activity = ActivityRepository(store, projects, clock=clock)
         activity_stats = ActivityStatsRepository(activity, clock=clock)
         activity_calendar = ActivityCalendarRepository(activity, clock=clock)
+        activity_domain_overview = ActivityDomainOverviewRepository(
+            activity_stats, activity, clock=clock
+        )
         activity_overview = ActivityOverviewRepository(
             store, activity, projects, clock=clock
         )
@@ -453,6 +458,7 @@ class Repositories:
             activity=activity,
             activity_stats=activity_stats,
             activity_calendar=activity_calendar,
+            activity_domain_overview=activity_domain_overview,
             activity_overview=activity_overview,
             projects=projects,
             project_feed=project_feed,

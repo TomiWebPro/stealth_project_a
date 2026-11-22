@@ -23,6 +23,7 @@ from .routers import (
     activity,
     activity_stats,
     activity_calendar,
+    activity_domain_overview,
     activity_overview,
     adapters,
     asset_calendar,
@@ -335,6 +336,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # the other activity routers so it stays explicit against the feed and the
     # nested single-event view.
     app.include_router(activity_calendar.router, prefix=API_PREFIX)
+    # "/activity/overview" is a literal domain dashboard snapshot; register it
+    # beside the other activity literals so "overview" stays unambiguous against
+    # the "/activity" feed, "/activity/stats" and nested single-event routes.
+    app.include_router(activity_domain_overview.router, prefix=API_PREFIX)
     # "/activity/{event_id}/overview" is a nested single-event view; register it
     # beside the activity routers (its literal suffix cannot collide with the
     # "/activity" feed or "/activity/stats" literal paths).

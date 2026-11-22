@@ -17,6 +17,7 @@ from .repositories import Repositories
 from .repositories.activity import ActivityRepository
 from .repositories.activity_stats import ActivityStatsRepository
 from .repositories.activity_calendar import ActivityCalendarRepository
+from .repositories.activity_domain_overview import ActivityDomainOverviewRepository
 from .repositories.activity_overview import ActivityOverviewRepository
 from .repositories.auth import AuthRepository
 from .repositories.capability_overview import CapabilityOverviewRepository
@@ -824,6 +825,12 @@ def get_activity_calendar_repository(
     return repositories.activity_calendar
 
 
+def get_activity_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> ActivityDomainOverviewRepository:
+    return repositories.activity_domain_overview
+
+
 def get_activity_overview_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> ActivityOverviewRepository:
@@ -1055,6 +1062,7 @@ __all__ = [
     "get_activity_repository",
     "get_activity_stats_repository",
     "get_activity_calendar_repository",
+    "get_activity_domain_overview_repository",
     "get_activity_overview_repository",
     "get_adapter_registry",
     "get_asset_repository",
