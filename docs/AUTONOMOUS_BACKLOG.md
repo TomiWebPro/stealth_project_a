@@ -7704,3 +7704,31 @@ this file is the execution checklist.
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
 - 2026-11-22 — `3b1559c` — C456 (mocks): wired the authoritative collaboration calendar (C454 follow-up) end to end — `getCollaborationCalendar`/`useCollaborationCalendar` across mockApi (UTC-day buckets of the same presence/comment feed projection with zero-filled kinds, whole-scope totals before the page, newest-signal recency, router-style 422 + unknown-project 404 + injectable failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /collaboration/calendar`), `queryKeys` and `useQueries`, with a shared `lib/collaborationCalendar` helper and unit/mock/parity/HTTP/query-key tests. Parity guard extended to both transports. Resolves the C454 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups. Lint clean/3343 tests/build green.
+
+- [x] C457 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  collaboration calendar endpoint from C454/C456
+  (`GET /api/v1/collaboration/calendar?project_id=&signal=&limit=`): re-fetch
+  `/collaboration/feed` (limit 200) so the derived active UTC days agree with the same
+  store state (the presence signal and comment seeded in the collaboration-feed /
+  comment-feed probes give it real items), then probe the snapshot shape (all six
+  fields with types), the zero-filled canonical presence/comment `by_kind` breakdown
+  and its `total_signals` partition, active-day shapes (ISO date, count, zero-filled
+  per-day `by_kind`) with per-day partition + newest-first ISO-date ordering and the
+  `total == len(days)` / `sum(day.count) == total_signals` invariants, agreement with
+  the feed total + newest-signal recency, the `signal` filter (agrees with the same
+  filtered feed and zero-fills the other kind), the optional `project_id` scope
+  (agrees with the same scoped feed), the `limit=1` page bound (totals unchanged) and
+  the shared 404 `project_not_found` / 422 `validation_error` envelopes (malformed id
+  + invalid signal + invalid limit 0/366) with request-id — keeping CI aligned with
+  the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows.
+  No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C457 was added under the Never-empty well; resolves the C456 CI
+  live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI
+  server on a dynamically chosen free port (1276 checks OK, 16 new collaboration/
+  calendar checks, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no
+  findings); both suites green (frontend lint clean/3343 tests/build, backend pytest
+  2233).
+  ✅ 2026-11-22 — `9c8fb46`
+  Screens collaboration-calendar rendering remains a screens follow-up.
+
+- 2026-11-22 — `9c8fb46` — C457 (CI): extended the live-mode HTTP smoke job with the authoritative collaboration calendar endpoint (`GET /api/v1/collaboration/calendar?project_id=&signal=&limit=`, C454/C456 follow-up). Re-fetches `/collaboration/feed` (limit 200) for agreement and probes the snapshot shape, zero-filled canonical presence/comment `by_kind` + `total_signals` partition, active-day shapes/ordering/invariants, feed total + newest-signal recency, `signal` filter, project scope, `limit` page bound and 404/422 envelopes with request-id. Verified the exact embedded smoke script against a real ASGI server (1276 checks OK, 16 new checks, exit 0) with actionlint clean; frontend lint/3343 tests/build and backend pytest (2233) green. Resolves the C456 CI live-smoke follow-up; screens collaboration-calendar rendering remains a screens follow-up.
