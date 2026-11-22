@@ -67,6 +67,11 @@ export function searchKindLabel(kind: SearchResultKind): string {
   return KIND_LABELS[kind] ?? "Document";
 }
 
+/** Canonical badge tone for a search result kind, shared with the calendar view. */
+export function searchKindTone(kind: SearchResultKind): BadgeTone {
+  return KIND_TONE[kind] ?? "neutral";
+}
+
 /**
  * The authoritative totals plus index-coverage signals. `Indexed kinds` counts
  * kinds with at least one document; `Coverage` is their share of the three
@@ -123,7 +128,7 @@ export function searchKindRows(stats?: SearchStats): SearchKindRow[] {
       count,
       fraction,
       percent: Math.round(fraction * 100),
-      tone: KIND_TONE[kind] ?? "neutral",
+      tone: searchKindTone(kind),
     };
   });
 }

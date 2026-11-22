@@ -76,6 +76,7 @@ import { PipelineFeedPanel } from "./PipelineFeedPanel";
 import { PipelineStatsPanel } from "./PipelineStatsPanel";
 import { ProjectFeedPanel } from "./ProjectFeedPanel";
 import { ProjectOverviewPanel } from "./ProjectOverviewPanel";
+import { SearchCalendarPanel } from "../search/SearchCalendarPanel";
 import { SearchFeedPanel } from "../search/SearchFeedPanel";
 import { SearchOverviewPanel } from "../search/SearchOverviewPanel";
 import { SearchStatsPanel } from "../search/SearchStatsPanel";
@@ -351,6 +352,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project search stats"
         description="Authoritative index metrics scoped to this project."
+      />
+      <SearchCalendarPanel
+        projectId={projectId}
+        title="Project search calendar"
+        description="Authoritative search days for this project, shown as a UTC heatmap with per-day composition."
       />
       <UploadFeedPanel
         projectId={projectId}

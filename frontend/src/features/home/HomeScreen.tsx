@@ -41,6 +41,7 @@ import { MessageCalendarPanel } from "../chat/MessageCalendarPanel";
 import { MessageFeedPanel } from "../chat/MessageFeedPanel";
 import { MessageStatsPanel } from "../chat/MessageStatsPanel";
 import { ProjectStatsPanel } from "../projects/ProjectStatsPanel";
+import { SearchCalendarPanel } from "../search/SearchCalendarPanel";
 import { SearchFeedPanel } from "../search/SearchFeedPanel";
 import { SearchOverviewPanel } from "../search/SearchOverviewPanel";
 import { SearchStatsPanel } from "../search/SearchStatsPanel";
@@ -333,6 +334,10 @@ export function HomeScreen() {
         <SearchStatsPanel
           title="Workspace search stats"
           description="Authoritative index metrics for projects, assets and conversations in the workspace."
+        />
+        <SearchCalendarPanel
+          title="Workspace search calendar"
+          description="Authoritative search days from the workspace document feed, shown as a UTC heatmap with per-day composition."
         />
         <UploadFeedPanel
           title="Workspace upload tickets"
