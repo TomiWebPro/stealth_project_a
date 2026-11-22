@@ -269,6 +269,14 @@ All paths are prefixed with `/api/v1`.
   (zero-filled pending/complete breakdown, per-project activity, completed byte
   totals and newest-ticket recency) derived from the upload store; optional
   project scope with shared 404/422 envelopes;
+  `GET /uploads/overview?project_id=&recent_limit=` — authoritative upload
+  dashboard snapshot derived from the same upload store as the feed/stats (no
+  second index) — whole-scope ticket/pending/complete/byte totals and
+  pending/complete + per-project breakdowns reusing `/uploads/stats`,
+  newest-ticket recency and a bounded newest-first `recent_uploads` page reusing
+  the feed item shape; counts/breakdowns/recency are never bounded by the page;
+  unknown project → shared 404 `project_not_found`, malformed id/`recent_limit` →
+  shared 422 envelope;
   `GET /uploads/calendar?project_id=&limit=` — newest-first page of active UTC days
   derived from the same upload feed (per-day zero-filled pending/complete breakdown,
   whole-scope `total`/`total_uploads`/`by_status` and newest-ticket recency before the

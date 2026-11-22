@@ -567,6 +567,10 @@ from .upload_stats import (
     UploadStatus,
     UploadStatusCount,
 )
+from .upload_domain_overview import (
+    UploadDomainOverview,
+    UploadDomainOverviewCounts,
+)
 from .upload_calendar import (
     UploadCalendar,
     UploadCalendarDay,
@@ -1098,6 +1102,9 @@ __all__ = [
     "UploadStatusCount",
     "UploadProjectCount",
     "UploadStats",
+    # upload domain overview
+    "UploadDomainOverview",
+    "UploadDomainOverviewCounts",
     # upload calendar
     "UploadCalendar",
     "UploadCalendarDay",

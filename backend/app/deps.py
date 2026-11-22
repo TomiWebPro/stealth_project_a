@@ -126,6 +126,7 @@ from .repositories.upload_feed import UploadFeedRepository
 from .repositories.upload_calendar import UploadCalendarRepository
 from .repositories.upload_overview import UploadOverviewRepository
 from .repositories.upload_stats import UploadStatsRepository
+from .repositories.upload_domain_overview import UploadDomainOverviewRepository
 from .repositories.user_feed import UserFeedRepository
 from .repositories.user_calendar import UserCalendarRepository
 from .repositories.user_overview import UserOverviewRepository
@@ -442,6 +443,12 @@ def get_upload_stats_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> UploadStatsRepository:
     return repositories.upload_stats
+
+
+def get_upload_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> UploadDomainOverviewRepository:
+    return repositories.upload_domain_overview
 
 
 def get_user_feed_repository(
@@ -1164,6 +1171,7 @@ __all__ = [
     "get_upload_calendar_repository",
     "get_upload_overview_repository",
     "get_upload_stats_repository",
+    "get_upload_domain_overview_repository",
     "get_user_feed_repository",
     "get_user_calendar_repository",
     "get_user_overview_repository",

@@ -145,6 +145,7 @@ from .routers import (
     upload_calendar,
     upload_overview,
     upload_stats,
+    upload_domain_overview,
     uploads,
     user_feed,
     user_calendar,
@@ -457,6 +458,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(upload_feed.router, prefix=API_PREFIX)
     # "/uploads/calendar" is a literal path; register it before the uploads router.
     app.include_router(upload_calendar.router, prefix=API_PREFIX)
+    # "/uploads/overview" is a literal dashboard snapshot; register it beside the
+    # other upload aggregates before any templated upload path so "overview" is
+    # never parsed as an upload id. It reuses the authoritative stats/feed
+    # derivations, so all three views cannot drift.
+    app.include_router(upload_domain_overview.router, prefix=API_PREFIX)
     # "/uploads/{id}/overview" is a nested single-upload view; mount it beside the
     # upload routers and before uploads so its literal suffix stays explicit.
     app.include_router(upload_overview.router, prefix=API_PREFIX)
