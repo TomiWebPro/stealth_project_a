@@ -6759,6 +6759,31 @@ this file is the execution checklist.
   owned by other agents), so C436 was added under the Never-empty well. Lint clean,
   3201 tests (234 files), build green. ✅ 2026-11-22 — `681ac2c`
 
+- [x] C437 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  orchestration calendar endpoint from C434/C436
+  (`GET /api/v1/orchestration/calendar?project_id=&kind=&limit=`), the CI follow-up
+  to the newest live-wired `/api/v1` URL. Re-fetches `/orchestration/feed`
+  (limit 200) so the agreement checks see the same store state, then probes the
+  snapshot shape (all six fields with types), the zero-filled canonical plan/run
+  `by_kind` breakdown and its `total_items` partition, active-day shapes (ISO date,
+  count, zero-filled per-day `by_kind`) with per-day partition + newest-first
+  ISO-date ordering and the `total == len(days)` / `sum(day.count) == total_items`
+  invariants, agreement with the feed (`total_items == /orchestration/feed.total`,
+  `newest_item_at == max(feed created_at)`), the `kind` filter (agrees with the same
+  filtered feed and zero-fills the other kind), the `limit=1` page bound (totals
+  unchanged), the `project_id` scope (agrees with the same filtered feed) and the
+  shared 404 `project_not_found` / 422 `validation_error` envelopes (malformed id +
+  invalid kind + invalid limit 0/366) with request-id — keeping CI aligned with the
+  exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows.
+  No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C437 was added under the Never-empty well; resolves the
+  C434/C436 CI live-smoke follow-up. Verified the exact embedded smoke script against
+  a real ASGI server on a dynamically chosen free port (1177 checks OK, 20 new
+  orchestration/calendar checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); both suites green (frontend lint clean/3201 tests/
+  build, backend pytest 2161). Screens orchestration-calendar rendering remains a
+  screens follow-up. ✅ 2026-11-22 — `ec00d10`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -7240,3 +7265,5 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `27ea42d`
 - 2026-11-22 — `681ac2c` — C436 (mocks): wired the authoritative orchestration calendar (C434 follow-up) end to end — `getOrchestrationCalendar`/`useOrchestrationCalendar` atomically across mockApi (feed-derived newest-first UTC-day buckets via `deriveOrchestrationFeed` with an unlimited limit, zero-filled whole-scope plan/run `by_kind` + per-day breakdowns, `total`/`total_items` before the bounded 1..365 page, newest-item `(created_at, kind, id)` recency, orphan-run exclusion via the plan join, router-style 422 for a malformed project id / invalid kind / out-of-range limit, unknown-project 404 + injectable `orchestrationCalendar` failure), the stable ApiClient facade, live httpApiClient (`GET /orchestration/calendar?project_id=&kind=&limit=`), queryKeys and useQueries, with a shared `lib/orchestrationCalendar` derivation/validation helper plus derivation/mockApi/live-HTTP/queryKey/failure-domain tests and a parity guard extended to both transports (populated/scoped/filtered/limited/empty/404/422 + surface guard). Resolves the C434 mocks-transport follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C436 was added under the Never-empty well. Lint clean, 3201 tests (234 files), build green.
   ✅ 2026-11-22 — `681ac2c`
+- 2026-11-22 — `ec00d10` — C437 (CI): extended the live-mode HTTP smoke job with the authoritative orchestration calendar endpoint from C434/C436 (`GET /api/v1/orchestration/calendar?project_id=&kind=&limit=`), the CI follow-up to the newest live-wired `/api/v1` URL. Re-fetches `/orchestration/feed` (limit 200) so the agreement checks see the same store state, then probes the snapshot shape (all six fields with types), the zero-filled canonical plan/run `by_kind` breakdown and its `total_items` partition, active-day shapes (ISO date, count, zero-filled per-day `by_kind`) with per-day partition + newest-first ISO-date ordering and the `total == len(days)` / `sum(day.count) == total_items` invariants, agreement with the feed (`total_items == /orchestration/feed.total`, `newest_item_at == max(feed created_at)`), the `kind` filter (agrees with the same filtered feed and zero-fills the other kind), the `limit=1` page bound (totals unchanged), the `project_id` scope (agrees with the same filtered feed) and the shared 404 `project_not_found` / 422 `validation_error` envelopes (malformed id + invalid kind + invalid limit 0/366) with request-id — keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by other agents), so C437 was added under the Never-empty well; resolves the C434/C436 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1177 checks OK, 20 new orchestration/calendar checks, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/3201 tests/build, backend pytest 2161). Screens orchestration-calendar rendering remains a screens follow-up.
+  ✅ 2026-11-22 — `ec00d10`
