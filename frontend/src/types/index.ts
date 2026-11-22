@@ -28,6 +28,7 @@ export * from "./messageCalendar";
 export * from "./messageStats";
 export * from "./collaborationStats";
 export * from "./collaborationFeed";
+export * from "./collaborationCalendar";
 export * from "./collaborationOverview";
 export * from "./commentFeed";
 export * from "./commentCalendar";

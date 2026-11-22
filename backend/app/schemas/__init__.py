@@ -243,6 +243,11 @@ from .collaboration_feed import (
     CollaborationFeedItem,
     CollaborationSignal,
 )
+from .collaboration_calendar import (
+    CollaborationCalendar,
+    CollaborationCalendarDay,
+    CollaborationCalendarKindCount,
+)
 from .collaboration_overview import (
     CollaborationOverview,
     CollaborationOverviewCounts,
@@ -835,6 +840,10 @@ __all__ = [
     "CollaborationFeed",
     "CollaborationFeedItem",
     "CollaborationSignal",
+    # collaboration calendar
+    "CollaborationCalendar",
+    "CollaborationCalendarDay",
+    "CollaborationCalendarKindCount",
     # collaboration overview
     "CollaborationOverview",
     "CollaborationOverviewCounts",

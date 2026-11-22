@@ -39,6 +39,7 @@ from .repositories.message_calendar import MessageCalendarRepository
 from .repositories.message_stats import MessageStatsRepository
 from .repositories.collaboration_stats import CollaborationStatsRepository
 from .repositories.collaboration_feed import CollaborationFeedRepository
+from .repositories.collaboration_calendar import CollaborationCalendarRepository
 from .repositories.collaboration_overview import CollaborationOverviewRepository
 from .repositories.comment_feed import CommentFeedRepository
 from .repositories.comment_calendar import CommentCalendarRepository
@@ -340,6 +341,12 @@ def get_collaboration_feed_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> CollaborationFeedRepository:
     return repositories.collaboration_feed
+
+
+def get_collaboration_calendar_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> CollaborationCalendarRepository:
+    return repositories.collaboration_calendar
 
 
 def get_collaboration_overview_repository(
@@ -972,6 +979,7 @@ __all__ = [
     "get_capability_feed_repository",
     "get_collaboration_stats_repository",
     "get_collaboration_feed_repository",
+    "get_collaboration_calendar_repository",
     "get_collaboration_overview_repository",
     "get_comment_feed_repository",
     "get_comment_calendar_repository",

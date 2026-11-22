@@ -413,6 +413,12 @@ All paths are prefixed with `/api/v1`.
   (coarse presence/comment kind, joined project name, unified recency and
   whole-scope total before the `limit` page; optional project + signal filters with
   shared 404/422 envelopes)
+  `GET /collaboration/calendar?project_id=&signal=&limit=` — authoritative daily
+  collaboration-signal calendar (newest-first page of active UTC days, each with a
+  zero-filled per-signal presence/comment `by_kind` breakdown and whole-scope
+  `total`/`total_signals`) derived fresh from the same feed so the calendar, feed
+  and stats cannot drift; optional `project_id`/`signal` filters, shared 404/422
+  envelopes
   `GET /collaboration/{signal_key}/overview?recent_limit=` — authoritative
   single-signal snapshot (identity + joined project name, project-scoped
   presence/comment/participant counts and zero-filled `by_state` shared with
