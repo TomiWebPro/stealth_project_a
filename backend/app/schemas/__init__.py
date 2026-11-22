@@ -534,6 +534,10 @@ from .membership_feed import (
 from .membership_stats import (
     MembershipStats,
 )
+from .membership_calendar import (
+    MembershipCalendar,
+    MembershipCalendarDay,
+)
 from .membership_overview import (
     MembershipOverview,
     MembershipOverviewCounts,
@@ -1015,6 +1019,9 @@ __all__ = [
     "MembershipFeedItem",
     # membership stats
     "MembershipStats",
+    # membership calendar
+    "MembershipCalendar",
+    "MembershipCalendarDay",
     # membership overview
     "MembershipOverview",
     "MembershipOverviewCounts",

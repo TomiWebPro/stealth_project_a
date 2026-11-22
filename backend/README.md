@@ -475,6 +475,12 @@ All paths are prefixed with `/api/v1`.
   auth store, reusing the `/orgs/stats` canonical contracts so the views cannot
   drift; optional `org_id`/`role` scopes, unknown-org zero-filled 200 and shared
   422 envelope
+  `GET /memberships/calendar?org_id=&role=&limit=` — authoritative daily
+  membership calendar (newest-first page of active UTC days, each with a
+  zero-filled canonical role breakdown) derived fresh from the same feed so the
+  calendar, feed and stats cannot drift; whole-scope `total`/`total_memberships`
+  and `by_role` before the bounded page, optional `org_id`/`role` scopes,
+  unknown-org zero-filled 200 and shared 422 envelope
 - **Extensions:** `GET /extensions/registry`, `GET /extensions`,
   `POST /extensions/install`, `GET /extensions/{id}`,
   `POST /extensions/{id}/enable|disable`, `DELETE /extensions/{id}`,

@@ -138,6 +138,7 @@ from .routers import (
     user_stats,
     membership_feed,
     membership_stats,
+    membership_calendar,
     membership_overview,
     version_feed,
     version_stats,
@@ -520,6 +521,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/memberships/stats" is a literal top-level path; register it beside the
     # membership feed router so its path stays explicit.
     app.include_router(membership_stats.router, prefix=API_PREFIX)
+    # "/memberships/calendar" is a literal top-level daily-membership path;
+    # register it beside the other membership routers so its path stays explicit.
+    app.include_router(membership_calendar.router, prefix=API_PREFIX)
     # "/orgs/{org_id}/members/{user_id}/overview" is a nested single-membership
     # view; mount it beside the auth/organization routers so its literal suffix
     # stays explicit.
