@@ -19,6 +19,7 @@ import { LineageOverviewPanel } from "../lineage/LineageOverviewPanel";
 import { LineageStatsPanel } from "../lineage/LineageStatsPanel";
 import { ProjectCalendarPanel } from "./ProjectCalendarPanel";
 import { ProjectDetailScreen } from "./ProjectDetailScreen";
+import { ProjectDomainOverviewPanel } from "./ProjectDomainOverviewPanel";
 import { ProjectFeedPanel } from "./ProjectFeedPanel";
 import { ProjectStatsPanel } from "./ProjectStatsPanel";
 
@@ -84,6 +85,11 @@ export function ProjectsScreen() {
       <ProjectStatsPanel
         title="Project portfolio stats"
         description="Authoritative lifecycle and cross-domain metrics for all projects."
+      />
+
+      <ProjectDomainOverviewPanel
+        title="Workspace project overview"
+        description="Authoritative portfolio counts, breakdowns and newest projects across the workspace."
       />
 
       <ProjectFeedPanel
