@@ -8429,3 +8429,21 @@ this file is the execution checklist.
 
 - 2026-11-22 — `97ea9d0` — C492 (backend): added the authoritative publish-domain overview (`GET /api/v1/publishes/overview?project_id=&recent_limit=`) — new Pydantic contracts + TS mirror, a repository combining `PublishStatsRepository.stats` + `PublishFeedRepository.feed` (so the snapshot cannot drift from those views), a literal router mounted before the templated publish views, full DI/repos/README wiring and 7 success/failure tests (empty/agreement/project-scope+404/limit-bound/live-derivation/deleted-receipt-exclusion/422) on memory+sqlite. Full backend suite 2353 passed, contract parity + route-surface guard + frontend tsc clean. Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents.
 
+- [x] C493 (screens) Render the authoritative conversation-domain overview
+  (C488/C490/C491 follow-up) via `useConversationDomainOverview`: a reusable
+  `ConversationDomainOverviewPanel` with workspace-wide (Home) and project-scoped
+  (Chat, project detail) variants, recent page-size chips, four zero-filled
+  conversation/message/average/last-activity stat cards plus a recent-shown count,
+  zero-filled message-role and delivery-status distributions, and newest-first
+  recent-conversation rows that deep-link to the chat route with the selected
+  conversation — plus loading/error/missing/empty/populated states — every display
+  value derived in tested `conversationDomainOverviewHelpers` that reuse the
+  canonical `conversationStatsHelpers`/`conversationFeedHelpers` view models so the
+  overview cannot drift from those panels. Resolves the C491 screens follow-up.
+  No new route was added. My owned column had no unchecked rows (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C493 was added under the
+  Never-empty well. Lint clean, 3643 tests, build green.
+  ✅ 2026-11-22 — `ff4b6fe`
+
+- 2026-11-22 — `ff4b6fe` — C493 (screens): rendered the authoritative conversation-domain overview (C488/C490/C491 follow-up) via `useConversationDomainOverview` — new `ConversationDomainOverviewPanel` (workspace-wide on Home, project-scoped on Chat + project detail) with recent page-size chips, four stat cards + recent-shown count, zero-filled role/status distributions and newest-first recent-conversation rows deep-linking to the chat route, plus all five UI states; every display value derived in 19 tested `conversationDomainOverviewHelpers` cases bridging to canonical `conversationStatsHelpers`/`conversationFeedHelpers` so the overview cannot drift from the stats/feed panels. Lint clean, 3643 tests, build green.
+
