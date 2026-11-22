@@ -8861,3 +8861,20 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `adb8f74`
 
 - 2026-11-22 — `adb8f74` — C513 (backend): added authoritative `GET /api/v1/activity/overview?project_id=&recent_limit=` — an activity-domain dashboard combining `/activity/stats` whole-scope event/participant counts, zero-filled per-kind and per-project breakdowns and whole-scope newest-event recency with a bounded newest-first `recent_events` page from `/activity`, all derived from the same authoritative event stream (no second index, views cannot drift). Contracts mirrored in `frontend/src/types/activityDomainOverview.ts` + types index, README synced; 6 new tests green on memory+sqlite (2415 passed, contract parity + route-surface guard clean). Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents. My owned backend column had no unchecked items, so C513 was added under the Never-empty well.
+
+- [x] C514 (screens) Render the authoritative tag-domain overview (C509/C511/C512
+  follow-up) via `useTagDomainOverview`: a reusable `TagDomainOverviewPanel` with
+  workspace-wide (Home) and project-scoped (project detail) variants, recent-page
+  chips, four canonical tag cards plus a recent-shown card, zero-filled
+  per-project tag-activity breakdown and newest-first recent-tag rows, plus
+  loading/error/missing/empty/populated states — every display value derived in
+  tested `tagDomainOverviewHelpers` that bridge to the canonical
+  `tagStatsHelpers`/`tagFeedHelpers` view models so the overview cannot drift
+  from the tag stats/feed/overview panels. Resolves the C511/C512 screens
+  follow-up. Rows stay read-only (no tag-detail route); no new route was added.
+  My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C514 was added under the Never-empty well. Lint clean,
+  3833 tests, build green.
+  ✅ 2026-11-22 — `3a221fb`
+
+- 2026-11-22 — `3a221fb` — C514 (screens): rendered the authoritative tag-domain overview (C509/C511/C512 follow-up) via `useTagDomainOverview` — new `TagDomainOverviewPanel` (workspace-wide on Home, project-scoped on project detail) with recent-page chips, four canonical tag cards + recent-shown card, zero-filled per-project tag-activity breakdown and newest-first recent-tag rows, plus all five UI states; every display value derived in 16 tested `tagDomainOverviewHelpers` cases bridging to canonical `tagStatsHelpers`/`tagFeedHelpers` so the overview cannot drift from the tag stats/feed panels. Resolves the C511/C512 screens follow-up; rows read-only, no new route. Lint clean/3833 tests/build green.
