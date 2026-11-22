@@ -21,6 +21,7 @@ import type { CommentStatsOptions } from "./commentStats";
 import type { CommentFeedOptions } from "./commentFeed";
 import type { CommentOverviewOptions } from "./commentOverview";
 import type { ConversationCalendarOptions } from "./conversationCalendar";
+import type { ConversationDomainOverviewOptions } from "./conversationDomainOverview";
 import type { ConversationFeedOptions } from "./conversationFeed";
 import type { ConversationOverviewOptions } from "./conversationOverview";
 import type { ConversationStatsOptions } from "./conversationStats";
@@ -142,6 +143,7 @@ import type {
   CommentStats,
   Conversation,
   ConversationCalendar,
+  ConversationDomainOverview,
   ConversationFeed,
   ConversationOverview,
   ConversationStats,
@@ -351,6 +353,15 @@ export interface ApiClient {
   ): Promise<AssetDomainOverview>;
   /** Authoritative conversation/message metrics derived by `/conversations/stats`, optionally project-scoped (C45). */
   getConversationStats(options?: ConversationStatsOptions): Promise<ConversationStats>;
+  /**
+   * Authoritative conversation-domain dashboard snapshot (whole-scope totals,
+   * zero-filled message role/status breakdowns, activity recency and a bounded
+   * newest-first recent-conversation page) from `/conversations/overview`,
+   * optionally project-scoped (C488).
+   */
+  getConversationDomainOverview(
+    options?: ConversationDomainOverviewOptions,
+  ): Promise<ConversationDomainOverview>;
   /** Newest-first authoritative conversation feed derived by `/conversations/feed`, optionally project-scoped (C133). */
   getConversationFeed(options?: ConversationFeedOptions): Promise<ConversationFeed>;
   /**
@@ -907,6 +918,7 @@ export const mockApiClient: ApiClient = {
   getAssetFeed: mockApi.fetchAssetFeed,
   getAssetDomainOverview: mockApi.fetchAssetDomainOverview,
   getConversationStats: mockApi.fetchConversationStats,
+  getConversationDomainOverview: mockApi.fetchConversationDomainOverview,
   getConversationFeed: mockApi.fetchConversationFeed,
   getConversationCalendar: mockApi.fetchConversationCalendar,
   getCommentFeed: mockApi.fetchCommentFeed,

@@ -76,6 +76,11 @@ import {
 } from "../conversationCalendar";
 import type { ConversationCalendarOptions } from "../conversationCalendar";
 import {
+  deriveConversationDomainOverview,
+  validateConversationDomainOverviewArgs,
+} from "../conversationDomainOverview";
+import type { ConversationDomainOverviewOptions } from "../conversationDomainOverview";
+import {
   deriveConversationFeed,
   validateConversationFeedArgs,
 } from "../conversationFeed";
@@ -363,6 +368,7 @@ import type {
   CommentStats,
   Conversation,
   ConversationCalendar,
+  ConversationDomainOverview,
   ConversationFeed,
   ConversationOverview,
   ConversationStats,
@@ -513,7 +519,7 @@ function delay<T>(value: T): Promise<T> {
  * state so mock mode exercises the same error paths as live mode; `"*"` fails
  * every guarded query. Guarded domains: `home`, `dashboard`, `activity`,
  * `activityCalendar`, `activityStats`, `activityOverview`, `jobStats`, `jobDomainOverview`,
- * `assetStats`, `assetFeed`, `assetDomainOverview`, `assetCalendar`, `conversationStats`, `projectStats`, `projectDomainOverview`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
+ * `assetStats`, `assetFeed`, `assetDomainOverview`, `assetCalendar`, `conversationStats`, `conversationDomainOverview`, `projectStats`, `projectDomainOverview`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
@@ -752,6 +758,33 @@ export async function fetchConversationStats(
     });
   }
   return delay(deriveConversationStats(CONVERSATIONS, MESSAGES, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative conversation-domain overview (C488 follow-up) derived from the
+ * same conversation/message/project seeds as the live `/conversations/overview`
+ * endpoint. Whole-scope totals, the zero-filled role/status breakdowns and the
+ * activity recency agree with `/conversations/stats` while only
+ * `recent_conversations` is bounded by `recent_limit` (matching
+ * `/conversations/feed`). Router-style 422 validation, a normalized 404 for an
+ * unknown project scope and the injectable `"conversationDomainOverview"`
+ * failure keep error and empty states at parity with live mode.
+ */
+export async function fetchConversationDomainOverview(
+  options?: ConversationDomainOverviewOptions,
+): Promise<ConversationDomainOverview> {
+  failIfEnabled("conversationDomainOverview");
+  validateConversationDomainOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveConversationDomainOverview(CONVERSATIONS, MESSAGES, PROJECTS, REFERENCE_NOW, options),
+  );
 }
 
 /**

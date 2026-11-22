@@ -30,6 +30,7 @@ import type { CommentStatsOptions } from "../lib/commentStats";
 import type { CommentFeedOptions } from "../lib/commentFeed";
 import type { CommentOverviewOptions } from "../lib/commentOverview";
 import type { ConversationCalendarOptions } from "../lib/conversationCalendar";
+import type { ConversationDomainOverviewOptions } from "../lib/conversationDomainOverview";
 import type { ConversationFeedOptions } from "../lib/conversationFeed";
 import type { ConversationOverviewOptions } from "../lib/conversationOverview";
 import type { ConversationStatsOptions } from "../lib/conversationStats";
@@ -144,6 +145,7 @@ import type {
   CommentStats,
   Conversation,
   ConversationCalendar,
+  ConversationDomainOverview,
   ConversationFeed,
   ConversationOverview,
   ConversationStats,
@@ -445,6 +447,17 @@ export function useConversationStats(
   return useQuery({
     queryKey: queryKeys.conversationStats.summary(options),
     queryFn: () => api.getConversationStats(options),
+  });
+}
+
+/** Authoritative conversation-domain dashboard snapshot from `/conversations/overview`, optionally project-scoped (C488). */
+export function useConversationDomainOverview(
+  options?: ConversationDomainOverviewOptions,
+): UseQueryResult<ConversationDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.conversationDomainOverview.overview(options),
+    queryFn: () => api.getConversationDomainOverview(options),
   });
 }
 

@@ -24,6 +24,7 @@ import type { CommentStatsOptions } from "./commentStats";
 import type { CommentFeedOptions } from "./commentFeed";
 import type { CommentOverviewOptions } from "./commentOverview";
 import type { ConversationCalendarOptions } from "./conversationCalendar";
+import type { ConversationDomainOverviewOptions } from "./conversationDomainOverview";
 import type { ConversationFeedOptions } from "./conversationFeed";
 import type { ConversationOverviewOptions } from "./conversationOverview";
 import type { ConversationStatsOptions } from "./conversationStats";
@@ -252,6 +253,15 @@ export const queryKeys = {
   conversationStats: {
     summary: (options: ConversationStatsOptions = {}) =>
       ["conversation-stats", "summary", options.projectId ?? "all"] as const,
+  },
+  conversationDomainOverview: {
+    overview: (options: ConversationDomainOverviewOptions = {}) =>
+      [
+        "conversation-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
+      ] as const,
   },
   conversationFeed: {
     feed: (options: ConversationFeedOptions = {}) =>

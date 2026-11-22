@@ -3103,6 +3103,73 @@ describe("createHttpApiClient conversation stats", () => {
   });
 });
 
+describe("createHttpApiClient /conversations/overview (C488)", () => {
+  const overview = {
+    counts: {
+      total_conversations: 2,
+      total_messages: 3,
+      average_messages_per_conversation: 1.5,
+    },
+    by_role: [{ role: "user", count: 2 }],
+    by_status: [{ status: "complete", count: 3 }],
+    recent_conversations: [
+      {
+        conversation_id: "11111111-1111-4111-8111-111111111111",
+        project_id: "22222222-2222-4222-8222-222222222222",
+        project_name: "Moonshot",
+        title: "Thread",
+        message_count: 3,
+        last_message_role: "user",
+        last_message_excerpt: "hello",
+        created_at: "2026-01-06T00:00:00Z",
+        updated_at: "2026-01-06T00:00:00Z",
+      },
+    ],
+    last_activity_at: "2026-01-06T00:00:00Z",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /conversations/overview with scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/conversations/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getConversationDomainOverview({
+        projectId: "22222222-2222-4222-8222-222222222222",
+        recentLimit: 2,
+      }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/conversations/overview`);
+    expect(url.searchParams.get("project_id")).toBe("22222222-2222-4222-8222-222222222222");
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/conversations/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getConversationDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid project id." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getConversationDomainOverview({ projectId: "bad" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid project id.",
+    });
+  });
+});
+
 describe("createHttpApiClient cross-domain search", () => {
   const response = {
     query: "mara",

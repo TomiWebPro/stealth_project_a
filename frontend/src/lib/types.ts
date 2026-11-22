@@ -74,6 +74,8 @@ export type {
   Conversation,
   ConversationCalendar,
   ConversationCalendarDay,
+  ConversationDomainOverview,
+  ConversationDomainOverviewCounts,
   ConversationFeed,
   ConversationFeedItem,
   ConversationMessageCount,

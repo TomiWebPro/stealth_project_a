@@ -58,6 +58,7 @@ import {
   fetchCommentOverview,
   fetchConversations,
   fetchConversationStats,
+  fetchConversationDomainOverview,
   fetchConversationFeed,
   fetchConversationCalendar,
   fetchMessageFeed,
@@ -1021,6 +1022,70 @@ describe("mock API conversation stats (C45 follow-up)", () => {
 
     setMockFailure("conversationStats");
     await expect(fetchConversationStats()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API conversation-domain overview (C488 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchConversationDomainOverview();
+    const stats = await fetchConversationStats();
+    const feed = await fetchConversationFeed({ limit: 5 });
+
+    expect(overview.counts).toEqual({
+      total_conversations: stats.total_conversations,
+      total_messages: stats.total_messages,
+      average_messages_per_conversation: stats.average_messages_per_conversation,
+    });
+    expect(overview.by_role).toEqual(stats.by_role);
+    expect(overview.by_status).toEqual(stats.by_status);
+    expect(overview.recent_conversations).toEqual(feed.items);
+    expect(overview.recent_conversations).toHaveLength(3);
+    expect(overview.last_activity_at).toBe(stats.last_activity_at);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("scopes the whole snapshot to one project", async () => {
+    const scoped = await fetchConversationDomainOverview({ projectId: filmId });
+    expect(scoped.counts.total_conversations).toBeGreaterThan(0);
+    expect(
+      scoped.recent_conversations?.every((item) => item.project_id === filmId),
+    ).toBe(true);
+  });
+
+  it("bounds only the recent page and mirrors validation, 404 and injected failure", async () => {
+    const whole = await fetchConversationDomainOverview();
+    const limited = await fetchConversationDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_role).toEqual(whole.by_role);
+    expect(limited.by_status).toEqual(whole.by_status);
+    expect(limited.last_activity_at).toBe(whole.last_activity_at);
+    expect(limited.recent_conversations).toEqual(whole.recent_conversations?.slice(0, 1));
+
+    await expect(fetchConversationDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchConversationDomainOverview({ recentLimit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchConversationDomainOverview({ recentLimit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchConversationDomainOverview({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    setMockFailure("conversationDomainOverview");
+    await expect(fetchConversationDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

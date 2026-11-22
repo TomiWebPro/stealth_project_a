@@ -52,6 +52,7 @@ import {
   fetchConversation,
   fetchConversations,
   fetchConversationStats,
+  fetchConversationDomainOverview,
   fetchConversationFeed,
   fetchConversationCalendar,
   fetchConversationOverview,
@@ -234,6 +235,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchAssetFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchAssetCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchConversationStats()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchConversationDomainOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProjectStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProjectCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProjectFeed()).rejects.toBeInstanceOf(ApiError);
@@ -1546,6 +1548,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchProjectDomainOverview()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the conversation-domain overview domain", async () => {
+    setMockFailure("conversationDomainOverview");
+
+    await expect(fetchConversationDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchConversationDomainOverview()).resolves.toBeDefined();
+  });
+
   it("exposes injectable failures for the tags, tag-overview, tag-stats and impact domains", async () => {
     const assetId = "0b5c1e2a-2000-4000-8000-000000000011";
     setMockFailure("tags");
@@ -1668,6 +1682,7 @@ describe("mock error-state fakes", () => {
         ["capabilities", () => fetchCapabilities()],
         ["searchSuggest", () => fetchSearchSuggest("moon")],
         ["conversations", () => fetchConversation(conversationId)],
+        ["conversationDomainOverview", () => fetchConversationDomainOverview()],
         ["auth", () => fetchCurrentUser()],
         ["auth", () => fetchOrganizations()],
         ["presence", () => fetchPresence(projectId)],

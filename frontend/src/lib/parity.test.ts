@@ -69,6 +69,11 @@ import {
   validateConversationCalendarArgs,
 } from "./conversationCalendar";
 import type { ConversationCalendarOptions } from "./conversationCalendar";
+import {
+  deriveConversationDomainOverview,
+  validateConversationDomainOverviewArgs,
+} from "./conversationDomainOverview";
+import type { ConversationDomainOverviewOptions } from "./conversationDomainOverview";
 import { deriveConversationFeed, validateConversationFeedArgs } from "./conversationFeed";
 import type { ConversationFeedOptions } from "./conversationFeed";
 import {
@@ -2259,6 +2264,39 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveOperationOverview(operationId, PROVIDERS, OPERATION_CATALOG, REFERENCE_NOW);
   }
 
+  // Authoritative conversation-domain overview combines the same stats and feed
+  // projections the dedicated endpoints use; mirror the router's 422 validation
+  // and repository derivation over the shared conversation/message/project seeds
+  // so live and mock agree exactly. An unknown project is a shared 404 here. This
+  // literal path must precede the dynamic /conversations/{...} branches below.
+  if (path === "/conversations/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: ConversationDomainOverviewOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateConversationDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveConversationDomainOverview(
+      CONVERSATIONS,
+      MESSAGES,
+      PROJECTS,
+      REFERENCE_NOW,
+      options,
+    );
+  }
+
   // Authoritative conversation feed derives the same newest-first view as the
   // `/conversations/feed` endpoint from the shared conversation/message seeds;
   // mirror its 422 validation, unknown-project 404, page bound and repository
@@ -3853,6 +3891,19 @@ describe("live vs mock transport parity", () => {
       ["getAssetCalendar limited", (api) => api.getAssetCalendar({ limit: 2 })],
       ["getConversationStats", (api) => api.getConversationStats()],
       ["getConversationStats scoped", (api) => api.getConversationStats({ projectId: filmId })],
+      ["getConversationDomainOverview", (api) => api.getConversationDomainOverview()],
+      [
+        "getConversationDomainOverview scoped",
+        (api) => api.getConversationDomainOverview({ projectId: filmId }),
+      ],
+      [
+        "getConversationDomainOverview limited",
+        (api) => api.getConversationDomainOverview({ recentLimit: 1 }),
+      ],
+      [
+        "getConversationDomainOverview scoped and limited",
+        (api) => api.getConversationDomainOverview({ projectId: filmId, recentLimit: 2 }),
+      ],
       ["getConversationFeed", (api) => api.getConversationFeed()],
       ["getConversationFeed scoped", (api) => api.getConversationFeed({ projectId: filmId })],
       ["getConversationFeed limited", (api) => api.getConversationFeed({ limit: 2 })],
@@ -4390,8 +4441,9 @@ describe("live vs mock transport parity", () => {
       expect(liveValue, `${name} differs between mock and live`).toEqual(mockValue);
     }
     // Each mock call carries 300ms simulated latency; the parity surface grows
-    // with every newly wired transport (project-domain overview added 4 more
-    // cases here), so keep the cap comfortably above the sequential mock latency.
+    // with every newly wired transport (project- and conversation-domain overview
+    // each added 4 more cases here), so keep the cap comfortably above the
+    // sequential mock latency.
   }, 240_000);
 
   it("returns identical empty/not-found shapes for both transports", async () => {
@@ -4433,6 +4485,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getConversationStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getConversationStats({ projectId: emptyId }),
+    );
+    expect(await live.getConversationDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getConversationDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getPipelineStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getPipelineStats({ projectId: emptyId }),
@@ -5872,6 +5927,31 @@ describe("live vs mock transport parity", () => {
       });
     }
 
+    // Both transports 404 identically for an unknown conversation-domain-overview
+    // project scope and reject a malformed id / out-of-range recent limit with the
+    // same 422 envelope (C488).
+    const [mockConversationDomainOverview404, liveConversationDomainOverview404] = await Promise.all([
+      mockApiClient.getConversationDomainOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getConversationDomainOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockConversationDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveConversationDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockConversationDomainOverview422, liveConversationDomainOverview422] =
+        await Promise.all([
+          mockApiClient.getConversationDomainOverview(bad).catch((cause) => cause),
+          live.getConversationDomainOverview(bad).catch((cause) => cause),
+        ]);
+      expect(mockConversationDomainOverview422).toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+      expect(liveConversationDomainOverview422).toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+
     // Both transports 404 identically for an unknown job-feed project scope and
     // reject a malformed id, unknown status or out-of-range limit with the same
     // 422 envelope.
@@ -7148,6 +7228,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getAssetDomainOverview).toBe("function");
     expect(typeof typed.getAssetCalendar).toBe("function");
     expect(typeof typed.getConversationStats).toBe("function");
+    expect(typeof typed.getConversationDomainOverview).toBe("function");
     expect(typeof typed.getConversationFeed).toBe("function");
     expect(typeof typed.getConversationCalendar).toBe("function");
     expect(typeof typed.getCommentFeed).toBe("function");

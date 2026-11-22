@@ -53,6 +53,8 @@ import { commentStatsQueryParams } from "./commentStats";
 import type { CommentStatsOptions } from "./commentStats";
 import { conversationCalendarQueryParams } from "./conversationCalendar";
 import type { ConversationCalendarOptions } from "./conversationCalendar";
+import { conversationDomainOverviewQueryParams } from "./conversationDomainOverview";
+import type { ConversationDomainOverviewOptions } from "./conversationDomainOverview";
 import { conversationFeedQueryParams } from "./conversationFeed";
 import type { ConversationFeedOptions } from "./conversationFeed";
 import { conversationOverviewQueryParams } from "./conversationOverview";
@@ -254,6 +256,7 @@ import type {
   CommentStats,
   Conversation,
   ConversationCalendar,
+  ConversationDomainOverview,
   ConversationFeed,
   ConversationOverview,
   ConversationStats,
@@ -667,6 +670,16 @@ export function createHttpApiClient(
       return request<ConversationStats>(
         "/conversations/stats",
         conversationStatsQueryParams(options),
+      );
+    },
+
+    /** Authoritative conversation-domain dashboard snapshot derived by `/conversations/overview` (C488). */
+    getConversationDomainOverview(
+      options?: ConversationDomainOverviewOptions,
+    ): Promise<ConversationDomainOverview> {
+      return request<ConversationDomainOverview>(
+        "/conversations/overview",
+        conversationDomainOverviewQueryParams(options),
       );
     },
 

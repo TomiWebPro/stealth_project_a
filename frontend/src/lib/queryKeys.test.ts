@@ -147,6 +147,18 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the conversation-domain overview key by project and recent limit", () => {
+    expect(queryKeys.conversationDomainOverview.overview()).toEqual([
+      "conversation-domain-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.conversationDomainOverview.overview({ projectId: "p1", recentLimit: 2 }),
+    ).toEqual(["conversation-domain-overview", "overview", "p1", 2]);
+  });
+
   it("scopes the asset feed key by project and limit", () => {
     expect(queryKeys.assetFeed.feed()).toEqual(["asset-feed", "feed", "all", "all"]);
     expect(queryKeys.assetFeed.feed({ projectId: "p1", limit: 5 })).toEqual([
