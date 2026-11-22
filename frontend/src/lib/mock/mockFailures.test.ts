@@ -103,6 +103,7 @@ import {
   fetchOrganizations,
   fetchPresence,
   fetchProject,
+  fetchProjectCalendar,
   fetchProjectDetail,
   fetchProjectFeed,
   fetchProjectStats,
@@ -217,6 +218,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchAssetCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchConversationStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProjectStats()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchProjectCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProjectFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProviderStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchExtensionStats()).rejects.toBeInstanceOf(ApiError);
@@ -462,6 +464,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchProjectStats()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the project calendar domain", async () => {
+    setMockFailure("projectCalendar");
+
+    await expect(fetchProjectCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchProjectCalendar()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the provider stats domain", async () => {

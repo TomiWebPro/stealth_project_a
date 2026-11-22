@@ -65,6 +65,7 @@ import type { PipelineFeedOptions } from "./pipelineFeed";
 import type { PipelineStatsOptions } from "./pipelineStats";
 import type { PlanOverviewOptions } from "./planOverview";
 import type { RunOverviewOptions } from "./runOverview";
+import type { ProjectCalendarOptions } from "./projectCalendar";
 import type { ProjectDetail } from "./projectDetail";
 import type { ProjectFeedOptions } from "./projectFeed";
 import type { ProjectOverviewOptions } from "./projectOverview";
@@ -172,6 +173,7 @@ import type {
   PlanOverview,
   Presence,
   Project,
+  ProjectCalendar,
   ProjectFeed,
   ProjectOverview,
   ProjectStats,
@@ -332,6 +334,12 @@ export interface ApiClient {
   ): Promise<CommentOverview | undefined>;
   /** Authoritative project portfolio metrics derived by `/projects/stats`, optionally org-scoped (C53). */
   getProjectStats(options?: ProjectStatsOptions): Promise<ProjectStats>;
+  /**
+   * Authoritative project calendar from `/projects/calendar`, a newest-first page of
+   * active UTC days optionally scoped by org/lifecycle. An unknown-but-valid org
+   * yields a zero-filled calendar on both transports (C423).
+   */
+  getProjectCalendar(options?: ProjectCalendarOptions): Promise<ProjectCalendar>;
   /** Newest-first authoritative project feed derived by `/projects/feed`, optionally org/lifecycle-scoped (C145). */
   getProjectFeed(options?: ProjectFeedOptions): Promise<ProjectFeed>;
   /** Authoritative provider fleet metrics derived by `/providers/stats`, optionally filtered (C57). */
@@ -773,6 +781,7 @@ export const mockApiClient: ApiClient = {
   getCommentStats: mockApi.fetchCommentStats,
   getCommentOverview: mockApi.fetchCommentOverview,
   getProjectStats: mockApi.fetchProjectStats,
+  getProjectCalendar: mockApi.fetchProjectCalendar,
   getProjectFeed: mockApi.fetchProjectFeed,
   getProviderStats: mockApi.fetchProviderStats,
   getProviderFeed: mockApi.fetchProviderFeed,

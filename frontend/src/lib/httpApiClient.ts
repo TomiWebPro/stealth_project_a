@@ -135,6 +135,8 @@ import type { PlanOverviewOptions } from "./planOverview";
 import { runOverviewQueryParams } from "./runOverview";
 import type { RunOverviewOptions } from "./runOverview";
 import type { ProjectDetail } from "./projectDetail";
+import { projectCalendarQueryParams } from "./projectCalendar";
+import type { ProjectCalendarOptions } from "./projectCalendar";
 import { projectFeedQueryParams } from "./projectFeed";
 import type { ProjectFeedOptions } from "./projectFeed";
 import { projectOverviewQueryParams } from "./projectOverview";
@@ -268,6 +270,7 @@ import type {
   PlanOverview,
   Presence,
   Project,
+  ProjectCalendar,
   ProjectFeed,
   ProjectOverview,
   ProjectStats,
@@ -668,6 +671,11 @@ export function createHttpApiClient(
     /** Authoritative project portfolio metrics derived by the backend `/projects/stats`. */
     getProjectStats(options?: ProjectStatsOptions): Promise<ProjectStats> {
       return request<ProjectStats>("/projects/stats", projectStatsQueryParams(options));
+    },
+
+    /** Authoritative project calendar from the backend `/projects/calendar` (C423). */
+    getProjectCalendar(options?: ProjectCalendarOptions): Promise<ProjectCalendar> {
+      return request<ProjectCalendar>("/projects/calendar", projectCalendarQueryParams(options));
     },
 
     /** Newest-first authoritative project feed derived by the backend `/projects/feed` (C145). */

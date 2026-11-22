@@ -3292,6 +3292,63 @@ describe("createHttpApiClient project feed", () => {
   });
 });
 
+describe("createHttpApiClient project calendar", () => {
+  const calendar = {
+    days: [
+      {
+        date: "2026-01-03",
+        count: 2,
+        by_lifecycle: [
+          { lifecycle: "active", count: 1 },
+          { lifecycle: "archived", count: 1 },
+        ],
+      },
+    ],
+    total: 1,
+    total_projects: 2,
+    by_lifecycle: [
+      { lifecycle: "active", count: 1 },
+      { lifecycle: "archived", count: 1 },
+    ],
+    newest_project_at: "2026-01-03T00:00:00Z",
+    generated_at: "2026-01-08T00:00:00Z",
+  };
+
+  it("GETs /projects/calendar with the org/lifecycle/limit scope and forwards the calendar untouched", async () => {
+    const { fetchImpl, calls } = router({ "/projects/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getProjectCalendar({
+        orgId: "22222222-2222-4222-8222-222222222222",
+        lifecycle: "active",
+        limit: 7,
+      }),
+    ).resolves.toEqual(calendar);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/projects/calendar`);
+    expect(url.searchParams.get("org_id")).toBe("22222222-2222-4222-8222-222222222222");
+    expect(url.searchParams.get("lifecycle")).toBe("active");
+    expect(url.searchParams.get("limit")).toBe("7");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid project lifecycle." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getProjectCalendar({ lifecycle: "paused" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid project lifecycle.",
+    });
+  });
+});
+
 describe("createHttpApiClient organization stats", () => {
   const stats = {
     total_organizations: 2,

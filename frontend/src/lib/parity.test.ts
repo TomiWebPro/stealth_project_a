@@ -160,6 +160,8 @@ import {
 import { derivePipelineFeed, validatePipelineFeedArgs } from "./pipelineFeed";
 import type { PipelineFeedOptions } from "./pipelineFeed";
 import { derivePipelineStats, validatePipelineStatsArgs } from "./pipelineStats";
+import { deriveProjectCalendar, validateProjectCalendarArgs } from "./projectCalendar";
+import type { ProjectCalendarOptions } from "./projectCalendar";
 import { deriveProjectFeed, validateProjectFeedArgs } from "./projectFeed";
 import type { ProjectFeedOptions } from "./projectFeed";
 import {
@@ -1322,6 +1324,33 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       throw cause;
     }
     return deriveProjectStats(PROJECTS, ASSETS, CONVERSATIONS, JOBS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative project calendar buckets the same project-feed projection by
+  // UTC day; reproduce the router's 422 validation, org/lifecycle scopes and
+  // repository derivation over the shared seeds so live and mock agree exactly
+  // (C423). This must precede the dynamic /projects/{id} branches below.
+  if (path === "/projects/calendar") {
+    const org = params.get("org_id") ?? undefined;
+    const lifecycleRaw = params.get("lifecycle");
+    const limitRaw = params.get("limit");
+    const options: ProjectCalendarOptions = {
+      ...(org ? { orgId: org } : {}),
+      ...(lifecycleRaw ? { lifecycle: lifecycleRaw as ProjectCalendarOptions["lifecycle"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateProjectCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveProjectCalendar(PROJECTS, ORGANIZATIONS, REFERENCE_NOW, options);
   }
 
   // Authoritative project feed derives the same newest-first view as the
@@ -3346,6 +3375,14 @@ describe("live vs mock transport parity", () => {
       ],
       ["getProjectStats", (api) => api.getProjectStats()],
       ["getProjectStats scoped", (api) => api.getProjectStats({ orgId })],
+      ["getProjectCalendar", (api) => api.getProjectCalendar()],
+      ["getProjectCalendar scoped", (api) => api.getProjectCalendar({ orgId })],
+      ["getProjectCalendar filtered", (api) => api.getProjectCalendar({ lifecycle: "archived" })],
+      ["getProjectCalendar limited", (api) => api.getProjectCalendar({ limit: 2 })],
+      [
+        "getProjectCalendar scoped, filtered and limited",
+        (api) => api.getProjectCalendar({ orgId, lifecycle: "active", limit: 1 }),
+      ],
       ["getProjectFeed", (api) => api.getProjectFeed()],
       ["getProjectFeed scoped", (api) => api.getProjectFeed({ orgId })],
       ["getProjectFeed filtered", (api) => api.getProjectFeed({ lifecycle: "archived" })],
@@ -5969,6 +6006,31 @@ describe("live vs mock transport parity", () => {
     }
   });
 
+  it("keeps the project calendar validation in lockstep", async () => {
+    expect(await live.getProjectCalendar()).toEqual(await mockApiClient.getProjectCalendar());
+    expect(
+      await live.getProjectCalendar({ orgId, lifecycle: "active", limit: 2 }),
+    ).toEqual(await mockApiClient.getProjectCalendar({ orgId, lifecycle: "active", limit: 2 }));
+    // An unknown-but-valid org yields a zero-filled calendar (never a 404) on
+    // both transports; a malformed id/lifecycle/out-of-range page surfaces the
+    // same shared 422 envelope.
+    const unknownOrg = "00000000-0000-4000-8000-000000000000";
+    expect(await live.getProjectCalendar({ orgId: unknownOrg })).toEqual(
+      await mockApiClient.getProjectCalendar({ orgId: unknownOrg }),
+    );
+    for (const options of [
+      { orgId: "not-a-uuid" },
+      { lifecycle: "paused" as never },
+      { limit: 0 },
+      { limit: 366 },
+    ]) {
+      const liveError = await live.getProjectCalendar(options).catch((cause) => cause);
+      const mockError = await mockApiClient.getProjectCalendar(options).catch((cause) => cause);
+      expect(liveError).toMatchObject({ status: 422, code: "validation_error" });
+      expect(mockError).toMatchObject({ status: 422, code: "validation_error" });
+    }
+  });
+
   it("keeps the comment calendar validation in lockstep", async () => {
     expect(await live.getCommentCalendar()).toEqual(await mockApiClient.getCommentCalendar());
     expect(
@@ -6163,6 +6225,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getTagStats).toBe("function");
     expect(typeof typed.getAssetImpact).toBe("function");
     expect(typeof typed.getProjectStats).toBe("function");
+    expect(typeof typed.getProjectCalendar).toBe("function");
     expect(typeof typed.getProjectFeed).toBe("function");
     expect(typeof typed.getProjectOverview).toBe("function");
     expect(typeof typed.getAssetOverview).toBe("function");

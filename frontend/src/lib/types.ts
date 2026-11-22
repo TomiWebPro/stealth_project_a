@@ -179,6 +179,8 @@ export type {
   PresenceState,
   PresenceStateCount,
   Project,
+  ProjectCalendar,
+  ProjectCalendarDay,
   ProjectFeed,
   ProjectFeedItem,
   ProjectLifecycle,

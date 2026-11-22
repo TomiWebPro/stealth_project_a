@@ -267,6 +267,19 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the project calendar key by organization, lifecycle and limit", () => {
+    expect(queryKeys.projectCalendar.calendar()).toEqual([
+      "project-calendar",
+      "calendar",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.projectCalendar.calendar({ orgId: "o1", lifecycle: "archived", limit: 5 }),
+    ).toEqual(["project-calendar", "calendar", "o1", "archived", 5]);
+  });
+
   it("scopes the project feed key by organization, lifecycle and limit", () => {
     expect(queryKeys.projectFeed.feed()).toEqual(["project-feed", "feed", "all", "all", "all"]);
     expect(queryKeys.projectFeed.feed({ orgId: "o1", lifecycle: "archived", limit: 5 })).toEqual([

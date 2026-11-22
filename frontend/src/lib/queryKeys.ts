@@ -64,6 +64,7 @@ import type { PipelineFeedOptions } from "./pipelineFeed";
 import type { PipelineStatsOptions } from "./pipelineStats";
 import type { PlanOverviewOptions } from "./planOverview";
 import type { RunOverviewOptions } from "./runOverview";
+import type { ProjectCalendarOptions } from "./projectCalendar";
 import type { ProjectFeedOptions } from "./projectFeed";
 import type { ProjectOverviewOptions } from "./projectOverview";
 import type { ProjectStatsOptions } from "./projectStats";
@@ -298,6 +299,16 @@ export const queryKeys = {
   projectStats: {
     summary: (options: ProjectStatsOptions = {}) =>
       ["project-stats", "summary", options.orgId ?? "all"] as const,
+  },
+  projectCalendar: {
+    calendar: (options: ProjectCalendarOptions = {}) =>
+      [
+        "project-calendar",
+        "calendar",
+        options.orgId ?? "all",
+        options.lifecycle ?? "all",
+        options.limit ?? "all",
+      ] as const,
   },
   projectFeed: {
     feed: (options: ProjectFeedOptions = {}) =>

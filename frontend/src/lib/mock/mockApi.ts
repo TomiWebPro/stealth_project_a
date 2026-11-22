@@ -205,6 +205,8 @@ import {
 } from "../pipelineStats";
 import type { PipelineStatsOptions } from "../pipelineStats";
 import type { ProjectDetail } from "../projectDetail";
+import { deriveProjectCalendar, validateProjectCalendarArgs } from "../projectCalendar";
+import type { ProjectCalendarOptions } from "../projectCalendar";
 import { deriveProjectFeed, validateProjectFeedArgs } from "../projectFeed";
 import type { ProjectFeedOptions } from "../projectFeed";
 import {
@@ -354,6 +356,7 @@ import type {
   RunOverview,
   Presence,
   Project,
+  ProjectCalendar,
   ProjectFeed,
   ProjectOverview,
   ProjectStats,
@@ -443,7 +446,7 @@ function delay<T>(value: T): Promise<T> {
  * state so mock mode exercises the same error paths as live mode; `"*"` fails
  * every guarded query. Guarded domains: `home`, `dashboard`, `activity`,
  * `activityCalendar`, `activityStats`, `activityOverview`, `jobStats`,
- * `assetStats`, `assetFeed`, `assetCalendar`, `conversationStats`, `projectStats`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
+ * `assetStats`, `assetFeed`, `assetCalendar`, `conversationStats`, `projectStats`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
@@ -879,6 +882,21 @@ export async function fetchProjectFeed(options?: ProjectFeedOptions): Promise<Pr
   failIfEnabled("projectFeed");
   validateProjectFeedArgs(options);
   return delay(deriveProjectFeed(PROJECTS, ORGANIZATIONS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative project calendar (C423) derived from the same project/organization
+ * stores as the live `/projects/calendar` endpoint. Router-style 422 validation for
+ * a malformed org id / invalid lifecycle / out-of-range limit, a zero-filled
+ * calendar for an unknown-but-valid org scope (matching the project feed) and the
+ * `"projectCalendar"` failure domain keep error and empty states at parity with live.
+ */
+export async function fetchProjectCalendar(
+  options?: ProjectCalendarOptions,
+): Promise<ProjectCalendar> {
+  failIfEnabled("projectCalendar");
+  validateProjectCalendarArgs(options);
+  return delay(deriveProjectCalendar(PROJECTS, ORGANIZATIONS, REFERENCE_NOW, options));
 }
 
 /**

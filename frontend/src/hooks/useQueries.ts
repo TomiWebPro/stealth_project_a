@@ -72,6 +72,7 @@ import type { PipelineStatsOptions } from "../lib/pipelineStats";
 import type { PlanOverviewOptions } from "../lib/planOverview";
 import type { RunOverviewOptions } from "../lib/runOverview";
 import type { ProjectDetail } from "../lib/projectDetail";
+import type { ProjectCalendarOptions } from "../lib/projectCalendar";
 import type { ProjectFeedOptions } from "../lib/projectFeed";
 import type { ProjectOverviewOptions } from "../lib/projectOverview";
 import type { ProjectStatsOptions } from "../lib/projectStats";
@@ -177,6 +178,7 @@ import type {
   RunOverview,
   Presence,
   Project,
+  ProjectCalendar,
   ProjectFeed,
   ProjectOverview,
   ProjectStats,
@@ -494,6 +496,15 @@ export function useProjectStats(options?: ProjectStatsOptions): UseQueryResult<P
   return useQuery({
     queryKey: queryKeys.projectStats.summary(options),
     queryFn: () => api.getProjectStats(options),
+  });
+}
+
+/** Authoritative project calendar from `/projects/calendar`, optionally org/lifecycle-scoped (C423). */
+export function useProjectCalendar(options?: ProjectCalendarOptions): UseQueryResult<ProjectCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.projectCalendar.calendar(options),
+    queryFn: () => api.getProjectCalendar(options),
   });
 }
 
