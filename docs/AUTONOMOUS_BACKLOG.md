@@ -6702,6 +6702,26 @@ this file is the execution checklist.
   screens follow-up.
   ✅ 2026-11-22 — `1a40be1`
 
+- [x] C434 (backend) Authoritative orchestration calendar API:
+  `GET /api/v1/orchestration/calendar?project_id=&kind=&limit=` derives a
+  newest-first page of active UTC calendar days from the same plan/run feed
+  `/orchestration/feed` reads (no second index; runs joined to plans for project
+  attribution, orphan runs excluded, so the calendar agrees with the feed and
+  `/orchestration/stats`). Each day carries an ISO date, item count and a
+  zero-filled canonical plan/run `by_kind` breakdown, with whole-scope day/item
+  totals, an overall `by_kind` and newest-item recency before the bounded
+  1..365 `limit` page. Optional `project_id` (unknown → shared 404
+  `project_not_found`) and `kind` filters use shared 422 envelopes with
+  request-id, and the literal calendar path is registered before the
+  orchestration router. `OrchestrationCalendar`/`OrchestrationCalendarDay`/
+  `OrchestrationCalendarKindCount` mirrored in
+  `frontend/src/types/orchestrationCalendar.ts` + exported from the types index,
+  README endpoint list synced, 7 tests × 2 storage backends green (2161 passed,
+  contract parity + route-surface guard + tsc clean). Mocks/screens/CI wiring of
+  the calendar is a follow-up. My owned backend column had no unchecked items
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C434 was
+  added under the Never-empty well. ✅ 2026-11-22 — `6f8ff97`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -7177,3 +7197,5 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `29d32a6`
 - 2026-11-22 — `1a40be1` — C433 (CI): extended the live-mode HTTP smoke job with the authoritative asset lineage calendar endpoint from C430/C432 (`GET /api/v1/lineage/calendar?project_id=&limit=`), the CI follow-up to the newest live-wired `/api/v1` URL. Re-fetches `/lineage/feed` (limit 200) so the agreement checks see the same store state, then probes the snapshot shape (all six fields with types), the zero-filled canonical derived_from/variant_of/uses_input/related_to/duplicate_of `by_type` breakdown and its `total_relationships` partition, active-day shapes (ISO date, count, zero-filled per-day `by_type`) with per-day partition + newest-first ISO-date ordering and the `total == len(days)` / `sum(day.count) == total_relationships` invariants, agreement with the feed (`total_relationships == /lineage/feed.total`, `newest_relationship_at == max(feed created_at)`), derived active days, the `limit=1` page bound (totals unchanged), the `project_id` scope (bounded by the unscoped totals and agreeing with the same filtered feed) and the shared 404 `project_not_found` / 422 `validation_error` envelopes (malformed id + invalid limit 0/366) with request-id — keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained, so C433 was added under the Never-empty well; resolves the C430/C432 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1157 checks OK, 18 new lineage/calendar checks, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/3170 tests/build, backend pytest 2147). Screens lineage-calendar rendering remains a screens follow-up.
   ✅ 2026-11-22 — `1a40be1`
+- 2026-11-22 — `6f8ff97` — C434 (backend): added authoritative `GET /api/v1/orchestration/calendar?project_id=&kind=&limit=` — a newest-first page of active UTC calendar days derived fresh from the same authoritative plan/run feed `/orchestration/feed` reads (no second index; runs joined to plans for project attribution, orphan runs excluded, so the calendar agrees with both the feed and `/orchestration/stats`), each day with an ISO date, item count and a zero-filled canonical plan/run `by_kind` breakdown, plus whole-scope day/item totals, an overall `by_kind` and newest-item recency before the bounded 1..365 `limit` page; only active days emitted, newest-first ISO ordering and `total`/`total_items` counted before the page; optional `project_id` (unknown → shared 404 `project_not_found`) and `kind` filters with shared 422 `validation_error` envelopes + request-id, literal calendar path registered before the orchestration router. Completes the orchestration family (stats/feed/overview/calendar). `OrchestrationCalendar`/`OrchestrationCalendarDay`/`OrchestrationCalendarKindCount` mirrored in `frontend/src/types/orchestrationCalendar.ts` + exported from the types index, README endpoint list synced, 7 tests × 2 storage backends green (2161 passed, contract parity + route-surface guard + frontend tsc clean). Mocks/screens/CI wiring of the calendar is a follow-up. My owned backend column had no unchecked items (only the repo-wide C6 docs pass remains, owned by other agents), so C434 was added under the Never-empty well.
+  ✅ 2026-11-22 — `6f8ff97`
