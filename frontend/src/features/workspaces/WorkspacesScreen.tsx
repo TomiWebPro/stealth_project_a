@@ -17,6 +17,7 @@ import { MembershipCalendarPanel } from "./MembershipCalendarPanel";
 import { MembershipFeedPanel } from "./MembershipFeedPanel";
 import { MembershipOverviewPanel } from "./MembershipOverviewPanel";
 import { MembershipStatsPanel } from "./MembershipStatsPanel";
+import { OrganizationCalendarPanel } from "./OrganizationCalendarPanel";
 import { OrganizationFeedPanel } from "./OrganizationFeedPanel";
 import { OrganizationOverviewPanel } from "./OrganizationOverviewPanel";
 import { OrganizationStatsPanel } from "./OrganizationStatsPanel";
@@ -55,6 +56,11 @@ export function WorkspacesScreen() {
       />
 
       <OrganizationFeedPanel />
+
+      <OrganizationCalendarPanel
+        title="Workspace organization calendar"
+        description="Authoritative organization days derived from the workspace organization feed, shown as a UTC heatmap with adoption composition."
+      />
 
       <OrganizationOverviewPanel organizations={organizations} />
 
