@@ -180,6 +180,10 @@ All paths are prefixed with `/api/v1`.
   `total` before the `limit` page) derived from the relationship store with a
   deterministic `(created_at, id)` tie-break; links from soft-deleted/unknown
   source assets are excluded
+  `GET /lineage/calendar?project_id=&limit=` — authoritative daily lineage calendar
+  derived from the same typed-relationship feed (newest-first active UTC days, each
+  with a zero-filled relationship-type breakdown, whole-scope day/link totals and
+  newest-link recency; bounded 1..365 page) with shared 404/422 envelopes
   `GET /lineage/{relationship_id}/overview?recent_limit=` — compact single-relationship
   snapshot (both endpoint assets' identity/type with joined names, project context,
   whole-source-asset upstream/downstream/type/project counts reusing the canonical

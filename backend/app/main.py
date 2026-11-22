@@ -73,6 +73,7 @@ from .routers import (
     jobs,
     lineage_feed,
     lineage_stats,
+    lineage_calendar,
     lineage_overview,
     links,
     operation_feed,
@@ -588,10 +589,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # tag facet router so its literal suffix stays explicit against "/tags".
     app.include_router(tag_overview.router, prefix=API_PREFIX)
     app.include_router(impact.router, prefix=API_PREFIX)
-    # "/lineage/feed" and "/lineage/stats" are literal paths with no templated
-    # sibling; register them directly to keep both lineage paths explicit.
+    # "/lineage/feed", "/lineage/stats" and "/lineage/calendar" are literal paths
+    # with no templated sibling; register them directly to keep all lineage paths
+    # explicit. The calendar reuses the authoritative feed derivation, so the
+    # feed/stats/daily views cannot drift.
     app.include_router(lineage_feed.router, prefix=API_PREFIX)
     app.include_router(lineage_stats.router, prefix=API_PREFIX)
+    app.include_router(lineage_calendar.router, prefix=API_PREFIX)
     # "/lineage/{relationship_id}/overview" is a nested single-relationship view;
     # mount it beside the other lineage routers so its literal suffix stays explicit.
     app.include_router(lineage_overview.router, prefix=API_PREFIX)

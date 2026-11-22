@@ -132,6 +132,10 @@ from .lineage_stats import (
     LineageStats,
     LineageTypeCount,
 )
+from .lineage_calendar import (
+    LineageCalendar,
+    LineageCalendarDay,
+)
 from .lineage_overview import (
     LineageOverview,
     LineageOverviewCounts,
@@ -621,6 +625,9 @@ __all__ = [
     "LineageProjectCount",
     "LineageStats",
     "LineageTypeCount",
+    # lineage calendar
+    "LineageCalendar",
+    "LineageCalendarDay",
     # lineage overview
     "LineageOverview",
     "LineageOverviewCounts",
