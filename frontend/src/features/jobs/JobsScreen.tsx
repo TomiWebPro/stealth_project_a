@@ -11,6 +11,7 @@ import { EventFeedPanel } from "./EventFeedPanel";
 import { EventOverviewPanel } from "./EventOverviewPanel";
 import { EventStatsPanel } from "./EventStatsPanel";
 import { JobCalendarPanel } from "./JobCalendarPanel";
+import { JobDomainOverviewPanel } from "./JobDomainOverviewPanel";
 import { JobFeedPanel } from "./JobFeedPanel";
 import { JobLogConsole } from "./JobLogConsole";
 import { JobOverviewPanel } from "./JobOverviewPanel";
@@ -83,6 +84,11 @@ export function JobsScreen() {
       <JobStatsPanel
         title="Global job execution stats"
         description="Authoritative workspace-wide lifecycle, outcome and timing metrics."
+      />
+
+      <JobDomainOverviewPanel
+        title="Global job overview"
+        description="Authoritative workspace-wide execution counts, breakdowns and newest jobs."
       />
 
       <JobCalendarPanel
