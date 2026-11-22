@@ -341,6 +341,11 @@ from .orchestration import (
     StorageQuotaUnit,
     StorageStats,
 )
+from .orchestration_calendar import (
+    OrchestrationCalendar,
+    OrchestrationCalendarDay,
+    OrchestrationCalendarKindCount,
+)
 from .orchestration_feed import (
     OrchestrationFeed,
     OrchestrationFeedItem,
@@ -893,6 +898,10 @@ __all__ = [
     "StorageQuota",
     "StorageQuotaUnit",
     "StorageStats",
+    # orchestration calendar
+    "OrchestrationCalendar",
+    "OrchestrationCalendarDay",
+    "OrchestrationCalendarKindCount",
     # orchestration feed
     "OrchestrationFeed",
     "OrchestrationFeedItem",

@@ -49,6 +49,7 @@ export * from "./capabilityStats";
 export * from "./capabilityFeed";
 export * from "./orchestration";
 export * from "./orchestrationFeed";
+export * from "./orchestrationCalendar";
 export * from "./orchestrationStats";
 export * from "./planOverview";
 export * from "./runOverview";

@@ -70,6 +70,7 @@ from .organization_feed import OrganizationFeedRepository
 from .organization_stats import OrganizationStatsRepository
 from .organization_overview import OrganizationOverviewRepository
 from .orchestration import OrchestrationRepository
+from .orchestration_calendar import OrchestrationCalendarRepository
 from .orchestration_feed import OrchestrationFeedRepository
 from .orchestration_stats import OrchestrationStatsRepository
 from .plan_overview import PlanOverviewRepository
@@ -202,6 +203,7 @@ class Repositories:
     retry_stats: RetryStatsRepository
     retry_overview: RetryOverviewRepository
     orchestration: OrchestrationRepository
+    orchestration_calendar: OrchestrationCalendarRepository
     orchestration_feed: OrchestrationFeedRepository
     orchestration_stats: OrchestrationStatsRepository
     plan_overview: PlanOverviewRepository
@@ -328,6 +330,7 @@ class Repositories:
             clock=clock,
         )
         orchestration_feed = OrchestrationFeedRepository(store, projects, clock=clock)
+        orchestration_calendar = OrchestrationCalendarRepository(orchestration_feed, clock=clock)
         orchestration_stats = OrchestrationStatsRepository(store, projects, clock=clock)
         plan_overview = PlanOverviewRepository(store, projects, clock=clock)
         run_overview = RunOverviewRepository(store, projects, clock=clock)
@@ -452,6 +455,7 @@ class Repositories:
             retry_stats=retry_stats,
             retry_overview=retry_overview,
             orchestration=orchestration,
+            orchestration_calendar=orchestration_calendar,
             orchestration_feed=orchestration_feed,
             orchestration_stats=orchestration_stats,
             plan_overview=plan_overview,

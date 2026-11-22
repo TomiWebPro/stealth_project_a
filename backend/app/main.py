@@ -88,6 +88,7 @@ from .routers import (
     organization_stats,
     organization_overview,
     orchestration,
+    orchestration_calendar,
     orchestration_feed,
     orchestration_stats,
     plan_overview,
@@ -470,10 +471,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/retries/{job_id}/overview" is a nested single-retry view; mount it beside
     # the other retry routers so its literal suffix stays explicit.
     app.include_router(retry_overview.router, prefix=API_PREFIX)
-    # "/orchestration/feed" and "/orchestration/stats" have no templated sibling
-    # at that segment; register them before the orchestration router so both
-    # aggregate/feed paths stay explicit.
+    # "/orchestration/feed", "/orchestration/calendar" and
+    # "/orchestration/stats" have no templated sibling at that segment; register
+    # them before the orchestration router so both aggregate/feed/calendar paths
+    # stay explicit. The calendar reuses the authoritative feed derivation, so
+    # the two cannot drift.
     app.include_router(orchestration_feed.router, prefix=API_PREFIX)
+    app.include_router(orchestration_calendar.router, prefix=API_PREFIX)
     app.include_router(orchestration_stats.router, prefix=API_PREFIX)
     # "/orchestration/plans/{id}/overview" is a nested single-plan view; mount
     # it beside the other orchestration routers and before orchestration so its

@@ -379,6 +379,10 @@ All paths are prefixed with `/api/v1`.
   feed of plans and runs derived from the same plan/run stores (kind + project
   scope, joined project name, plan-step/run-job counts, whole-scope total before
   the `limit` page; orphan runs excluded, shared 404/422 envelopes)
+  `GET /orchestration/calendar?project_id=&kind=&limit=` — authoritative newest-first
+  page of active UTC days derived from the same plan/run feed (per-day and
+  whole-scope zero-filled plan/run `by_kind` breakdowns, day/item totals before the
+  `limit` page, newest-item recency; orphan runs excluded, shared 404/422 envelopes)
   `GET /orchestration/plans/{plan_id}/overview?recent_limit=` — compact single-plan
   snapshot (identity + joined project name, whole-scope step/run/job totals,
   zero-filled run-stage breakdown shared with `/orchestration/stats` and newest
