@@ -45,6 +45,7 @@ import {
   fetchCollaborationStats,
   fetchCommentCalendar,
   fetchUploadCalendar,
+  fetchUploadDomainOverview,
   fetchCommentFeed,
   fetchCommentStats,
   fetchCommentOverview,
@@ -1359,6 +1360,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchUploadCalendar()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the upload-domain overview domain", async () => {
+    setMockFailure("uploadDomainOverview");
+
+    await expect(fetchUploadDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchUploadDomainOverview()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the publish calendar domain", async () => {
     setMockFailure("publishCalendar");
 
@@ -1699,6 +1712,7 @@ describe("mock error-state fakes", () => {
         ["messageCalendar", () => fetchMessageCalendar()],
         ["eventCalendar", () => fetchEventCalendar()],
         ["uploadCalendar", () => fetchUploadCalendar()],
+        ["uploadDomainOverview", () => fetchUploadDomainOverview()],
         ["publishCalendar", () => fetchPublishCalendar()],
         ["publishDomainOverview", () => fetchPublishDomainOverview()],
         ["timeline", () => fetchTimeline()],

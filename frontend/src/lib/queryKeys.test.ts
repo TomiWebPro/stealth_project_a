@@ -987,6 +987,18 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the upload-domain overview key by project and recent limit", () => {
+    expect(queryKeys.uploadDomainOverview.overview()).toEqual([
+      "upload-domain-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.uploadDomainOverview.overview({ projectId: "p1", recentLimit: 2 }),
+    ).toEqual(["upload-domain-overview", "overview", "p1", 2]);
+  });
+
   it("scopes the upload overview key by upload id", () => {
     expect(queryKeys.uploadOverview.detail("u1")).toEqual(["upload-overview", "detail", "u1"]);
   });

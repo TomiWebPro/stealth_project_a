@@ -111,6 +111,7 @@ import type { TimelineCalendarOptions } from "./timelineCalendar";
 import type { TimelineOverviewOptions } from "./timelineOverview";
 import type { TimelineStatsOptions } from "./timelineStats";
 import type { UploadCalendarOptions } from "./uploadCalendar";
+import type { UploadDomainOverviewOptions } from "./uploadDomainOverview";
 import type { UploadFeedOptions } from "./uploadFeed";
 import type { UploadStatsOptions } from "./uploadStats";
 import type { VersionCalendarOptions } from "./versionCalendar";
@@ -241,6 +242,7 @@ import type {
   TimelineOverview,
   TimelineStats,
   UploadCalendar,
+  UploadDomainOverview,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -829,6 +831,15 @@ export interface ApiClient {
    */
   getUploadCalendar(options?: UploadCalendarOptions): Promise<UploadCalendar>;
   /**
+   * Authoritative upload-domain dashboard snapshot (whole-scope ticket/byte
+   * totals, zero-filled pending/complete and per-project breakdowns, newest-ticket
+   * recency and a bounded newest-first recent-ticket page) from
+   * `/uploads/overview`, optionally project-scoped (C504).
+   */
+  getUploadDomainOverview(
+    options?: UploadDomainOverviewOptions,
+  ): Promise<UploadDomainOverview>;
+  /**
    * Authoritative single-upload-ticket snapshot (identity, joined project, byte
    * accounting, derived byte signals and whole-project counts) from
    * `/uploads/{id}/overview`; unknown tickets resolve to `undefined` (C246).
@@ -1061,6 +1072,7 @@ export const mockApiClient: ApiClient = {
   getUploadStats: mockApi.fetchUploadStats,
   getUploadFeed: mockApi.fetchUploadFeed,
   getUploadCalendar: mockApi.fetchUploadCalendar,
+  getUploadDomainOverview: mockApi.fetchUploadDomainOverview,
   getUploadOverview: mockApi.fetchUploadOverview,
   getEventStats: mockApi.fetchEventStats,
   getEventFeed: mockApi.fetchEventFeed,

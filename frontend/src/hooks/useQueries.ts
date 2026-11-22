@@ -113,6 +113,7 @@ import type { TagOptions } from "../lib/tags";
 import type { TagOverviewOptions } from "../lib/tagOverview";
 import type { TagStatsOptions } from "../lib/tagStats";
 import type { UploadCalendarOptions } from "../lib/uploadCalendar";
+import type { UploadDomainOverviewOptions } from "../lib/uploadDomainOverview";
 import type { UploadFeedOptions } from "../lib/uploadFeed";
 import type { UploadStatsOptions } from "../lib/uploadStats";
 import type { VersionCalendarOptions } from "../lib/versionCalendar";
@@ -246,6 +247,7 @@ import type {
   TimelineOverview,
   TimelineStats,
   UploadCalendar,
+  UploadDomainOverview,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -1678,6 +1680,17 @@ export function useUploadCalendar(
   return useQuery({
     queryKey: queryKeys.uploadCalendar.calendar(options),
     queryFn: () => api.getUploadCalendar(options),
+  });
+}
+
+/** Authoritative upload-domain dashboard snapshot from `/uploads/overview`, optionally project-scoped (C504). */
+export function useUploadDomainOverview(
+  options?: UploadDomainOverviewOptions,
+): UseQueryResult<UploadDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.uploadDomainOverview.overview(options),
+    queryFn: () => api.getUploadDomainOverview(options),
   });
 }
 

@@ -105,6 +105,7 @@ import type { TagOverviewOptions } from "./tagOverview";
 import type { TagStatsOptions } from "./tagStats";
 import type { TagFeedOptions } from "./tagFeed";
 import type { UploadCalendarOptions } from "./uploadCalendar";
+import type { UploadDomainOverviewOptions } from "./uploadDomainOverview";
 import type { UploadFeedOptions } from "./uploadFeed";
 import type { UploadStatsOptions } from "./uploadStats";
 import type { VersionCalendarOptions } from "./versionCalendar";
@@ -803,6 +804,15 @@ export const queryKeys = {
   uploadCalendar: {
     calendar: (options: UploadCalendarOptions = {}) =>
       ["upload-calendar", "calendar", options.projectId ?? "all", options.limit ?? "all"] as const,
+  },
+  uploadDomainOverview: {
+    overview: (options: UploadDomainOverviewOptions = {}) =>
+      [
+        "upload-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
+      ] as const,
   },
   uploadOverview: {
     detail: (uploadId: string) => ["upload-overview", "detail", uploadId] as const,

@@ -149,6 +149,7 @@ import {
   fetchTimelineOverview,
   fetchTimelineStats,
   fetchUploadCalendar,
+  fetchUploadDomainOverview,
   fetchUploadFeed,
   fetchUploadOverview,
   fetchUploadStats,
@@ -5935,6 +5936,73 @@ describe("mock API comment calendar (C402 follow-up)", () => {
     });
     clearMockFailures();
     await expect(fetchCommentCalendar()).resolves.toBeDefined();
+  });
+});
+
+describe("mock API upload-domain overview (C504 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchUploadDomainOverview();
+    const stats = await fetchUploadStats();
+    const feed = await fetchUploadFeed({ limit: 5 });
+
+    expect(overview.counts).toEqual({
+      total_tickets: stats.total_tickets,
+      pending: stats.pending,
+      completed: stats.completed,
+      bytes_uploaded: stats.bytes_uploaded,
+    });
+    expect(overview.by_status).toEqual(stats.by_status);
+    expect(overview.by_project).toEqual(stats.by_project);
+    expect(overview.recent_uploads).toEqual(feed.items);
+    expect((overview.recent_uploads ?? []).length).toBeGreaterThan(0);
+    expect(overview.newest_upload_at).toBe(stats.newest_upload_at);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("scopes the whole snapshot to one project", async () => {
+    const scoped = await fetchUploadDomainOverview({ projectId: filmId });
+    expect(scoped.counts.total_tickets).toBeGreaterThan(0);
+    expect(scoped.recent_uploads?.every((item) => item.project_id === filmId)).toBe(true);
+
+    const empty = await fetchUploadDomainOverview({ projectId: emptyId });
+    expect(empty.counts).toEqual({ total_tickets: 0, pending: 0, completed: 0, bytes_uploaded: 0 });
+    expect(empty.recent_uploads).toEqual([]);
+    expect(empty.newest_upload_at).toBeNull();
+  });
+
+  it("bounds only the recent page and mirrors validation, 404 and injected failure", async () => {
+    const whole = await fetchUploadDomainOverview();
+    const limited = await fetchUploadDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_status).toEqual(whole.by_status);
+    expect(limited.by_project).toEqual(whole.by_project);
+    expect(limited.newest_upload_at).toBe(whole.newest_upload_at);
+    expect(limited.recent_uploads).toEqual(whole.recent_uploads?.slice(0, 1));
+
+    await expect(fetchUploadDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    for (const recentLimit of [0, 51]) {
+      await expect(fetchUploadDomainOverview({ recentLimit })).rejects.toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+    await expect(fetchUploadDomainOverview({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    setMockFailure("uploadDomainOverview");
+    await expect(fetchUploadDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
   });
 });
 

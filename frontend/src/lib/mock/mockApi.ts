@@ -337,6 +337,11 @@ import { deriveTagStats, validateTagStatsArgs } from "../tagStats";
 import type { TagStatsOptions } from "../tagStats";
 import { deriveUploadCalendar, validateUploadCalendarArgs } from "../uploadCalendar";
 import type { UploadCalendarOptions } from "../uploadCalendar";
+import {
+  deriveUploadDomainOverview,
+  validateUploadDomainOverviewArgs,
+} from "../uploadDomainOverview";
+import type { UploadDomainOverviewOptions } from "../uploadDomainOverview";
 import { deriveUploadFeed, validateUploadFeedArgs } from "../uploadFeed";
 import type { UploadFeedOptions } from "../uploadFeed";
 import { deriveUploadOverview, validateUploadOverviewArgs } from "../uploadOverview";
@@ -477,6 +482,7 @@ import type {
   TimelineOverview,
   TimelineStats,
   UploadCalendar,
+  UploadDomainOverview,
   UploadFeed,
   UploadOverview,
   UploadStats,
@@ -542,7 +548,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -3308,6 +3314,30 @@ export async function fetchUploadCalendar(
     });
   }
   return delay(deriveUploadCalendar(UPLOADS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative upload-domain overview (C504 follow-up) derived from the same
+ * upload/project seeds as the live `/uploads/overview` endpoint. Whole-scope
+ * totals, the zero-filled pending/complete and per-project breakdowns and ticket
+ * recency agree with `/uploads/stats`, while only `recent_uploads` is bounded by
+ * `recent_limit` (matching `/uploads/feed`). Router-style 422 validation, a
+ * normalized 404 for an unknown project scope and the injectable
+ * `"uploadDomainOverview"` failure keep error and empty states at parity.
+ */
+export async function fetchUploadDomainOverview(
+  options?: UploadDomainOverviewOptions,
+): Promise<UploadDomainOverview> {
+  failIfEnabled("uploadDomainOverview");
+  validateUploadDomainOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(deriveUploadDomainOverview(UPLOADS, PROJECTS, REFERENCE_NOW, options));
 }
 
 /**

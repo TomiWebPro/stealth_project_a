@@ -300,6 +300,8 @@ export type {
   Timestamp,
   UploadCalendar,
   UploadCalendarDay,
+  UploadDomainOverview,
+  UploadDomainOverviewCounts,
   UploadFeed,
   UploadFeedItem,
   UploadOverview,

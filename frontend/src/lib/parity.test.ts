@@ -314,6 +314,11 @@ import { deriveTagOverview, validateTagOverviewArgs } from "./tagOverview";
 import { deriveTagStats, validateTagStatsArgs } from "./tagStats";
 import { deriveUploadCalendar, validateUploadCalendarArgs } from "./uploadCalendar";
 import type { UploadCalendarOptions } from "./uploadCalendar";
+import {
+  deriveUploadDomainOverview,
+  validateUploadDomainOverviewArgs,
+} from "./uploadDomainOverview";
+import type { UploadDomainOverviewOptions } from "./uploadDomainOverview";
 import { deriveUploadFeed, validateUploadFeedArgs } from "./uploadFeed";
 import type { UploadFeedOptions } from "./uploadFeed";
 import { deriveUploadOverview, validateUploadOverviewArgs } from "./uploadOverview";
@@ -827,6 +832,33 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveUploadFeed(UPLOADS, PROJECTS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative upload-domain overview combines the same stats/feed
+  // projections as the live `/uploads/overview` endpoint from the shared
+  // upload/project seeds; mirror its 422 validation, unknown-project 404 and
+  // repository derivation so live and mock agree exactly (C504). This literal
+  // path must precede the `/uploads/{id}/overview` branch below.
+  if (path === "/uploads/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: UploadDomainOverviewOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateUploadDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveUploadDomainOverview(UPLOADS, PROJECTS, REFERENCE_NOW, options);
   }
 
   // Authoritative single-upload-ticket overview derives a compact snapshot from
@@ -4423,6 +4455,19 @@ describe("live vs mock transport parity", () => {
       ["getUploadCalendar", (api) => api.getUploadCalendar()],
       ["getUploadCalendar scoped", (api) => api.getUploadCalendar({ projectId: filmId })],
       ["getUploadCalendar limited", (api) => api.getUploadCalendar({ limit: 2 })],
+      ["getUploadDomainOverview", (api) => api.getUploadDomainOverview()],
+      [
+        "getUploadDomainOverview scoped",
+        (api) => api.getUploadDomainOverview({ projectId: filmId }),
+      ],
+      [
+        "getUploadDomainOverview limited",
+        (api) => api.getUploadDomainOverview({ recentLimit: 1 }),
+      ],
+      [
+        "getUploadDomainOverview scoped and limited",
+        (api) => api.getUploadDomainOverview({ projectId: filmId, recentLimit: 2 }),
+      ],
       ["getUploadOverview", (api) => api.getUploadOverview(UPLOADS[0]?.upload_id ?? "")],
       [
         "getUploadOverview missing",
@@ -4713,6 +4758,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getUploadFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getUploadFeed({ projectId: emptyId }),
+    );
+    expect(await live.getUploadDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getUploadDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getEventStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getEventStats({ projectId: emptyId }),
@@ -5548,6 +5596,30 @@ describe("live vs mock transport parity", () => {
       ]);
       expect(mockUploadFeed422).toMatchObject({ status: 422, code: "validation_error" });
       expect(liveUploadFeed422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
+    // Both transports 404 identically for an unknown upload-domain-overview
+    // project scope and reject a malformed id / out-of-range recent limit with
+    // the same 422 envelope (C504).
+    const [mockUploadDomainOverview404, liveUploadDomainOverview404] = await Promise.all([
+      mockApiClient.getUploadDomainOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getUploadDomainOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockUploadDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveUploadDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockUploadDomainOverview422, liveUploadDomainOverview422] = await Promise.all([
+        mockApiClient.getUploadDomainOverview(bad).catch((cause) => cause),
+        live.getUploadDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockUploadDomainOverview422).toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+      expect(liveUploadDomainOverview422).toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
     }
 
     // Both transports 404 identically for an unknown conversation-feed project
@@ -7460,6 +7532,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getUploadStats).toBe("function");
     expect(typeof typed.getUploadFeed).toBe("function");
     expect(typeof typed.getUploadCalendar).toBe("function");
+    expect(typeof typed.getUploadDomainOverview).toBe("function");
     expect(typeof typed.getUploadOverview).toBe("function");
     expect(typeof typed.getEventStats).toBe("function");
     expect(typeof typed.getEventFeed).toBe("function");
