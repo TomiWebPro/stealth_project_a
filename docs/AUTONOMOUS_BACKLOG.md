@@ -8377,3 +8377,33 @@ this file is the execution checklist.
 
 - 2026-11-22 — `f7b267c` — C490 (mocks): wired the authoritative conversation-domain overview (C488 follow-up) end to end — `getConversationDomainOverview`/`useConversationDomainOverview` across mockApi (reusing `lib/conversationStats` + `lib/conversationFeed` derivations over the shared conversation/message/project seeds with only `recent_conversations` paged, router-style 422 + normalized 404 + injectable `conversationDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /conversations/overview`), `queryKeys` and `useQueries`, with a shared `lib/conversationDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean/3624 tests/build green. Resolves the C488 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
 
+- [x] C491 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  conversation-domain overview endpoint from C488/C490
+  (`GET /api/v1/conversations/overview?project_id=&recent_limit=`), the newest
+  live-wired `/api/v1` URL the `VITE_API_MODE=live` client calls
+  (`getConversationDomainOverview`). Re-fetch `/conversations/stats` and
+  `/conversations/feed` (reusing the on-demand conversation created by the
+  conversations/feed probe with its assistant reply) so the agreement checks see
+  the same store state, then probe the snapshot shape
+  (`counts`/`by_role`/`by_status`/`recent_conversations`/`last_activity_at`/`generated_at`),
+  the whole-scope counts and their exact agreement with `/conversations/stats`
+  (including the zero-filled system/user/assistant/tool and pending/streaming/
+  complete/error buckets and the activity recency), the `recent_conversations`
+  page shape and agreement with `/conversations/feed` with newest-first
+  `(updated_at, conversation_id)` ordering, the derived on-demand conversation,
+  the `recent_limit=1` page-only bound (counts/breakdowns/recency unchanged), the
+  optional `project_id` scope (agrees with the same filtered stats, all rows
+  scoped), the request-id header and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes (malformed id + invalid limit 0/51) — keeping CI
+  aligned with the exact `/api/v1` URLs as the repo grows. No unchecked CI row
+  remained (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C491 was added under the Never-empty well; resolves the C488/C490 CI live-smoke
+  follow-up. Verified the exact embedded smoke script against a real ASGI server
+  on a dynamically chosen free port (1401 checks OK, 15 new conversations/overview
+  checks, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no
+  findings); frontend lint clean/3624 tests/build green and backend pytest green.
+  Screens conversation-domain overview rendering remains a screens follow-up.
+  ✅ 2026-11-22 — `2993369`
+
+- 2026-11-22 — `2993369` — C491 (CI): extended the live-mode HTTP smoke job with the authoritative conversation-domain overview (`GET /api/v1/conversations/overview?project_id=&recent_limit=`, C488/C490 follow-up), re-fetching `/conversations/stats` + `/conversations/feed` for agreement; probes the snapshot shape, whole-scope counts/breakdowns/recency and their exact stats agreement, zero-filled role/status buckets, the recent-conversations page shape + feed agreement + newest-first ordering, the derived on-demand conversation, the recent_limit page-only bound, the project scope, the request-id header and the shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server (1401 checks OK, 15 new checks, exit 0) with YAML parse + actionlint clean; both suites green. Resolves the C488/C490 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
