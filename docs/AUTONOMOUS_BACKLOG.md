@@ -7519,3 +7519,32 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `8ea9f2f`
 
 - 2026-11-22 — `8ea9f2f` — C448 (mocks): wired the authoritative production-pipeline calendar (C446 follow-up) end to end — `getPipelineCalendar`/`usePipelineCalendar` atomically across mockApi (feed-derived UTC-day buckets sharing `derivePipelineFeed`, zero-filled whole-scope/per-day training/shot/splat `by_kind`, `total`/`total_chains` before the bounded page, newest-chain recency, router-style 422 + unknown-project 404 + injectable `pipelineCalendar` failure), the stable ApiClient facade, live httpApiClient (`GET /pipelines/calendar`), queryKeys and useQueries, with a shared `lib/pipelineCalendar` helper and derivation/mock/live-HTTP/queryKey/failure tests plus a two-transport parity guard. Resolves the C446 mocks-transport follow-up; screens rendering + CI live-smoke probe remain follow-ups. Lint clean/3282 tests/build green.
+
+- [x] C449 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  production-pipeline calendar endpoint from C446/C448
+  (`GET /api/v1/pipelines/calendar?project_id=&kind=&limit=`), the CI follow-up to
+  the newest live-wired `/api/v1` URL. Reuses the on-demand training chain created
+  in the pipelines/feed probe and re-fetches `/pipelines/feed` (limit 200) so the
+  agreement checks see the same store state, then probes the snapshot shape (all
+  six fields with types), the zero-filled canonical training/shot/splat `by_kind`
+  breakdown and its `total_chains` partition, active-day shapes (ISO date, count,
+  zero-filled per-day `by_kind`) with per-day partition + newest-first ISO-date
+  ordering and the `total == len(days)` / `sum(day.count) == total_chains`
+  invariants, agreement with the feed (`total_chains == /pipelines/feed.total`,
+  `newest_chain_at == max(feed created_at)`), the `kind` filter (agrees with the
+  same filtered feed and zero-fills the other kinds), the `project_id` scope
+  (agrees with the same scoped feed), the `limit=1` page bound (totals unchanged)
+  and the shared 422 `validation_error` envelopes (malformed project id, invalid
+  kind + invalid limit 0/366) plus the shared 404 `project_not_found` envelope
+  with request-id — keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C449 was added under the Never-empty well; resolves the C446/C448 CI live-smoke
+  follow-up. Verified the exact embedded smoke script against a real ASGI server
+  on a dynamically chosen free port (1236 checks OK, 20 new pipelines/calendar
+  checks, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no
+  findings); both suites green (frontend lint clean/3282 tests/build, backend
+  pytest 2203). Screens pipeline-calendar rendering remains a screens follow-up.
+  ✅ 2026-11-22 — `4866c29`
+
+- 2026-11-22 — `4866c29` — C449 (CI): extended the live-mode HTTP smoke job with the authoritative production-pipeline calendar endpoint (`GET /api/v1/pipelines/calendar?project_id=&kind=&limit=`, C446/C448 follow-up). Reuses the on-demand training chain, re-fetches `/pipelines/feed` for agreement, and probes the snapshot shape, zero-filled canonical `by_kind` + `total_chains` partition, active-day shapes/ordering/invariants, feed agreement, `kind` filter, project scope, `limit` page bound and 404/422 envelopes with request-id. Verified the exact embedded smoke script against a real ASGI server (1236 checks OK, 20 new checks, exit 0) with actionlint clean; frontend lint/3282 tests/build and backend pytest (2203) green.
