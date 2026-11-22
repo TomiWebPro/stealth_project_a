@@ -12,6 +12,7 @@ import type { TimelineStatsOptions } from "../lib/timelineStats";
 import type { ActivityOverviewOptions } from "../lib/activityOverview";
 import type { ActivityStatsOptions } from "../lib/activityStats";
 import type { ActivityDomainOverviewOptions } from "../lib/activityDomainOverview";
+import type { ProviderDomainOverviewOptions } from "../lib/providerDomainOverview";
 import type { AssetCalendarOptions } from "../lib/assetCalendar";
 import type { AssetDomainOverviewOptions } from "../lib/assetDomainOverview";
 import type { AssetFeedOptions } from "../lib/assetFeed";
@@ -220,6 +221,7 @@ import type {
   ProjectOverview,
   ProjectStats,
   Provider,
+  ProviderDomainOverview,
   ProviderFeed,
   ProviderOverview,
   ProviderStats,
@@ -641,6 +643,17 @@ export function useProviderFeed(options?: ProviderFeedOptions): UseQueryResult<P
   return useQuery({
     queryKey: queryKeys.providerFeed.feed(options),
     queryFn: () => api.getProviderFeed(options),
+  });
+}
+
+/** Authoritative provider-fleet dashboard snapshot from `/providers/overview`, optionally filtered (C517). */
+export function useProviderDomainOverview(
+  options?: ProviderDomainOverviewOptions,
+): UseQueryResult<ProviderDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.providerDomainOverview.overview(options),
+    queryFn: () => api.getProviderDomainOverview(options),
   });
 }
 

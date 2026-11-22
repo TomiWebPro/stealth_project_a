@@ -246,6 +246,11 @@ import { deriveCapabilityFeed, validateCapabilityFeedArgs } from "./capabilityFe
 import type { CapabilityFeedOptions } from "./capabilityFeed";
 import { deriveCapabilityStats } from "./capabilityStats";
 import { deriveProviderStats, validateProviderStatsArgs } from "./providerStats";
+import {
+  deriveProviderDomainOverview,
+  validateProviderDomainOverviewArgs,
+} from "./providerDomainOverview";
+import type { ProviderDomainOverviewOptions } from "./providerDomainOverview";
 import { derivePublishCalendar, validatePublishCalendarArgs } from "./publishCalendar";
 import type { PublishCalendarOptions } from "./publishCalendar";
 import {
@@ -2273,6 +2278,37 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveProviderFeed(PROVIDERS, REFERENCE_NOW, options);
   }
 
+  // Authoritative provider-domain overview combines the stats + feed projections
+  // over the same provider store. Mirror the router's 422 validation (location /
+  // status / limit) so live and mock agree; this must precede the dynamic
+  // /providers/{id} detail branch below.
+  if (path === "/providers/overview") {
+    const locationRaw = params.get("location");
+    const statusRaw = params.get("status");
+    const limitRaw = params.get("limit");
+    const options: ProviderDomainOverviewOptions = {
+      ...(locationRaw !== null
+        ? { location: locationRaw as ProviderDomainOverviewOptions["location"] }
+        : {}),
+      ...(statusRaw !== null
+        ? { status: statusRaw as ProviderDomainOverviewOptions["status"] }
+        : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateProviderDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveProviderDomainOverview(PROVIDERS, REFERENCE_NOW, options);
+  }
+
   if (path === "/providers") return PROVIDERS;
   if (path.startsWith("/providers/")) return PROVIDERS.find((p) => p.id === id) ?? NOT_FOUND;
 
@@ -4243,6 +4279,15 @@ describe("live vs mock transport parity", () => {
       ["getProviderFeed scoped", (api) => api.getProviderFeed({ location: "cloud" })],
       ["getProviderFeed filtered", (api) => api.getProviderFeed({ location: "cloud", status: "degraded" })],
       ["getProviderFeed limited", (api) => api.getProviderFeed({ limit: 2 })],
+      ["getProviderDomainOverview", (api) => api.getProviderDomainOverview()],
+      [
+        "getProviderDomainOverview filtered",
+        (api) => api.getProviderDomainOverview({ location: "cloud", status: "degraded" }),
+      ],
+      [
+        "getProviderDomainOverview limited",
+        (api) => api.getProviderDomainOverview({ limit: 2 }),
+      ],
       ["getExtensionStats", (api) => api.getExtensionStats()],
       ["getExtensionStats scoped", (api) => api.getExtensionStats({ type: "ui" })],
       ["getExtensionStats filtered", (api) => api.getExtensionStats({ type: "ui", status: "enabled" })],
@@ -7151,6 +7196,26 @@ describe("live vs mock transport parity", () => {
     expect(mockProviderFeed422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveProviderFeed422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // Both narrow the provider-domain snapshot identically to stats/feed and
+    // reject invalid filters/page bounds with the same 422 envelope.
+    expect(
+      await live.getProviderDomainOverview({ location: "local", status: "degraded" }),
+    ).toEqual(
+      await mockApiClient.getProviderDomainOverview({ location: "local", status: "degraded" }),
+    );
+    const [mockProviderDomainOverview422, liveProviderDomainOverview422] = await Promise.all([
+      mockApiClient.getProviderDomainOverview({ status: "busy" as never }).catch((cause) => cause),
+      live.getProviderDomainOverview({ status: "busy" as never }).catch((cause) => cause),
+    ]);
+    expect(mockProviderDomainOverview422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveProviderDomainOverview422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockProviderDomainLimit422, liveProviderDomainLimit422] = await Promise.all([
+      mockApiClient.getProviderDomainOverview({ limit: 51 }).catch((cause) => cause),
+      live.getProviderDomainOverview({ limit: 51 }).catch((cause) => cause),
+    ]);
+    expect(mockProviderDomainLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveProviderDomainLimit422).toMatchObject({ status: 422, code: "validation_error" });
+
     // Both narrow the capability feed to an empty page and reject invalid
     // filters and page bounds with the same 422 envelope.
     expect(
@@ -7729,6 +7794,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getCapabilityFeed).toBe("function");
     expect(typeof typed.getProviderStats).toBe("function");
     expect(typeof typed.getProviderFeed).toBe("function");
+    expect(typeof typed.getProviderDomainOverview).toBe("function");
     expect(typeof typed.getExtensionStats).toBe("function");
     expect(typeof typed.getExtensionFeed).toBe("function");
     expect(typeof typed.getExtensionCalendar).toBe("function");

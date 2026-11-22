@@ -7428,6 +7428,79 @@ describe("createHttpApiClient activity-domain overview (C513)", () => {
   });
 });
 
+describe("createHttpApiClient provider-domain overview (C517)", () => {
+  const overview = {
+    counts: {
+      total_providers: 4,
+      available: 3,
+      degraded: 1,
+      unavailable: 0,
+      total_capabilities: 12,
+      unique_operations: 8,
+    },
+    by_status: [
+      { status: "available", count: 3 },
+      { status: "unavailable", count: 0 },
+      { status: "degraded", count: 1 },
+    ],
+    by_location: [
+      { location: "local", count: 1 },
+      { location: "studio", count: 1 },
+      { location: "cloud", count: 2 },
+    ],
+    by_operation: [{ operation_id: "text-to-image", providers: 2, available: 2 }],
+    providers: [
+      {
+        provider_id: "prov_local",
+        name: "Local Runtime",
+        location: "local",
+        status: "available",
+        operation_ids: ["text-to-image"],
+        capability_count: 1,
+      },
+    ],
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /providers/overview with filters and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/providers/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getProviderDomainOverview({ location: "cloud", status: "degraded", limit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/providers/overview`);
+    expect(url.searchParams.get("location")).toBe("cloud");
+    expect(url.searchParams.get("status")).toBe("degraded");
+    expect(url.searchParams.get("limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/providers/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getProviderDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid provider location." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getProviderDomainOverview({ location: "moon" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid provider location.",
+    });
+  });
+});
+
 describe("createHttpApiClient tag-domain overview (C509)", () => {
   const project = "22222222-2222-4222-8222-222222222222";
   const overview = {

@@ -125,6 +125,7 @@ import {
   fetchProjects,
   fetchProvider,
   fetchProviders,
+  fetchProviderDomainOverview,
   fetchProviderFeed,
   fetchProviderOverview,
   fetchProviderStats,
@@ -250,6 +251,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchProjectCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProjectFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProviderStats()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchProviderDomainOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchExtensionStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOperationStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOperationExecutionStats("text-to-image")).rejects.toBeInstanceOf(ApiError);
@@ -995,6 +997,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchActivityDomainOverview()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the provider domain overview domain", async () => {
+    setMockFailure("providerDomainOverview");
+
+    await expect(fetchProviderDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchProviderDomainOverview()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the activity overview domain", async () => {
     const eventId = `asset-${ASSETS[0]?.id ?? ""}`;
     setMockFailure("activityOverview");
@@ -1690,6 +1704,7 @@ describe("mock error-state fakes", () => {
         ["providers", () => fetchProvider(providerId)],
         ["providerStats", () => fetchProviderStats()],
         ["providerFeed", () => fetchProviderFeed()],
+        ["providerDomainOverview", () => fetchProviderDomainOverview()],
         ["providerOverview", () => fetchProviderOverview(providerId)],
         ["capabilityOverview", () => fetchCapabilityOverview("text-to-image")],
         ["capabilityStats", () => fetchCapabilityStats()],

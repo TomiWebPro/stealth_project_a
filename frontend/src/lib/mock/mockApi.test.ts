@@ -124,6 +124,7 @@ import {
   fetchProjects,
   fetchProvider,
   fetchProviders,
+  fetchProviderDomainOverview,
   fetchProviderFeed,
   fetchProviderOverview,
   fetchProviderStats,
@@ -5631,6 +5632,72 @@ describe("fetchTagOverview (C282)", () => {
   it("injects a failure for the tagOverview domain", async () => {
     setMockFailure("tagOverview");
     await expect(fetchTagOverview("lora")).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("fetchProviderDomainOverview (C517 follow-up)", () => {
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchProviderDomainOverview();
+    const stats = await fetchProviderStats();
+    const feed = await fetchProviderFeed();
+
+    expect(overview.counts).toEqual({
+      total_providers: stats.total,
+      available: stats.available,
+      degraded: stats.degraded,
+      unavailable: stats.unavailable,
+      total_capabilities: stats.total_capabilities,
+      unique_operations: stats.unique_operations,
+    });
+    expect(overview.by_status).toEqual(stats.by_status);
+    expect(overview.by_location).toEqual(stats.by_location);
+    expect(overview.by_operation).toEqual(stats.by_operation);
+    expect(overview.providers).toEqual(feed.items);
+    expect(overview.counts.total_providers).toBeGreaterThan(0);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("narrows the whole snapshot by both filters and bounds only the provider page", async () => {
+    const scoped = await fetchProviderDomainOverview({ location: "cloud", status: "degraded" });
+    expect(scoped.counts.total_providers).toBe(1);
+    expect(scoped.counts.degraded).toBe(1);
+    expect(scoped.counts.available).toBe(0);
+    expect(scoped.providers).toHaveLength(1);
+
+    const whole = await fetchProviderDomainOverview();
+    const limited = await fetchProviderDomainOverview({ limit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_status).toEqual(whole.by_status);
+    expect(limited.by_location).toEqual(whole.by_location);
+    expect(limited.by_operation).toEqual(whole.by_operation);
+    expect(limited.providers).toEqual(whole.providers?.slice(0, 1));
+
+    const empty = await fetchProviderDomainOverview({ location: "local", status: "degraded" });
+    expect(empty.counts.total_providers).toBe(0);
+    expect(empty.providers).toEqual([]);
+  });
+
+  it("mirrors router validation and the injectable failure domain", async () => {
+    await expect(fetchProviderDomainOverview({ location: "moon" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchProviderDomainOverview({ status: "busy" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    for (const limit of [0, 51]) {
+      await expect(fetchProviderDomainOverview({ limit })).rejects.toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+
+    setMockFailure("providerDomainOverview");
+    await expect(fetchProviderDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

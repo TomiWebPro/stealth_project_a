@@ -86,6 +86,7 @@ import type { ProjectOverviewOptions } from "./projectOverview";
 import type { ProjectStatsOptions } from "./projectStats";
 import type { ProviderFeedOptions } from "./providerFeed";
 import type { ProviderStatsOptions } from "./providerStats";
+import type { ProviderDomainOverviewOptions } from "./providerDomainOverview";
 import type { PublishCalendarOptions } from "./publishCalendar";
 import type { PublishDomainOverviewOptions } from "./publishDomainOverview";
 import type { PublishFeedOptions } from "./publishFeed";
@@ -433,6 +434,16 @@ export const queryKeys = {
       [
         "provider-feed",
         "feed",
+        options.location ?? "all",
+        options.status ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  providerDomainOverview: {
+    overview: (options: ProviderDomainOverviewOptions = {}) =>
+      [
+        "provider-domain-overview",
+        "overview",
         options.location ?? "all",
         options.status ?? "all",
         options.limit ?? "all",

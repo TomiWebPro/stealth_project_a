@@ -224,6 +224,8 @@ export type {
   ProjectOverviewCounts,
   ProjectStats,
   Provider,
+  ProviderDomainOverview,
+  ProviderDomainOverviewCounts,
   ProviderOverview,
   ProviderOverviewCounts,
   ProviderOverviewOperation,

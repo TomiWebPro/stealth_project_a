@@ -285,6 +285,11 @@ import { deriveProviderFeed, validateProviderFeedArgs } from "../providerFeed";
 import type { ProviderFeedOptions } from "../providerFeed";
 import { deriveProviderStats, validateProviderStatsArgs } from "../providerStats";
 import type { ProviderStatsOptions } from "../providerStats";
+import {
+  deriveProviderDomainOverview,
+  validateProviderDomainOverviewArgs,
+} from "../providerDomainOverview";
+import type { ProviderDomainOverviewOptions } from "../providerDomainOverview";
 import { deriveProviderOverview } from "../providerOverview";
 import { deriveCapabilityOverview, isKnownCapability } from "../capabilityOverview";
 import { deriveCapabilityFeed, validateCapabilityFeedArgs } from "../capabilityFeed";
@@ -464,6 +469,7 @@ import type {
   ProjectOverview,
   ProjectStats,
   Provider,
+  ProviderDomainOverview,
   ProviderFeed,
   ProviderOverview,
   ProviderStats,
@@ -555,7 +561,7 @@ function delay<T>(value: T): Promise<T> {
  * state so mock mode exercises the same error paths as live mode; `"*"` fails
  * every guarded query. Guarded domains: `home`, `dashboard`, `activity`,
  * `activityCalendar`, `activityStats`, `activityDomainOverview`, `activityOverview`, `jobStats`, `jobDomainOverview`,
- * `assetStats`, `assetFeed`, `assetDomainOverview`, `assetCalendar`, `conversationStats`, `conversationDomainOverview`, `projectStats`, `projectDomainOverview`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
+ * `assetStats`, `assetFeed`, `assetDomainOverview`, `assetCalendar`, `conversationStats`, `conversationDomainOverview`, `projectStats`, `projectDomainOverview`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `providerDomainOverview`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
@@ -1137,6 +1143,22 @@ export async function fetchProviderFeed(options?: ProviderFeedOptions): Promise<
   failIfEnabled("providerFeed");
   validateProviderFeedArgs(options);
   return delay(deriveProviderFeed(PROVIDERS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative provider-fleet dashboard snapshot (C517 follow-up) derived from
+ * the same provider seeds as the live `/providers/overview` endpoint. The whole-
+ * scope counts/breakdowns come from `/providers/stats` and only the deterministic
+ * `providers` page from `/providers/feed`, so the three views cannot drift.
+ * Router-style 422 validation (location / status / limit) and the injectable
+ * `"providerDomainOverview"` failure domain keep error/empty states at parity.
+ */
+export async function fetchProviderDomainOverview(
+  options?: ProviderDomainOverviewOptions,
+): Promise<ProviderDomainOverview> {
+  failIfEnabled("providerDomainOverview");
+  validateProviderDomainOverviewArgs(options);
+  return delay(deriveProviderDomainOverview(PROVIDERS, REFERENCE_NOW, options));
 }
 
 /**

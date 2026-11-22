@@ -177,6 +177,8 @@ import { providerFeedQueryParams } from "./providerFeed";
 import type { ProviderFeedOptions } from "./providerFeed";
 import { providerStatsQueryParams } from "./providerStats";
 import type { ProviderStatsOptions } from "./providerStats";
+import { providerDomainOverviewQueryParams } from "./providerDomainOverview";
+import type { ProviderDomainOverviewOptions } from "./providerDomainOverview";
 import { publishCalendarQueryParams } from "./publishCalendar";
 import type { PublishCalendarOptions } from "./publishCalendar";
 import { publishDomainOverviewQueryParams } from "./publishDomainOverview";
@@ -336,6 +338,7 @@ import type {
   ProjectOverview,
   ProjectStats,
   Provider,
+  ProviderDomainOverview,
   ProviderFeed,
   ProviderOverview,
   ProviderStats,
@@ -819,6 +822,16 @@ export function createHttpApiClient(
     /** Deterministic authoritative provider feed derived by the backend `/providers/feed` (C185). */
     getProviderFeed(options?: ProviderFeedOptions): Promise<ProviderFeed> {
       return request<ProviderFeed>("/providers/feed", providerFeedQueryParams(options));
+    },
+
+    /** Authoritative provider-fleet dashboard snapshot from GET /providers/overview (C517). */
+    getProviderDomainOverview(
+      options?: ProviderDomainOverviewOptions,
+    ): Promise<ProviderDomainOverview> {
+      return request<ProviderDomainOverview>(
+        "/providers/overview",
+        providerDomainOverviewQueryParams(options),
+      );
     },
 
     /**

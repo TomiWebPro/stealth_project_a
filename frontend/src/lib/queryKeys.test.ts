@@ -924,6 +924,23 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the provider domain overview key by location, status and limit", () => {
+    expect(queryKeys.providerDomainOverview.overview()).toEqual([
+      "provider-domain-overview",
+      "overview",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.providerDomainOverview.overview({
+        location: "cloud",
+        status: "degraded",
+        limit: 5,
+      }),
+    ).toEqual(["provider-domain-overview", "overview", "cloud", "degraded", 5]);
+  });
+
   it("scopes the extension stats key by type and status", () => {
     expect(queryKeys.extensionStats.summary()).toEqual([
       "extension-stats",

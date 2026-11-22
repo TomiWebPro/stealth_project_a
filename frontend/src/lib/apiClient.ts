@@ -88,6 +88,7 @@ import type { ProjectOverviewOptions } from "./projectOverview";
 import type { ProjectStatsOptions } from "./projectStats";
 import type { ProviderFeedOptions } from "./providerFeed";
 import type { ProviderStatsOptions } from "./providerStats";
+import type { ProviderDomainOverviewOptions } from "./providerDomainOverview";
 import type { PublishCalendarOptions } from "./publishCalendar";
 import type { PublishDomainOverviewOptions } from "./publishDomainOverview";
 import type { PublishFeedOptions } from "./publishFeed";
@@ -215,6 +216,7 @@ import type {
   ProjectOverview,
   ProjectStats,
   Provider,
+  ProviderDomainOverview,
   ProviderFeed,
   ProviderOverview,
   ProviderStats,
@@ -441,6 +443,14 @@ export interface ApiClient {
   getProviderStats(options?: ProviderStatsOptions): Promise<ProviderStats>;
   /** Deterministic authoritative provider feed derived by `/providers/feed`, optionally filtered/limited (C185). */
   getProviderFeed(options?: ProviderFeedOptions): Promise<ProviderFeed>;
+  /**
+   * Authoritative provider-fleet dashboard snapshot from `/providers/overview`:
+   * whole-scope stats-shared totals/breakdowns plus a bounded deterministic
+   * provider page, optionally filtered (C517).
+   */
+  getProviderDomainOverview(
+    options?: ProviderDomainOverviewOptions,
+  ): Promise<ProviderDomainOverview>;
   /** Authoritative extension registry/installation metrics derived by `/extensions/stats`, optionally filtered (C61). */
   getExtensionStats(options?: ExtensionStatsOptions): Promise<ExtensionStats>;
   /** Newest-first authoritative extension installation feed derived by `/extensions/feed`, optionally filtered/limited (C173). */
@@ -996,6 +1006,7 @@ export const mockApiClient: ApiClient = {
   getProjectFeed: mockApi.fetchProjectFeed,
   getProviderStats: mockApi.fetchProviderStats,
   getProviderFeed: mockApi.fetchProviderFeed,
+  getProviderDomainOverview: mockApi.fetchProviderDomainOverview,
   getExtensionStats: mockApi.fetchExtensionStats,
   getExtensionFeed: mockApi.fetchExtensionFeed,
   getExtensionCalendar: mockApi.fetchExtensionCalendar,
