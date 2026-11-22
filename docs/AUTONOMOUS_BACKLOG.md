@@ -7548,3 +7548,26 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `4866c29`
 
 - 2026-11-22 — `4866c29` — C449 (CI): extended the live-mode HTTP smoke job with the authoritative production-pipeline calendar endpoint (`GET /api/v1/pipelines/calendar?project_id=&kind=&limit=`, C446/C448 follow-up). Reuses the on-demand training chain, re-fetches `/pipelines/feed` for agreement, and probes the snapshot shape, zero-filled canonical `by_kind` + `total_chains` partition, active-day shapes/ordering/invariants, feed agreement, `kind` filter, project scope, `limit` page bound and 404/422 envelopes with request-id. Verified the exact embedded smoke script against a real ASGI server (1236 checks OK, 20 new checks, exit 0) with actionlint clean; frontend lint/3282 tests/build and backend pytest (2203) green.
+
+- [x] C450 (backend) Authoritative search-document calendar API:
+  `GET /api/v1/search/calendar?project_id=&kind=&limit=` derives a newest-first
+  page of active UTC calendar days from the same authoritative search-document
+  feed `/search/feed` reads (no second index; soft-deleted assets excluded, so
+  the calendar agrees with the feed and `/search/stats`) — each day with an ISO
+  date, document count and a zero-filled canonical project/asset/conversation
+  `by_kind` breakdown reusing `SearchKindCount`, plus whole-scope day/document
+  totals, an overall `by_kind` and newest-document recency; only active days are
+  emitted, ordered newest-first by ISO date with `total`/`total_documents`
+  counted before the bounded 1..365 `limit` page. Optional `project_id` (unknown
+  → shared 404 `project_not_found`) and `kind` filters narrow the same
+  derivation, with shared 422 envelopes and a request-id on all paths. Completes
+  the search family (stats/feed/overview/suggest/calendar). `SearchCalendar`/
+  `SearchCalendarDay` mirrored in `frontend/src/types/searchCalendar.ts` +
+  exported from the types index, README endpoint list synced, 8 tests × 2 storage
+  backends green (2219 total; contract parity + route-surface guard clean).
+  Mocks/screens/CI wiring of the calendar is a follow-up. My owned backend column
+  had no unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C450 was added under the Never-empty well.
+  ✅ 2026-11-22 — `ff52e0c`
+
+- 2026-11-22 — `ff52e0c` — C450 (backend): added authoritative `GET /api/v1/search/calendar?project_id=&kind=&limit=` — a newest-first page of active UTC days bucketed from the same `/search/feed` derivation (no second index; soft-deleted assets excluded), each day with a zero-filled canonical project/asset/conversation `by_kind` breakdown, plus whole-scope `total`/`total_documents`, overall `by_kind` and newest-document recency before the bounded 1..365 page; optional `project_id`/`kind` scopes with shared 404/422 envelopes and request-id. Contracts mirrored in `frontend/src/types/searchCalendar.ts`, README synced, 8 tests × 2 backends green (2219 total).
