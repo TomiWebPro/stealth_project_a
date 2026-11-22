@@ -7571,3 +7571,24 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `ff52e0c`
 
 - 2026-11-22 — `ff52e0c` — C450 (backend): added authoritative `GET /api/v1/search/calendar?project_id=&kind=&limit=` — a newest-first page of active UTC days bucketed from the same `/search/feed` derivation (no second index; soft-deleted assets excluded), each day with a zero-filled canonical project/asset/conversation `by_kind` breakdown, plus whole-scope `total`/`total_documents`, overall `by_kind` and newest-document recency before the bounded 1..365 page; optional `project_id`/`kind` scopes with shared 404/422 envelopes and request-id. Contracts mirrored in `frontend/src/types/searchCalendar.ts`, README synced, 8 tests × 2 backends green (2219 total).
+
+- [x] C451 (screens) Render the authoritative production-pipeline calendar
+  (C446/C448/C449 follow-up) via `usePipelineCalendar`: a reusable
+  `PipelineCalendarPanel` on Projects (workspace-wide) and project detail
+  (project-scoped) with kind and active-day page-size filter chips wired to the
+  endpoint's `kind`/`limit` params, four zero-filled headline cards (active days,
+  total chains, busiest day, newest chain), a UTC Sunday-first 12-week heatmap
+  with intensity legend, a zero-filled training/shot/splat kind legend and
+  newest-first active-day rows with stacked per-kind composition bars, plus
+  loading/error/missing/empty/populated states — every display value derived in
+  tested `pipelineCalendarHelpers` cases that reuse the canonical pipeline-kind
+  labels/tones from `pipelineStatsHelpers` and the shared heatmap palette/day
+  labels from `activityCalendarHelpers`, so the view cannot drift from the
+  pipeline feed/stats views; read-only (no calendar-day detail route), no new
+  route was added. Resolves the C449 screens follow-up. My owned column had no
+  unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents),
+  so C451 was added under the Never-empty well. Lint clean, 3291 tests (241 files),
+  build green.
+  ✅ 2026-11-22 — `8c08f82`
+
+- 2026-11-22 — `8c08f82` — C451 (screens): rendered the authoritative production-pipeline calendar (C446/C448/C449 follow-up) via `usePipelineCalendar` as a reusable `PipelineCalendarPanel` on Projects and project detail with kind/day-size filters, four headline cards, a Sunday-first 12-week heatmap, a zero-filled training/shot/splat kind legend and newest-first stacked active-day rows, plus all five UI states; every display value derived in tested `pipelineCalendarHelpers` that reuse the canonical pipeline-kind and shared calendar helpers so the view cannot drift from the pipeline feed/stats views. Resolves the C449 screens follow-up. Lint clean/3291 tests/build green.
