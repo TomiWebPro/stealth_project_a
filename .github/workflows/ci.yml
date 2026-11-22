@@ -3222,6 +3222,132 @@ jobs:
                 and plfblbody.get("error", {}).get("code") == "validation_error"
                 and bool(plfblbody.get("error", {}).get("request_id")), plf_bad_limit.text)
 
+          # Authoritative pipeline-domain overview (C466/C468) is the newest
+          # /api/v1 URL the live client calls (getPipelineOverview). Reuse the
+          # on-demand LoRA training chain created in the pipelines/feed probe so
+          # the derived snapshot has real counts and a non-empty recent page.
+          # Probe the full snapshot shape, the stats-shared whole-scope counts
+          # and breakdowns, the newest-first recent_chains page and its
+          # recent_limit bound (page only), agreement with /pipelines/stats and
+          # /pipelines/feed, the optional project scope, the request-id header
+          # and the shared 404/422 envelopes, keeping CI aligned with the exact
+          # /api/v1 URLs the VITE_API_MODE=live client calls as the repo grows.
+          povw = httpx.get(f"{base}/pipelines/overview", timeout=5)
+          povwbody = povw.json() if povw.status_code == 200 else {}
+          check("pipelines/overview 200 snapshot shape",
+                povw.status_code == 200 and all(
+                    k in povwbody for k in ("counts", "by_kind", "by_project",
+                                            "recent_chains", "newest_chain_at",
+                                            "generated_at")),
+                povw.text)
+          check("pipelines/overview counts shape",
+                povw.status_code == 200
+                and isinstance(povwbody.get("counts"), dict)
+                and all(isinstance(povwbody["counts"].get(k), int)
+                        for k in ("chains", "jobs", "assets"))
+                and povwbody["counts"].get("chains", 0) >= 1,
+                povw.text)
+          check("pipelines/overview breakdown shapes",
+                povw.status_code == 200
+                and isinstance(povwbody.get("by_kind"), list)
+                and all(isinstance(k, dict) and all(
+                    field in k for field in ("kind", "chains", "jobs", "assets"))
+                    for k in povwbody["by_kind"])
+                and isinstance(povwbody.get("by_project"), list)
+                and all(isinstance(p, dict) and "project_id" in p and "chains" in p
+                        for p in povwbody["by_project"]),
+                povw.text)
+          check("pipelines/overview zero-filled kinds",
+                povw.status_code == 200
+                and {k.get("kind") for k in povwbody["by_kind"]} >= {
+                    "training", "shot", "splat"},
+                povw.text)
+          pgstats_now = httpx.get(f"{base}/pipelines/stats", timeout=5)
+          pgsbody_now = pgstats_now.json() if pgstats_now.status_code == 200 else {}
+          check("pipelines/overview stats agreement",
+                pgstats_now.status_code == 200
+                and povwbody.get("counts", {}).get("chains") == pgsbody_now.get("total_chains")
+                and povwbody.get("counts", {}).get("jobs") == pgsbody_now.get("total_jobs")
+                and povwbody.get("counts", {}).get("assets") == pgsbody_now.get("total_assets")
+                and povwbody.get("by_kind") == pgsbody_now.get("by_kind"),
+                povw.text)
+          povw_chains = povwbody.get("recent_chains", [])
+          check("pipelines/overview feed agreement + newest-first",
+                povw.status_code == 200
+                and isinstance(povw_chains, list)
+                and povw_chains == plfbody.get("items", [])[:len(povw_chains)]
+                and povwbody.get("newest_chain_at") == (
+                    plfbody["items"][0].get("created_at")
+                    if plfbody.get("items") else None),
+                povw.text)
+          if pipeline_chain and project_id:
+              povw_chain = next(
+                  (i for i in povw_chains if i.get("chain_id") == pipeline_chain), None)
+              check("pipelines/overview derived chain",
+                    povw.status_code == 200 and povw_chain is not None
+                    and povw_chain.get("kind") == "training"
+                    and povw_chain.get("project_id") == project_id
+                    and povw_chain.get("job_count", 0) >= 1
+                    and povw_chain.get("asset_count", 0) >= 1,
+                    povw.text)
+          else:
+              check("pipelines/overview derived setup", False,
+                    "could not create a pipeline chain for the overview probe")
+          check("pipelines/overview request-id header",
+                "x-request-id" in {k.lower() for k in povw.headers},
+                str(dict(povw.headers)))
+          povw_limited = httpx.get(
+              f"{base}/pipelines/overview", params={"recent_limit": 1}, timeout=5)
+          povwlbody = povw_limited.json() if povw_limited.status_code == 200 else {}
+          check("pipelines/overview recent_limit bounds page only",
+                povw_limited.status_code == 200
+                and len(povwlbody.get("recent_chains", [])) <= 1
+                and povwlbody.get("counts") == povwbody.get("counts")
+                and povwlbody.get("by_kind") == povwbody.get("by_kind"),
+                povw_limited.text)
+          if project_id:
+              povw_scoped = httpx.get(
+                  f"{base}/pipelines/overview", params={"project_id": project_id}, timeout=5)
+              pvsbody = povw_scoped.json() if povw_scoped.status_code == 200 else {}
+              check("pipelines/overview project scope 200",
+                    povw_scoped.status_code == 200
+                    and pvsbody.get("counts", {}).get("chains", 0) >= 1
+                    and all(c.get("project_id") == project_id
+                            for c in pvsbody.get("recent_chains", []))
+                    and all(p.get("project_id") == project_id
+                            for p in pvsbody.get("by_project", [])),
+                    povw_scoped.text)
+          else:
+              check("pipelines/overview project scope setup", False,
+                    "could not obtain a project id")
+          povw_missing = httpx.get(
+              f"{base}/pipelines/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          povw404body = povw_missing.json() if povw_missing.status_code == 404 else {}
+          check("pipelines/overview 404 shared envelope",
+                povw_missing.status_code == 404
+                and povw404body.get("error", {}).get("code") == "project_not_found"
+                and bool(povw404body.get("error", {}).get("request_id")),
+                povw_missing.text)
+          povw_bad = httpx.get(
+              f"{base}/pipelines/overview", params={"project_id": "not-a-uuid"}, timeout=5)
+          povwbadbody = povw_bad.json() if povw_bad.status_code == 422 else {}
+          check("pipelines/overview 422 malformed id envelope",
+                povw_bad.status_code == 422
+                and povwbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(povwbadbody.get("error", {}).get("request_id")),
+                povw_bad.text)
+          for povw_bad_limit in (0, 51):
+              povw_bad_res = httpx.get(
+                  f"{base}/pipelines/overview",
+                  params={"recent_limit": povw_bad_limit}, timeout=5)
+              pvblbody = povw_bad_res.json() if povw_bad_res.status_code == 422 else {}
+              check(f"pipelines/overview 422 invalid limit {povw_bad_limit} envelope",
+                    povw_bad_res.status_code == 422
+                    and pvblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(pvblbody.get("error", {}).get("request_id")),
+                    povw_bad_res.text)
+
           # Authoritative orchestration feed (C181/C183) is the newest /api/v1
           # URL the live client calls (getOrchestrationFeed). Create one plan and
           # one run on demand so the derived feed has real plan + run items, then
