@@ -8758,7 +8758,30 @@ this file is the execution checklist.
   remains a screens follow-up.
   ✅ 2026-11-22 — `c337026`
 
+- [x] C509 (backend) Authoritative tag-domain overview API:
+  `GET /api/v1/tags/overview?project_id=&recent_limit=` derives a compact
+  tag-domain dashboard snapshot from the same authoritative `ASSETS` store the
+  `/tags` index, `/tags/stats` and `/tags/feed` read (no second index) —
+  whole-scope tag/asset/assignment/most-used counts and a per-project breakdown
+  reusing `TagStatsRepository.stats`, the most-used tag and a bounded newest-first
+  `recent_tags` page reusing the canonical `TagFeedItem` shape, with a whole-scope
+  `newest_tag_at` recency signal (never bounded by the page); deleted assets and
+  repeated tags on one asset are excluded so the snapshot cannot drift from the
+  facet index. Optional `project_id` scope uses the shared 404
+  `project_not_found` envelope, malformed id / invalid `recent_limit` the shared
+  422 `validation_error` envelope, with request-id on all paths.
+  `TagDomainOverview`/`TagDomainOverviewCounts` mirrored in
+  `frontend/src/types/tagDomainOverview.ts` + exported from the types index,
+  README endpoint list synced, 6 tests × 2 storage backends green (12 new;
+  2403 passed, contract parity + route-surface guard clean). Mocks/screens/CI
+  wiring of the snapshot is a follow-up for those agents. My owned backend column
+  had no unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C509 was added under the Never-empty well.
+  ✅ 2026-11-22 — `0f7892c`
+
 - 2026-11-22 — `c337026` — C507 (CI): extended the live-mode HTTP smoke job with the authoritative upload-domain overview (`GET /api/v1/uploads/overview?project_id=&recent_limit=`, C504/C506 follow-up), reusing the on-demand ticket issued in the upload-feed probe and re-fetching `/uploads/stats` + `/uploads/feed` for agreement; probes the full snapshot/count/breakdown shapes, exact stats agreement, zero-filled pending/complete buckets, the recent-uploads page shape + feed agreement + newest-first recency, the derived on-demand ticket, the `recent_limit` page-only bound, the project scope, request-id and shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1459 checks OK, 15 new checks, exit 0) with YAML parse + actionlint clean; both suites green. Resolves the C504/C506 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
+- 2026-11-22 — `0f7892c` — C509 (backend): added authoritative `GET /api/v1/tags/overview?project_id=&recent_limit=` — a tag-domain dashboard combining `/tags/stats` whole-scope tag/asset/assignment/most-used counts + per-project breakdown and `/tags/feed` newest-first `recent_tags` page over the same authoritative asset store (no second index, views cannot drift); the recency signal is whole-scope and never bounded by the page, optional project scope with shared 404/422 envelopes + request-id. Contracts mirrored in `frontend/src/types/tagDomainOverview.ts` + types index, README synced; 6 new tests green on memory+sqlite (2403 passed, contract parity + route-surface guard clean). Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents. My owned backend column had no unchecked items, so C509 was added under the Never-empty well.
 
 - [x] C508 (screens) Render the authoritative upload-domain overview (C504/C506/
   C507 follow-up) via `useUploadDomainOverview`: a reusable
