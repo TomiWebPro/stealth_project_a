@@ -8671,3 +8671,29 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `49f3240`
 
 - 2026-11-22 — `49f3240` — C503 (CI): extended the live-mode HTTP smoke job with the authoritative comment-domain overview (`GET /api/v1/comments/overview?project_id=&recent_limit=`, C500/C502 follow-up), reusing the comment added in the comment-feed probe and re-fetching `/comments/stats` + `/comments/feed` for agreement; probes the full snapshot/count/breakdown shapes, exact stats agreement, zero-filled asset/project reference buckets, the recent-comments page shape + feed agreement + newest-first recency, the derived on-demand comment, the `recent_limit` page-only bound, the project scope, request-id and shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server (1444 checks OK, 15 new checks, exit 0) with YAML parse + actionlint clean; both suites green. Resolves the C500/C502 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
+- [x] C504 (backend) Authoritative upload-domain overview API:
+  `GET /api/v1/uploads/overview?project_id=&recent_limit=` derives a compact
+  upload dashboard from the same authoritative `UPLOADS` store `/uploads/stats`
+  aggregates and `/uploads/feed` projects (no second index; the three views cannot
+  drift) — whole-scope `UploadDomainOverviewCounts` (total tickets, pending,
+  completed, delivered bytes, reusing the exact `/uploads/stats` derivation), the
+  same zero-filled pending/complete and per-project breakdowns and newest-ticket
+  recency, combined with a bounded newest-first `/uploads/feed` `recent_uploads`
+  page whose items reuse the canonical `UploadFeedItem` wire shape; only
+  `recent_uploads` is bounded by `recent_limit` (counts, breakdowns and recency
+  always describe the whole scope), with an optional `project_id` scope using
+  shared 404 `project_not_found` / 422 `validation_error` envelopes and the
+  request-id header. The literal path is registered beside the other upload
+  aggregates before `/uploads/{id}/overview`. `UploadDomainOverview`/
+  `UploadDomainOverviewCounts` mirrored in
+  `frontend/src/types/uploadDomainOverview.ts` + exported from the types index,
+  backend README endpoint list synced, 6 tests × 2 storage backends green (2391
+  passed, contract parity + route-surface guard + frontend tsc clean). Mocks/
+  screens/CI wiring of the snapshot is a follow-up. My owned backend column had
+  no unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C504 was added under the Never-empty well (C503 was claimed by a
+  sibling CI agent mid-run).
+  ✅ 2026-11-22 — `03cd50c`
+
+- 2026-11-22 — `03cd50c` — C504 (backend): added the authoritative upload-domain overview (`GET /api/v1/uploads/overview?project_id=&recent_limit=`) — new Pydantic contracts + TS mirror, a repository combining `UploadStatsRepository.stats` + `UploadFeedRepository.feed` (so the snapshot cannot drift from those views), a literal router mounted beside the other upload aggregates, full DI/repos/README wiring and 6 success/failure tests (empty/agreement/project-scope+404/limit-bound/live-derivation/422) on memory+sqlite. Full backend suite 2391 passed, contract parity + route-surface guard + frontend tsc clean. Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents.
