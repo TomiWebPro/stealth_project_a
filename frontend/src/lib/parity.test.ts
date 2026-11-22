@@ -139,6 +139,11 @@ import { deriveMembershipFeed, validateMembershipFeedArgs } from "./membershipFe
 import type { MembershipFeedOptions } from "./membershipFeed";
 import { deriveMembershipStats, validateMembershipStatsArgs } from "./membershipStats";
 import type { MembershipStatsOptions } from "./membershipStats";
+import {
+  deriveMembershipCalendar,
+  validateMembershipCalendarArgs,
+} from "./membershipCalendar";
+import type { MembershipCalendarOptions } from "./membershipCalendar";
 import { deriveUserOverview, validateUserOverviewArgs } from "./userOverview";
 import type { UserOverviewOptions } from "./userOverview";
 import {
@@ -2583,6 +2588,40 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     );
   }
 
+  // Authoritative membership calendar buckets the same membership feed by UTC
+  // day, mirroring the router's 422 validation and repository derivation over the
+  // shared seeds so live and mock agree exactly (including unknown-org zero-fill).
+  if (path === "/memberships/calendar") {
+    const org = params.get("org_id") ?? undefined;
+    const role = params.get("role") ?? undefined;
+    const rawLimit = params.get("limit");
+    const options: MembershipCalendarOptions = {
+      ...(org !== undefined ? { orgId: org } : {}),
+      ...(role !== undefined ? { role: role as MembershipCalendarOptions["role"] } : {}),
+      ...(rawLimit !== null ? { limit: Number(rawLimit) } : {}),
+    };
+    try {
+      validateMembershipCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveMembershipCalendar(
+      {
+        organizations: ORGANIZATIONS,
+        users: USERS,
+        members: ORGANIZATION_MEMBERS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    );
+  }
+
   // Authoritative organization/membership stats are derived from the auth store
   // on every call; reproduce the router's 422 validation and the repository
   // derivation over the shared seeds so live and mock agree exactly. An unknown
@@ -3586,6 +3625,22 @@ describe("live vs mock transport parity", () => {
       [
         "getMembershipStats unknown org",
         (api) => api.getMembershipStats({ orgId: "00000000-0000-4000-8000-000000000000" }),
+      ],
+      ["getMembershipCalendar", (api) => api.getMembershipCalendar()],
+      ["getMembershipCalendar scoped", (api) => api.getMembershipCalendar({ orgId })],
+      [
+        "getMembershipCalendar filtered",
+        (api) => api.getMembershipCalendar({ role: "owner" }),
+      ],
+      ["getMembershipCalendar limited", (api) => api.getMembershipCalendar({ limit: 2 })],
+      [
+        "getMembershipCalendar scoped, filtered and limited",
+        (api) => api.getMembershipCalendar({ orgId, role: "owner", limit: 1 }),
+      ],
+      [
+        "getMembershipCalendar unknown org",
+        (api) =>
+          api.getMembershipCalendar({ orgId: "00000000-0000-4000-8000-000000000000" }),
       ],
       ["getPipelineStats", (api) => api.getPipelineStats()],
       ["getPipelineStats scoped", (api) => api.getPipelineStats({ projectId: filmId })],
@@ -5848,6 +5903,22 @@ describe("live vs mock transport parity", () => {
       expect(liveMembershipStats422).toMatchObject({ status: 422, code: "validation_error" });
     }
 
+    // Both transports reject a malformed org id, invalid role or out-of-range
+    // limit on the membership calendar with the same 422 envelope.
+    for (const bad of [
+      { orgId: "not-a-uuid" },
+      { role: "superuser" as never },
+      { limit: 0 },
+      { limit: 366 },
+    ]) {
+      const [mockMembershipCalendar422, liveMembershipCalendar422] = await Promise.all([
+        mockApiClient.getMembershipCalendar(bad).catch((cause) => cause),
+        live.getMembershipCalendar(bad).catch((cause) => cause),
+      ]);
+      expect(mockMembershipCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveMembershipCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
     // Both transports zero-fill an unknown (well-formed) org scope and reject a
     // malformed org id with the same 422 envelope.
     expect(await live.getOrganizationStats({ orgId: missingId })).toEqual(
@@ -6451,6 +6522,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getMembershipOverview).toBe("function");
     expect(typeof typed.getMembershipFeed).toBe("function");
     expect(typeof typed.getMembershipStats).toBe("function");
+    expect(typeof typed.getMembershipCalendar).toBe("function");
     expect(typeof typed.getPipelineStats).toBe("function");
     expect(typeof typed.getPipelineFeed).toBe("function");
     expect(typeof typed.getChainOverview).toBe("function");

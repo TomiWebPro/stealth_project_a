@@ -174,6 +174,11 @@ import { deriveMembershipFeed, validateMembershipFeedArgs } from "../membershipF
 import type { MembershipFeed, MembershipFeedOptions } from "../membershipFeed";
 import { deriveMembershipStats, validateMembershipStatsArgs } from "../membershipStats";
 import type { MembershipStats, MembershipStatsOptions } from "../membershipStats";
+import {
+  deriveMembershipCalendar,
+  validateMembershipCalendarArgs,
+} from "../membershipCalendar";
+import type { MembershipCalendar, MembershipCalendarOptions } from "../membershipCalendar";
 import { deriveUserOverview, validateUserOverviewArgs } from "../userOverview";
 import type { UserOverviewOptions } from "../userOverview";
 import {
@@ -468,7 +473,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
- * `membershipOverview`, `membershipFeed`, `jobLogs`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
+ * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipCalendar`, `jobLogs`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats` and `timelineOverview`.
  * Always reset with {@link clearMockFailures} afterwards.
  */
@@ -1173,6 +1178,33 @@ export async function fetchMembershipStats(
   return delay(
     deriveMembershipStats(
       { organizations: ORGANIZATIONS, members: ORGANIZATION_MEMBERS, now: REFERENCE_NOW },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative membership calendar (C439) derived from the same organization/
+ * user/membership stores as the live `/memberships/calendar` endpoint. The feed
+ * derivation is shared with `/memberships/feed`, so the two views cannot drift.
+ * Router-style 422 validation for a malformed org id / invalid role / out-of-range
+ * limit, a zero-filled calendar for an unknown-but-valid org scope (matching the
+ * feed) and the `"membershipCalendar"` failure domain keep error and empty states
+ * at parity with live.
+ */
+export async function fetchMembershipCalendar(
+  options?: MembershipCalendarOptions,
+): Promise<MembershipCalendar> {
+  failIfEnabled("membershipCalendar");
+  validateMembershipCalendarArgs(options);
+  return delay(
+    deriveMembershipCalendar(
+      {
+        organizations: ORGANIZATIONS,
+        users: USERS,
+        members: ORGANIZATION_MEMBERS,
+        now: REFERENCE_NOW,
+      },
       options,
     ),
   );

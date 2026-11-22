@@ -45,6 +45,7 @@ import type { LineageFeedOptions } from "./lineageFeed";
 import type { LineageOverviewOptions } from "./lineageOverview";
 import type { LineageStatsOptions } from "./lineageStats";
 import type { MembershipOverviewOptions } from "./membershipOverview";
+import type { MembershipCalendarOptions } from "./membershipCalendar";
 import type { MembershipFeed, MembershipFeedOptions } from "./membershipFeed";
 import type { MembershipStatsOptions } from "./membershipStats";
 import type { MessageCalendarOptions } from "./messageCalendar";
@@ -151,6 +152,7 @@ import type {
   LineageFeed,
   LineageOverview,
   LineageStats,
+  MembershipCalendar,
   MembershipOverview,
   MembershipStats,
   Message,
@@ -403,6 +405,12 @@ export interface ApiClient {
   getMembershipFeed(options?: MembershipFeedOptions): Promise<MembershipFeed>;
   /** Authoritative membership metrics derived by `/memberships/stats`, optionally org/role-scoped (C361). */
   getMembershipStats(options?: MembershipStatsOptions): Promise<MembershipStats>;
+  /**
+   * Authoritative membership calendar from `/memberships/calendar`, a newest-first
+   * page of active UTC days optionally scoped by org/role (C439). An
+   * unknown-but-valid org yields a zero-filled calendar on both transports.
+   */
+  getMembershipCalendar(options?: MembershipCalendarOptions): Promise<MembershipCalendar>;
   /** Authoritative production-pipeline metrics derived by `/pipelines/stats`, optionally project-scoped (C73). */
   getPipelineStats(options?: PipelineStatsOptions): Promise<PipelineStats>;
   /** Newest-first authoritative production-pipeline feed derived by `/pipelines/feed`, optionally project/kind-scoped (C177). */
@@ -824,6 +832,7 @@ export const mockApiClient: ApiClient = {
   getMembershipOverview: mockApi.fetchMembershipOverview,
   getMembershipFeed: mockApi.fetchMembershipFeed,
   getMembershipStats: mockApi.fetchMembershipStats,
+  getMembershipCalendar: mockApi.fetchMembershipCalendar,
   getPipelineStats: mockApi.fetchPipelineStats,
   getPipelineFeed: mockApi.fetchPipelineFeed,
   getChainOverview: mockApi.fetchChainOverview,

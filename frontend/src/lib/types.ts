@@ -124,6 +124,8 @@ export type {
   LineageTypeCount,
   Member,
   MemberRole,
+  MembershipCalendar,
+  MembershipCalendarDay,
   MembershipFeed,
   MembershipFeedItem,
   MembershipOverview,

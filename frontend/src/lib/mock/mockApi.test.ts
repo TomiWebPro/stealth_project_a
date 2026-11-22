@@ -138,6 +138,7 @@ import {
   fetchUploadStats,
   fetchMembershipOverview,
   fetchMembershipStats,
+  fetchMembershipCalendar,
   fetchUserOverview,
   fetchVersionCalendar,
   fetchVersionOverview,
@@ -4846,6 +4847,75 @@ describe("mock API membership stats (C361 follow-up)", () => {
     });
     clearMockFailures();
     await expect(fetchMembershipStats()).resolves.toBeDefined();
+  });
+});
+
+describe("mock API membership calendar (C439 follow-up)", () => {
+  const orgId = ORGANIZATIONS.find((org) => org.name.startsWith("Studio Northlight"))?.id ?? "";
+
+  it("derives a newest-first day page with zero-filled role buckets from the membership feed", async () => {
+    const calendar = await fetchMembershipCalendar({ limit: 365 });
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.total_memberships).toBe(ORGANIZATION_MEMBERS.length);
+    expect(calendar.total).toBe((calendar.days ?? []).length);
+    expect(calendar.by_role?.reduce((sum, bucket) => sum + bucket.members, 0)).toBe(
+      calendar.total_memberships,
+    );
+    for (const day of calendar.days ?? []) {
+      expect(day.by_role ?? []).toHaveLength(4);
+      expect((day.by_role ?? []).reduce((sum, bucket) => sum + bucket.members, 0)).toBe(day.count);
+    }
+    const dates = (calendar.days ?? []).map((day) => day.date);
+    expect([...dates].sort().reverse()).toEqual(dates);
+  });
+
+  it("narrows by org/role/limit and zero-fills an unknown-but-valid org", async () => {
+    const scoped = await fetchMembershipCalendar({ orgId, limit: 365 });
+    expect(scoped.total_memberships).toBe(
+      ORGANIZATION_MEMBERS.filter((member) => member.org_id === orgId).length,
+    );
+    const filtered = await fetchMembershipCalendar({ role: "owner", limit: 365 });
+    expect(filtered.total_memberships).toBe(
+      ORGANIZATION_MEMBERS.filter((member) => member.role === "owner").length,
+    );
+    const limited = await fetchMembershipCalendar({ limit: 1 });
+    expect(limited.days).toHaveLength(1);
+    expect(limited.total).toBeGreaterThanOrEqual(1);
+
+    const unknown = await fetchMembershipCalendar({
+      orgId: "00000000-0000-4000-8000-000000000000",
+    });
+    expect(unknown).toMatchObject({
+      days: [],
+      total: 0,
+      total_memberships: 0,
+      newest_membership_at: null,
+      generated_at: REFERENCE_NOW,
+    });
+    expect(unknown.by_role?.every((bucket) => bucket.members === 0)).toBe(true);
+  });
+
+  it("mirrors router validation and surfaces the injected failure", async () => {
+    await expect(fetchMembershipCalendar({ orgId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchMembershipCalendar({ role: "root" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchMembershipCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+
+    setMockFailure("membershipCalendar");
+    await expect(fetchMembershipCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+    await expect(fetchMembershipCalendar()).resolves.toBeDefined();
   });
 });
 

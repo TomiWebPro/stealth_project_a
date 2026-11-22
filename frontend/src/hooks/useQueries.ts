@@ -58,6 +58,7 @@ import type { OrganizationOverviewOptions } from "../lib/organizationOverview";
 import type { MembershipOverviewOptions } from "../lib/membershipOverview";
 import type { MembershipFeed, MembershipFeedOptions } from "../lib/membershipFeed";
 import type { MembershipStats, MembershipStatsOptions } from "../lib/membershipStats";
+import type { MembershipCalendar, MembershipCalendarOptions } from "../lib/membershipCalendar";
 import type { MessageOverviewOptions } from "../lib/messageOverview";
 import type { MessageCalendarOptions } from "../lib/messageCalendar";
 import type { MessageFeedOptions } from "../lib/messageFeed";
@@ -736,6 +737,17 @@ export function useMembershipStats(
   return useQuery({
     queryKey: queryKeys.membershipStats.summary(options),
     queryFn: () => api.getMembershipStats(options),
+  });
+}
+
+/** Authoritative membership calendar from `/memberships/calendar`, optionally org/role-scoped (C439). */
+export function useMembershipCalendar(
+  options?: MembershipCalendarOptions,
+): UseQueryResult<MembershipCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.membershipCalendar.calendar(options),
+    queryFn: () => api.getMembershipCalendar(options),
   });
 }
 

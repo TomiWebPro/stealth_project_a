@@ -506,6 +506,19 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the membership calendar key by organization, role and limit", () => {
+    expect(queryKeys.membershipCalendar.calendar()).toEqual([
+      "membership-calendar",
+      "calendar",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.membershipCalendar.calendar({ orgId: "o1", role: "owner", limit: 7 }),
+    ).toEqual(["membership-calendar", "calendar", "o1", "owner", 7]);
+  });
+
   it("scopes the user feed key by organization and page bound", () => {
     expect(queryKeys.userFeed.feed()).toEqual(["user-feed", "feed", "all", "all"]);
     expect(queryKeys.userFeed.feed({ orgId: "o1", limit: 5 })).toEqual([

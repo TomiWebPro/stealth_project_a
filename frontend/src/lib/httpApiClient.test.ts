@@ -6050,6 +6050,72 @@ describe("createHttpApiClient membership stats", () => {
   });
 });
 
+describe("getMembershipCalendar", () => {
+  const calendar = {
+    days: [
+      {
+        date: "2026-03-18",
+        count: 2,
+        by_role: [
+          { role: "owner", members: 1 },
+          { role: "admin", members: 0 },
+          { role: "member", members: 1 },
+          { role: "viewer", members: 0 },
+        ],
+      },
+    ],
+    total: 1,
+    total_memberships: 2,
+    by_role: [
+      { role: "owner", members: 1 },
+      { role: "admin", members: 0 },
+      { role: "member", members: 1 },
+      { role: "viewer", members: 0 },
+    ],
+    newest_membership_at: "2026-03-18T07:00:00Z",
+    generated_at: "2026-03-18T10:30:00Z",
+  };
+
+  it("GETs /memberships/calendar with the org/role/limit scopes and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/memberships/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getMembershipCalendar()).resolves.toEqual(calendar);
+    await expect(
+      api.getMembershipCalendar({
+        orgId: "11111111-1111-4111-8111-111111111111",
+        role: "owner",
+        limit: 7,
+      }),
+    ).resolves.toEqual(calendar);
+
+    const first = new URL(calls[0] ?? "");
+    expect(first.pathname).toBe(`${API_PREFIX}/memberships/calendar`);
+    expect(first.searchParams.get("org_id")).toBeNull();
+    expect(first.searchParams.get("role")).toBeNull();
+    expect(first.searchParams.get("limit")).toBeNull();
+    const second = new URL(calls[1] ?? "");
+    expect(second.searchParams.get("org_id")).toBe("11111111-1111-4111-8111-111111111111");
+    expect(second.searchParams.get("role")).toBe("owner");
+    expect(second.searchParams.get("limit")).toBe("7");
+  });
+
+  it("surfaces the shared 422 envelope instead of swallowing it", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid membership role." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getMembershipCalendar({ role: "root" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid membership role.",
+    });
+  });
+});
+
 describe("getUserFeed", () => {
   const feed = {
     items: [
