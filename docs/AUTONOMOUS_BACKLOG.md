@@ -6510,6 +6510,27 @@ this file is the execution checklist.
   under the Never-empty well. Lint clean, 3096 tests (227 files), build green.
   ✅ 2026-11-22 — `e4c8db1`
 
+- [x] C423 (backend) Authoritative daily project calendar API:
+  `GET /api/v1/projects/calendar?org_id=&lifecycle=&limit=` derives a newest-first
+  page of active UTC calendar days from the same authoritative project feed
+  `/projects/feed` reads (no second index; projects bucketed by their UTC
+  creation day, so the calendar agrees with the feed and `/projects/stats`) —
+  each day with an ISO date, project count and a zero-filled canonical
+  active/archived lifecycle breakdown reusing `ProjectLifecycleCount`, plus
+  whole-scope day/project totals, an overall `by_lifecycle` and newest-project
+  recency; only active days emitted, newest-first ISO ordering and
+  `total`/`total_projects` before the bounded 1..365 `limit` page; optional
+  `org_id` (unknown-but-valid → zero-filled 200, matching the feed) and
+  `lifecycle` scopes with shared 422 envelopes and request-id on all paths; the
+  literal path is registered before the UUID-templated `/projects/{project_id}`
+  route. `ProjectCalendar`/`ProjectCalendarDay` mirrored in
+  `frontend/src/types/projectCalendar.ts` + exported from the types index, README
+  endpoint list synced, 6 tests × 2 storage backends green (2123 passed, contract
+  parity + route-surface guard clean). Mocks/screens/CI wiring of the calendar
+  is a follow-up. My owned backend column had no unchecked items (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C423 was added under
+  the Never-empty well. ✅ 2026-11-22 — `6f5c57c`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -6971,3 +6992,4 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `39e31df`
 - 2026-11-22 — `c955d82` — C421 (CI): extended the live-mode HTTP smoke job with the authoritative job event calendar endpoint from C418/C420 (`GET /api/v1/events/calendar?project_id=&type=&limit=`), the CI follow-up to the newest live-wired `/api/v1` URL. Re-fetches the `/events/feed` body (limit 200) so the agreement checks see the same store state, then probes the snapshot shape (all six fields with types), the zero-filled canonical six-type `by_type` breakdown (`status`/`progress`/`intermediate`/`result`/`error`/`log`) whose buckets partition `total_events`, day shapes (ISO date, count, zero-filled per-day `by_type`) with per-day partition + newest-first ISO-date ordering and the `total == len(days)` / `sum(day.count) == total_events` invariants, agreement with the feed (`total_events == /events/feed.total`, `newest_event_at == max(feed timestamp)`), the `type` filter (agrees with the same `/events/feed` filter), the `limit=1` page bound (totals unchanged), the `project_id` scope (bounded by the unscoped totals) and the shared 404 `project_not_found` / 422 `validation_error` envelopes (malformed id + invalid type + invalid limit 0/366) with request-id — keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by other agents), so C421 was added under the Never-empty well; resolves the C418/C420 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1101 checks OK, 20 new events/calendar checks, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/3086 tests/build, backend pytest 2111). Screens event-calendar rendering remains a screens follow-up.
 - 2026-11-22 — `e4c8db1` — C422 (screens): rendered the authoritative job event calendar (C418/C420/C421 follow-up) via `useEventCalendar` — a reusable `EventCalendarPanel` on the Jobs screen (workspace-wide) and project detail (project-scoped) with event-type and active-day page-size filter chips wired to the endpoint's `type`/`limit` params, four zero-filled headline cards (active days, total events, busiest day, newest event), a UTC Sunday-first 12-week heatmap with intensity legend, a zero-filled status/progress/intermediate/result/error/log type legend and newest-first active-day rows with stacked per-type composition bars, plus explicit loading/error/missing/empty/populated states — every display value derived in 10 tested `eventCalendarHelpers` cases that reuse the canonical event-type order/labels/tones (`JOB_EVENT_TYPES`, `eventTypeLabel`, `eventFeedTone`) and the shared heatmap palette/day labels so the view cannot drift from the event stats/feed views; read-only (no calendar-day detail route) and no new route was added. Resolves the C421 screens follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C422 was added under the Never-empty well. Lint clean, 3096 tests (227 files), build green.
+- 2026-11-22 — `6f5c57c` — C423 (backend): added authoritative `GET /api/v1/projects/calendar?org_id=&lifecycle=&limit=` — a newest-first page of active UTC calendar days derived fresh from the same project feed `/projects/feed` reads (no second index; projects bucketed by UTC creation day, so the calendar agrees with the feed and `/projects/stats`), each day with an ISO date, project count and a zero-filled canonical active/archived lifecycle breakdown reusing `ProjectLifecycleCount`, plus whole-scope day/project totals, an overall `by_lifecycle` and newest-project recency; only active days emitted, newest-first ISO ordering and `total`/`total_projects` before the bounded 1..365 `limit` page; optional `org_id` (unknown-but-valid → zero-filled 200, matching the feed) and `lifecycle` scopes with shared 422 envelopes and request-id on all paths, with the literal calendar path registered before the UUID-templated `/projects/{project_id}` route. `ProjectCalendar`/`ProjectCalendarDay` mirrored in `frontend/src/types/projectCalendar.ts` + exported from the types index, README endpoint list synced, 6 tests × 2 storage backends green (2123 passed, contract parity + route-surface guard clean). Mocks/screens/CI wiring is a follow-up. My owned backend column had no unchecked items (only the repo-wide C6 docs pass remains, owned by other agents), so C423 was added under the Never-empty well.
