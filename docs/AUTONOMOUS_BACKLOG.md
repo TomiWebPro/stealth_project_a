@@ -8228,3 +8228,25 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `5f997a5`
 
 - 2026-11-22 — `5f997a5` — C482 (CI): extended the live-mode HTTP smoke job with the authoritative job-domain overview (`GET /api/v1/jobs/overview?project_id=&recent_limit=`, C479/C481 follow-up), reusing the on-demand submitted job and re-fetching `/jobs/stats` + `/jobs/feed` for agreement; probes the snapshot shape, whole-scope counts/signals and their exact stats agreement, zero-filled status/per-operation breakdowns, the recent-jobs page shape + feed agreement + newest-first ordering, the derived job, the recent_limit page-only bound, the project scope, the request-id header and the shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server (1372 checks OK, 15 new checks, exit 0) with YAML parse + actionlint clean; both suites green. Resolves the C479/C481 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+- [x] C483 (backend) Authoritative project-domain overview API:
+  `GET /api/v1/projects/overview?org_id=&recent_limit=` derives a compact
+  portfolio dashboard snapshot from the authoritative `PROJECTS`/`ASSETS`/
+  `CONVERSATIONS`/`JOBS` stores (no second index) — whole-scope counts
+  (total/active/archived, cross-domain totals and per-project averages) and a
+  zero-filled lifecycle breakdown plus newest-project recency reusing the exact
+  derivation behind `/projects/stats`, and a bounded newest-first `recent_projects`
+  page from `/projects/feed` (counts/breakdown/recency never bounded by the page).
+  An optional `org_id` scope matches `/projects?org_id=` (unknown-but-valid org →
+  zero-filled 200); malformed id or invalid `recent_limit` → shared 422 envelope,
+  request-id on both paths. `ProjectDomainOverview`/`ProjectDomainOverviewCounts`
+  mirrored in `frontend/src/types/projectDomainOverview.ts` + exported from the
+  types index, README endpoint list synced, 6 tests × 2 storage backends green
+  (2327 passed, contract parity + route-surface guard + tsc clean). Mocks/screens/
+  CI wiring of the snapshot is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C483 was added under the Never-empty well.
+  ✅ 2026-11-22 — `71735b6`
+  Screens rendering + mocks transport + CI live-smoke probe are follow-ups.
+
+- 2026-11-22 — `71735b6` — C483 (backend): added the authoritative project-domain overview (`GET /api/v1/projects/overview?org_id=&recent_limit=`) — new Pydantic contracts + TS mirror, a repository combining `ProjectStatsRepository.stats` + `ProjectFeedRepository.feed` (so the snapshot cannot drift from those views), a literal router mounted before the UUID-templated project routes, full DI/repos/README wiring and success/failure tests (empty/agreement/org-scope/unknown-org/limit-bound/live-derivation/422). Full backend suite 2327 passed, contract parity + route-surface guard + frontend tsc clean. Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents.
+
