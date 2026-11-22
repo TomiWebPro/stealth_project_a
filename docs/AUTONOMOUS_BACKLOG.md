@@ -8266,3 +8266,24 @@ this file is the execution checklist.
 
 - 2026-11-22 — `1210ff2` — C484 (screens): rendered the authoritative job-domain overview (C479/C481/C482 follow-up) via `useJobDomainOverview` — new `JobDomainOverviewPanel` (workspace-wide on Jobs, project-scoped on project detail) with recent page-size chips, five whole-scope stat cards + recent-shown count, zero-filled status and busiest-first per-operation breakdowns and newest-first recent-job rows that deep-link to project detail, plus all five UI states; every display value derived in tested `jobDomainOverviewHelpers` cases that bridge to the canonical `jobStatsHelpers`/`jobFeedHelpers` view models so the overview cannot drift from the stats/feed panels. Lint clean/3565 tests/build green. Resolves the C482 screens follow-up.
 
+- [x] C485 (mocks) Wire the authoritative project-domain overview API (C483
+  follow-up) end to end: expose `getProjectDomainOverview` / `useProjectDomainOverview`
+  atomically across mockApi (seed-derived whole-scope portfolio counts, zero-filled
+  lifecycle breakdowns and newest-project recency reusing `/projects/stats`, plus a
+  bounded newest-first `recent_projects` page from `/projects/feed`; router-style
+  422 for a malformed org id / out-of-range `recent_limit`, zero-filled snapshot for
+  an unknown-but-valid org + injectable `projectDomainOverview` failure), the stable
+  `ApiClient` facade, live `httpApiClient`
+  (`GET /projects/overview?org_id=&recent_limit=`), `queryKeys` and `useQueries`,
+  with a shared `lib/projectDomainOverview` derivation/validation helper and
+  populated/scoped/limited/zero-filled/error tests; parity guard extended to both
+  transports (shape/scoped/limited/zero-filled/422 + surface guard) and the new
+  failure domain added to the injectable-failure coverage. Resolves the C483
+  mocks-transport follow-up. My owned column had no unchecked rows (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C485 was added under
+  the Never-empty well. Lint clean, 3585 tests, build green.
+  ✅ 2026-11-22 — `3caa0d6`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-22 — `3caa0d6` — C485 (mocks): wired the authoritative project-domain overview (C483 follow-up) end to end — `getProjectDomainOverview`/`useProjectDomainOverview` across mockApi (reusing `lib/projectStats` + `lib/projectFeed` derivations over the shared project/asset/conversation/job/organization seeds with only `recent_projects` paged, router-style 422 + zero-filled unknown-org snapshot + injectable `projectDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /projects/overview`), `queryKeys` and `useQueries`, with a shared `lib/projectDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports and the sequential parity timeout raised to fit the four new matrix cases. Lint clean/3585 tests/build green. Resolves the C483 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
+
