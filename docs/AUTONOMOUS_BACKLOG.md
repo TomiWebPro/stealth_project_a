@@ -8407,3 +8407,25 @@ this file is the execution checklist.
 
 - 2026-11-22 — `2993369` — C491 (CI): extended the live-mode HTTP smoke job with the authoritative conversation-domain overview (`GET /api/v1/conversations/overview?project_id=&recent_limit=`, C488/C490 follow-up), re-fetching `/conversations/stats` + `/conversations/feed` for agreement; probes the snapshot shape, whole-scope counts/breakdowns/recency and their exact stats agreement, zero-filled role/status buckets, the recent-conversations page shape + feed agreement + newest-first ordering, the derived on-demand conversation, the recent_limit page-only bound, the project scope, the request-id header and the shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server (1401 checks OK, 15 new checks, exit 0) with YAML parse + actionlint clean; both suites green. Resolves the C488/C490 CI live-smoke follow-up; screens rendering remains a screens follow-up.
 
+- [x] C492 (backend) Authoritative publish-domain overview API:
+  `GET /api/v1/publishes/overview?project_id=&recent_limit=` derives a compact
+  publishing dashboard snapshot from the same authoritative `publish_receipt`
+  records `/publishes` feeds and `/publishes/stats` aggregates (no second index) —
+  whole-scope published-asset and delivered-byte totals plus the by-version and
+  per-project breakdowns and newest-publish recency reusing the canonical
+  `PublishVersionCount`/`PublishProjectCount` contracts from `/publishes/stats`, and a
+  bounded newest-first `recent_publishes` page reusing the canonical `PublishFeedItem`
+  wire shape (counts, breakdowns and recency never bounded by the page; soft-deleted
+  assets and malformed receipts excluded throughout). An optional `project_id` scope
+  uses shared 404 `project_not_found` / 422 `validation_error` envelopes and the
+  request-id header. `PublishDomainOverview`/`PublishDomainOverviewCounts` mirrored in
+  `frontend/src/types/publishDomainOverview.ts` + exported from the types index, README
+  endpoint list synced, 7 tests × 2 storage backends green (14 new; 2353 passed,
+  contract parity + route-surface guard + tsc clean). Mocks/screens/CI wiring of the
+  snapshot is a follow-up. My owned backend column had no unchecked items (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C492 was added under the
+  Never-empty well.
+  ✅ 2026-11-22 — `97ea9d0`
+
+- 2026-11-22 — `97ea9d0` — C492 (backend): added the authoritative publish-domain overview (`GET /api/v1/publishes/overview?project_id=&recent_limit=`) — new Pydantic contracts + TS mirror, a repository combining `PublishStatsRepository.stats` + `PublishFeedRepository.feed` (so the snapshot cannot drift from those views), a literal router mounted before the templated publish views, full DI/repos/README wiring and 7 success/failure tests (empty/agreement/project-scope+404/limit-bound/live-derivation/deleted-receipt-exclusion/422) on memory+sqlite. Full backend suite 2353 passed, contract parity + route-surface guard + frontend tsc clean. Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents.
+
