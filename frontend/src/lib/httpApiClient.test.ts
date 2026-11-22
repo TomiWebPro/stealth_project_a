@@ -3633,6 +3633,80 @@ describe("createHttpApiClient /jobs/overview (C479)", () => {
   });
 });
 
+describe("createHttpApiClient /projects/overview (C483)", () => {
+  const overview = {
+    counts: {
+      total: 3,
+      active: 2,
+      archived: 1,
+      total_assets: 5,
+      total_conversations: 4,
+      total_jobs: 7,
+      average_assets_per_project: 1.667,
+      average_jobs_per_project: 2.333,
+    },
+    by_lifecycle: [
+      { lifecycle: "active", count: 2 },
+      { lifecycle: "archived", count: 1 },
+    ],
+    recent_projects: [
+      {
+        project_id: "0b5c1e2a-4000-4000-8000-000000000002",
+        org_id: "11111111-1111-4111-8111-111111111111",
+        org_name: "Studio Org",
+        name: "Moonshot",
+        description: null,
+        lifecycle: "active",
+        created_by: "0b5c1e2a-0000-4000-8000-0000000000aa",
+        created_at: "2026-01-06T00:00:00Z",
+        updated_at: "2026-01-06T00:00:00Z",
+      },
+    ],
+    newest_project_at: "2026-01-06T00:00:00Z",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /projects/overview with scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/projects/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getProjectDomainOverview({
+        orgId: "11111111-1111-4111-8111-111111111111",
+        recentLimit: 2,
+      }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/projects/overview`);
+    expect(url.searchParams.get("org_id")).toBe("11111111-1111-4111-8111-111111111111");
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/projects/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getProjectDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid organization id." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getProjectDomainOverview({ orgId: "bad" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid organization id.",
+    });
+  });
+});
+
 describe("createHttpApiClient /pipelines/overview (C466)", () => {
   const overview = {
     counts: { chains: 3, jobs: 5, assets: 7 },

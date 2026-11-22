@@ -252,6 +252,11 @@ import type { PipelineStatsOptions } from "../pipelineStats";
 import type { ProjectDetail } from "../projectDetail";
 import { deriveProjectCalendar, validateProjectCalendarArgs } from "../projectCalendar";
 import type { ProjectCalendarOptions } from "../projectCalendar";
+import {
+  deriveProjectDomainOverview,
+  validateProjectDomainOverviewArgs,
+} from "../projectDomainOverview";
+import type { ProjectDomainOverviewOptions } from "../projectDomainOverview";
 import { deriveProjectFeed, validateProjectFeedArgs } from "../projectFeed";
 import type { ProjectFeedOptions } from "../projectFeed";
 import {
@@ -416,6 +421,7 @@ import type {
   Presence,
   Project,
   ProjectCalendar,
+  ProjectDomainOverview,
   ProjectFeed,
   ProjectOverview,
   ProjectStats,
@@ -507,7 +513,7 @@ function delay<T>(value: T): Promise<T> {
  * state so mock mode exercises the same error paths as live mode; `"*"` fails
  * every guarded query. Guarded domains: `home`, `dashboard`, `activity`,
  * `activityCalendar`, `activityStats`, `activityOverview`, `jobStats`, `jobDomainOverview`,
- * `assetStats`, `assetFeed`, `assetDomainOverview`, `assetCalendar`, `conversationStats`, `projectStats`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
+ * `assetStats`, `assetFeed`, `assetDomainOverview`, `assetCalendar`, `conversationStats`, `projectStats`, `projectDomainOverview`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
@@ -950,6 +956,34 @@ export async function fetchProjectStats(
       ASSETS.map(withAssetOverrides),
       CONVERSATIONS,
       JOBS,
+      REFERENCE_NOW,
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative project-domain overview (C483 follow-up) derived from the same
+ * project/asset/conversation/job/organization seeds as the live
+ * `/projects/overview` endpoint. Whole-scope counts and the zero-filled lifecycle
+ * breakdown agree with `/projects/stats` while only `recent_projects` is bounded
+ * by `recent_limit` (matching `/projects/feed`). Router-style 422 validation, a
+ * zero-filled snapshot for an unknown-but-valid org and the injectable
+ * `"projectDomainOverview"` failure domain keep error and empty states at parity
+ * with live mode.
+ */
+export async function fetchProjectDomainOverview(
+  options?: ProjectDomainOverviewOptions,
+): Promise<ProjectDomainOverview> {
+  failIfEnabled("projectDomainOverview");
+  validateProjectDomainOverviewArgs(options);
+  return delay(
+    deriveProjectDomainOverview(
+      PROJECTS,
+      ASSETS.map(withAssetOverrides),
+      CONVERSATIONS,
+      JOBS,
+      ORGANIZATIONS,
       REFERENCE_NOW,
       options,
     ),

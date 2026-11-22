@@ -208,6 +208,8 @@ export type {
   Project,
   ProjectCalendar,
   ProjectCalendarDay,
+  ProjectDomainOverview,
+  ProjectDomainOverviewCounts,
   ProjectFeed,
   ProjectFeedItem,
   ProjectLifecycle,

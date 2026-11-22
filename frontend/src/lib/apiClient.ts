@@ -78,6 +78,7 @@ import type { PipelineStatsOptions } from "./pipelineStats";
 import type { PlanOverviewOptions } from "./planOverview";
 import type { RunOverviewOptions } from "./runOverview";
 import type { ProjectCalendarOptions } from "./projectCalendar";
+import type { ProjectDomainOverviewOptions } from "./projectDomainOverview";
 import type { ProjectDetail } from "./projectDetail";
 import type { ProjectFeedOptions } from "./projectFeed";
 import type { ProjectOverviewOptions } from "./projectOverview";
@@ -199,6 +200,7 @@ import type {
   Presence,
   Project,
   ProjectCalendar,
+  ProjectDomainOverview,
   ProjectFeed,
   ProjectOverview,
   ProjectStats,
@@ -378,6 +380,14 @@ export interface ApiClient {
   ): Promise<CommentOverview | undefined>;
   /** Authoritative project portfolio metrics derived by `/projects/stats`, optionally org-scoped (C53). */
   getProjectStats(options?: ProjectStatsOptions): Promise<ProjectStats>;
+  /**
+   * Authoritative project-domain dashboard snapshot (whole-scope portfolio counts,
+   * a zero-filled lifecycle breakdown and a bounded newest-first recent-project
+   * page) from `/projects/overview`, optionally org-scoped (C483).
+   */
+  getProjectDomainOverview(
+    options?: ProjectDomainOverviewOptions,
+  ): Promise<ProjectDomainOverview>;
   /**
    * Authoritative project calendar from `/projects/calendar`, a newest-first page of
    * active UTC days optionally scoped by org/lifecycle. An unknown-but-valid org
@@ -904,6 +914,7 @@ export const mockApiClient: ApiClient = {
   getCommentStats: mockApi.fetchCommentStats,
   getCommentOverview: mockApi.fetchCommentOverview,
   getProjectStats: mockApi.fetchProjectStats,
+  getProjectDomainOverview: mockApi.fetchProjectDomainOverview,
   getProjectCalendar: mockApi.fetchProjectCalendar,
   getProjectFeed: mockApi.fetchProjectFeed,
   getProviderStats: mockApi.fetchProviderStats,

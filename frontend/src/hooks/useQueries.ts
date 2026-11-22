@@ -85,6 +85,7 @@ import type { PlanOverviewOptions } from "../lib/planOverview";
 import type { RunOverviewOptions } from "../lib/runOverview";
 import type { ProjectDetail } from "../lib/projectDetail";
 import type { ProjectCalendarOptions } from "../lib/projectCalendar";
+import type { ProjectDomainOverviewOptions } from "../lib/projectDomainOverview";
 import type { ProjectFeedOptions } from "../lib/projectFeed";
 import type { ProjectOverviewOptions } from "../lib/projectOverview";
 import type { ProjectStatsOptions } from "../lib/projectStats";
@@ -204,6 +205,7 @@ import type {
   Presence,
   Project,
   ProjectCalendar,
+  ProjectDomainOverview,
   ProjectFeed,
   ProjectOverview,
   ProjectStats,
@@ -545,6 +547,17 @@ export function useProjectStats(options?: ProjectStatsOptions): UseQueryResult<P
   return useQuery({
     queryKey: queryKeys.projectStats.summary(options),
     queryFn: () => api.getProjectStats(options),
+  });
+}
+
+/** Authoritative project-domain dashboard snapshot from `/projects/overview`, optionally org-scoped (C483). */
+export function useProjectDomainOverview(
+  options?: ProjectDomainOverviewOptions,
+): UseQueryResult<ProjectDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.projectDomainOverview.overview(options),
+    queryFn: () => api.getProjectDomainOverview(options),
   });
 }
 

@@ -210,6 +210,11 @@ import type { PipelineOverviewOptions } from "./pipelineOverview";
 import { derivePipelineStats, validatePipelineStatsArgs } from "./pipelineStats";
 import { deriveProjectCalendar, validateProjectCalendarArgs } from "./projectCalendar";
 import type { ProjectCalendarOptions } from "./projectCalendar";
+import {
+  deriveProjectDomainOverview,
+  validateProjectDomainOverviewArgs,
+} from "./projectDomainOverview";
+import type { ProjectDomainOverviewOptions } from "./projectDomainOverview";
 import { deriveProjectFeed, validateProjectFeedArgs } from "./projectFeed";
 import type { ProjectFeedOptions } from "./projectFeed";
 import {
@@ -1428,6 +1433,41 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       throw cause;
     }
     return deriveProjectStats(PROJECTS, ASSETS, CONVERSATIONS, JOBS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative project-domain overview combines the same stats and feed
+  // projections the dedicated endpoints use; mirror the router's 422 validation
+  // and repository derivation over the shared project/asset/conversation/job/
+  // organization seeds. An unknown-but-valid org yields a zero-filled snapshot
+  // through both derivations. This must precede the dynamic /projects/{id}
+  // branches below.
+  if (path === "/projects/overview") {
+    const org = params.get("org_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: ProjectDomainOverviewOptions = {
+      ...(org ? { orgId: org } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateProjectDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveProjectDomainOverview(
+      PROJECTS,
+      ASSETS,
+      CONVERSATIONS,
+      JOBS,
+      ORGANIZATIONS,
+      REFERENCE_NOW,
+      options,
+    );
   }
 
   // Authoritative project calendar buckets the same project-feed projection by
@@ -3846,6 +3886,19 @@ describe("live vs mock transport parity", () => {
       ],
       ["getProjectStats", (api) => api.getProjectStats()],
       ["getProjectStats scoped", (api) => api.getProjectStats({ orgId })],
+      ["getProjectDomainOverview", (api) => api.getProjectDomainOverview()],
+      [
+        "getProjectDomainOverview scoped",
+        (api) => api.getProjectDomainOverview({ orgId }),
+      ],
+      [
+        "getProjectDomainOverview limited",
+        (api) => api.getProjectDomainOverview({ recentLimit: 1 }),
+      ],
+      [
+        "getProjectDomainOverview scoped and limited",
+        (api) => api.getProjectDomainOverview({ orgId, recentLimit: 2 }),
+      ],
       ["getProjectCalendar", (api) => api.getProjectCalendar()],
       ["getProjectCalendar scoped", (api) => api.getProjectCalendar({ orgId })],
       ["getProjectCalendar filtered", (api) => api.getProjectCalendar({ lifecycle: "archived" })],
@@ -4337,9 +4390,9 @@ describe("live vs mock transport parity", () => {
       expect(liveValue, `${name} differs between mock and live`).toEqual(mockValue);
     }
     // Each mock call carries 300ms simulated latency; the parity surface grows
-    // with every newly wired transport (membership overview added 2 more cases
-    // here), so keep the cap comfortably above the sequential mock latency.
-  }, 120_000);
+    // with every newly wired transport (project-domain overview added 4 more
+    // cases here), so keep the cap comfortably above the sequential mock latency.
+  }, 240_000);
 
   it("returns identical empty/not-found shapes for both transports", async () => {
     expect(await live.listAssetsByProject(emptyId)).toEqual(
@@ -4354,6 +4407,14 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getJobDomainOverview({ projectId: emptyId })).toEqual(
       await mockApiClient.getJobDomainOverview({ projectId: emptyId }),
+    );
+    // An unknown-but-valid org yields the same zero-filled project snapshot.
+    expect(
+      await live.getProjectDomainOverview({ orgId: "00000000-0000-4000-8000-000000000000" }),
+    ).toEqual(
+      await mockApiClient.getProjectDomainOverview({
+        orgId: "00000000-0000-4000-8000-000000000000",
+      }),
     );
     expect(await live.getJobQueue({ projectId: emptyId })).toEqual(
       await mockApiClient.getJobQueue({ projectId: emptyId }),
@@ -5793,6 +5854,24 @@ describe("live vs mock transport parity", () => {
       expect(liveJobDomainOverview422).toMatchObject({ status: 422, code: "validation_error" });
     }
 
+    // Both transports reject a malformed org id / out-of-range recent limit with
+    // the same 422 envelope for the project-domain overview (C483); an unknown
+    // but well-formed org is a zero-filled 200, covered in the shape matrix above.
+    for (const bad of [{ orgId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockProjectDomainOverview422, liveProjectDomainOverview422] = await Promise.all([
+        mockApiClient.getProjectDomainOverview(bad).catch((cause) => cause),
+        live.getProjectDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockProjectDomainOverview422).toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+      expect(liveProjectDomainOverview422).toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+
     // Both transports 404 identically for an unknown job-feed project scope and
     // reject a malformed id, unknown status or out-of-range limit with the same
     // 422 envelope.
@@ -7060,6 +7139,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");
+    expect(typeof typed.getProjectDomainOverview).toBe("function");
     expect(typeof typed.getJobCalendar).toBe("function");
     expect(typeof typed.getJobLogs).toBe("function");
     expect(typeof typed.getJobQueue).toBe("function");

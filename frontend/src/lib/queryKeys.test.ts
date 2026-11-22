@@ -639,6 +639,18 @@ describe("queryKeys", () => {
     ).toEqual(["job-domain-overview", "overview", "p1", 2]);
   });
 
+  it("scopes the project-domain overview key by org and recent limit", () => {
+    expect(queryKeys.projectDomainOverview.overview()).toEqual([
+      "project-domain-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.projectDomainOverview.overview({ orgId: "o1", recentLimit: 2 }),
+    ).toEqual(["project-domain-overview", "overview", "o1", 2]);
+  });
+
   it("scopes the chain overview key by chain id and recent limit", () => {
     expect(queryKeys.chainOverview.detail("chain-1")).toEqual([
       "chain-overview",

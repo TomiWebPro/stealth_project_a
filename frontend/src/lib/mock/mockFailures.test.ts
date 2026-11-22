@@ -116,6 +116,7 @@ import {
   fetchProject,
   fetchProjectCalendar,
   fetchProjectDetail,
+  fetchProjectDomainOverview,
   fetchProjectFeed,
   fetchProjectStats,
   fetchProjects,
@@ -1531,6 +1532,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchJobDomainOverview()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the project-domain overview domain", async () => {
+    setMockFailure("projectDomainOverview");
+
+    await expect(fetchProjectDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchProjectDomainOverview()).resolves.toBeDefined();
   });
 
   it("exposes injectable failures for the tags, tag-overview, tag-stats and impact domains", async () => {

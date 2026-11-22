@@ -116,6 +116,8 @@ import {
   fetchProject,
   fetchProjectAudit,
   fetchProjectDetail,
+  fetchProjectDomainOverview,
+  fetchProjectFeed,
   fetchProjectStats,
   fetchProjects,
   fetchProvider,
@@ -424,6 +426,74 @@ describe("mock API job-domain overview (C479 follow-up)", () => {
 
     setMockFailure("jobDomainOverview");
     await expect(fetchJobDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API project-domain overview (C483 follow-up)", () => {
+  const studioOrgId =
+    PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.org_id ?? "";
+  const unknownOrgId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchProjectDomainOverview();
+    const stats = await fetchProjectStats();
+    const feed = await fetchProjectFeed({ limit: 5 });
+
+    expect(overview.counts).toEqual({
+      total: stats.total,
+      active: stats.active,
+      archived: stats.archived,
+      total_assets: stats.total_assets,
+      total_conversations: stats.total_conversations,
+      total_jobs: stats.total_jobs,
+      average_assets_per_project: stats.average_assets_per_project,
+      average_jobs_per_project: stats.average_jobs_per_project,
+    });
+    expect(overview.by_lifecycle).toEqual(stats.by_lifecycle);
+    expect(overview.recent_projects).toEqual(feed.items);
+    expect(overview.recent_projects).toHaveLength(5);
+    expect(overview.newest_project_at).toBe(stats.newest_project_at);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("scopes to one organization and zero-fills an unknown org", async () => {
+    const scoped = await fetchProjectDomainOverview({ orgId: studioOrgId });
+    expect(scoped.recent_projects?.every((item) => item.org_id === studioOrgId)).toBe(true);
+    expect(scoped.counts.total).toBeGreaterThan(0);
+
+    const empty = await fetchProjectDomainOverview({ orgId: unknownOrgId });
+    expect(empty.counts.total).toBe(0);
+    expect((empty.by_lifecycle ?? []).every((bucket) => bucket.count === 0)).toBe(true);
+    expect(empty.recent_projects).toEqual([]);
+    expect(empty.newest_project_at).toBeNull();
+  });
+
+  it("bounds only the recent page and mirrors validation and injected failure", async () => {
+    const whole = await fetchProjectDomainOverview();
+    const limited = await fetchProjectDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_lifecycle).toEqual(whole.by_lifecycle);
+    expect(limited.newest_project_at).toBe(whole.newest_project_at);
+    expect(limited.recent_projects).toEqual(whole.recent_projects?.slice(0, 1));
+
+    await expect(fetchProjectDomainOverview({ orgId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchProjectDomainOverview({ recentLimit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchProjectDomainOverview({ recentLimit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+
+    setMockFailure("projectDomainOverview");
+    await expect(fetchProjectDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });
