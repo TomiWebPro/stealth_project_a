@@ -64,6 +64,7 @@ import type { UserStatsOptions } from "./userStats";
 import type { OrchestrationStatsOptions } from "./orchestrationStats";
 import type { OrchestrationFeedOptions } from "./orchestrationFeed";
 import type { OrchestrationCalendarOptions } from "./orchestrationCalendar";
+import type { PipelineCalendarOptions } from "./pipelineCalendar";
 import type { PipelineFeedOptions } from "./pipelineFeed";
 import type { PipelineStatsOptions } from "./pipelineStats";
 import type { PlanOverviewOptions } from "./planOverview";
@@ -449,6 +450,16 @@ export const queryKeys = {
   pipelineStats: {
     summary: (options: PipelineStatsOptions = {}) =>
       ["pipeline-stats", "summary", options.projectId ?? "all"] as const,
+  },
+  pipelineCalendar: {
+    calendar: (options: PipelineCalendarOptions = {}) =>
+      [
+        "pipeline-calendar",
+        "calendar",
+        options.projectId ?? "all",
+        options.kind ?? "all",
+        options.limit ?? "all",
+      ] as const,
   },
   pipelineFeed: {
     feed: (options: PipelineFeedOptions = {}) =>

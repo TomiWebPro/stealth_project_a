@@ -71,6 +71,7 @@ import type { UserStatsOptions } from "../lib/userStats";
 import type { OrchestrationStatsOptions } from "../lib/orchestrationStats";
 import type { OrchestrationFeedOptions } from "../lib/orchestrationFeed";
 import type { OrchestrationCalendarOptions } from "../lib/orchestrationCalendar";
+import type { PipelineCalendarOptions } from "../lib/pipelineCalendar";
 import type { PipelineFeedOptions } from "../lib/pipelineFeed";
 import type { PipelineStatsOptions } from "../lib/pipelineStats";
 import type { PlanOverviewOptions } from "../lib/planOverview";
@@ -180,6 +181,7 @@ import type {
   OrchestrationFeed,
   OrchestrationRun,
   OrchestrationStats,
+  PipelineCalendar,
   PipelineFeed,
   PipelineStats,
   PlanOverview,
@@ -761,6 +763,17 @@ export function useMembershipCalendar(
   return useQuery({
     queryKey: queryKeys.membershipCalendar.calendar(options),
     queryFn: () => api.getMembershipCalendar(options),
+  });
+}
+
+/** Authoritative production-pipeline calendar from `/pipelines/calendar`, optionally project/kind-scoped (C446). */
+export function usePipelineCalendar(
+  options?: PipelineCalendarOptions,
+): UseQueryResult<PipelineCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.pipelineCalendar.calendar(options),
+    queryFn: () => api.getPipelineCalendar(options),
   });
 }
 

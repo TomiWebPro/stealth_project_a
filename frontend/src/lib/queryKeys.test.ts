@@ -555,6 +555,23 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the pipeline calendar key by project, kind and limit", () => {
+    expect(queryKeys.pipelineCalendar.calendar()).toEqual([
+      "pipeline-calendar",
+      "calendar",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.pipelineCalendar.calendar({ projectId: "p1", kind: "shot", limit: 5 })).toEqual([
+      "pipeline-calendar",
+      "calendar",
+      "p1",
+      "shot",
+      5,
+    ]);
+  });
+
   it("scopes the chain overview key by chain id and recent limit", () => {
     expect(queryKeys.chainOverview.detail("chain-1")).toEqual([
       "chain-overview",

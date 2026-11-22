@@ -123,6 +123,8 @@ import type { UserStatsOptions } from "./userStats";
 import { orchestrationFeedQueryParams } from "./orchestrationFeed";
 import { orchestrationCalendarQueryParams } from "./orchestrationCalendar";
 import type { OrchestrationCalendarOptions } from "./orchestrationCalendar";
+import { pipelineCalendarQueryParams } from "./pipelineCalendar";
+import type { PipelineCalendarOptions } from "./pipelineCalendar";
 import { operationFeedQueryParams } from "./operationFeed";
 import type { OperationFeedOptions } from "./operationFeed";
 import { operationJobFeedQueryParams } from "./operationJobFeed";
@@ -279,6 +281,7 @@ import type {
   OrchestrationFeed,
   OrchestrationRun,
   OrchestrationStats,
+  PipelineCalendar,
   PipelineFeed,
   PipelineStats,
   PlanOverview,
@@ -860,6 +863,14 @@ export function createHttpApiClient(
     /** Authoritative production-pipeline metrics derived by `/pipelines/stats`. */
     getPipelineStats(options?: PipelineStatsOptions): Promise<PipelineStats> {
       return request<PipelineStats>("/pipelines/stats", pipelineStatsQueryParams(options));
+    },
+
+    /** Authoritative production-pipeline calendar derived by `/pipelines/calendar` (C446). */
+    getPipelineCalendar(options?: PipelineCalendarOptions): Promise<PipelineCalendar> {
+      return request<PipelineCalendar>(
+        "/pipelines/calendar",
+        pipelineCalendarQueryParams(options),
+      );
     },
 
     /** Newest-first authoritative production-pipeline feed derived by `/pipelines/feed` (C177). */

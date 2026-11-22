@@ -174,6 +174,8 @@ import {
   deriveOrchestrationStats,
   validateOrchestrationStatsArgs,
 } from "./orchestrationStats";
+import { derivePipelineCalendar, validatePipelineCalendarArgs } from "./pipelineCalendar";
+import type { PipelineCalendarOptions } from "./pipelineCalendar";
 import { derivePipelineFeed, validatePipelineFeedArgs } from "./pipelineFeed";
 import type { PipelineFeedOptions } from "./pipelineFeed";
 import { derivePipelineStats, validatePipelineStatsArgs } from "./pipelineStats";
@@ -2726,6 +2728,29 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return derivePipelineStats(PIPELINE_CHAINS, REFERENCE_NOW, options);
   }
+  if (path === "/pipelines/calendar") {
+    const projectId = params.get("project_id") ?? undefined;
+    const kindRaw = params.get("kind");
+    const limitRaw = params.get("limit");
+    const options: PipelineCalendarOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(kindRaw !== null ? { kind: kindRaw as PipelineCalendarOptions["kind"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validatePipelineCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return derivePipelineCalendar(PIPELINE_CHAINS, PROJECTS, REFERENCE_NOW, options);
+  }
   if (path === "/pipelines/feed") {
     const projectId = params.get("project_id") ?? undefined;
     const kindRaw = params.get("kind");
@@ -3682,6 +3707,14 @@ describe("live vs mock transport parity", () => {
       ],
       ["getPipelineStats", (api) => api.getPipelineStats()],
       ["getPipelineStats scoped", (api) => api.getPipelineStats({ projectId: filmId })],
+      ["getPipelineCalendar", (api) => api.getPipelineCalendar()],
+      ["getPipelineCalendar scoped", (api) => api.getPipelineCalendar({ projectId: filmId })],
+      ["getPipelineCalendar kind filtered", (api) => api.getPipelineCalendar({ kind: "shot" })],
+      ["getPipelineCalendar limited", (api) => api.getPipelineCalendar({ limit: 2 })],
+      [
+        "getPipelineCalendar scoped, filtered and limited",
+        (api) => api.getPipelineCalendar({ projectId: filmId, kind: "training", limit: 1 }),
+      ],
       ["getPipelineFeed", (api) => api.getPipelineFeed()],
       ["getPipelineFeed scoped", (api) => api.getPipelineFeed({ projectId: filmId })],
       ["getPipelineFeed kind filtered", (api) => api.getPipelineFeed({ kind: "shot" })],
@@ -4004,6 +4037,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getPipelineStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getPipelineStats({ projectId: emptyId }),
+    );
+    expect(await live.getPipelineCalendar({ projectId: emptyId })).toEqual(
+      await mockApiClient.getPipelineCalendar({ projectId: emptyId }),
     );
     expect(await live.getPipelineFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getPipelineFeed({ projectId: emptyId }),
@@ -5409,6 +5445,28 @@ describe("live vs mock transport parity", () => {
     expect(mockPipeFeedKind422).toMatchObject({ status: 422, code: "validation_error" });
     expect(livePipeFeedKind422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // Both transports 404 identically for an unknown pipeline-calendar project
+    // scope and reject an invalid kind, page bound and project id with the same
+    // 422 envelope.
+    const [mockPipeCal404, livePipeCal404] = await Promise.all([
+      mockApiClient.getPipelineCalendar({ projectId: missingId }).catch((cause) => cause),
+      live.getPipelineCalendar({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockPipeCal404).toMatchObject({ status: 404, code: "not_found" });
+    expect(livePipeCal404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockPipeCal422, livePipeCal422] = await Promise.all([
+      mockApiClient.getPipelineCalendar({ limit: 0 }).catch((cause) => cause),
+      live.getPipelineCalendar({ limit: 0 }).catch((cause) => cause),
+    ]);
+    expect(mockPipeCal422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(livePipeCal422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockPipeCalKind422, livePipeCalKind422] = await Promise.all([
+      mockApiClient.getPipelineCalendar({ kind: "mystery" as never }).catch((cause) => cause),
+      live.getPipelineCalendar({ kind: "mystery" as never }).catch((cause) => cause),
+    ]);
+    expect(mockPipeCalKind422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(livePipeCalKind422).toMatchObject({ status: 422, code: "validation_error" });
+
     // Both transports 404 identically for an unknown lineage-stats project
     // scope and reject a malformed project id with the same 422 envelope.
     const [mockLineage404, liveLineage404] = await Promise.all([
@@ -6582,6 +6640,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getMembershipStats).toBe("function");
     expect(typeof typed.getMembershipCalendar).toBe("function");
     expect(typeof typed.getPipelineStats).toBe("function");
+    expect(typeof typed.getPipelineCalendar).toBe("function");
     expect(typeof typed.getPipelineFeed).toBe("function");
     expect(typeof typed.getChainOverview).toBe("function");
     expect(typeof typed.getLineageStats).toBe("function");

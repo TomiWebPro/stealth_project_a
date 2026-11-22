@@ -91,6 +91,7 @@ import {
   fetchOrganizationOverview,
   fetchOrganizationStats,
   fetchUserStats,
+  fetchPipelineCalendar,
   fetchPipelineStats,
   fetchProjectOverview,
   openConversationStream,
@@ -1113,6 +1114,86 @@ describe("mock API pipeline stats (C73 follow-up)", () => {
 
     setMockFailure("pipelineStats");
     await expect(fetchPipelineStats()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API pipeline calendar (C446 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+
+  it("derives newest-first UTC days with zero-filled kind breakdowns from the chain seeds", async () => {
+    const calendar = await fetchPipelineCalendar();
+    expect(calendar.total_chains).toBe(PIPELINE_CHAINS.length);
+    expect(calendar.total).toBeGreaterThan(0);
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.by_kind?.map((entry) => entry.kind)).toEqual(["training", "shot", "splat"]);
+    expect(calendar.by_kind?.reduce((sum, entry) => sum + entry.count, 0)).toBe(
+      PIPELINE_CHAINS.length,
+    );
+    expect(calendar.total).toBe(calendar.days?.length);
+    expect(calendar.days?.every((day) => /^\d{4}-\d{2}-\d{2}$/.test(day.date))).toBe(true);
+    expect(calendar.days?.every((day) => day.by_kind?.length === 3)).toBe(true);
+    expect(
+      calendar.days?.every((day) => day.by_kind?.reduce((sum, entry) => sum + entry.count, 0) === day.count),
+    ).toBe(true);
+    expect(calendar.newest_chain_at).toBeTruthy();
+  });
+
+  it("scopes to one project and zero-fills an unseeded project", async () => {
+    const scoped = await fetchPipelineCalendar({ projectId: filmId });
+    expect(scoped.total_chains).toBe(
+      PIPELINE_CHAINS.filter((chain) => chain.project_id === filmId).length,
+    );
+    expect(scoped.days?.every((day) => day.by_kind?.every((entry) => entry.count >= 0))).toBe(true);
+
+    const empty = await fetchPipelineCalendar({ projectId: emptyId });
+    expect(empty).toMatchObject({ days: [], total: 0, total_chains: 0, newest_chain_at: null });
+    expect(empty.by_kind?.every((entry) => entry.count === 0)).toBe(true);
+  });
+
+  it("filters to one kind and bounds the active-day page without changing totals", async () => {
+    const whole = await fetchPipelineCalendar();
+    const splat = await fetchPipelineCalendar({ kind: "splat" });
+    expect(splat.total_chains).toBe(PIPELINE_CHAINS.filter((chain) => chain.kind === "splat").length);
+    expect(splat.by_kind).toEqual([
+      { kind: "training", count: 0 },
+      { kind: "shot", count: 0 },
+      { kind: "splat", count: splat.total_chains },
+    ]);
+
+    const limited = await fetchPipelineCalendar({ limit: 1 });
+    expect(limited.days?.length).toBe(1);
+    expect(limited.total).toBe(whole.total);
+    expect(limited.total_chains).toBe(whole.total_chains);
+    expect(limited.newest_chain_at).toBe(whole.newest_chain_at);
+  });
+
+  it("mirrors router validation, the unknown-project 404 and the injected failure", async () => {
+    await expect(fetchPipelineCalendar({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchPipelineCalendar({ kind: "mystery" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchPipelineCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchPipelineCalendar({ limit: 366 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(
+      fetchPipelineCalendar({ projectId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    setMockFailure("pipelineCalendar");
+    await expect(fetchPipelineCalendar()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

@@ -65,6 +65,7 @@ import type { UserStatsOptions } from "./userStats";
 import type { OrchestrationStatsOptions } from "./orchestrationStats";
 import type { OrchestrationFeedOptions } from "./orchestrationFeed";
 import type { OrchestrationCalendarOptions } from "./orchestrationCalendar";
+import type { PipelineCalendarOptions } from "./pipelineCalendar";
 import type { PipelineFeedOptions } from "./pipelineFeed";
 import type { PipelineStatsOptions } from "./pipelineStats";
 import type { PlanOverviewOptions } from "./planOverview";
@@ -177,6 +178,7 @@ import type {
   OrchestrationFeed,
   OrchestrationRun,
   OrchestrationStats,
+  PipelineCalendar,
   PipelineFeed,
   PipelineStats,
   PlanOverview,
@@ -420,6 +422,11 @@ export interface ApiClient {
   getMembershipCalendar(options?: MembershipCalendarOptions): Promise<MembershipCalendar>;
   /** Authoritative production-pipeline metrics derived by `/pipelines/stats`, optionally project-scoped (C73). */
   getPipelineStats(options?: PipelineStatsOptions): Promise<PipelineStats>;
+  /**
+   * Authoritative production-pipeline calendar from `/pipelines/calendar`, a
+   * newest-first page of active UTC days optionally scoped by project/kind (C446).
+   */
+  getPipelineCalendar(options?: PipelineCalendarOptions): Promise<PipelineCalendar>;
   /** Newest-first authoritative production-pipeline feed derived by `/pipelines/feed`, optionally project/kind-scoped (C177). */
   getPipelineFeed(options?: PipelineFeedOptions): Promise<PipelineFeed>;
   /**
@@ -842,6 +849,7 @@ export const mockApiClient: ApiClient = {
   getMembershipStats: mockApi.fetchMembershipStats,
   getMembershipCalendar: mockApi.fetchMembershipCalendar,
   getPipelineStats: mockApi.fetchPipelineStats,
+  getPipelineCalendar: mockApi.fetchPipelineCalendar,
   getPipelineFeed: mockApi.fetchPipelineFeed,
   getChainOverview: mockApi.fetchChainOverview,
   getLineageStats: mockApi.fetchLineageStats,
