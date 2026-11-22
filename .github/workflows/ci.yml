@@ -13237,6 +13237,180 @@ jobs:
                     and bool(verovlbadbody.get("error", {}).get("request_id")),
                     verov_bad_res.text)
 
+          # Authoritative comment-domain overview (C500/C502) is the newest
+          # /api/v1 URL the live client calls (getCommentDomainOverview):
+          # GET /comments/overview?project_id=&recent_limit= combines the
+          # /comments/stats whole-scope comment/author/project totals, zero-filled
+          # asset/project reference and per-project/per-author breakdowns and
+          # newest-comment recency with a bounded newest-first /comments/feed page
+          # from the same authoritative comment store (no second index; the three
+          # views cannot drift). Re-fetch /comments/stats and /comments/feed so the
+          # agreement checks see the same store state, reusing the comment added
+          # in the comment-feed probe. Only recent_comments is paged; counts,
+          # breakdowns and recency stay whole-scope. Probe the full snapshot shape,
+          # stats/feed agreement, breakdown shapes, newest-first recency, the
+          # recent_limit page-only bound, the optional project scope, the
+          # request-id header and the shared 404/422 envelopes, keeping CI aligned
+          # with the exact /api/v1 URLs the VITE_API_MODE=live client calls as the
+          # repo grows.
+          comdov_res = httpx.get(f"{base}/comments/overview", timeout=5)
+          comdov_body = comdov_res.json() if comdov_res.status_code == 200 else {}
+          check("comments/overview 200 snapshot shape",
+                comdov_res.status_code == 200 and all(
+                    k in comdov_body for k in ("counts", "by_reference", "by_project",
+                                             "by_author", "recent_comments",
+                                             "newest_comment_at", "generated_at")),
+                comdov_res.text)
+          check("comments/overview counts shape",
+                comdov_res.status_code == 200
+                and isinstance(comdov_body.get("counts"), dict)
+                and isinstance(comdov_body["counts"].get("total_comments"), int)
+                and isinstance(comdov_body["counts"].get("total_authors"), int)
+                and isinstance(comdov_body["counts"].get("total_projects"), int)
+                and comdov_body["counts"].get("total_comments", 0) >= 1
+                and comdov_body["counts"].get("total_authors", 0) >= 1
+                and comdov_body["counts"].get("total_projects", 0) >= 1,
+                comdov_res.text)
+          check("comments/overview breakdown shapes",
+                comdov_res.status_code == 200
+                and isinstance(comdov_body.get("by_reference"), list)
+                and all(isinstance(r, dict) and all(
+                    k in r for k in ("reference", "count"))
+                    for r in comdov_body["by_reference"])
+                and isinstance(comdov_body.get("by_project"), list)
+                and all(isinstance(p, dict) and all(
+                    k in p for k in ("project_id", "comments", "authors"))
+                    for p in comdov_body["by_project"])
+                and isinstance(comdov_body.get("by_author"), list)
+                and all(isinstance(a, dict) and all(
+                    k in a for k in ("author_id", "comments"))
+                    for a in comdov_body["by_author"]),
+                comdov_res.text)
+          check("comments/overview zero-filled references",
+                comdov_res.status_code == 200
+                and {r.get("reference") for r in comdov_body["by_reference"]} >= {
+                    "asset", "project"},
+                comdov_res.text)
+          comdov_stats = httpx.get(f"{base}/comments/stats", timeout=5)
+          comdov_stats_body = comdov_stats.json() if comdov_stats.status_code == 200 else {}
+          check("comments/overview stats agreement",
+                comdov_stats.status_code == 200
+                and comdov_body.get("counts") == {
+                    "total_comments": comdov_stats_body.get("total_comments"),
+                    "total_authors": comdov_stats_body.get("total_authors"),
+                    "total_projects": comdov_stats_body.get("total_projects")}
+                and comdov_body.get("by_reference") == comdov_stats_body.get("by_reference")
+                and comdov_body.get("by_project") == comdov_stats_body.get("by_project")
+                and comdov_body.get("by_author") == comdov_stats_body.get("by_author")
+                and comdov_body.get("newest_comment_at")
+                    == comdov_stats_body.get("newest_comment_at"),
+                comdov_res.text + " | " + comdov_stats.text)
+          comdov_full = httpx.get(
+              f"{base}/comments/overview", params={"recent_limit": 50}, timeout=5)
+          comdov_full_body = comdov_full.json() if comdov_full.status_code == 200 else {}
+          comdov_feed = httpx.get(f"{base}/comments/feed", params={"limit": 50}, timeout=5)
+          comdov_feed_body = comdov_feed.json() if comdov_feed.status_code == 200 else {}
+          comdov_items = comdov_full_body.get("recent_comments", [])
+          check("comments/overview feed agreement + shape",
+                comdov_full.status_code == 200 and comdov_feed.status_code == 200
+                and isinstance(comdov_items, list)
+                and len(comdov_items) >= 1
+                and comdov_items == comdov_feed_body.get("items", [])[:len(comdov_items)]
+                and all(all(k in i for k in (
+                    "comment_id", "project_id", "project_name", "asset_id",
+                    "author_id", "body", "created_at"))
+                    for i in comdov_items),
+                comdov_full.text + " | " + comdov_feed.text)
+          comdov_created_keys = [
+              (i.get("created_at"), i.get("comment_id")) for i in comdov_items]
+          check("comments/overview recent_comments newest-first",
+                comdov_full.status_code == 200
+                and comdov_created_keys == sorted(comdov_created_keys, reverse=True),
+                comdov_full.text)
+          if comment_id:
+              comdov_derived = [i for i in comdov_items if i.get("comment_id") == comment_id]
+              check("comments/overview derived comment",
+                    comdov_full.status_code == 200
+                    and len(comdov_derived) >= 1
+                    and all(i.get("project_id") == project_id
+                            and isinstance(i.get("project_name"), str)
+                            and i.get("body") == "ci smoke comment"
+                            for i in comdov_derived),
+                    comdov_full.text)
+          else:
+              check("comments/overview derived setup", False,
+                    "could not obtain a comment for the overview probe")
+          check("comments/overview request-id header",
+                "x-request-id" in {k.lower() for k in comdov_res.headers},
+                str(dict(comdov_res.headers)))
+          comdov_limited = httpx.get(
+              f"{base}/comments/overview", params={"recent_limit": 1}, timeout=5)
+          comdov_limited_body = (comdov_limited.json()
+                                 if comdov_limited.status_code == 200 else {})
+          check("comments/overview recent_limit bounds page only",
+                comdov_limited.status_code == 200
+                and len(comdov_limited_body.get("recent_comments", [])) <= 1
+                and comdov_limited_body.get("counts") == comdov_body.get("counts")
+                and comdov_limited_body.get("by_reference") == comdov_body.get("by_reference")
+                and comdov_limited_body.get("by_project") == comdov_body.get("by_project")
+                and comdov_limited_body.get("by_author") == comdov_body.get("by_author")
+                and comdov_limited_body.get("newest_comment_at")
+                    == comdov_body.get("newest_comment_at"),
+                comdov_limited.text)
+          if project_id:
+              comdov_scoped = httpx.get(
+                  f"{base}/comments/overview",
+                  params={"project_id": project_id}, timeout=5)
+              comdov_scoped_body = (comdov_scoped.json()
+                                    if comdov_scoped.status_code == 200 else {})
+              comdov_scoped_stats = httpx.get(
+                  f"{base}/comments/stats",
+                  params={"project_id": project_id}, timeout=5)
+              comdov_scoped_stats_body = (comdov_scoped_stats.json()
+                                          if comdov_scoped_stats.status_code == 200 else {})
+              check("comments/overview project scope 200",
+                    comdov_scoped.status_code == 200 and comdov_scoped_stats.status_code == 200
+                    and comdov_scoped_body.get("counts") == {
+                        "total_comments": comdov_scoped_stats_body.get("total_comments"),
+                        "total_authors": comdov_scoped_stats_body.get("total_authors"),
+                        "total_projects": comdov_scoped_stats_body.get("total_projects")}
+                    and comdov_scoped_body.get("by_reference")
+                        == comdov_scoped_stats_body.get("by_reference")
+                    and all(i.get("project_id") == project_id
+                            for i in comdov_scoped_body.get("recent_comments", [])),
+                    comdov_scoped.text + " | " + comdov_scoped_stats.text)
+          else:
+              check("comments/overview project scope setup", False,
+                    "could not obtain a project id")
+          comdov_missing = httpx.get(
+              f"{base}/comments/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          comdov404body = comdov_missing.json() if comdov_missing.status_code == 404 else {}
+          check("comments/overview 404 shared envelope",
+                comdov_missing.status_code == 404
+                and comdov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(comdov404body.get("error", {}).get("request_id")),
+                comdov_missing.text)
+          comdov_bad = httpx.get(
+              f"{base}/comments/overview",
+              params={"project_id": "not-a-uuid"}, timeout=5)
+          comdovbadbody = comdov_bad.json() if comdov_bad.status_code == 422 else {}
+          check("comments/overview 422 malformed id envelope",
+                comdov_bad.status_code == 422
+                and comdovbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(comdovbadbody.get("error", {}).get("request_id")),
+                comdov_bad.text)
+          for comdov_bad_limit in (0, 51):
+              comdov_bad_res = httpx.get(
+                  f"{base}/comments/overview",
+                  params={"recent_limit": comdov_bad_limit}, timeout=5)
+              comdovlbadbody = comdov_bad_res.json() if comdov_bad_res.status_code == 422 else {}
+              check(f"comments/overview 422 invalid limit {comdov_bad_limit} envelope",
+                    comdov_bad_res.status_code == 422
+                    and comdovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(comdovlbadbody.get("error", {}).get("request_id")),
+                    comdov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
