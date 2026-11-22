@@ -85,6 +85,7 @@ from .repositories.orchestration import OrchestrationRepository
 from .repositories.orchestration_calendar import OrchestrationCalendarRepository
 from .repositories.orchestration_feed import OrchestrationFeedRepository
 from .repositories.orchestration_stats import OrchestrationStatsRepository
+from .repositories.orchestration_overview import OrchestrationOverviewRepository
 from .repositories.plan_overview import PlanOverviewRepository
 from .repositories.run_overview import RunOverviewRepository
 from .repositories.projects import ProjectRepository
@@ -724,6 +725,12 @@ def get_orchestration_feed_repository(
     return repositories.orchestration_feed
 
 
+def get_orchestration_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> OrchestrationOverviewRepository:
+    return repositories.orchestration_overview
+
+
 def get_plan_overview_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> PlanOverviewRepository:
@@ -1059,6 +1066,7 @@ __all__ = [
     "get_orchestration_calendar_repository",
     "get_orchestration_feed_repository",
     "get_orchestration_stats_repository",
+    "get_orchestration_overview_repository",
     "get_plan_overview_repository",
     "get_run_overview_repository",
     "get_project_repository",

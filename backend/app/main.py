@@ -96,6 +96,7 @@ from .routers import (
     orchestration_calendar,
     orchestration_feed,
     orchestration_stats,
+    orchestration_overview,
     plan_overview,
     run_overview,
     pipelines,
@@ -491,6 +492,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(orchestration_feed.router, prefix=API_PREFIX)
     app.include_router(orchestration_calendar.router, prefix=API_PREFIX)
     app.include_router(orchestration_stats.router, prefix=API_PREFIX)
+    # "/orchestration/overview" is a literal dashboard snapshot; register it with
+    # the other aggregate orchestration paths so it stays explicit. It reuses the
+    # authoritative stats/feed derivations, so all three views cannot drift.
+    app.include_router(orchestration_overview.router, prefix=API_PREFIX)
     # "/orchestration/plans/{id}/overview" is a nested single-plan view; mount
     # it beside the other orchestration routers and before orchestration so its
     # literal suffix stays explicit.

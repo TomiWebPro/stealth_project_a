@@ -383,6 +383,13 @@ All paths are prefixed with `/api/v1`.
   page of active UTC days derived from the same plan/run feed (per-day and
   whole-scope zero-filled plan/run `by_kind` breakdowns, day/item totals before the
   `limit` page, newest-item recency; orphan runs excluded, shared 404/422 envelopes)
+  `GET /orchestration/overview?project_id=&kind=&recent_limit=` — orchestration-domain
+  dashboard snapshot combining the `/orchestration/stats` whole-scope totals and
+  zero-filled lifecycle-stage/per-project breakdowns with a bounded newest-first
+  plan/run page from `/orchestration/feed` (`kind` narrows only that page; both
+  recency signals stay stats-shared); unknown `project_id` uses the shared 404
+  envelope, malformed ids / bad `kind` / out-of-range `recent_limit` use the shared
+  422 envelope
   `GET /orchestration/plans/{plan_id}/overview?recent_limit=` — compact single-plan
   snapshot (identity + joined project name, whole-scope step/run/job totals,
   zero-filled run-stage breakdown shared with `/orchestration/stats` and newest

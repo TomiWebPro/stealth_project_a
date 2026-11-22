@@ -52,6 +52,7 @@ export * from "./orchestration";
 export * from "./orchestrationFeed";
 export * from "./orchestrationCalendar";
 export * from "./orchestrationStats";
+export * from "./orchestrationOverview";
 export * from "./planOverview";
 export * from "./runOverview";
 export * from "./search";

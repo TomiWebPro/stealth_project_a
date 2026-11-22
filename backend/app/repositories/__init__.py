@@ -78,6 +78,7 @@ from .orchestration import OrchestrationRepository
 from .orchestration_calendar import OrchestrationCalendarRepository
 from .orchestration_feed import OrchestrationFeedRepository
 from .orchestration_stats import OrchestrationStatsRepository
+from .orchestration_overview import OrchestrationOverviewRepository
 from .plan_overview import PlanOverviewRepository
 from .run_overview import RunOverviewRepository
 from .projects import ProjectRepository
@@ -220,6 +221,7 @@ class Repositories:
     orchestration_calendar: OrchestrationCalendarRepository
     orchestration_feed: OrchestrationFeedRepository
     orchestration_stats: OrchestrationStatsRepository
+    orchestration_overview: OrchestrationOverviewRepository
     plan_overview: PlanOverviewRepository
     run_overview: RunOverviewRepository
     auth: AuthRepository
@@ -356,6 +358,9 @@ class Repositories:
         orchestration_feed = OrchestrationFeedRepository(store, projects, clock=clock)
         orchestration_calendar = OrchestrationCalendarRepository(orchestration_feed, clock=clock)
         orchestration_stats = OrchestrationStatsRepository(store, projects, clock=clock)
+        orchestration_overview = OrchestrationOverviewRepository(
+            orchestration_stats, orchestration_feed, clock=clock
+        )
         plan_overview = PlanOverviewRepository(store, projects, clock=clock)
         run_overview = RunOverviewRepository(store, projects, clock=clock)
         auth = AuthRepository(
@@ -490,6 +495,7 @@ class Repositories:
             orchestration_calendar=orchestration_calendar,
             orchestration_feed=orchestration_feed,
             orchestration_stats=orchestration_stats,
+            orchestration_overview=orchestration_overview,
             plan_overview=plan_overview,
             run_overview=run_overview,
             auth=auth,

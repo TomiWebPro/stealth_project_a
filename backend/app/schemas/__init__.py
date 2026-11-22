@@ -380,6 +380,10 @@ from .orchestration_stats import (
     OrchestrationStageCount,
     OrchestrationStats,
 )
+from .orchestration_overview import (
+    OrchestrationOverview,
+    OrchestrationOverviewCounts,
+)
 from .plan_overview import (
     PlanOverview,
     PlanOverviewCounts,
@@ -967,6 +971,9 @@ __all__ = [
     "OrchestrationProjectCount",
     "OrchestrationStageCount",
     "OrchestrationStats",
+    # orchestration overview
+    "OrchestrationOverview",
+    "OrchestrationOverviewCounts",
     # plan overview
     "PlanOverview",
     "PlanOverviewCounts",
