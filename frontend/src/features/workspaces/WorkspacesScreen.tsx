@@ -21,6 +21,7 @@ import { OrganizationCalendarPanel } from "./OrganizationCalendarPanel";
 import { OrganizationFeedPanel } from "./OrganizationFeedPanel";
 import { OrganizationOverviewPanel } from "./OrganizationOverviewPanel";
 import { OrganizationStatsPanel } from "./OrganizationStatsPanel";
+import { UserCalendarPanel } from "./UserCalendarPanel";
 import { UserFeedPanel } from "./UserFeedPanel";
 import { UserOverviewPanel } from "./UserOverviewPanel";
 import { UserStatsPanel } from "./UserStatsPanel";
@@ -102,6 +103,12 @@ export function WorkspacesScreen() {
         orgId={orgId}
         title="Organization user feed"
         description="Newest-first accounts; membership activity scoped to this organization."
+      />
+
+      <UserCalendarPanel
+        orgId={orgId}
+        title="Organization user calendar"
+        description="Authoritative account days derived from this organization's user feed, shown as a UTC heatmap with avatar-coverage composition."
       />
 
       <CollaborationStatsPanel
