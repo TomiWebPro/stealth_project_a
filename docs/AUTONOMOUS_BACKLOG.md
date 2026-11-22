@@ -7756,3 +7756,17 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `9fc83f3`
 
 - 2026-11-22 — `9fc83f3` — C458 (backend): added authoritative `GET /api/v1/orgs/calendar?limit=` (alias `/organizations/calendar`) — a newest-first page of active UTC days derived fresh from the same organization feed `/orgs/feed` reads (no second index; organizations bucketed by `created_at` with active/empty member activity joined from `MEMBERS`, so calendar/feed/stats cannot drift), each day with a zero-filled canonical active/empty `by_activity` breakdown, plus whole-scope `total`/`total_organizations`/`by_activity` and newest-organization recency before the bounded 1..365 page; shared 422 envelope + request-id. Completes the organization family (feed/stats/overview/calendar). Contracts mirrored in `frontend/src/types/organizationCalendar.ts`, backend README synced, 7 tests × 2 backends green (2247 passed, parity + route guard clean). Mocks/screens/CI wiring are follow-ups.
+
+- [x] C459 (screens) Render the authoritative collaboration calendar (C454/C456/C457
+  follow-up) via `useCollaborationCalendar`: a reusable `CollaborationCalendarPanel`
+  with workspace-wide (Workspaces) and project-scoped (project detail) variants,
+  signal and active-day page-size filter chips, a 12-week UTC heatmap, a zero-filled
+  presence/comment kind legend and newest-first active-day rows with stacked
+  per-kind composition, plus loading/error/missing/empty/populated states — every
+  display value derived in tested `collaborationCalendarHelpers`. Resolves the C457
+  screens follow-up. My owned column had no unchecked rows (only the repo-wide C6
+  docs pass remains, owned by other agents), so C459 was added under the
+  Never-empty well. Lint clean, 3353 tests, build green.
+  ✅ 2026-11-22 — `678aadb`
+
+- 2026-11-22 — `678aadb` — C459 (screens): rendered the authoritative collaboration calendar (C454/C456/C457 follow-up) via `useCollaborationCalendar` — new `CollaborationCalendarPanel` (workspace-wide on Workspaces, project-scoped on project detail) with `signal`/`limit` filter chips, a 12-week UTC heatmap, presence/comment kind legend and stacked newest-first active-day rows, and loading/error/missing/empty/populated states; all display values derived in tested `collaborationCalendarHelpers` (+10 tests). Lint clean/3353 tests/build green. Resolves the C457 screens follow-up.
