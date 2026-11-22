@@ -7592,3 +7592,25 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `8c08f82`
 
 - 2026-11-22 — `8c08f82` — C451 (screens): rendered the authoritative production-pipeline calendar (C446/C448/C449 follow-up) via `usePipelineCalendar` as a reusable `PipelineCalendarPanel` on Projects and project detail with kind/day-size filters, four headline cards, a Sunday-first 12-week heatmap, a zero-filled training/shot/splat kind legend and newest-first stacked active-day rows, plus all five UI states; every display value derived in tested `pipelineCalendarHelpers` that reuse the canonical pipeline-kind and shared calendar helpers so the view cannot drift from the pipeline feed/stats views. Resolves the C449 screens follow-up. Lint clean/3291 tests/build green.
+
+- [x] C452 (mocks) Wire the authoritative search-document calendar API (C450
+  follow-up) end to end: expose `getSearchCalendar` / `useSearchCalendar`
+  atomically across mockApi (feed-derived newest-first UTC-day buckets through
+  `deriveSearchFeed` with an unlimited limit, zero-filled whole-scope/per-day
+  project/asset/conversation `by_kind`, `total`/`total_documents` before the
+  bounded 1..365 `limit` page, newest-document recency with the backend's
+  `(updated_at, kind, id)` tie-break, soft-deleted-asset exclusion, router-style
+  422 for a malformed project id / invalid kind / out-of-range limit,
+  unknown-project 404 + injectable `searchCalendar` failure), the stable
+  `ApiClient` facade, live `httpApiClient`
+  (`GET /search/calendar?project_id=&kind=&limit=`), `queryKeys` and `useQueries`,
+  with a shared `lib/searchCalendar` derivation/validation helper plus
+  derivation/mockApi/live-HTTP/queryKey/failure-domain tests; parity guard
+  extended to both transports (populated/scoped/filtered/limited/empty/404/422
+  cases + surface guard). My owned column had no unchecked rows, so C452 was
+  added under the Never-empty well. Lint clean, 3312 tests (242 files), build
+  green.
+  ✅ 2026-11-22 — `bbf6823`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-22 — `bbf6823` — C452 (mocks): wired the authoritative search-document calendar (C450 follow-up) end to end — `getSearchCalendar`/`useSearchCalendar` across mockApi (feed-derived UTC-day buckets sharing `deriveSearchFeed`, zero-filled whole-scope/per-day project/asset/conversation `by_kind`, `total`/`total_documents` before the bounded page, newest-document recency, soft-deleted-asset exclusion, router-style 422 + unknown-project 404 + injectable `searchCalendar` failure), the stable ApiClient facade, live httpApiClient (`GET /search/calendar`), queryKeys and useQueries, with a shared `lib/searchCalendar` helper and derivation/mock/live-HTTP/queryKey/failure tests plus a two-transport parity guard. Resolves the C450 mocks-transport follow-up; screens rendering + CI live-smoke probe remain follow-ups for those agents. Lint clean/3312 tests/build green.
