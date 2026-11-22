@@ -29,6 +29,7 @@ import { OrchestrationFeedPanel } from "../jobs/OrchestrationFeedPanel";
 import { OrchestrationStatsPanel } from "../jobs/OrchestrationStatsPanel";
 import { PlanOverviewPanel } from "../jobs/PlanOverviewPanel";
 import { RunOverviewPanel } from "../jobs/RunOverviewPanel";
+import { RetryCalendarPanel } from "../jobs/RetryCalendarPanel";
 import { RetryFeedPanel } from "../jobs/RetryFeedPanel";
 import { RetryOverviewPanel } from "../jobs/RetryOverviewPanel";
 import { RetryStatsPanel } from "../jobs/RetryStatsPanel";
@@ -529,6 +530,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project retry stats"
         description="Authoritative job retry metrics scoped to this project."
+      />
+      <RetryCalendarPanel
+        projectId={projectId}
+        title="Project retry calendar"
+        description="Authoritative retry days for this project, with day filters."
       />
       <RetryFeedPanel
         projectId={projectId}
