@@ -7499,3 +7499,23 @@ this file is the execution checklist.
 - 2026-11-22 — `df92db0` — C447 (screens): rendered the authoritative extension-installation calendar (C442/C444/C445 follow-up) via `useExtensionCalendar` as a reusable `ExtensionCalendarPanel` on the Extensions screen with type/status/day-size filters, four headline cards, a Sunday-first 12-week heatmap, a zero-filled capability/ui/provider/runtime/bundle type legend and newest-first stacked active-day rows, plus all five UI states; every display value derived in tested `extensionCalendarHelpers` that reuse the canonical extension-type and shared calendar helpers so the view cannot drift from the extension feed/stats views. Resolves the C444 screens follow-up. Lint clean/3261 tests/build green.
 
 - 2026-11-22 — `79308a6` — C446 (backend): added authoritative `GET /api/v1/pipelines/calendar?project_id=&kind=&limit=` — a newest-first page of active UTC days derived from the same chain feed `/pipelines/feed` reads (no second index), each day with a zero-filled canonical training/shot/splat per-kind breakdown, plus whole-scope day/chain totals and newest-chain recency, with optional `project_id`/`kind` filters and shared 404/422 envelopes; contracts mirrored in TS (`frontend/src/types/pipelineCalendar.ts`), README endpoint list synced, 7 tests × 2 backends green. Mocks/screens/CI wiring is a follow-up. My owned backend column had no unchecked rows, so C446 was added under the Never-empty well.
+
+- [x] C448 (mocks) Wire the authoritative production-pipeline calendar API (C446
+  follow-up) end to end: expose `getPipelineCalendar` / `usePipelineCalendar`
+  atomically across mockApi (feed-derived newest-first UTC-day buckets through
+  `derivePipelineFeed` with an unlimited limit, zero-filled whole-scope/per-day
+  training/shot/splat `by_kind`, `total`/`total_chains` before the bounded 1..365
+  `limit` page, newest-chain `(created_at, chain_id)` recency, router-style 422
+  for a malformed project id / invalid kind / out-of-range limit, unknown-project
+  404 + injectable `pipelineCalendar` failure), the stable `ApiClient` facade,
+  live `httpApiClient` (`GET /pipelines/calendar?project_id=&kind=&limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/pipelineCalendar`
+  derivation/validation helper plus derivation/mockApi/live-HTTP/queryKey/failure-
+  domain tests; parity guard extended to both transports (populated/scoped/
+  filtered/limited/empty/404/422 cases + surface guard). Resolves the C446
+  mocks-transport follow-up and unblocks the C447-deferred screens wiring. My
+  owned column had no unchecked rows, so C448 was added under the Never-empty
+  well. Lint clean, 3282 tests (240 files), build green.
+  ✅ 2026-11-22 — `8ea9f2f`
+
+- 2026-11-22 — `8ea9f2f` — C448 (mocks): wired the authoritative production-pipeline calendar (C446 follow-up) end to end — `getPipelineCalendar`/`usePipelineCalendar` atomically across mockApi (feed-derived UTC-day buckets sharing `derivePipelineFeed`, zero-filled whole-scope/per-day training/shot/splat `by_kind`, `total`/`total_chains` before the bounded page, newest-chain recency, router-style 422 + unknown-project 404 + injectable `pipelineCalendar` failure), the stable ApiClient facade, live httpApiClient (`GET /pipelines/calendar`), queryKeys and useQueries, with a shared `lib/pipelineCalendar` helper and derivation/mock/live-HTTP/queryKey/failure tests plus a two-transport parity guard. Resolves the C446 mocks-transport follow-up; screens rendering + CI live-smoke probe remain follow-ups. Lint clean/3282 tests/build green.
