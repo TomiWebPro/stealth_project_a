@@ -13,6 +13,7 @@ import { ActivityFeedPanel } from "../activity/ActivityFeedPanel";
 import { ActivityOverviewPanel } from "../activity/ActivityOverviewPanel";
 import { ActivityStatsPanel } from "../activity/ActivityStatsPanel";
 import { CommentCalendarPanel } from "../comments/CommentCalendarPanel";
+import { CommentDomainOverviewPanel } from "../comments/CommentDomainOverviewPanel";
 import { CommentFeedPanel } from "../comments/CommentFeedPanel";
 import { CommentOverviewPanel } from "../comments/CommentOverviewPanel";
 import { CommentStatsPanel } from "../comments/CommentStatsPanel";
@@ -274,6 +275,10 @@ export function HomeScreen() {
         <CommentOverviewPanel
           title="Workspace comment overview"
           description="Select any comment to inspect its identity, reference and whole-project comment activity."
+        />
+        <CommentDomainOverviewPanel
+          title="Workspace comment domain overview"
+          description="Authoritative comment counts, breakdowns and newest comments across every project in the workspace."
         />
         <AssetStatsPanel
           title="Workspace asset stats"

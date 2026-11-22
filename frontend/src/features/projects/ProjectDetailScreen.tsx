@@ -10,6 +10,7 @@ import { ActivityCalendarPanel } from "../activity/ActivityCalendarPanel";
 import { ActivityOverviewPanel } from "../activity/ActivityOverviewPanel";
 import { ActivityStatsPanel } from "../activity/ActivityStatsPanel";
 import { CommentCalendarPanel } from "../comments/CommentCalendarPanel";
+import { CommentDomainOverviewPanel } from "../comments/CommentDomainOverviewPanel";
 import { CommentFeedPanel } from "../comments/CommentFeedPanel";
 import { CommentOverviewPanel } from "../comments/CommentOverviewPanel";
 import { CommentStatsPanel } from "../comments/CommentStatsPanel";
@@ -502,6 +503,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project comment overview"
         description="Select any project comment to inspect its identity, reference and comment activity."
+      />
+      <CommentDomainOverviewPanel
+        projectId={projectId}
+        title="Project comment domain overview"
+        description="Authoritative comment counts, breakdowns and newest comments scoped to this project."
       />
       <PipelineStatsPanel
         projectId={projectId}
