@@ -8736,3 +8736,26 @@ this file is the execution checklist.
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
 - 2026-11-22 — `eba6f89` — C506 (mocks): wired the authoritative upload-domain overview (C504 follow-up) end to end — `getUploadDomainOverview`/`useUploadDomainOverview` across mockApi (stats/feed-shared derivation reusing `deriveUploadStats` + `deriveUploadFeed` over the shared upload/project seeds with only `recent_uploads` paged, router-style 422 + normalized 404 + injectable `uploadDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /uploads/overview`), `queryKeys` and `useQueries`, with a shared `lib/uploadDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean/3780 tests/build green. Resolves the C504 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
+
+- [x] C507 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  upload-domain overview endpoint from C504/C506
+  (`GET /api/v1/uploads/overview?project_id=&recent_limit=`), the CI follow-up to
+  the newest live-wired `/api/v1` URL. Reuses the upload ticket issued in the
+  upload-feed probe and re-fetches `/uploads/stats` + `/uploads/feed` for
+  agreement; probes the full snapshot shape, whole-scope counts/breakdowns/
+  recency and their exact stats agreement, zero-filled pending/complete status
+  buckets, the recent-uploads page shape + feed agreement + newest-first recency,
+  the derived on-demand ticket, the `recent_limit` page-only bound, the project
+  scope, the request-id header and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes (malformed id + invalid limit 0/51). No unchecked
+  CI row remained (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C507 was added under the Never-empty well; resolves the C504/C506
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a
+  real ASGI server on a dynamically chosen free port (1459 checks OK, 15 new
+  uploads/overview checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); both suites green (frontend lint clean/3780
+  tests/build, backend pytest 2391). Screens upload-domain-overview rendering
+  remains a screens follow-up.
+  ✅ 2026-11-22 — `c337026`
+
+- 2026-11-22 — `c337026` — C507 (CI): extended the live-mode HTTP smoke job with the authoritative upload-domain overview (`GET /api/v1/uploads/overview?project_id=&recent_limit=`, C504/C506 follow-up), reusing the on-demand ticket issued in the upload-feed probe and re-fetching `/uploads/stats` + `/uploads/feed` for agreement; probes the full snapshot/count/breakdown shapes, exact stats agreement, zero-filled pending/complete buckets, the recent-uploads page shape + feed agreement + newest-first recency, the derived on-demand ticket, the `recent_limit` page-only bound, the project scope, request-id and shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1459 checks OK, 15 new checks, exit 0) with YAML parse + actionlint clean; both suites green. Resolves the C504/C506 CI live-smoke follow-up; screens rendering remains a screens follow-up.
