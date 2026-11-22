@@ -7453,3 +7453,25 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `50236cf`
 
 - 2026-11-22 — `50236cf` — C445 (CI): extended the live-mode HTTP smoke job with the authoritative extension-installation calendar endpoint (`GET /api/v1/extensions/calendar?type=&status=&limit=`, C442/C444 follow-up). Reuses the on-demand installed extension, re-fetches `/extensions/feed` for agreement, and probes the snapshot shape, zero-filled canonical `by_type` breakdown + `total_extensions` partition, active-day shapes/ordering/invariants, feed agreement, `type`/`status` filters, `limit` page bound and 422 envelopes (invalid type/status/limit) with request-id. Verified the exact embedded smoke script against a real ASGI server (18 new checks OK) with YAML parse + actionlint clean; frontend lint/3252 tests/build and backend pytest (2189) green.
+
+- [x] C446 (backend) Authoritative production-pipeline calendar API:
+  `GET /api/v1/pipelines/calendar?project_id=&kind=&limit=` derives a newest-first
+  page of active UTC calendar days from the same authoritative chain feed
+  `/pipelines/feed` reads (no second index; LoRA/shot/splat chains bucketed by their
+  `created_at`, so the calendar agrees with the feed and `/pipelines/stats`) — each
+  day with an ISO date, chain count and a zero-filled canonical training/shot/splat
+  per-kind breakdown, plus whole-scope day/chain totals, an overall `by_kind` and
+  newest-chain recency; only active days emitted, newest-first ISO ordering and
+  `total`/`total_chains` before the bounded 1..365 `limit` page; optional
+  `project_id` (unknown → shared 404 `project_not_found`, malformed → shared 422)
+  and `kind` filters with request-id on all paths. `PipelineCalendar`/
+  `PipelineCalendarDay`/`PipelineCalendarKindCount` mirrored in
+  `frontend/src/types/pipelineCalendar.ts` + exported from the types index, README
+  endpoint list synced, 7 tests × 2 storage backends green (contract parity +
+  route-surface guard + frontend tsc clean). Mocks/screens/CI wiring of the
+  calendar is a follow-up. My owned backend column had no unchecked items (only
+  the repo-wide C6 docs pass remains, owned by other agents), so C446 was added
+  under the Never-empty well.
+  ✅ 2026-11-22 — `79308a6`
+
+- 2026-11-22 — `79308a6` — C446 (backend): added authoritative `GET /api/v1/pipelines/calendar?project_id=&kind=&limit=` — a newest-first page of active UTC days derived from the same chain feed `/pipelines/feed` reads (no second index), each day with a zero-filled canonical training/shot/splat per-kind breakdown, plus whole-scope day/chain totals and newest-chain recency, with optional `project_id`/`kind` filters and shared 404/422 envelopes; contracts mirrored in TS (`frontend/src/types/pipelineCalendar.ts`), README endpoint list synced, 7 tests × 2 backends green. Mocks/screens/CI wiring is a follow-up. My owned backend column had no unchecked rows, so C446 was added under the Never-empty well.
