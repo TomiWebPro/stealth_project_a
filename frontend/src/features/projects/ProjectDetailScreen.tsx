@@ -42,6 +42,7 @@ import { MessageStatsPanel } from "../chat/MessageStatsPanel";
 import { AuditFeedPanel } from "../lineage/AuditFeedPanel";
 import { OperationExecutionStatsPanel } from "../operations/OperationExecutionStatsPanel";
 import { OperationJobFeedPanel } from "../operations/OperationJobFeedPanel";
+import { LineageCalendarPanel } from "../lineage/LineageCalendarPanel";
 import { LineageFeedPanel } from "../lineage/LineageFeedPanel";
 import { LineageGraph } from "../lineage/LineageGraph";
 import { LineageOverviewPanel } from "../lineage/LineageOverviewPanel";
@@ -378,6 +379,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project lineage feed"
         description="Newest-first typed asset relationships scoped to this project."
+      />
+      <LineageCalendarPanel
+        projectId={projectId}
+        title="Project lineage calendar"
+        description="Authoritative relationship days for this project, shown as a UTC heatmap with per-day composition."
       />
       <LineageOverviewPanel
         projectId={projectId}

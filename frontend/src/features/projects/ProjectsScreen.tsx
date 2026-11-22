@@ -11,6 +11,7 @@ import { ChainOverviewPanel } from "./ChainOverviewPanel";
 import { formatProjectUpdatedAt } from "./helpers";
 import { PipelineFeedPanel } from "./PipelineFeedPanel";
 import { PipelineStatsPanel } from "./PipelineStatsPanel";
+import { LineageCalendarPanel } from "../lineage/LineageCalendarPanel";
 import { LineageFeedPanel } from "../lineage/LineageFeedPanel";
 import { LineageOverviewPanel } from "../lineage/LineageOverviewPanel";
 import { LineageStatsPanel } from "../lineage/LineageStatsPanel";
@@ -116,6 +117,11 @@ export function ProjectsScreen() {
       <LineageFeedPanel
         title="Workspace asset lineage"
         description="Newest-first typed asset relationships across every project in the workspace."
+      />
+
+      <LineageCalendarPanel
+        title="Workspace lineage calendar"
+        description="Authoritative relationship days derived from the workspace lineage feed, shown as a UTC heatmap."
       />
 
       <LineageOverviewPanel
