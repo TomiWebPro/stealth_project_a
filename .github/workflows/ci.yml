@@ -11624,6 +11624,171 @@ jobs:
                     and bool(scbltbody.get("error", {}).get("request_id")),
                     scal_bad_limit_res.text)
 
+          # Authoritative collaboration calendar (C454/C456) is the newest live-wired
+          # /api/v1 URL the client calls (getCollaborationCalendar):
+          # GET /collaboration/calendar?project_id=&signal=&limit=. Re-fetch
+          # /collaboration/feed (limit 200) so the derived active UTC days agree with
+          # the same store state — the presence signal and comment seeded in the
+          # collaboration-feed/comment-feed probes above give it real items. Probe
+          # the snapshot shape, the zero-filled canonical presence/comment by_kind
+          # breakdown + total_signals partition, active-day shapes/ordering/invariants,
+          # agreement with the feed, the signal filter, the optional project scope,
+          # the limit page bound and the shared 404/422 envelopes with request-id.
+          colcal_kinds = {"presence", "comment"}
+          colcal_feed = httpx.get(
+              f"{base}/collaboration/feed", params={"limit": 200}, timeout=5)
+          colcalfbody = colcal_feed.json() if colcal_feed.status_code == 200 else {}
+          colcal = httpx.get(f"{base}/collaboration/calendar", timeout=5)
+          colcalbody = colcal.json() if colcal.status_code == 200 else {}
+          check("collaboration/calendar 200 snapshot shape",
+                colcal.status_code == 200 and all(
+                    k in colcalbody for k in ("days", "total", "total_signals",
+                                              "by_kind", "newest_signal_at", "generated_at"))
+                and isinstance(colcalbody.get("days"), list)
+                and isinstance(colcalbody.get("total"), int) and colcalbody.get("total", -1) >= 0
+                and isinstance(colcalbody.get("total_signals"), int)
+                and colcalbody.get("total_signals", -1) >= 0
+                and isinstance(colcalbody.get("by_kind"), list)
+                and bool(colcalbody.get("generated_at")),
+                colcal.text)
+          check("collaboration/calendar by_kind breakdown shapes",
+                colcal.status_code == 200
+                and all(isinstance(k, dict) and k.get("kind") in colcal_kinds
+                        and isinstance(k.get("count"), int) and k.get("count", -1) >= 0
+                        for k in colcalbody.get("by_kind", [])),
+                colcal.text)
+          check("collaboration/calendar by_kind zero-filled canonical kinds",
+                colcal.status_code == 200
+                and {k.get("kind") for k in colcalbody.get("by_kind", [])} == colcal_kinds
+                and len(colcalbody.get("by_kind", [])) == len(colcal_kinds),
+                colcal.text)
+          check("collaboration/calendar by_kind partitions total_signals",
+                colcal.status_code == 200
+                and sum(k.get("count", 0) for k in colcalbody.get("by_kind", []))
+                    == colcalbody.get("total_signals"),
+                colcal.text)
+          check("collaboration/calendar day shapes",
+                colcal.status_code == 200
+                and all(isinstance(day, dict) and isinstance(day.get("date"), str)
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_kind"), list)
+                        and all(isinstance(k, dict) and k.get("kind") in colcal_kinds
+                                for k in day.get("by_kind", []))
+                        for day in colcalbody.get("days", [])),
+                colcal.text)
+          check("collaboration/calendar day by_kind partitions count",
+                colcal.status_code == 200
+                and all(sum(k.get("count", 0) for k in day.get("by_kind", []))
+                        == day.get("count") for day in colcalbody.get("days", [])),
+                colcal.text)
+          colcal_dates = [day.get("date") for day in colcalbody.get("days", [])]
+          check("collaboration/calendar days newest-first",
+                colcal_dates == sorted(colcal_dates, reverse=True),
+                colcal.text)
+          check("collaboration/calendar totals invariants",
+                colcal.status_code == 200
+                and colcalbody.get("total") == len(colcalbody.get("days", []))
+                and sum(day.get("count", 0) for day in colcalbody.get("days", []))
+                    == colcalbody.get("total_signals"),
+                colcal.text)
+          check("collaboration/calendar agrees with feed total",
+                colcal.status_code == 200 and colcal_feed.status_code == 200
+                and colcalbody.get("total_signals") == colcalfbody.get("total"),
+                colcal.text)
+          check("collaboration/calendar newest-signal recency",
+                colcal.status_code == 200 and colcal_feed.status_code == 200
+                and colcalbody.get("newest_signal_at")
+                    == max((i.get("occurred_at") for i in colcalfbody.get("items", [])),
+                           default=None),
+                colcal.text)
+          check("collaboration/calendar derives active days",
+                colcal.status_code == 200 and colcalbody.get("total", 0) >= 1
+                and colcalbody.get("total_signals", 0) >= 2
+                and len(colcalbody.get("days", [])) >= 1,
+                colcal.text)
+          check("collaboration/calendar request-id header",
+                "x-request-id" in {k.lower() for k in colcal.headers},
+                str(dict(colcal.headers)))
+          colcal_limited = httpx.get(
+              f"{base}/collaboration/calendar", params={"limit": 1}, timeout=5)
+          colcalb_limited = colcal_limited.json() if colcal_limited.status_code == 200 else {}
+          check("collaboration/calendar limit=1 page bound",
+                colcal_limited.status_code == 200 and len(colcalb_limited.get("days", [])) <= 1
+                and colcalb_limited.get("total") == colcalbody.get("total")
+                and colcalb_limited.get("total_signals") == colcalbody.get("total_signals"),
+                colcal_limited.text)
+          colcal_signal = httpx.get(
+              f"{base}/collaboration/calendar", params={"signal": "comment"}, timeout=5)
+          colcb_sig = colcal_signal.json() if colcal_signal.status_code == 200 else {}
+          colcal_signal_feed = httpx.get(
+              f"{base}/collaboration/feed", params={"signal": "comment", "limit": 200}, timeout=5)
+          colcsfb = colcal_signal_feed.json() if colcal_signal_feed.status_code == 200 else {}
+          check("collaboration/calendar signal=comment filter 200",
+                colcal_signal.status_code == 200
+                and 0 <= colcb_sig.get("total_signals", -1) <= colcalbody.get("total_signals", 0)
+                and colcb_sig.get("total_signals") == colcsfb.get("total")
+                and sum(k.get("count", 0) for k in colcb_sig.get("by_kind", []))
+                    == colcb_sig.get("total_signals")
+                and all(k.get("count") == 0 for k in colcb_sig.get("by_kind", [])
+                        if k.get("kind") != "comment")
+                and all(sum(k.get("count", 0) for k in day.get("by_kind", [])
+                            if k.get("kind") != "comment") == 0
+                        for day in colcb_sig.get("days", [])),
+                colcal_signal.text)
+          if project_id:
+              colcal_scoped = httpx.get(
+                  f"{base}/collaboration/calendar", params={"project_id": project_id}, timeout=5)
+              colsb = colcal_scoped.json() if colcal_scoped.status_code == 200 else {}
+              colcal_scoped_feed = httpx.get(
+                  f"{base}/collaboration/feed",
+                  params={"project_id": project_id, "limit": 200}, timeout=5)
+              colsfb = colcal_scoped_feed.json() if colcal_scoped_feed.status_code == 200 else {}
+              check("collaboration/calendar project scope 200",
+                    colcal_scoped.status_code == 200
+                    and 0 <= colsb.get("total_signals", -1) <= colcalbody.get("total_signals", 0)
+                    and colsb.get("total_signals") == colsfb.get("total")
+                    and sum(k.get("count", 0) for k in colsb.get("by_kind", []))
+                        == colsb.get("total_signals"),
+                    colcal_scoped.text)
+          else:
+              check("collaboration/calendar project scope setup", False,
+                    "could not obtain a project id")
+          colcal_missing = httpx.get(
+              f"{base}/collaboration/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          col404body = colcal_missing.json() if colcal_missing.status_code == 404 else {}
+          check("collaboration/calendar 404 shared envelope",
+                colcal_missing.status_code == 404
+                and col404body.get("error", {}).get("code") == "project_not_found"
+                and bool(col404body.get("error", {}).get("request_id")),
+                colcal_missing.text)
+          colcal_bad = httpx.get(
+              f"{base}/collaboration/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          colbadbody = colcal_bad.json() if colcal_bad.status_code == 422 else {}
+          check("collaboration/calendar 422 malformed id envelope",
+                colcal_bad.status_code == 422
+                and colbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(colbadbody.get("error", {}).get("request_id")),
+                colcal_bad.text)
+          colcal_bad_signal = httpx.get(
+              f"{base}/collaboration/calendar", params={"signal": "mystery"}, timeout=5)
+          colbsbody = colcal_bad_signal.json() if colcal_bad_signal.status_code == 422 else {}
+          check("collaboration/calendar 422 invalid signal envelope",
+                colcal_bad_signal.status_code == 422
+                and colbsbody.get("error", {}).get("code") == "validation_error"
+                and bool(colbsbody.get("error", {}).get("request_id")),
+                colcal_bad_signal.text)
+          for colcal_bad_limit in (0, 366):
+              colcal_bad_limit_res = httpx.get(
+                  f"{base}/collaboration/calendar", params={"limit": colcal_bad_limit}, timeout=5)
+              colbltbody = (colcal_bad_limit_res.json()
+                            if colcal_bad_limit_res.status_code == 422 else {})
+              check(f"collaboration/calendar 422 invalid limit {colcal_bad_limit} envelope",
+                    colcal_bad_limit_res.status_code == 422
+                    and colbltbody.get("error", {}).get("code") == "validation_error"
+                    and bool(colbltbody.get("error", {}).get("request_id")),
+                    colcal_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
