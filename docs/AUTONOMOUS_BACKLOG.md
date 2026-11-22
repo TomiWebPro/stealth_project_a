@@ -7330,3 +7330,33 @@ this file is the execution checklist.
   so C440 was added under the Never-empty well. Lint clean, 3228 tests, build green.
   ✅ 2026-11-22 — `9fe97be`
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-22 — `3e874db` — C441 (CI): extended the live-mode HTTP smoke job with the authoritative membership calendar endpoint from C439/C440 (`GET /api/v1/memberships/calendar?org_id=&role=&limit=`), the CI follow-up to the newest live-wired `/api/v1` URL. Re-fetches `/memberships/feed` (limit 200) so the agreement checks see the same store state, then probes the snapshot shape (all six fields with types), the zero-filled canonical owner/admin/member/viewer `by_role` breakdown and its `total_memberships` partition, active-day shapes (ISO date, count, zero-filled per-day `by_role`) with per-day partition + newest-first ISO-date ordering and the `total == len(days)` / `sum(day.count) == total_memberships` invariants, agreement with the feed (`total_memberships == /memberships/feed.total`, `newest_membership_at == max(feed joined_at)`), derived active days, the `limit=1` page bound (totals unchanged), the `role` filter (agrees with the same filtered feed and zero-fills the other roles), the optional `org_id` scope (an unknown-but-valid org yields a zero-filled 200, matching the feed) and the shared 422 `validation_error` envelopes (malformed org id + invalid role + invalid limit 0/366) with request-id — keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by other agents), so C441 was added under the Never-empty well; resolves the C440 CI live-smoke follow-up. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1198 checks OK, 21 new memberships/calendar checks, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/3228 tests/build, backend pytest 2175). Screens membership-calendar rendering remains a screens follow-up.
+  ✅ 2026-11-22 — `3e874db`
+
+- [x] C441 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  membership calendar endpoint from C439/C440
+  (`GET /api/v1/memberships/calendar?org_id=&role=&limit=`): re-fetch
+  `/memberships/feed` (limit 200) so the agreement checks see the same store
+  state, then probe the snapshot shape (all six fields with types), the
+  zero-filled canonical owner/admin/member/viewer `by_role` breakdown and its
+  `total_memberships` partition, active-day shapes (ISO date, count, zero-filled
+  per-day `by_role`) with per-day partition + newest-first ISO-date ordering and
+  the `total == len(days)` / `sum(day.count) == total_memberships` invariants,
+  agreement with the feed (`total_memberships == /memberships/feed.total`,
+  `newest_membership_at == max(feed joined_at)`), derived active days, the
+  `limit=1` page bound (totals unchanged), the `role` filter (agrees with the
+  same filtered feed and zero-fills the other roles), the optional `org_id`
+  scope (unknown-but-valid → zero-filled 200) and the shared 422
+  `validation_error` envelopes (malformed org id + invalid role + invalid limit
+  0/366) with request-id — keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C441 was added under the Never-empty well; resolves the C440 CI live-smoke
+  follow-up. Verified the exact embedded smoke script against a real ASGI server
+  on a dynamically chosen free port (1198 checks OK, 21 new memberships/calendar
+  checks, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no
+  findings); both suites green (frontend lint clean/3228 tests/build, backend
+  pytest 2175). Screens membership-calendar rendering remains a screens
+  follow-up.
+  ✅ 2026-11-22 — `3e874db`
