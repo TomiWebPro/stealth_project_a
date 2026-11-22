@@ -8560,3 +8560,30 @@ this file is the execution checklist.
 
 - 2026-11-22 — `d62451f` — C498 (mocks): wired the authoritative version-domain overview (C496 follow-up) end to end — `getVersionDomainOverview`/`useVersionDomainOverview` across mockApi (stats/feed-shared derivation over the shared version/asset/project seeds, only `recent_versions` paged, router-style 422 + normalized 404 + injectable `versionDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /versions/overview?project_id=&recent_limit=`), `queryKeys` and `useQueries`, with a shared `lib/versionDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean/3703 tests/build green. Resolves the C496 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
 
+- [x] C499 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  version-domain overview endpoint from C496/C498
+  (`GET /api/v1/versions/overview?project_id=&recent_limit=`): reuse the
+  on-demand registered asset — which carries the v1 from registration plus the
+  v2 appended in the versions/stats probe — then probe the full snapshot shape
+  (`counts`/`by_version`/`by_project`/`recent_versions`/`newest_version_at`/
+  `generated_at`), the count block (`total_versions >= 2`, `total_assets >= 1`,
+  `revisions >= 1`), breakdown shapes and zero-filled-safe buckets, the exact
+  agreement of counts/breakdowns/recency with a fresh `/versions/stats` probe
+  and of `recent_versions` with a fresh `/versions/feed` page, newest-first
+  `(created_at, asset_id, version)` recency, the derived on-demand asset's v2
+  record, the `recent_limit` page-only bound (page <= 1 with counts/breakdowns/
+  recency unchanged), the optional `project_id` scope with scoped stats
+  agreement, the request-id header and the shared 404 `project_not_found` /
+  422 `validation_error` envelopes (malformed id + invalid limit 0/51),
+  keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live`
+  client calls as the repo grows. No unchecked CI row remained, so C499 was
+  added under the Never-empty well; resolves the C496/C498 CI live-smoke
+  follow-up. Verified the exact embedded smoke script against a real ASGI
+  server on a dynamically chosen free port (all checks OK, exit 0) with YAML
+  parse + actionlint v1.7.12 (`-shellcheck=`); both suites green (frontend
+  lint clean/3703 tests/build, backend pytest 2367).
+  ✅ 2026-11-22 — `503903f`
+  Screens version-domain overview rendering remains a screens follow-up.
+
+- 2026-11-22 — `503903f` — C499 (CI): extended the live-mode HTTP smoke job with the authoritative version-domain overview (`GET /api/v1/versions/overview?project_id=&recent_limit=`, C496/C498 follow-up), reusing the on-demand registered asset (v1 + appended v2) and re-fetching `/versions/stats` + `/versions/feed` for agreement; probes the full snapshot/count/breakdown shapes, exact stats and feed agreement, newest-first recency, the derived v2 record, the `recent_limit` page-only bound, the project scope, request-id and shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (all checks OK, exit 0) with YAML parse + actionlint clean; both suites green (frontend lint clean/3703 tests/build, backend pytest 2367). Resolves the C496/C498 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
