@@ -7663,3 +7663,24 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `20b0617`
 
 - 2026-11-22 — `20b0617` — C454 (backend): added authoritative `GET /api/v1/collaboration/calendar?project_id=&signal=&limit=` — a newest-first page of active UTC calendar days derived fresh from the same presence/comment projection as `/collaboration/feed` (no second index; bucketed by unified `occurred_at`, so the calendar, feed and stats cannot drift), each day with an ISO date, signal count and a zero-filled canonical presence/comment `by_kind`, plus whole-scope `total`/`total_signals`/`by_kind` before the bounded 1..365 page and newest-signal recency; optional project/signal scopes, shared 404/422 envelopes + request-id. Completes the collaboration family (feed/stats/overview/calendar). Contracts mirrored in `frontend/src/types/collaborationCalendar.ts`, README synced, 7 tests × 2 backends green (2233 passed, contract parity + route guard clean). Mocks/screens/CI wiring are follow-ups.
+
+- [x] C455 (screens) Render the authoritative search-document calendar (C450/C452/
+  C453 follow-up) via `useSearchCalendar`: a reusable `SearchCalendarPanel` on
+  Home (workspace-wide) and project detail (project-scoped) with kind and
+  active-day page-size filter chips wired to the endpoint's `kind`/`limit` params,
+  four zero-filled headline cards (active days, total documents, busiest day,
+  newest document), a UTC Sunday-first 12-week heatmap with intensity legend, a
+  zero-filled project/asset/conversation kind legend and newest-first active-day
+  rows with stacked per-kind composition bars, plus loading/error/missing/empty/
+  populated states — every display value derived in tested
+  `searchCalendarHelpers` cases that reuse the canonical search-kind labels/tones
+  from `searchStatsHelpers` and the shared heatmap palette/day labels from
+  `activityCalendarHelpers`, so the view cannot drift from the search feed/stats
+  views; read-only (no calendar-day detail route), no new route was added.
+  Resolves the C453 screens follow-up. My owned column had no unchecked rows
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C455 was
+  added under the Never-empty well. Lint clean, 3321 tests (243 files), build
+  green.
+  ✅ 2026-11-22 — `723ada4`
+
+- 2026-11-22 — `723ada4` — C455 (screens): rendered the authoritative search-document calendar (C450/C452/C453 follow-up) via `useSearchCalendar` as a reusable `SearchCalendarPanel` on Home and project detail with kind/day-size filters, four headline cards, a Sunday-first 12-week heatmap, a zero-filled project/asset/conversation kind legend and newest-first stacked active-day rows, plus all five UI states; every display value derived in tested `searchCalendarHelpers` that reuse the canonical search-kind labels/tones and shared calendar helpers so the view cannot drift from the search feed/stats views. Resolves the C453 screens follow-up. Lint clean/3321 tests/build green.
