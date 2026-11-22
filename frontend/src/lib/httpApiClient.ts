@@ -16,6 +16,8 @@ import { activityOverviewQueryParams } from "./activityOverview";
 import type { ActivityOverviewOptions } from "./activityOverview";
 import { activityStatsQueryParams } from "./activityStats";
 import type { ActivityStatsOptions } from "./activityStats";
+import { activityDomainOverviewQueryParams } from "./activityDomainOverview";
+import type { ActivityDomainOverviewOptions } from "./activityDomainOverview";
 import { assetCalendarQueryParams } from "./assetCalendar";
 import type { AssetCalendarOptions } from "./assetCalendar";
 import { assetDomainOverviewQueryParams } from "./assetDomainOverview";
@@ -241,6 +243,7 @@ import { versionStatsQueryParams } from "./versionStats";
 import type { VersionStatsOptions } from "./versionStats";
 import type {
   ActivityCalendar,
+  ActivityDomainOverview,
   ActivityFeed,
   ActivityOverview,
   ActivityStats,
@@ -560,6 +563,16 @@ export function createHttpApiClient(
     /** The backend derives the daily activity calendar; the live transport forwards it. */
     getActivityCalendar(options?: ActivityCalendarOptions): Promise<ActivityCalendar> {
       return request<ActivityCalendar>("/activity/calendar", activityCalendarQueryParams(options));
+    },
+
+    /** Authoritative activity-domain dashboard snapshot from GET /activity/overview (unknown project 404s surface to the hook). */
+    getActivityDomainOverview(
+      options?: ActivityDomainOverviewOptions,
+    ): Promise<ActivityDomainOverview> {
+      return request<ActivityDomainOverview>(
+        "/activity/overview",
+        activityDomainOverviewQueryParams(options),
+      );
     },
 
     /** The backend derives the unified timeline; the live transport forwards it. */

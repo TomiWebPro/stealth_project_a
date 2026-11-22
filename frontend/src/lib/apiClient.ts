@@ -1,5 +1,6 @@
 import type { ActivityOptions } from "./activity";
 import type { ActivityCalendarOptions } from "./activityCalendar";
+import type { ActivityDomainOverviewOptions } from "./activityDomainOverview";
 import type { ActivityOverviewOptions } from "./activityOverview";
 import type { ActivityStatsOptions } from "./activityStats";
 import type { AssetCalendarOptions } from "./assetCalendar";
@@ -121,6 +122,7 @@ import type { VersionFeedOptions } from "./versionFeed";
 import type { VersionStatsOptions } from "./versionStats";
 import type {
   ActivityCalendar,
+  ActivityDomainOverview,
   ActivityFeed,
   ActivityOverview,
   ActivityStats,
@@ -282,6 +284,15 @@ export interface ApiClient {
    * surfaces a normalized 404 `ApiError` on both transports (C382).
    */
   getActivityCalendar(options?: ActivityCalendarOptions): Promise<ActivityCalendar>;
+  /**
+   * Authoritative activity-domain dashboard snapshot (whole-scope event/participant
+   * counts, zero-filled per-kind/per-project breakdowns, whole-scope recency and a
+   * bounded newest-first recent-event page) from `/activity/overview`, optionally
+   * project-scoped (C513).
+   */
+  getActivityDomainOverview(
+    options?: ActivityDomainOverviewOptions,
+  ): Promise<ActivityDomainOverview>;
   /**
    * Authoritative unified workspace timeline from `/timeline`, optionally scoped
    * by kind/project and bounded by limit. An unknown `projectId` scope surfaces a
@@ -954,6 +965,7 @@ export const mockApiClient: ApiClient = {
   getHomeSummary: mockApi.fetchHomeSummary,
   getActivity: mockApi.fetchActivity,
   getActivityCalendar: mockApi.fetchActivityCalendar,
+  getActivityDomainOverview: mockApi.fetchActivityDomainOverview,
   getTimeline: mockApi.fetchTimeline,
   getTimelineCalendar: mockApi.fetchTimelineCalendar,
   getTimelineStats: mockApi.fetchTimelineStats,

@@ -23,6 +23,11 @@ import {
 } from "./activityOverview";
 import type { ActivityOverviewOptions } from "./activityOverview";
 import { deriveActivityStats, validateActivityStatsArgs } from "./activityStats";
+import {
+  deriveActivityDomainOverview,
+  validateActivityDomainOverviewArgs,
+} from "./activityDomainOverview";
+import type { ActivityDomainOverviewOptions } from "./activityDomainOverview";
 import { filterAuditTrail } from "./audit";
 import type { AuditQuery } from "./audit";
 import { mockApiClient } from "./apiClient";
@@ -449,6 +454,42 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveActivityCalendar(ASSETS, JOBS, COMMENTS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative activity-domain overview combines the same stats/feed
+  // projections as the live `/activity/overview` endpoint from the shared
+  // asset/job/comment seeds; mirror its 422 validation, unknown-project 404 and
+  // repository derivation so live and mock agree exactly (C513). Only
+  // `recent_events` is bounded by `recent_limit`; counts/breakdowns/recency stay
+  // whole-scope.
+  if (path === "/activity/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: ActivityDomainOverviewOptions = {
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateActivityDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (options.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+      return NOT_FOUND;
+    }
+    return deriveActivityDomainOverview(
+      ASSETS,
+      JOBS,
+      COMMENTS,
+      REFERENCE_NOW,
+      options,
+    );
   }
 
   // Authoritative activity statistics reuse the same feed derivation over the
@@ -3974,6 +4015,19 @@ describe("live vs mock transport parity", () => {
       ["getJobCalendar limited", (api) => api.getJobCalendar({ limit: 2 })],
       ["getActivityStats", (api) => api.getActivityStats()],
       ["getActivityStats scoped", (api) => api.getActivityStats({ projectId: filmId })],
+      ["getActivityDomainOverview", (api) => api.getActivityDomainOverview()],
+      [
+        "getActivityDomainOverview scoped",
+        (api) => api.getActivityDomainOverview({ projectId: filmId }),
+      ],
+      [
+        "getActivityDomainOverview limited",
+        (api) => api.getActivityDomainOverview({ recentLimit: 1 }),
+      ],
+      [
+        "getActivityDomainOverview scoped and limited",
+        (api) => api.getActivityDomainOverview({ projectId: filmId, recentLimit: 2 }),
+      ],
       ["getActivityOverview", (api) => api.getActivityOverview(activityOverviewEventId)],
       [
         "getActivityOverview limited",
@@ -4786,6 +4840,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getActivityStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getActivityStats({ projectId: emptyId }),
+    );
+    expect(await live.getActivityDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getActivityDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getTimeline({ projectId: emptyId })).toEqual(
       await mockApiClient.getTimeline({ projectId: emptyId }),
@@ -7226,6 +7283,27 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockTagDomain404).toMatchObject({ status: 404, code: "not_found" });
     expect(liveTagDomain404).toMatchObject({ status: 404, code: "not_found" });
+    // Both reject a malformed activity-domain-overview project id / out-of-range
+    // recent limit with the same 422 envelope, and an unknown project with the
+    // same 404 (C513).
+    for (const bad of [{ projectId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockActivityDomainErr, liveActivityDomainErr] = await Promise.all([
+        mockApiClient.getActivityDomainOverview(bad).catch((cause) => cause),
+        live.getActivityDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockActivityDomainErr).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveActivityDomainErr).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    const [mockActivityDomain404, liveActivityDomain404] = await Promise.all([
+      mockApiClient
+        .getActivityDomainOverview({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+      live
+        .getActivityDomainOverview({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+    ]);
+    expect(mockActivityDomain404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveActivityDomain404).toMatchObject({ status: 404, code: "not_found" });
     // Both reject a malformed message-calendar conversation/project id, an
     // invalid role or an out-of-range day limit with the same 422 envelope (C414).
     for (const bad of [
@@ -7570,6 +7648,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getHomeSummary).toBe("function");
     expect(typeof typed.getActivity).toBe("function");
     expect(typeof typed.getActivityCalendar).toBe("function");
+    expect(typeof typed.getActivityDomainOverview).toBe("function");
     expect(typeof typed.getTimeline).toBe("function");
     expect(typeof typed.getTimelineCalendar).toBe("function");
     expect(typeof typed.getTimelineStats).toBe("function");

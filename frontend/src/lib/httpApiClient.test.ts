@@ -7363,6 +7363,71 @@ describe("createHttpApiClient upload-domain overview (C504)", () => {
   });
 });
 
+describe("createHttpApiClient activity-domain overview (C513)", () => {
+  const project = "22222222-2222-4222-8222-222222222222";
+  const overview = {
+    counts: { total_events: 4, total_participants: 2 },
+    by_kind: [
+      { kind: "asset", count: 1 },
+      { kind: "publish", count: 1 },
+      { kind: "job", count: 1 },
+      { kind: "comment", count: 1 },
+    ],
+    by_project: [{ project_id: project, events: 4, participants: 2 }],
+    recent_events: [
+      {
+        id: "comment-1",
+        kind: "comment",
+        project_id: project,
+        actor_id: "user-1",
+        label: "Commented on a project",
+        detail: "hello",
+        timestamp: "2026-01-02T09:00:00Z",
+        tone: "accent",
+      },
+    ],
+    newest_event_at: "2026-01-02T09:00:00Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /activity/overview with scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/activity/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getActivityDomainOverview({ projectId: project, recentLimit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/activity/overview`);
+    expect(url.searchParams.get("project_id")).toBe(project);
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/activity/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getActivityDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid project id." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getActivityDomainOverview({ projectId: "bad" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid project id.",
+    });
+  });
+});
+
 describe("createHttpApiClient tag-domain overview (C509)", () => {
   const project = "22222222-2222-4222-8222-222222222222";
   const overview = {

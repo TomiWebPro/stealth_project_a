@@ -11,6 +11,7 @@ import type { TimelineOverviewOptions } from "../lib/timelineOverview";
 import type { TimelineStatsOptions } from "../lib/timelineStats";
 import type { ActivityOverviewOptions } from "../lib/activityOverview";
 import type { ActivityStatsOptions } from "../lib/activityStats";
+import type { ActivityDomainOverviewOptions } from "../lib/activityDomainOverview";
 import type { AssetCalendarOptions } from "../lib/assetCalendar";
 import type { AssetDomainOverviewOptions } from "../lib/assetDomainOverview";
 import type { AssetFeedOptions } from "../lib/assetFeed";
@@ -123,6 +124,7 @@ import type { VersionFeedOptions } from "../lib/versionFeed";
 import type { VersionStatsOptions } from "../lib/versionStats";
 import type {
   ActivityCalendar,
+  ActivityDomainOverview,
   ActivityFeed,
   ActivityOverview,
   ActivityStats,
@@ -287,6 +289,17 @@ export function useActivityCalendar(
   return useQuery({
     queryKey: queryKeys.activityCalendar.calendar(options),
     queryFn: () => api.getActivityCalendar(options),
+  });
+}
+
+/** Authoritative activity-domain dashboard snapshot from `/activity/overview`, optionally project-scoped (C513). */
+export function useActivityDomainOverview(
+  options?: ActivityDomainOverviewOptions,
+): UseQueryResult<ActivityDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.activityDomainOverview.overview(options),
+    queryFn: () => api.getActivityDomainOverview(options),
   });
 }
 

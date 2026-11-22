@@ -21,6 +21,11 @@ import type { ActivityOverviewOptions } from "../activityOverview";
 import { deriveActivityStats, validateActivityStatsArgs } from "../activityStats";
 import type { ActivityStatsOptions } from "../activityStats";
 import {
+  deriveActivityDomainOverview,
+  validateActivityDomainOverviewArgs,
+} from "../activityDomainOverview";
+import type { ActivityDomainOverviewOptions } from "../activityDomainOverview";
+import {
   deriveAssetDomainOverview,
   validateAssetDomainOverviewArgs,
 } from "../assetDomainOverview";
@@ -375,6 +380,7 @@ import type {
   AssetStats,
   AssetUpdate,
   ActivityCalendar,
+  ActivityDomainOverview,
   ActivityOverview,
   ActivityStats,
   AuditTrail,
@@ -548,7 +554,7 @@ function delay<T>(value: T): Promise<T> {
  * Error-state fakes. Tests and screens can switch a domain into a failing
  * state so mock mode exercises the same error paths as live mode; `"*"` fails
  * every guarded query. Guarded domains: `home`, `dashboard`, `activity`,
- * `activityCalendar`, `activityStats`, `activityOverview`, `jobStats`, `jobDomainOverview`,
+ * `activityCalendar`, `activityStats`, `activityDomainOverview`, `activityOverview`, `jobStats`, `jobDomainOverview`,
  * `assetStats`, `assetFeed`, `assetDomainOverview`, `assetCalendar`, `conversationStats`, `conversationDomainOverview`, `projectStats`, `projectDomainOverview`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
@@ -2176,6 +2182,39 @@ export async function fetchActivityStats(
   }
   return delay(
     deriveActivityStats(
+      ASSETS.map(withAssetOverrides),
+      JOBS,
+      COMMENTS,
+      REFERENCE_NOW,
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative activity-domain overview (C513 follow-up) derived from the same
+ * asset/job/comment seeds as the live `/activity/overview` endpoint. Whole-scope
+ * totals, the zero-filled per-kind/per-project breakdowns and recency agree with
+ * `/activity/stats`, while only `recent_events` is bounded by `recent_limit`
+ * (matching `/activity`). Router-style 422 validation, a normalized 404 for an
+ * unknown project scope and the injectable `"activityDomainOverview"` failure
+ * keep error and empty states at parity. Asset patches are consulted so the
+ * snapshot agrees with `/activity` after an edit.
+ */
+export async function fetchActivityDomainOverview(
+  options?: ActivityDomainOverviewOptions,
+): Promise<ActivityDomainOverview> {
+  failIfEnabled("activityDomainOverview");
+  validateActivityDomainOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveActivityDomainOverview(
       ASSETS.map(withAssetOverrides),
       JOBS,
       COMMENTS,

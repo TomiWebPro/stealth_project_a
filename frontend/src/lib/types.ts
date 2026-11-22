@@ -8,6 +8,8 @@
 export type {
   ActivityCalendar,
   ActivityCalendarDay,
+  ActivityDomainOverview,
+  ActivityDomainOverviewCounts,
   ActivityEvent,
   ActivityFeed,
   ActivityKind,

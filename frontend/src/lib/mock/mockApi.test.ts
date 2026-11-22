@@ -35,6 +35,7 @@ import {
   clearMockFailures,
   fetchActivity,
   fetchActivityCalendar,
+  fetchActivityDomainOverview,
   fetchActivityOverview,
   fetchActivityStats,
   fetchAsset,
@@ -5630,6 +5631,65 @@ describe("fetchTagOverview (C282)", () => {
   it("injects a failure for the tagOverview domain", async () => {
     setMockFailure("tagOverview");
     await expect(fetchTagOverview("lora")).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("fetchActivityDomainOverview (C513 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchActivityDomainOverview();
+    expect(overview.counts.total_events).toBeGreaterThan(0);
+    expect(overview.recent_events?.length).toBeGreaterThan(0);
+    expect(overview.newest_event_at).not.toBeNull();
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+    expect(overview.by_kind?.length).toBeGreaterThan(0);
+    expect(overview.by_project?.length).toBeGreaterThan(0);
+  });
+
+  it("scopes the whole snapshot to one project and bounds only the recent page", async () => {
+    const scoped = await fetchActivityDomainOverview({ projectId: filmId });
+    expect(scoped.counts.total_events).toBeGreaterThan(0);
+    expect(scoped.by_project?.every((row) => row.project_id === filmId)).toBe(true);
+    expect(scoped.recent_events?.every((event) => event.project_id === filmId)).toBe(true);
+
+    const whole = await fetchActivityDomainOverview();
+    const limited = await fetchActivityDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_kind).toEqual(whole.by_kind);
+    expect(limited.by_project).toEqual(whole.by_project);
+    expect(limited.newest_event_at).toBe(whole.newest_event_at);
+    expect(limited.recent_events).toEqual(whole.recent_events?.slice(0, 1));
+
+    const empty = await fetchActivityDomainOverview({ projectId: emptyId });
+    expect(empty.counts).toEqual({ total_events: 0, total_participants: 0 });
+    expect(empty.recent_events).toEqual([]);
+    expect(empty.newest_event_at).toBeNull();
+  });
+
+  it("mirrors validation, unknown-project 404 and injected failure", async () => {
+    await expect(fetchActivityDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    for (const recentLimit of [0, 51]) {
+      await expect(fetchActivityDomainOverview({ recentLimit })).rejects.toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+    await expect(fetchActivityDomainOverview({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    setMockFailure("activityDomainOverview");
+    await expect(fetchActivityDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

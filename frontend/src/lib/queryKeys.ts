@@ -1,5 +1,6 @@
 import type { ActivityOptions } from "./activity";
 import type { ActivityCalendarOptions } from "./activityCalendar";
+import type { ActivityDomainOverviewOptions } from "./activityDomainOverview";
 import type { TimelineOptions } from "./timeline";
 import type { TimelineCalendarOptions } from "./timelineCalendar";
 import type { TimelineOverviewOptions } from "./timelineOverview";
@@ -142,6 +143,15 @@ export const queryKeys = {
         "calendar",
         options.projectId ?? "all",
         options.limit ?? "all",
+      ] as const,
+  },
+  activityDomainOverview: {
+    overview: (options: ActivityDomainOverviewOptions = {}) =>
+      [
+        "activity-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
       ] as const,
   },
   timeline: {

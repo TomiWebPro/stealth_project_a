@@ -23,6 +23,7 @@ import {
 import {
   clearMockFailures,
   fetchActivityCalendar,
+  fetchActivityDomainOverview,
   fetchActivityOverview,
   fetchActivityStats,
   fetchAsset,
@@ -194,6 +195,7 @@ describe("mock error-state fakes", () => {
     const projectId = PROJECTS[0]?.id ?? "";
 
     await expect(fetchHomeSummary()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchActivityDomainOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchActivityStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchActivityOverview(`asset-${ASSETS[0]?.id ?? ""}`)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchFeed()).rejects.toBeInstanceOf(ApiError);
@@ -981,6 +983,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchActivityStats()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the activity domain overview domain", async () => {
+    setMockFailure("activityDomainOverview");
+
+    await expect(fetchActivityDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchActivityDomainOverview()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the activity overview domain", async () => {
     const eventId = `asset-${ASSETS[0]?.id ?? ""}`;
     setMockFailure("activityOverview");
@@ -1711,6 +1725,7 @@ describe("mock error-state fakes", () => {
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],
         ["activityCalendar", () => fetchActivityCalendar()],
+        ["activityDomainOverview", () => fetchActivityDomainOverview()],
         ["jobCalendar", () => fetchJobCalendar()],
         ["assetCalendar", () => fetchAssetCalendar()],
         ["versionCalendar", () => fetchVersionCalendar()],
