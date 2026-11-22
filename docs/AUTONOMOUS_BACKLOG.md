@@ -8315,3 +8315,22 @@ this file is the execution checklist.
 
 - 2026-11-22 — `eca52df` — C486 (CI): extended the live-mode HTTP smoke job with the authoritative project-domain overview (`GET /api/v1/projects/overview?org_id=&recent_limit=`, C483/C485 follow-up), reusing the on-demand CI-smoke project and re-fetching `/projects/stats` + `/projects/feed` for agreement; probes the snapshot shape, whole-scope portfolio counts and their exact stats agreement, zero-filled active/archived lifecycle breakdown and newest-project recency, the recent-projects page shape + feed agreement + newest-first ordering, the derived project, the recent_limit page-only bound, the unknown-org zero-filled 200, the request-id header and the shared 422 envelopes (malformed org + invalid limit 0/51). Verified the exact embedded smoke script against a real ASGI server (1386 checks OK, 14 new checks, exit 0) with YAML parse + actionlint clean; both suites green (frontend lint/3585 tests/build, backend 2327). Resolves the C483/C485 CI live-smoke follow-up; screens rendering remains a screens follow-up.
 
+- [x] C487 (screens) Render the authoritative project-domain overview (C483/C485/
+  C486 follow-up) via `useProjectDomainOverview`: a reusable
+  `ProjectDomainOverviewPanel` with workspace-wide (Projects) and org-scoped
+  (Workspaces) variants, recent page-size chips, five whole-scope stat cards plus
+  a recent-shown count, zero-filled active/archived lifecycle and cross-domain
+  breakdowns with per-project averages, and newest-first recent-project rows that
+  deep-link to project detail, plus loading/error/missing/empty/populated states
+  — every display value derived in tested `projectDomainOverviewHelpers` that
+  reuse the canonical `projectStatsHelpers`/`projectFeedHelpers` view models so
+  the overview cannot drift from those panels. The scope is organization-only
+  (the endpoint takes `org_id`, not `project_id`), so no project-detail variant
+  was added and no new route was introduced. Resolves the C486 screens follow-up.
+  My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C487 was added under the Never-empty well. Lint
+  clean, 3604 tests, build green.
+  ✅ 2026-11-22 — `0629208`
+
+- 2026-11-22 — `0629208` — C487 (screens): rendered the authoritative project-domain overview (C483/C485/C486 follow-up) via `useProjectDomainOverview` — new `ProjectDomainOverviewPanel` (workspace-wide on Projects, org-scoped on Workspaces) with recent page-size chips, five stat cards + recent-shown count, zero-filled lifecycle/cross-domain breakdowns with per-project averages and newest-first recent-project rows deep-linking to project detail, plus all five UI states; every display value derived in tested `projectDomainOverviewHelpers` bridging to canonical `projectStatsHelpers`/`projectFeedHelpers` so the overview cannot drift from those panels. Scope is org-only, so no project-detail variant or new route. Resolves the C486 screens follow-up. Lint clean/3604 tests/build green.
+
