@@ -8016,3 +8016,22 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `954f814`
 
 - 2026-11-22 — `954f814` — C471 (screens): rendered the authoritative pipeline-domain overview (C466/C468/C469 follow-up) via `usePipelineOverview` — new `PipelineOverviewPanel` (workspace-wide on Projects, project-scoped on project detail) with recent page-size chips, four stat cards, zero-filled per-kind/per-project breakdowns and newest-first recent-chain rows that deep-link to project detail, plus all five UI states; every display value derived in 17 tested `pipelineOverviewHelpers` cases that bridge to the canonical `pipelineStatsHelpers`/`pipelineFeedHelpers` view models so the overview cannot drift from the stats/feed panels. Lint clean/3445 tests/build green. Resolves the C469 screens follow-up.
+
+- [x] C472 (mocks) Wire the authoritative orchestration-domain overview API (C470
+  follow-up) end to end: expose `getOrchestrationOverview` / `useOrchestrationOverview`
+  atomically across mockApi (stats-shared whole-scope plan/run/step/job counts,
+  zero-filled stage/project breakdowns and plan/run recency combined with a bounded
+  newest-first recent plan/run page from the same feed derivation, with `kind`
+  narrowing only `recent_items`, router-style 422 for a malformed project id /
+  invalid kind / out-of-range recent limit, unknown-project 404 and injectable
+  `orchestrationOverview` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /orchestration/overview?project_id=&kind=&recent_limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/orchestrationOverview`
+  derivation/validation helper and populated/empty/error tests; parity guard
+  extended to both transports. Resolves the C470 mocks-transport follow-up. My
+  owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C472 was added under the Never-empty well. Lint
+  clean/3468 tests/build green.
+  ✅ 2026-11-22 — `800b4d1`
+
+- 2026-11-22 — `800b4d1` — C472 (mocks): wired the authoritative orchestration-domain overview (C470 follow-up) end to end — `getOrchestrationOverview`/`useOrchestrationOverview` across mockApi (reusing `lib/orchestrationStats` + `lib/orchestrationFeed` derivations over the shared plan/run/project seeds, with `kind` narrowing only the bounded `recent_items` page, router-style 422 + unknown-project 404 + injectable `orchestrationOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /orchestration/overview`), `queryKeys` and `useQueries`, with a shared `lib/orchestrationOverview` helper and derivation/mock/HTTP/parity/query-key/failure tests; parity guard extended to both transports. Lint clean/3468 tests/build green. Resolves the C470 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
