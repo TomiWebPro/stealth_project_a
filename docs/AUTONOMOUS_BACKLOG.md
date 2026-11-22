@@ -7361,7 +7361,7 @@ this file is the execution checklist.
   follow-up.
   ✅ 2026-11-22 — `3e874db`
 
-- [x] C441 (backend) Authoritative extension-installation calendar API:
+- [x] C442 (backend) Authoritative extension-installation calendar API:
   `GET /api/v1/extensions/calendar?type=&status=&limit=` derives a newest-first
   page of active UTC calendar days from the same authoritative extension feed
   `/extensions/feed` reads (no second index; installations bucketed by their
@@ -7378,7 +7378,7 @@ this file is the execution checklist.
   storage backends green (14 new; 2189 passed, contract parity + route-surface
   guard). Mocks/screens/CI wiring of the calendar is a follow-up. My owned
   backend column had no unchecked items (only the repo-wide C6 docs pass
-  remains, owned by other agents), so C441 was added under the Never-empty
+  remains, owned by other agents), so C442 was added under the Never-empty
   well. ✅ 2026-11-22 — `954cb7a`
 
-- 2026-11-22 — `954cb7a` — C441 (backend): added authoritative `GET /api/v1/extensions/calendar?type=&status=&limit=` — a newest-first page of active UTC calendar days derived fresh from the same extension feed `/extensions/feed` reads (no second index; installations bucketed by `installed_at`, missing install times excluded, agreeing with the feed and `/extensions/stats`), each day with an ISO date, count and a zero-filled capability/ui/provider/runtime/bundle `by_type` reusing `ExtensionTypeCount`, plus whole-scope `total`/`total_extensions`/`by_type` before the bounded 1..365 page and newest-install recency; optional `type`/`status` scopes, shared 422 envelope + request-id. Completes the extension family (feed/stats/overview/calendar). Contracts mirrored in `frontend/src/types/extensionCalendar.ts`, README synced, 7 tests × 2 backends green (2189 passed, parity + route guard clean). Mocks/screens/CI wiring of the calendar are follow-ups.
+- 2026-11-22 — `954cb7a` — C442 (backend): added authoritative `GET /api/v1/extensions/calendar?type=&status=&limit=` — a newest-first page of active UTC calendar days derived fresh from the same extension feed `/extensions/feed` reads (no second index; installations bucketed by `installed_at`, missing install times excluded, agreeing with the feed and `/extensions/stats`), each day with an ISO date, count and a zero-filled capability/ui/provider/runtime/bundle `by_type` reusing `ExtensionTypeCount`, plus whole-scope `total`/`total_extensions`/`by_type` before the bounded 1..365 page and newest-install recency; optional `type`/`status` scopes, shared 422 envelope + request-id. Completes the extension family (feed/stats/overview/calendar). Contracts mirrored in `frontend/src/types/extensionCalendar.ts`, README synced, 7 tests × 2 backends green (2189 passed, parity + route guard clean). Mocks/screens/CI wiring of the calendar are follow-ups.
