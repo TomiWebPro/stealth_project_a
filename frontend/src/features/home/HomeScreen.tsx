@@ -20,6 +20,7 @@ import { CommentStatsPanel } from "../comments/CommentStatsPanel";
 import { AssetCalendarPanel } from "../assets/AssetCalendarPanel";
 import { AssetDomainOverviewPanel } from "../assets/AssetDomainOverviewPanel";
 import { AssetFeedPanel } from "../assets/AssetFeedPanel";
+import { TagDomainOverviewPanel } from "../tags/TagDomainOverviewPanel";
 import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
 import { TagStatsPanel } from "../tags/TagStatsPanel";
@@ -308,6 +309,10 @@ export function HomeScreen() {
         <TagStatsPanel
           title="Workspace tag stats"
           description="Authoritative tag-index metrics across every project in the workspace."
+        />
+        <TagDomainOverviewPanel
+          title="Workspace tag domain overview"
+          description="Authoritative tag counts, breakdowns and newest tags across every project in the workspace."
         />
         <VersionStatsPanel
           title="Workspace version stats"

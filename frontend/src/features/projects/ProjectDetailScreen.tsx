@@ -58,6 +58,7 @@ import { VersionPanel } from "../assets/VersionPanel";
 import { AssetCalendarPanel } from "../assets/AssetCalendarPanel";
 import { AssetDomainOverviewPanel } from "../assets/AssetDomainOverviewPanel";
 import { AssetFeedPanel } from "../assets/AssetFeedPanel";
+import { TagDomainOverviewPanel } from "../tags/TagDomainOverviewPanel";
 import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
 import { TagStatsPanel } from "../tags/TagStatsPanel";
@@ -312,6 +313,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project tag stats"
         description="Authoritative tag-index metrics scoped to this project."
+      />
+      <TagDomainOverviewPanel
+        projectId={projectId}
+        title="Project tag domain overview"
+        description="Authoritative tag counts, breakdowns and newest tags scoped to this project."
       />
       <VersionStatsPanel
         projectId={projectId}
