@@ -11789,6 +11789,113 @@ jobs:
                     and bool(colbltbody.get("error", {}).get("request_id")),
                     colcal_bad_limit_res.text)
 
+          # Authoritative organization calendar (C458 backend + C460 mocks) is
+          # the newest live-wired /api/v1 URL (GET /orgs/calendar?limit=), the
+          # day-grid complement to /orgs/feed and /orgs/stats. Re-fetch the feed
+          # (limit 200) so the agreement checks see the same store state, then
+          # probe the snapshot shape, zero-filled canonical active/empty
+          # by_activity + total_organizations partition, active-day shapes (ISO
+          # date, count, zero-filled per-day by_activity) with per-day partition
+          # + newest-first ISO-date ordering, total == len(days) /
+          # sum(day.count) == total_organizations invariants, agreement with the
+          # feed (total_organizations + newest-organization recency), the
+          # /organizations/calendar alias, the limit=1 page bound and the shared
+          # 422 envelope with request-id for invalid limits — keeping CI aligned
+          # with the exact /api/v1 URLs the VITE_API_MODE=live client calls as
+          # the repo grows.
+          orgcal_feed = httpx.get(f"{base}/orgs/feed", params={"limit": 200}, timeout=5)
+          ocfbody = orgcal_feed.json() if orgcal_feed.status_code == 200 else {}
+
+          orgcal = httpx.get(f"{base}/orgs/calendar", timeout=5)
+          ocbody = orgcal.json() if orgcal.status_code == 200 else {}
+          check("orgs/calendar 200 snapshot shape",
+                orgcal.status_code == 200 and all(
+                    k in ocbody for k in ("days", "total", "total_organizations",
+                                          "by_activity", "newest_organization_at",
+                                          "generated_at")),
+                orgcal.text)
+          check("orgs/calendar by_activity breakdown shapes",
+                isinstance(ocbody.get("by_activity"), list)
+                and all(isinstance(a, dict) and "activity" in a and "organizations" in a
+                        for a in ocbody["by_activity"]),
+                orgcal.text)
+          check("orgs/calendar zero-filled canonical activities",
+                {a.get("activity") for a in ocbody.get("by_activity", [])} >= {"active", "empty"},
+                orgcal.text)
+          check("orgs/calendar by_activity partitions total_organizations",
+                orgcal.status_code == 200
+                and sum(a.get("organizations", 0) for a in ocbody["by_activity"])
+                    == ocbody.get("total_organizations"),
+                orgcal.text)
+          check("orgs/calendar day shapes",
+                isinstance(ocbody.get("days"), list)
+                and all(
+                    isinstance(d, dict)
+                    and isinstance(d.get("date"), str)
+                    and len(d["date"]) == 10
+                    and d["date"][4] == "-" and d["date"][7] == "-"
+                    and isinstance(d.get("count"), int)
+                    and isinstance(d.get("by_activity"), list)
+                    and all(isinstance(a, dict) and "activity" in a and "organizations" in a
+                            for a in d["by_activity"])
+                    for d in ocbody["days"]),
+                orgcal.text)
+          check("orgs/calendar day by_activity partitions count",
+                all(sum(a.get("organizations", 0) for a in d.get("by_activity", []))
+                    == d.get("count") for d in ocbody.get("days", [])),
+                orgcal.text)
+          check("orgs/calendar days newest-first ISO ordering",
+                [d.get("date") for d in ocbody.get("days", [])]
+                    == sorted((d.get("date") for d in ocbody.get("days", [])), reverse=True),
+                orgcal.text)
+          check("orgs/calendar totals invariants",
+                orgcal.status_code == 200
+                and ocbody.get("total") == len(ocbody.get("days", []))
+                and sum(d.get("count", 0) for d in ocbody.get("days", []))
+                    == ocbody.get("total_organizations"),
+                orgcal.text)
+          check("orgs/calendar agrees with feed total",
+                orgcal.status_code == 200 and orgcal_feed.status_code == 200
+                and ocbody.get("total_organizations") == ocfbody.get("total"),
+                orgcal.text + " | " + orgcal_feed.text)
+          feed_org_times = [i.get("created_at") for i in ocfbody.get("items", [])
+                            if isinstance(i.get("created_at"), str)]
+          check("orgs/calendar newest-organization recency agrees with feed",
+                orgcal.status_code == 200 and orgcal_feed.status_code == 200
+                and ocbody.get("newest_organization_at")
+                    == (max(feed_org_times) if feed_org_times else None),
+                orgcal.text + " | " + orgcal_feed.text)
+          check("orgs/calendar derives active days",
+                orgcal.status_code == 200 and ocbody.get("total_organizations", 0) >= 1
+                and len(ocbody.get("days", [])) >= 1,
+                orgcal.text)
+          check("orgs/calendar request-id header",
+                "x-request-id" in {k.lower() for k in orgcal.headers},
+                str(dict(orgcal.headers)))
+          orgcal_alias = httpx.get(f"{base}/organizations/calendar", timeout=5)
+          oca_body = orgcal_alias.json() if orgcal_alias.status_code == 200 else {}
+          check("organizations/calendar alias 200",
+                orgcal_alias.status_code == 200
+                and oca_body.get("total_organizations") == ocbody.get("total_organizations"),
+                orgcal_alias.text)
+          orgcal_limited = httpx.get(f"{base}/orgs/calendar", params={"limit": 1}, timeout=5)
+          oclbody = orgcal_limited.json() if orgcal_limited.status_code == 200 else {}
+          check("orgs/calendar limit=1 page bound",
+                orgcal_limited.status_code == 200
+                and len(oclbody.get("days", [])) <= 1
+                and oclbody.get("total") == ocbody.get("total")
+                and oclbody.get("total_organizations") == ocbody.get("total_organizations"),
+                orgcal_limited.text)
+          for orgcal_bad_limit in (0, 366):
+              orgcal_bad_res = httpx.get(
+                  f"{base}/orgs/calendar", params={"limit": orgcal_bad_limit}, timeout=5)
+              ocbadbody = orgcal_bad_res.json() if orgcal_bad_res.status_code == 422 else {}
+              check(f"orgs/calendar 422 invalid limit {orgcal_bad_limit} envelope",
+                    orgcal_bad_res.status_code == 422
+                    and ocbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(ocbadbody.get("error", {}).get("request_id")),
+                    orgcal_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
