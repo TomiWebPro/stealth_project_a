@@ -46,6 +46,7 @@ from .repositories.collaboration_overview import CollaborationOverviewRepository
 from .repositories.comment_feed import CommentFeedRepository
 from .repositories.comment_calendar import CommentCalendarRepository
 from .repositories.comment_stats import CommentStatsRepository
+from .repositories.comment_domain_overview import CommentDomainOverviewRepository
 from .repositories.comment_overview import CommentOverviewRepository
 from .repositories.dashboard import DashboardRepository
 from .repositories.event_feed import EventFeedRepository
@@ -405,6 +406,12 @@ def get_comment_overview_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> CommentOverviewRepository:
     return repositories.comment_overview
+
+
+def get_comment_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> CommentDomainOverviewRepository:
+    return repositories.comment_domain_overview
 
 
 def get_upload_repository(
@@ -1056,6 +1063,7 @@ __all__ = [
     "get_comment_calendar_repository",
     "get_comment_stats_repository",
     "get_comment_overview_repository",
+    "get_comment_domain_overview_repository",
     "get_conversation_repository",
     "get_conversation_feed_repository",
     "get_conversation_calendar_repository",

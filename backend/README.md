@@ -470,6 +470,11 @@ All paths are prefixed with `/api/v1`.
   asset/project reference breakdown, per-project and per-author comment counts,
   distinct author/project totals and newest-comment recency) derived from the
   comment store; optional project scope with shared 404/422 envelopes
+  `GET /comments/overview?project_id=&recent_limit=` — authoritative comment-domain
+  dashboard combining the whole-scope counts, zero-filled reference/per-project/
+  per-author breakdowns and newest-comment recency shared with `/comments/stats`
+  with a bounded newest-first `recent_comments` page from `/comments/feed`; counts,
+  breakdowns and recency never bounded by the page
   `GET /comments/{comment_id}/overview?recent_limit=` — single-comment snapshot
   (identity + joined project name, canonical asset/project reference, whole-project
   and same-thread comment activity shared with `/comments/stats`, newest-first

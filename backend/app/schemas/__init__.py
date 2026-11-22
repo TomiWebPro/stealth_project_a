@@ -279,6 +279,10 @@ from .comment_stats import (
     CommentReferenceCount,
     CommentStats,
 )
+from .comment_domain_overview import (
+    CommentDomainOverview,
+    CommentDomainOverviewCounts,
+)
 from .comment_overview import (
     CommentOverview,
     CommentOverviewCounts,
@@ -920,6 +924,9 @@ __all__ = [
     "CommentReference",
     "CommentReferenceCount",
     "CommentStats",
+    # comment domain overview
+    "CommentDomainOverview",
+    "CommentDomainOverviewCounts",
     # operation
     "Job",
     "JobCancelRequest",

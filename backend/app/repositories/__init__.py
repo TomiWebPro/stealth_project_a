@@ -36,6 +36,7 @@ from .collaboration_overview import CollaborationOverviewRepository
 from .comment_feed import CommentFeedRepository
 from .comment_calendar import CommentCalendarRepository
 from .comment_stats import CommentStatsRepository
+from .comment_domain_overview import CommentDomainOverviewRepository
 from .comment_overview import CommentOverviewRepository
 from .dashboard import DashboardRepository
 from .event_feed import EventFeedRepository
@@ -172,6 +173,7 @@ class Repositories:
     comment_feed: CommentFeedRepository
     comment_calendar: CommentCalendarRepository
     comment_stats: CommentStatsRepository
+    comment_domain_overview: CommentDomainOverviewRepository
     comment_overview: CommentOverviewRepository
     uploads: UploadRepository
     upload_feed: UploadFeedRepository
@@ -314,6 +316,9 @@ class Repositories:
         comment_feed = CommentFeedRepository(store, projects, clock=clock)
         comment_calendar = CommentCalendarRepository(comment_feed, clock=clock)
         comment_stats = CommentStatsRepository(store, projects, clock=clock)
+        comment_domain_overview = CommentDomainOverviewRepository(
+            comment_stats, comment_feed, clock=clock
+        )
         comment_overview = CommentOverviewRepository(store, projects, clock=clock)
         uploads = UploadRepository(
             store, projects, upload_dir=settings.upload_dir, clock=clock
@@ -468,6 +473,7 @@ class Repositories:
             comment_feed=comment_feed,
             comment_calendar=comment_calendar,
             comment_stats=comment_stats,
+            comment_domain_overview=comment_domain_overview,
             comment_overview=comment_overview,
             uploads=uploads,
             upload_feed=upload_feed,

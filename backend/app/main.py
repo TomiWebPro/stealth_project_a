@@ -53,6 +53,7 @@ from .routers import (
     comment_feed,
     comment_calendar,
     comment_stats,
+    comment_domain_overview,
     comment_overview,
     dashboard,
     events,
@@ -415,6 +416,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/comments/stats" is a literal path with no templated sibling; register it
     # alongside the feed router so both comment aggregates stay explicit.
     app.include_router(comment_stats.router, prefix=API_PREFIX)
+    # "/comments/overview" is a literal domain-dashboard path; register it before
+    # the templated "/comments/{comment_id}/overview" route so "overview" is never
+    # parsed as a comment id. It combines the authoritative comment stats/feed.
+    app.include_router(comment_domain_overview.router, prefix=API_PREFIX)
     # "/comments/{comment_id}/overview" is a nested single-comment view; mount it
     # beside the comment routers and before the orchestration router (which owns
     # "/comments") so its literal suffix stays explicit.

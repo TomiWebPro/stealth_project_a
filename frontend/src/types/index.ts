@@ -35,6 +35,7 @@ export * from "./collaborationOverview";
 export * from "./commentFeed";
 export * from "./commentCalendar";
 export * from "./commentStats";
+export * from "./commentDomainOverview";
 export * from "./commentOverview";
 export * from "./asset";
 export * from "./assetCalendar";
