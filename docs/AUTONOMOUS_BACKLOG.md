@@ -7851,3 +7851,24 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `c134638`
 
 - 2026-11-22 — `c134638` — C463 (screens): rendered the authoritative organization calendar (C458/C460/C461 follow-up) on Workspaces via `useOrganizationCalendar` — `OrganizationCalendarPanel` with page-size chips, UTC creation heatmap, zero-filled active/empty adoption legend, newest-first composed day rows and all five UI states; every display value derived in tested `organizationCalendarHelpers`. Lint clean/3378 tests/build green. Resolves the C460/C461 screens follow-up.
+
+- [x] C464 (mocks) Wire the authoritative user/account calendar API (C462
+  follow-up) end to end: expose `getUserCalendar` / `useUserCalendar` atomically
+  across mockApi (UTC-day buckets of the `lib/userFeed` projection with
+  zero-filled with_avatar/without_avatar coverage, whole-scope `total`/
+  `total_users`/`total_memberships`/`by_avatar` before the bounded page, org scope
+  narrowing only the stats-shared membership total, newest-account recency,
+  router-style 422 for a malformed org id / out-of-range limit + injectable
+  `userCalendar` failure), the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /users/calendar?org_id=&limit=`), `queryKeys` and `useQueries`, with a
+  shared `lib/userCalendar` derivation/validation helper, seed-backed
+  mock/live/parity/failure/query-key tests and UI type re-exports; parity guard
+  extended to both transports. Resolves the C462 mocks-transport follow-up. My
+  owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C464 was added under the Never-empty well. Lint
+  clean, 3397 tests (248 files), build green.
+  ✅ 2026-11-22 — `91bb989`
+  Screens user-calendar rendering + CI live-smoke probe are follow-ups for those
+  agents.
+
+- 2026-11-22 — `91bb989` — C464 (mocks): wired the authoritative user/account calendar (C462 follow-up) end to end — `getUserCalendar`/`useUserCalendar` across mockApi (UTC-day buckets of the `lib/userFeed` projection with zero-filled avatar coverage, whole-scope totals before the bounded page, org scope narrowing only the `lib/userStats` membership total, newest-account recency, router-style 422 + injectable `userCalendar` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /users/calendar`), `queryKeys` and `useQueries`, with a shared `lib/userCalendar` derivation/validation helper, seed-backed mock/failure/HTTP/parity/query-key tests and `lib/types` re-exports; parity guard extended to both transports. Lint clean/3397 tests/build green. Resolves the C462 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
