@@ -7770,3 +7770,22 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `678aadb`
 
 - 2026-11-22 — `678aadb` — C459 (screens): rendered the authoritative collaboration calendar (C454/C456/C457 follow-up) via `useCollaborationCalendar` — new `CollaborationCalendarPanel` (workspace-wide on Workspaces, project-scoped on project detail) with `signal`/`limit` filter chips, a 12-week UTC heatmap, presence/comment kind legend and stacked newest-first active-day rows, and loading/error/missing/empty/populated states; all display values derived in tested `collaborationCalendarHelpers` (+10 tests). Lint clean/3353 tests/build green. Resolves the C457 screens follow-up.
+
+- [x] C460 (mocks) Wire the authoritative organization calendar API (C458
+  follow-up) end to end: expose `getOrganizationCalendar` /
+  `useOrganizationCalendar` atomically across mockApi (buckets the same
+  organization feed projection from `lib/organizationFeed` by UTC day with
+  zero-filled active/empty adoption breakdowns, whole-scope `total`/
+  `total_organizations` before the bounded page, newest-organization recency,
+  router-style 422 for an out-of-range limit + injectable `organizationCalendar`
+  failure), the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /orgs/calendar?limit=`), `queryKeys` and `useQueries`, with a shared
+  `lib/organizationCalendar` derivation/validation helper and populated/empty/
+  error tests; parity guard extended to both transports. Resolves the C458
+  mocks-transport follow-up. My owned column had no unchecked rows (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C460 was added
+  under the Never-empty well. Lint clean, 3367 tests (246 files), build green.
+  ✅ 2026-11-22 — `d62d847`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-22 — `d62d847` — C460 (mocks): wired the authoritative organization calendar (C458 follow-up) end to end — `getOrganizationCalendar`/`useOrganizationCalendar` across mockApi (UTC-day buckets of the `lib/organizationFeed` projection with zero-filled active/empty adoption breakdowns, whole-scope totals before the page, newest-organization recency, router-style 422 + injectable failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /orgs/calendar`), `queryKeys` and `useQueries`, with a shared `lib/organizationCalendar` helper and unit/mock-failure/HTTP/parity/query-key tests. Also re-exported the new contract types from `lib/types.ts`. Parity guard extended to both transports. Lint clean/3367 tests/build green. Resolves the C458 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
