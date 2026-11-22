@@ -822,6 +822,19 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the extension calendar key by type, status and limit", () => {
+    expect(queryKeys.extensionCalendar.calendar()).toEqual([
+      "extension-calendar",
+      "calendar",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.extensionCalendar.calendar({ type: "ui", status: "enabled", limit: 7 }),
+    ).toEqual(["extension-calendar", "calendar", "ui", "enabled", 7]);
+  });
+
   it("scopes the search stats key by project", () => {
     expect(queryKeys.searchStats.summary()).toEqual(["search-stats", "summary", "all"]);
     expect(queryKeys.searchStats.summary({ projectId: "p1" })).toEqual([

@@ -87,6 +87,8 @@ export type {
   EventStats,
   EventTypeCount,
   Extension,
+  ExtensionCalendar,
+  ExtensionCalendarDay,
   ExtensionFeed,
   ExtensionFeedItem,
   ExtensionOverview,

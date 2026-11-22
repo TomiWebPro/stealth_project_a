@@ -30,6 +30,7 @@ import type { EventCalendarOptions } from "./eventCalendar";
 import type { EventFeedOptions } from "./eventFeed";
 import type { EventOverviewOptions } from "./eventOverview";
 import type { EventStatsOptions } from "./eventStats";
+import type { ExtensionCalendarOptions } from "./extensionCalendar";
 import type { ExtensionFeedOptions } from "./extensionFeed";
 import type { ExtensionStatsOptions } from "./extensionStats";
 import type { ImpactOptions } from "./impact";
@@ -375,6 +376,16 @@ export const queryKeys = {
       [
         "extension-feed",
         "feed",
+        options.type ?? "all",
+        options.status ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  extensionCalendar: {
+    calendar: (options: ExtensionCalendarOptions = {}) =>
+      [
+        "extension-calendar",
+        "calendar",
         options.type ?? "all",
         options.status ?? "all",
         options.limit ?? "all",

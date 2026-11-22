@@ -36,6 +36,7 @@ import type { EventCalendarOptions } from "../lib/eventCalendar";
 import type { EventFeedOptions } from "../lib/eventFeed";
 import type { EventOverviewOptions } from "../lib/eventOverview";
 import type { EventStatsOptions } from "../lib/eventStats";
+import type { ExtensionCalendarOptions } from "../lib/extensionCalendar";
 import type { ExtensionFeedOptions } from "../lib/extensionFeed";
 import type { ExtensionStatsOptions } from "../lib/extensionStats";
 import type { HomeSummary } from "../lib/homeSummary";
@@ -140,6 +141,7 @@ import type {
   EventOverview,
   EventStats,
   Extension,
+  ExtensionCalendar,
   ExtensionFeed,
   ExtensionOverview,
   ExtensionStats,
@@ -608,6 +610,17 @@ export function useExtensionFeed(
   return useQuery({
     queryKey: queryKeys.extensionFeed.feed(options),
     queryFn: () => api.getExtensionFeed(options),
+  });
+}
+
+/** Newest-first authoritative extension-installation calendar from `/extensions/calendar` (C442). */
+export function useExtensionCalendar(
+  options?: ExtensionCalendarOptions,
+): UseQueryResult<ExtensionCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.extensionCalendar.calendar(options),
+    queryFn: () => api.getExtensionCalendar(options),
   });
 }
 

@@ -74,6 +74,8 @@ import { eventOverviewQueryParams } from "./eventOverview";
 import type { EventOverviewOptions } from "./eventOverview";
 import { eventStatsQueryParams } from "./eventStats";
 import type { EventStatsOptions } from "./eventStats";
+import { extensionCalendarQueryParams } from "./extensionCalendar";
+import type { ExtensionCalendarOptions } from "./extensionCalendar";
 import { extensionFeedQueryParams } from "./extensionFeed";
 import type { ExtensionFeedOptions } from "./extensionFeed";
 import { extensionStatsQueryParams } from "./extensionStats";
@@ -239,6 +241,7 @@ import type {
   EventOverview,
   EventStats,
   Extension,
+  ExtensionCalendar,
   ExtensionFeed,
   ExtensionOverview,
   ExtensionStats,
@@ -729,6 +732,14 @@ export function createHttpApiClient(
     /** Newest-first authoritative extension installation feed derived by `/extensions/feed` (C173). */
     getExtensionFeed(options?: ExtensionFeedOptions): Promise<ExtensionFeed> {
       return request<ExtensionFeed>("/extensions/feed", extensionFeedQueryParams(options));
+    },
+
+    /** Newest-first authoritative extension-installation calendar derived by `/extensions/calendar` (C442). */
+    getExtensionCalendar(options?: ExtensionCalendarOptions): Promise<ExtensionCalendar> {
+      return request<ExtensionCalendar>(
+        "/extensions/calendar",
+        extensionCalendarQueryParams(options),
+      );
     },
 
     /**

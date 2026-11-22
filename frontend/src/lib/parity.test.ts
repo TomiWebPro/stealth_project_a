@@ -87,6 +87,11 @@ import {
   validateExportAssetArgs,
   validateExportProjectArgs,
 } from "./exports";
+import {
+  deriveExtensionCalendar,
+  validateExtensionCalendarArgs,
+} from "./extensionCalendar";
+import type { ExtensionCalendarOptions } from "./extensionCalendar";
 import { deriveExtensionFeed, extensionId as computeExtensionId, validateExtensionFeedArgs } from "./extensionFeed";
 import type { ExtensionFeedOptions } from "./extensionFeed";
 import { deriveExtensionOverview } from "./extensionOverview";
@@ -3313,6 +3318,28 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     return deriveExtensionFeed(EXTENSIONS, REFERENCE_NOW, options);
   }
+  if (path === "/extensions/calendar") {
+    const typeRaw = params.get("type");
+    const statusRaw = params.get("status");
+    const limitRaw = params.get("limit");
+    const options: ExtensionCalendarOptions = {
+      ...(typeRaw !== null ? { type: typeRaw as ExtensionCalendarOptions["type"] } : {}),
+      ...(statusRaw !== null ? { status: statusRaw as ExtensionCalendarOptions["status"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateExtensionCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveExtensionCalendar({ extensions: EXTENSIONS, now: REFERENCE_NOW }, options);
+  }
 
   // Authoritative single-extension overview derives a compact snapshot from the
   // same extension store on every call; mirror the router's unknown-extension
@@ -3585,6 +3612,17 @@ describe("live vs mock transport parity", () => {
       [
         "getExtensionFeed filtered and limited",
         (api) => api.getExtensionFeed({ type: "ui", status: "disabled", limit: 1 }),
+      ],
+      ["getExtensionCalendar", (api) => api.getExtensionCalendar()],
+      ["getExtensionCalendar scoped", (api) => api.getExtensionCalendar({ type: "provider" })],
+      [
+        "getExtensionCalendar filtered",
+        (api) => api.getExtensionCalendar({ status: "enabled" }),
+      ],
+      ["getExtensionCalendar limited", (api) => api.getExtensionCalendar({ limit: 1 })],
+      [
+        "getExtensionCalendar scoped, filtered and limited",
+        (api) => api.getExtensionCalendar({ type: "ui", status: "disabled", limit: 1 }),
       ],
       [
         "getExtensionOverview",
@@ -6057,6 +6095,25 @@ describe("live vs mock transport parity", () => {
     expect(mockExtensionFeed422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveExtensionFeed422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // Both narrow the extension calendar to an empty page and reject invalid
+    // filters and page bounds with the same 422 envelope.
+    expect(await live.getExtensionCalendar({ type: "bundle", status: "enabled" })).toEqual(
+      await mockApiClient.getExtensionCalendar({ type: "bundle", status: "enabled" }),
+    );
+    for (const bad of [
+      { type: "mystery" as never },
+      { status: "superuser" as never },
+      { limit: 0 },
+      { limit: 366 },
+    ]) {
+      const [mockExtensionCalendar422, liveExtensionCalendar422] = await Promise.all([
+        mockApiClient.getExtensionCalendar(bad).catch((cause) => cause),
+        live.getExtensionCalendar(bad).catch((cause) => cause),
+      ]);
+      expect(mockExtensionCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveExtensionCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
     // Both resolve an unknown impact root to undefined.
     expect(await live.getAssetImpact(missingId)).toEqual(
       await mockApiClient.getAssetImpact(missingId),
@@ -6512,6 +6569,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getProviderFeed).toBe("function");
     expect(typeof typed.getExtensionStats).toBe("function");
     expect(typeof typed.getExtensionFeed).toBe("function");
+    expect(typeof typed.getExtensionCalendar).toBe("function");
     expect(typeof typed.getExtensionOverview).toBe("function");
     expect(typeof typed.getOrganizationFeed).toBe("function");
     expect(typeof typed.getOrganizationStats).toBe("function");

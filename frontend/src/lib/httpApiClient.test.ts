@@ -5127,6 +5127,76 @@ describe("createHttpApiClient /extensions/feed", () => {
   });
 });
 
+describe("createHttpApiClient /extensions/calendar", () => {
+  const calendar = {
+    days: [
+      {
+        date: "2026-01-06",
+        count: 2,
+        by_type: [
+          { type: "capability", count: 1 },
+          { type: "ui", count: 1 },
+          { type: "provider", count: 0 },
+          { type: "runtime", count: 0 },
+          { type: "bundle", count: 0 },
+        ],
+      },
+    ],
+    total: 1,
+    total_extensions: 2,
+    by_type: [
+      { type: "capability", count: 1 },
+      { type: "ui", count: 1 },
+      { type: "provider", count: 0 },
+      { type: "runtime", count: 0 },
+      { type: "bundle", count: 0 },
+    ],
+    newest_extension_at: "2026-01-06T08:00:00Z",
+    generated_at: "2026-01-06T10:30:00Z",
+  };
+
+  it("GETs /extensions/calendar with filters/page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/extensions/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getExtensionCalendar()).resolves.toEqual(calendar);
+    await expect(
+      api.getExtensionCalendar({ type: "ui", status: "enabled", limit: 7 }),
+    ).resolves.toEqual(calendar);
+
+    const first = new URL(calls[0] ?? "");
+    expect(first.pathname).toBe(`${API_PREFIX}/extensions/calendar`);
+    expect(first.searchParams.get("type")).toBeNull();
+    expect(first.searchParams.get("status")).toBeNull();
+    expect(first.searchParams.get("limit")).toBeNull();
+
+    const second = new URL(calls[1] ?? "");
+    expect(second.pathname).toBe(`${API_PREFIX}/extensions/calendar`);
+    expect(second.searchParams.get("type")).toBe("ui");
+    expect(second.searchParams.get("status")).toBe("enabled");
+    expect(second.searchParams.get("limit")).toBe("7");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          {
+            error: {
+              code: "validation_error",
+              message: "Extension calendar limit must be between 1 and 365.",
+            },
+          },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getExtensionCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+  });
+});
+
 describe("createHttpApiClient operation stats", () => {
   const stats = {
     total: 10,

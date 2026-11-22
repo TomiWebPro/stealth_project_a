@@ -103,6 +103,11 @@ import { deriveEventOverview, validateEventOverviewArgs } from "../eventOverview
 import type { EventOverviewOptions } from "../eventOverview";
 import { deriveEventStats, validateEventStatsArgs } from "../eventStats";
 import type { EventStatsOptions } from "../eventStats";
+import {
+  deriveExtensionCalendar,
+  validateExtensionCalendarArgs,
+} from "../extensionCalendar";
+import type { ExtensionCalendar, ExtensionCalendarOptions } from "../extensionCalendar";
 import { deriveExtensionFeed, extensionId, validateExtensionFeedArgs } from "../extensionFeed";
 import type { ExtensionFeedOptions } from "../extensionFeed";
 import { deriveExtensionOverview } from "../extensionOverview";
@@ -468,7 +473,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -968,6 +973,22 @@ export async function fetchExtensionFeed(
   failIfEnabled("extensionFeed");
   validateExtensionFeedArgs(options);
   return delay(deriveExtensionFeed(EXTENSIONS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative extension-installation calendar (C442) derived from the same
+ * `EXTENSIONS` store as the live `/extensions/calendar` endpoint. The feed
+ * derivation is shared with `/extensions/feed`, so the two views cannot drift.
+ * Router-style 422 validation (type / status / limit) and the injectable
+ * `"extensionCalendar"` failure domain keep error and empty states at parity
+ * with live mode.
+ */
+export async function fetchExtensionCalendar(
+  options?: ExtensionCalendarOptions,
+): Promise<ExtensionCalendar> {
+  failIfEnabled("extensionCalendar");
+  validateExtensionCalendarArgs(options);
+  return delay(deriveExtensionCalendar({ extensions: EXTENSIONS, now: REFERENCE_NOW }, options));
 }
 
 /**
