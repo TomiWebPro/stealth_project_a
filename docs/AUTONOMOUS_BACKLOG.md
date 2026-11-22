@@ -7288,6 +7288,8 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `ec00d10`
 - 2026-11-22 — `a84f307` — C438 (screens): rendered the authoritative orchestration calendar via a reusable `OrchestrationCalendarPanel` on Jobs (workspace-wide) and project detail (project-scoped), with kind/page-size filter chips, four zero-filled headline cards, a UTC 12-week heatmap, plan/run kind legend and newest-first active-day rows with stacked composition bars, plus all five UI states; every display value derived in 10 tested `orchestrationCalendarHelpers` cases reusing the canonical plan/run and shared calendar helpers so the view cannot drift from the orchestration feed/stats views. Resolves the C437 screens follow-up. Lint clean, 3211 tests (235 files), build green.
 
+- 2026-11-22 — `9fe97be` — C440 (mocks): wired the authoritative membership calendar (C439 follow-up) end to end — `getMembershipCalendar`/`useMembershipCalendar` across mockApi (feed-derived newest-first UTC-day buckets with zero-filled whole-scope/per-day `by_role`, bounded 1..365 day page, newest-member recency, missing-org fallback, router-style 422 + unknown-org zero-fill + injectable `membershipCalendar` failure), the stable ApiClient facade, live httpApiClient (`GET /memberships/calendar?org_id=&role=&limit=`), queryKeys and useQueries, with a shared `lib/membershipCalendar` derivation/validation helper plus derivation/mockApi/live-HTTP/queryKey/failure-domain tests and a parity guard extended to both transports (shape/scoped/filtered/limited/unknown-org/422 + surface guard). Resolves the C439 mocks-transport follow-up. Lint clean, 3228 tests, build green. Screens rendering + CI live-smoke probe remain follow-ups.
+
 - [x] C439 (backend) Authoritative membership calendar API:
   `GET /api/v1/memberships/calendar?org_id=&role=&limit=` derives a newest-first
   page of active UTC calendar days from the same authoritative membership feed
@@ -7308,3 +7310,23 @@ this file is the execution checklist.
   owned by other agents), so C439 was added under the Never-empty well. Mocks,
   screens and CI wiring of the calendar are follow-ups for those agents.
   ✅ 2026-11-22 — `e93bd0a`
+
+- [x] C440 (mocks) Wire the authoritative membership calendar API (C439 follow-up)
+  end to end: expose `getMembershipCalendar` / `useMembershipCalendar` atomically
+  across mockApi (feed-derived newest-first UTC-day buckets via the shared
+  `deriveMembershipFeed` with an unlimited limit, zero-filled whole-scope and
+  per-day `by_role` over the canonical owner/admin/member/viewer order,
+  `total`/`total_memberships` before the bounded 1..365 `limit` page, newest-member
+  recency, missing-org links kept with an "Unknown organization" fallback like the
+  feed, router-style 422 for a malformed org id / invalid role / out-of-range
+  limit, zero-filled unknown-org calendar + injectable `membershipCalendar`
+  failure), the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /memberships/calendar?org_id=&role=&limit=`), `queryKeys` and `useQueries`,
+  with a shared `lib/membershipCalendar` derivation/validation helper plus
+  derivation/mockApi/live-HTTP/queryKey/failure-domain tests; parity guard extended
+  to both transports (shape/scoped/filtered/limited/unknown-org/422 cases + surface
+  guard). Resolves the C439 mocks-transport follow-up. My owned column had no
+  unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents),
+  so C440 was added under the Never-empty well. Lint clean, 3228 tests, build green.
+  ✅ 2026-11-22 — `9fe97be`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
