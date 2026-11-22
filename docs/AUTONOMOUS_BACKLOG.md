@@ -8163,3 +8163,19 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `a924a13`
 
 - 2026-11-22 — `a924a13` — C479 (backend): added authoritative `GET /api/v1/jobs/overview?project_id=&recent_limit=` — a job-execution dashboard combining the `/jobs/stats` whole-scope totals, zero-filled status/per-operation breakdowns and success/in-flight/completed/timing signals with a bounded newest-first `/jobs/feed` `recent_jobs` page from the same authoritative job store (no second index, views cannot drift); only the recent page is bounded by `recent_limit`, optional project scope with shared 404/422 envelopes + request-id, literal path registered before `/jobs/{job_id}`. Contracts mirrored in `frontend/src/types/jobDomainOverview.ts` + types index, README synced; 12 new tests green on memory+sqlite (2315 passed, parity + route guard + tsc clean). Mocks/screens/CI wiring are follow-ups. My owned backend column had no unchecked items, so C479 was added under the Never-empty well.
+
+- [x] C480 (screens) Render the authoritative asset-domain overview (C474/C476/
+  C477 follow-up) via `useAssetDomainOverview`: a reusable `AssetDomainOverviewPanel`
+  with workspace-wide (Home) and project-scoped (project detail, Assets browser)
+  variants, recent page-size chips, five stat cards, zero-filled asset-type/status
+  breakdowns and newest-first recent-asset rows deep-linking to the asset detail
+  panel (scoping the assets browser to the row's project first), plus loading/error/
+  missing/empty/populated states — every display value derived in tested
+  `assetDomainOverviewHelpers` that reuse the canonical stats/feed view models so
+  the overview cannot drift from those panels. Resolves the C477 screens follow-up.
+  No new route was added. My owned column had no unchecked rows (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C480 was added under the
+  Never-empty well. Lint clean, 3526 tests (255 files), build green.
+  ✅ 2026-11-22 — `443fff4`
+
+- 2026-11-22 — `443fff4` — C480 (screens): rendered the authoritative asset-domain overview (C474/C476/C477 follow-up) via `useAssetDomainOverview` — new `AssetDomainOverviewPanel` (workspace-wide on Home, project-scoped on project detail and the Assets browser) with recent page-size chips, five stat cards, zero-filled type/status breakdowns and newest-first recent-asset rows that deep-link to asset detail, plus all five UI states; every display value derived in 19 tested `assetDomainOverviewHelpers` cases that bridge to the canonical `assetStatsHelpers`/`assetFeedHelpers` view models so the overview cannot drift from the stats/feed panels. Lint clean/3526 tests/build green. Resolves the C477 screens follow-up.
