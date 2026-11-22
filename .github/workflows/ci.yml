@@ -10521,6 +10521,148 @@ jobs:
                     and bool(pjcbltbody.get("error", {}).get("request_id")),
                     pjc_bad_limit_res.text)
 
+          # Authoritative job retry calendar (C426/C428) is the newest /api/v1
+          # URL the live client calls (getRetryCalendar). Re-fetch /retries/feed
+          # (limit 200) so the agreement checks see the same store state, then
+          # probe the snapshot shape, the zero-filled canonical status breakdown
+          # and its total_jobs partition, day shapes + newest-first ordering,
+          # agreement with the feed, the limit page bound, the project_id scope
+          # and the shared 404/422 envelopes.
+          rc_feed = httpx.get(f"{base}/retries/feed", params={"limit": 200}, timeout=5)
+          rcfbody = rc_feed.json() if rc_feed.status_code == 200 else {}
+          rc = httpx.get(f"{base}/retries/calendar", timeout=5)
+          rcbody = rc.json() if rc.status_code == 200 else {}
+          check("retries/calendar 200 snapshot shape",
+                rc.status_code == 200 and all(
+                    k in rcbody for k in ("days", "total", "total_jobs",
+                                          "total_retries", "by_status",
+                                          "newest_retry_at", "generated_at"))
+                and isinstance(rcbody.get("days"), list)
+                and isinstance(rcbody.get("total"), int) and rcbody.get("total", -1) >= 0
+                and isinstance(rcbody.get("total_jobs"), int)
+                and rcbody.get("total_jobs", -1) >= 0
+                and isinstance(rcbody.get("total_retries"), int)
+                and rcbody.get("total_retries", -1) >= 0
+                and isinstance(rcbody.get("by_status"), list)
+                and bool(rcbody.get("generated_at")),
+                rc.text)
+          check("retries/calendar by_status breakdown shapes",
+                rc.status_code == 200
+                and all(isinstance(s, dict) and "status" in s and "jobs" in s
+                        and isinstance(s.get("status"), str) and isinstance(s.get("jobs"), int)
+                        and s.get("jobs") >= 0
+                        for s in rcbody.get("by_status", [])),
+                rc.text)
+          rc_statuses = {s.get("status") for s in rcbody.get("by_status", [])}
+          check("retries/calendar by_status zero-filled canonical statuses",
+                rc.status_code == 200
+                and rc_statuses >= {"queued", "running", "succeeded", "failed", "canceled"},
+                rc.text)
+          check("retries/calendar by_status partitions total_jobs",
+                rc.status_code == 200
+                and sum(s.get("jobs", 0) for s in rcbody.get("by_status", []))
+                    == rcbody.get("total_jobs"),
+                rc.text)
+          check("retries/calendar day shapes",
+                rc.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_status"), list)
+                        and all(isinstance(s, dict) and isinstance(s.get("status"), str)
+                                and isinstance(s.get("jobs"), int)
+                                for s in day.get("by_status", []))
+                        for day in rcbody.get("days", [])),
+                rc.text)
+          check("retries/calendar day by_status partitions count",
+                rc.status_code == 200
+                and all(sum(s.get("jobs", 0) for s in day.get("by_status", []))
+                        == day.get("count") for day in rcbody.get("days", [])),
+                rc.text)
+          rc_dates = [day.get("date") for day in rcbody.get("days", [])]
+          check("retries/calendar days newest-first",
+                rc_dates == sorted(rc_dates, reverse=True),
+                rc.text)
+          check("retries/calendar totals invariants",
+                rc.status_code == 200
+                and rcbody.get("total") == len(rcbody.get("days", []))
+                and sum(day.get("count", 0) for day in rcbody.get("days", []))
+                    == rcbody.get("total_jobs"),
+                rc.text)
+          check("retries/calendar agrees with feed totals",
+                rc.status_code == 200 and rc_feed.status_code == 200
+                and rcbody.get("total_jobs") == rcfbody.get("total")
+                and rcbody.get("total_retries")
+                    == sum(i.get("retries", 0) for i in rcfbody.get("items", [])),
+                rc.text)
+          check("retries/calendar newest-retry recency",
+                rc.status_code == 200 and rc_feed.status_code == 200
+                and rcbody.get("newest_retry_at")
+                    == max((i.get("retried_at") for i in rcfbody.get("items", [])),
+                           default=None),
+                rc.text)
+          check("retries/calendar derives active days",
+                rc.status_code == 200 and rcbody.get("total", 0) >= 1
+                and rcbody.get("total_jobs", 0) >= 1
+                and len(rcbody.get("days", [])) >= 1,
+                rc.text)
+          check("retries/calendar request-id header",
+                "x-request-id" in {k.lower() for k in rc.headers},
+                str(dict(rc.headers)))
+          rc_limited = httpx.get(f"{base}/retries/calendar", params={"limit": 1}, timeout=5)
+          rclb = rc_limited.json() if rc_limited.status_code == 200 else {}
+          check("retries/calendar limit=1 page bound",
+                rc_limited.status_code == 200 and len(rclb.get("days", [])) <= 1
+                and rclb.get("total") == rcbody.get("total")
+                and rclb.get("total_jobs") == rcbody.get("total_jobs")
+                and rclb.get("total_retries") == rcbody.get("total_retries"),
+                rc_limited.text)
+          if project_id:
+              rc_scoped = httpx.get(
+                  f"{base}/retries/calendar", params={"project_id": project_id}, timeout=5)
+              rcsb = rc_scoped.json() if rc_scoped.status_code == 200 else {}
+              rc_scoped_feed = httpx.get(
+                  f"{base}/retries/feed", params={"project_id": project_id, "limit": 200},
+                  timeout=5)
+              rcsfb = rc_scoped_feed.json() if rc_scoped_feed.status_code == 200 else {}
+              check("retries/calendar project scope 200",
+                    rc_scoped.status_code == 200
+                    and 1 <= rcsb.get("total_jobs", -1) <= rcbody.get("total_jobs", 0)
+                    and rcsb.get("total_jobs") == rcsfb.get("total")
+                    and sum(s.get("jobs", 0) for s in rcsb.get("by_status", []))
+                        == rcsb.get("total_jobs"),
+                    rc_scoped.text)
+          else:
+              check("retries/calendar project scope setup", False,
+                    "could not obtain a project id")
+          rc_missing = httpx.get(
+              f"{base}/retries/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          rc404body = rc_missing.json() if rc_missing.status_code == 404 else {}
+          check("retries/calendar 404 shared envelope",
+                rc_missing.status_code == 404
+                and rc404body.get("error", {}).get("code") == "project_not_found"
+                and bool(rc404body.get("error", {}).get("request_id")),
+                rc_missing.text)
+          rc_bad_id = httpx.get(
+              f"{base}/retries/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          rcbadbody = rc_bad_id.json() if rc_bad_id.status_code == 422 else {}
+          check("retries/calendar 422 malformed id envelope",
+                rc_bad_id.status_code == 422
+                and rcbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(rcbadbody.get("error", {}).get("request_id")),
+                rc_bad_id.text)
+          for rc_bad_limit in (0, 366):
+              rc_bad_limit_res = httpx.get(
+                  f"{base}/retries/calendar", params={"limit": rc_bad_limit}, timeout=5)
+              rcbltbody = rc_bad_limit_res.json() if rc_bad_limit_res.status_code == 422 else {}
+              check(f"retries/calendar 422 invalid limit {rc_bad_limit} envelope",
+                    rc_bad_limit_res.status_code == 422
+                    and rcbltbody.get("error", {}).get("code") == "validation_error"
+                    and bool(rcbltbody.get("error", {}).get("request_id")),
+                    rc_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
