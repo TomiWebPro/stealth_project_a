@@ -176,6 +176,8 @@ export type {
   OrchestrationFeed,
   OrchestrationFeedItem,
   OrchestrationFeedKind,
+  OrchestrationOverview,
+  OrchestrationOverviewCounts,
   OrchestrationPlan,
   OrchestrationProjectCount,
   OrchestrationRun,

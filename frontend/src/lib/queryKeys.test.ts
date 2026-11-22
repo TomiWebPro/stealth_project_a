@@ -825,6 +825,19 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the orchestration overview key by project, kind and recent limit", () => {
+    expect(queryKeys.orchestrationOverview.overview()).toEqual([
+      "orchestration-overview",
+      "overview",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.orchestrationOverview.overview({ projectId: "p1", kind: "plan", recentLimit: 2 }),
+    ).toEqual(["orchestration-overview", "overview", "p1", "plan", 2]);
+  });
+
   it("scopes the provider stats key by location and status", () => {
     expect(queryKeys.providerStats.summary()).toEqual([
       "provider-stats",

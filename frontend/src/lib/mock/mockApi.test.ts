@@ -104,6 +104,8 @@ import {
   fetchOrganizations,
   fetchOrchestrationRun,
   fetchOrchestrationStats,
+  fetchOrchestrationFeed,
+  fetchOrchestrationOverview,
   fetchOrchestrationCalendar,
   fetchPlanOverview,
   fetchRunOverview,
@@ -1502,6 +1504,97 @@ describe("mock API orchestration calendar (C434 follow-up)", () => {
 
     setMockFailure("orchestrationCalendar");
     await expect(fetchOrchestrationCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API orchestration overview (C470 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const planProjects = new Map(ORCHESTRATION_PLANS.map((plan) => [plan.plan_id, plan.project_id]));
+  const filmRuns = ORCHESTRATION_RUNS.filter((run) => planProjects.get(run.plan_id) === filmId);
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchOrchestrationOverview();
+    const [stats, feed] = await Promise.all([fetchOrchestrationStats(), fetchOrchestrationFeed()]);
+
+    expect(overview.counts).toEqual({
+      plans: stats.total_plans,
+      runs: stats.total_runs,
+      steps: stats.total_steps,
+      jobs_linked: stats.total_jobs_linked,
+    });
+    expect(overview.by_stage).toEqual(stats.by_stage);
+    expect(overview.by_project).toEqual(stats.by_project);
+    expect(overview.recent_items).toEqual(feed.items?.slice(0, 5));
+    expect(overview.newest_plan_at).toBe(stats.newest_plan_at);
+    expect(overview.newest_run_at).toBe(stats.newest_run_at);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("scopes to one project and zero-fills an unseeded project", async () => {
+    const scoped = await fetchOrchestrationOverview({ projectId: filmId });
+    expect(scoped.recent_items?.every((item) => item.project_id === filmId)).toBe(true);
+    expect(scoped.counts.plans).toBe(
+      ORCHESTRATION_PLANS.filter((plan) => plan.project_id === filmId).length,
+    );
+    expect(scoped.counts.runs).toBe(filmRuns.length);
+
+    const empty = await fetchOrchestrationOverview({ projectId: emptyId });
+    expect(empty.counts).toEqual({ plans: 0, runs: 0, steps: 0, jobs_linked: 0 });
+    expect(empty.recent_items).toEqual([]);
+    expect(empty.newest_plan_at).toBeNull();
+    expect(empty.newest_run_at).toBeNull();
+  });
+
+  it("narrows only the recent page by kind", async () => {
+    const whole = await fetchOrchestrationOverview();
+    const plansOnly = await fetchOrchestrationOverview({ kind: "plan" });
+    const runsOnly = await fetchOrchestrationOverview({ kind: "run" });
+
+    for (const narrowed of [plansOnly, runsOnly]) {
+      expect(narrowed.counts).toEqual(whole.counts);
+      expect(narrowed.by_stage).toEqual(whole.by_stage);
+      expect(narrowed.by_project).toEqual(whole.by_project);
+      expect(narrowed.newest_plan_at).toBe(whole.newest_plan_at);
+      expect(narrowed.newest_run_at).toBe(whole.newest_run_at);
+    }
+    expect(plansOnly.recent_items?.every((item) => item.kind === "plan")).toBe(true);
+    expect(runsOnly.recent_items?.every((item) => item.kind === "run")).toBe(true);
+  });
+
+  it("bounds only the recent page and mirrors validation, 404 and injected failure", async () => {
+    const whole = await fetchOrchestrationOverview();
+    const limited = await fetchOrchestrationOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_stage).toEqual(whole.by_stage);
+    expect(limited.by_project).toEqual(whole.by_project);
+    expect(limited.recent_items).toEqual(whole.recent_items?.slice(0, 1));
+    expect(limited.newest_plan_at).toBe(whole.newest_plan_at);
+    expect(limited.newest_run_at).toBe(whole.newest_run_at);
+
+    await expect(fetchOrchestrationOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchOrchestrationOverview({ kind: "mystery" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    for (const recentLimit of [0, 51]) {
+      await expect(fetchOrchestrationOverview({ recentLimit })).rejects.toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+    await expect(
+      fetchOrchestrationOverview({ projectId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    setMockFailure("orchestrationOverview");
+    await expect(fetchOrchestrationOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

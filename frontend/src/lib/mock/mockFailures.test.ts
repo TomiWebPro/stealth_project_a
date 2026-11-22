@@ -103,6 +103,7 @@ import {
   fetchPipelineStats,
   fetchProjectOverview,
   fetchOrchestrationFeed,
+  fetchOrchestrationOverview,
   fetchOrchestrationCalendar,
   fetchOrchestrationRun,
   fetchOrchestrationStats,
@@ -273,6 +274,7 @@ describe("mock error-state fakes", () => {
     ).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrchestrationStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrchestrationFeed()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchOrchestrationOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrchestrationCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPlanOverview(ORCHESTRATION_PLANS[0]?.plan_id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchRunOverview(ORCHESTRATION_RUNS[0]?.run_id ?? "")).rejects.toBeInstanceOf(ApiError);
@@ -1455,6 +1457,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchOrchestrationFeed()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the orchestration overview domain", async () => {
+    setMockFailure("orchestrationOverview");
+
+    await expect(fetchOrchestrationOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchOrchestrationOverview()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the orchestration calendar domain", async () => {

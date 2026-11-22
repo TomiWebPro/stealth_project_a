@@ -219,6 +219,11 @@ import {
   validateOrchestrationStatsArgs,
 } from "../orchestrationStats";
 import type { OrchestrationStatsOptions } from "../orchestrationStats";
+import {
+  deriveOrchestrationOverview,
+  validateOrchestrationOverviewArgs,
+} from "../orchestrationOverview";
+import type { OrchestrationOverviewOptions } from "../orchestrationOverview";
 import { derivePlanOverview, validatePlanOverviewArgs } from "../planOverview";
 import type { PlanOverviewOptions } from "../planOverview";
 import { deriveRunOverview, validateRunOverviewArgs } from "../runOverview";
@@ -387,6 +392,7 @@ import type {
   UserStats,
   OrchestrationCalendar,
   OrchestrationFeed,
+  OrchestrationOverview,
   OrchestrationRun,
   OrchestrationStats,
   PipelineCalendar,
@@ -495,7 +501,7 @@ function delay<T>(value: T): Promise<T> {
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
  * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
- * `lineageStats`, `lineageFeed`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationCalendar`, `planOverview`, `runOverview`,
+ * `lineageStats`, `lineageFeed`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
@@ -1685,6 +1691,39 @@ export async function fetchOrchestrationFeed(
   }
   return delay(
     deriveOrchestrationFeed(ORCHESTRATION_PLANS, ORCHESTRATION_RUNS, PROJECTS, REFERENCE_NOW, options),
+  );
+}
+
+/**
+ * Authoritative orchestration-domain overview (C470 follow-up) derived from the
+ * same plan/run/project seeds as the live `/orchestration/overview` endpoint.
+ * Whole-scope counts, zero-filled breakdowns and recency signals agree with
+ * `/orchestration/stats`, while only `recent_items` is bounded by `recent_limit`
+ * and narrowed by `kind` (matching `/orchestration/feed`). Router-style 422
+ * validation, a normalized 404 for an unknown project scope and the injectable
+ * `"orchestrationOverview"` failure domain keep error and empty states at parity
+ * with live mode.
+ */
+export async function fetchOrchestrationOverview(
+  options?: OrchestrationOverviewOptions,
+): Promise<OrchestrationOverview> {
+  failIfEnabled("orchestrationOverview");
+  validateOrchestrationOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveOrchestrationOverview(
+      ORCHESTRATION_PLANS,
+      ORCHESTRATION_RUNS,
+      PROJECTS,
+      REFERENCE_NOW,
+      options,
+    ),
   );
 }
 

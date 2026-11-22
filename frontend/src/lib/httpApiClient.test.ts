@@ -5284,6 +5284,74 @@ describe("createHttpApiClient /orchestration/feed", () => {
   });
 });
 
+describe("createHttpApiClient /orchestration/overview (C470)", () => {
+  const overview = {
+    counts: { plans: 3, runs: 5, steps: 7, jobs_linked: 9 },
+    by_stage: [{ stage: "done", count: 2 }, { stage: "plan", count: 0 }],
+    by_project: [{ project_id: "11111111-1111-4111-8111-111111111111", plans: 3, runs: 5 }],
+    recent_items: [
+      {
+        id: "0b5c1e2a-6100-4000-8000-000000000001",
+        kind: "plan",
+        plan_id: "0b5c1e2a-6100-4000-8000-000000000001",
+        run_id: null,
+        project_id: "11111111-1111-4111-8111-111111111111",
+        project_name: "Moonshot — Short Film",
+        goal: "Generate the shot video.",
+        stage: null,
+        step_count: 3,
+        job_count: 0,
+        created_at: "2026-01-06T00:00:00Z",
+      },
+    ],
+    newest_plan_at: "2026-01-06T00:00:00Z",
+    newest_run_at: "2026-01-07T00:00:00Z",
+    generated_at: "2026-01-08T00:00:00Z",
+  };
+
+  it("GETs /orchestration/overview with scope, kind and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/orchestration/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getOrchestrationOverview({
+        projectId: "11111111-1111-4111-8111-111111111111",
+        kind: "plan",
+        recentLimit: 2,
+      }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/orchestration/overview`);
+    expect(url.searchParams.get("project_id")).toBe("11111111-1111-4111-8111-111111111111");
+    expect(url.searchParams.get("kind")).toBe("plan");
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/orchestration/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getOrchestrationOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "project_not_found", message: "Project not found." } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getOrchestrationOverview({ projectId: "bad" })).rejects.toMatchObject({
+      status: 404,
+      code: "project_not_found",
+      message: "Project not found.",
+    });
+  });
+});
+
 describe("createHttpApiClient provider stats", () => {
   const stats = {
     total: 2,

@@ -178,6 +178,11 @@ import {
 } from "./orchestrationFeed";
 import type { OrchestrationFeedOptions } from "./orchestrationFeed";
 import {
+  deriveOrchestrationOverview,
+  validateOrchestrationOverviewArgs,
+} from "./orchestrationOverview";
+import type { OrchestrationOverviewOptions } from "./orchestrationOverview";
+import {
   deriveOrchestrationCalendar,
   validateOrchestrationCalendarArgs,
 } from "./orchestrationCalendar";
@@ -3263,6 +3268,40 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     );
   }
 
+  // Authoritative orchestration-domain overview combines the same stats and feed
+  // projections the dedicated endpoints use; mirror the router's 422 validation
+  // (project id / kind / recent limit) and the feed's unknown-project 404 over the
+  // shared plan/run/project seeds.
+  if (path === "/orchestration/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const kindRaw = params.get("kind");
+    const limitRaw = params.get("recent_limit");
+    const options: OrchestrationOverviewOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(kindRaw !== null ? { kind: kindRaw as OrchestrationOverviewOptions["kind"] } : {}),
+      ...(limitRaw !== null ? { recentLimit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateOrchestrationOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveOrchestrationOverview(
+      ORCHESTRATION_PLANS,
+      ORCHESTRATION_RUNS,
+      PROJECTS,
+      REFERENCE_NOW,
+      options,
+    );
+  }
+
   // Authoritative single-plan overview derives a compact snapshot from the same
   // plan/run/project stores on every call; mirror the router's 422 validation,
   // unknown-plan 404 and repository derivation over the seeds. This must precede
@@ -3941,6 +3980,24 @@ describe("live vs mock transport parity", () => {
         "getOrchestrationFeed scoped, filtered and limited",
         (api) => api.getOrchestrationFeed({ projectId: filmId, kind: "plan", limit: 1 }),
       ],
+      ["getOrchestrationOverview", (api) => api.getOrchestrationOverview()],
+      [
+        "getOrchestrationOverview scoped",
+        (api) => api.getOrchestrationOverview({ projectId: filmId }),
+      ],
+      [
+        "getOrchestrationOverview kind filtered",
+        (api) => api.getOrchestrationOverview({ kind: "run" }),
+      ],
+      [
+        "getOrchestrationOverview limited",
+        (api) => api.getOrchestrationOverview({ recentLimit: 1 }),
+      ],
+      [
+        "getOrchestrationOverview scoped, filtered and limited",
+        (api) =>
+          api.getOrchestrationOverview({ projectId: filmId, kind: "plan", recentLimit: 2 }),
+      ],
       ["getOrchestrationCalendar", (api) => api.getOrchestrationCalendar()],
       [
         "getOrchestrationCalendar scoped",
@@ -4257,6 +4314,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getOrchestrationFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getOrchestrationFeed({ projectId: emptyId }),
+    );
+    expect(await live.getOrchestrationOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getOrchestrationOverview({ projectId: emptyId }),
     );
     expect(await live.listConversations(emptyId)).toEqual(
       await mockApiClient.listConversations(emptyId),
@@ -5852,6 +5912,29 @@ describe("live vs mock transport parity", () => {
     expect(mockOrchFeedKind422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveOrchFeedKind422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // Both transports 404 identically for an unknown orchestration-overview
+    // project scope and reject an invalid kind, recent bound and project id with
+    // the same 422 envelope.
+    const [mockOrchOv404, liveOrchOv404] = await Promise.all([
+      mockApiClient.getOrchestrationOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getOrchestrationOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockOrchOv404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveOrchOv404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [
+      { recentLimit: 0 },
+      { recentLimit: 51 },
+      { kind: "mystery" as never },
+      { projectId: "not-a-uuid" },
+    ]) {
+      const [mockOrchOv422, liveOrchOv422] = await Promise.all([
+        mockApiClient.getOrchestrationOverview(bad).catch((cause) => cause),
+        live.getOrchestrationOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockOrchOv422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveOrchOv422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
     // Both transports 404 identically for an unknown orchestration-calendar
     // project scope and reject an invalid kind, page bound and project id with
     // the same 422 envelope.
@@ -6939,6 +7022,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getCollaborationOverview).toBe("function");
     expect(typeof typed.getOrchestrationStats).toBe("function");
     expect(typeof typed.getOrchestrationFeed).toBe("function");
+    expect(typeof typed.getOrchestrationOverview).toBe("function");
     expect(typeof typed.getOrchestrationCalendar).toBe("function");
     expect(typeof typed.getPlanOverview).toBe("function");
     expect(typeof typed.getRunOverview).toBe("function");

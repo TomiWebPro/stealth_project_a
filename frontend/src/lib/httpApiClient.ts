@@ -127,6 +127,8 @@ import type { UserFeedOptions } from "./userFeed";
 import { userStatsQueryParams } from "./userStats";
 import type { UserStatsOptions } from "./userStats";
 import { orchestrationFeedQueryParams } from "./orchestrationFeed";
+import { orchestrationOverviewQueryParams } from "./orchestrationOverview";
+import type { OrchestrationOverviewOptions } from "./orchestrationOverview";
 import { orchestrationCalendarQueryParams } from "./orchestrationCalendar";
 import type { OrchestrationCalendarOptions } from "./orchestrationCalendar";
 import { pipelineCalendarQueryParams } from "./pipelineCalendar";
@@ -291,6 +293,7 @@ import type {
   OrganizationStats,
   OrchestrationCalendar,
   OrchestrationFeed,
+  OrchestrationOverview,
   OrchestrationRun,
   OrchestrationStats,
   PipelineCalendar,
@@ -1025,6 +1028,16 @@ export function createHttpApiClient(
     /** Newest-first authoritative orchestration feed derived by `/orchestration/feed` (C181). */
     getOrchestrationFeed(options?: OrchestrationFeedOptions): Promise<OrchestrationFeed> {
       return request<OrchestrationFeed>("/orchestration/feed", orchestrationFeedQueryParams(options));
+    },
+
+    /** Authoritative orchestration-domain dashboard snapshot derived by `/orchestration/overview` (C470). */
+    getOrchestrationOverview(
+      options?: OrchestrationOverviewOptions,
+    ): Promise<OrchestrationOverview> {
+      return request<OrchestrationOverview>(
+        "/orchestration/overview",
+        orchestrationOverviewQueryParams(options),
+      );
     },
 
     /** Authoritative orchestration calendar from `/orchestration/calendar` (C434). */

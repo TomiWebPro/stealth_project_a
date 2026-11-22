@@ -67,6 +67,7 @@ import type { UserFeedOptions } from "./userFeed";
 import type { UserStatsOptions } from "./userStats";
 import type { OrchestrationStatsOptions } from "./orchestrationStats";
 import type { OrchestrationFeedOptions } from "./orchestrationFeed";
+import type { OrchestrationOverviewOptions } from "./orchestrationOverview";
 import type { OrchestrationCalendarOptions } from "./orchestrationCalendar";
 import type { PipelineCalendarOptions } from "./pipelineCalendar";
 import type { PipelineFeedOptions } from "./pipelineFeed";
@@ -183,6 +184,7 @@ import type {
   OrganizationStats,
   OrchestrationCalendar,
   OrchestrationFeed,
+  OrchestrationOverview,
   OrchestrationRun,
   OrchestrationStats,
   PipelineCalendar,
@@ -513,6 +515,14 @@ export interface ApiClient {
   getOrchestrationStats(options?: OrchestrationStatsOptions): Promise<OrchestrationStats>;
   /** Newest-first authoritative orchestration feed derived by `/orchestration/feed`, optionally project/kind-scoped (C181). */
   getOrchestrationFeed(options?: OrchestrationFeedOptions): Promise<OrchestrationFeed>;
+  /**
+   * Authoritative orchestration-domain dashboard snapshot (whole-scope counts,
+   * zero-filled breakdowns and a bounded newest-first recent plan/run page) from
+   * `/orchestration/overview`, optionally project/kind-scoped (C470).
+   */
+  getOrchestrationOverview(
+    options?: OrchestrationOverviewOptions,
+  ): Promise<OrchestrationOverview>;
   /**
    * Authoritative orchestration calendar from `/orchestration/calendar`, a
    * newest-first page of active UTC days optionally scoped by project/kind.
@@ -907,6 +917,7 @@ export const mockApiClient: ApiClient = {
   getCollaborationOverview: mockApi.fetchCollaborationOverview,
   getOrchestrationStats: mockApi.fetchOrchestrationStats,
   getOrchestrationFeed: mockApi.fetchOrchestrationFeed,
+  getOrchestrationOverview: mockApi.fetchOrchestrationOverview,
   getOrchestrationCalendar: mockApi.fetchOrchestrationCalendar,
   getPlanOverview: mockApi.fetchPlanOverview,
   getRunOverview: mockApi.fetchRunOverview,
