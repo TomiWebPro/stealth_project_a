@@ -8587,3 +8587,27 @@ this file is the execution checklist.
 
 - 2026-11-22 — `503903f` — C499 (CI): extended the live-mode HTTP smoke job with the authoritative version-domain overview (`GET /api/v1/versions/overview?project_id=&recent_limit=`, C496/C498 follow-up), reusing the on-demand registered asset (v1 + appended v2) and re-fetching `/versions/stats` + `/versions/feed` for agreement; probes the full snapshot/count/breakdown shapes, exact stats and feed agreement, newest-first recency, the derived v2 record, the `recent_limit` page-only bound, the project scope, request-id and shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (all checks OK, exit 0) with YAML parse + actionlint clean; both suites green (frontend lint clean/3703 tests/build, backend pytest 2367). Resolves the C496/C498 CI live-smoke follow-up; screens rendering remains a screens follow-up.
 
+- [x] C500 (backend) Authoritative comment-domain overview API:
+  `GET /api/v1/comments/overview?project_id=&recent_limit=` derives a compact
+  comment dashboard from the same authoritative `COMMENTS` store `/comments/stats`
+  aggregates and `/comments/feed` projects (no second index; the three views cannot
+  drift) — whole-scope `CommentDomainOverviewCounts` (total comments, authors and
+  projects, reusing the exact `/comments/stats` derivation), the same zero-filled
+  asset/project reference and per-project/per-author breakdowns, and newest-comment
+  recency, combined with a bounded newest-first `/comments/feed` `recent_comments`
+  page whose items reuse the canonical `CommentFeedItem` wire shape; only
+  `recent_comments` is bounded by `recent_limit` (counts, breakdowns and recency
+  always describe the whole scope), with an optional `project_id` scope using shared
+  404 `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. Literal path registered before `/comments/{comment_id}/overview`.
+  `CommentDomainOverview`/`CommentDomainOverviewCounts` mirrored in
+  `frontend/src/types/commentDomainOverview.ts` + exported from the types index,
+  backend README endpoint list synced, 6 tests × 2 storage backends green (2379
+  passed, contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the snapshot is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so C500
+  was added under the Never-empty well.
+  ✅ 2026-11-22 — `210c4c8`
+
+- 2026-11-22 — `210c4c8` — C500 (backend): added authoritative `GET /api/v1/comments/overview?project_id=&recent_limit=` — a comment-domain dashboard combining `/comments/stats` whole-scope totals, zero-filled reference/per-project/per-author breakdowns and newest-comment recency with a bounded newest-first `/comments/feed` `recent_comments` page over the same authoritative comment store (no second index, views cannot drift); only the recent page bounded by `recent_limit`, optional project scope with shared 404/422 envelopes + request-id, literal path registered before `/comments/{comment_id}/overview`. Contracts mirrored in `frontend/src/types/commentDomainOverview.ts` + types index, README synced; 6 new tests green on memory+sqlite (2379 passed, parity + route guard + tsc clean). Mocks transport, screens rendering and CI live-smoke probe are follow-ups.
+
