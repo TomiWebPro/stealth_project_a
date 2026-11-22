@@ -8492,3 +8492,25 @@ this file is the execution checklist.
 
 - 2026-11-22 — `52e6804` — C495 (CI): extended the live-mode HTTP smoke job with the authoritative publish-domain overview (`GET /api/v1/publishes/overview?project_id=&recent_limit=`, C492/C494 follow-up), reusing the on-demand published asset and re-fetching `/publishes/stats` + `/publishes` for agreement; probes the snapshot/count/breakdown shapes, whole-scope stats and recent-page feed agreement, derived item shapes + newest-first ordering, the recent_limit page-only bound, the project scope, the request-id header and the shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server (1415 checks OK, 14 new checks, exit 0) with YAML parse + actionlint clean; both suites green. Resolves the C494 CI live-smoke follow-up; screens rendering remains a screens follow-up.
 
+- [x] C496 (backend) Authoritative version-domain overview API:
+  `GET /api/v1/versions/overview?project_id=&recent_limit=` derives a compact
+  version dashboard snapshot from the authoritative `ASSET_VERSIONS` store (no
+  second index) — whole-scope version-record/versioned-asset/revision totals and
+  a zero-filled by-version distribution plus per-project activity and
+  newest-version recency reusing the exact derivation behind `/versions/stats`,
+  and a bounded newest-first `recent_versions` page from `/versions/feed` (counts,
+  breakdowns and recency never bounded by the page). Versions of soft-deleted or
+  unknown assets are excluded throughout, so the snapshot agrees with the stats
+  and feed views. An unknown project uses the shared 404 `project_not_found`
+  envelope; a malformed id or invalid `recent_limit` uses the shared 422 envelope;
+  request-id on both paths. `VersionDomainOverview`/`VersionDomainOverviewCounts`
+  mirrored in `frontend/src/types/versionDomainOverview.ts` + exported from the
+  types index, README endpoint list synced, 7 tests × 2 storage backends green
+  (2367 passed, contract parity + route-surface guard clean). Mocks/screens/CI
+  wiring of the snapshot is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so C496
+  was added under the Never-empty well.
+  ✅ 2026-11-22 — `b6607c8`
+
+- 2026-11-22 — `b6607c8` — C496 (backend): added the authoritative version-domain overview (`GET /api/v1/versions/overview?project_id=&recent_limit=`) — new Pydantic contracts + TS mirror, a repository combining `VersionStatsRepository.stats` + `VersionFeedRepository.feed` (so the snapshot cannot drift from those views), a literal router mounted beside the other version routers, full DI/repos/README wiring and 7 success/failure tests (empty/agreement/project-scope+404/limit-bound/live-derivation/deleted-asset-exclusion/422) on memory+sqlite. Full backend suite 2367 passed, contract parity + route-surface guard clean. Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents.
+
