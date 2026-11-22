@@ -6740,6 +6740,25 @@ this file is the execution checklist.
   the Never-empty well. Lint clean, 3181 tests (233 files), build green.
   ✅ 2026-11-22 — `27ea42d`
 
+- [x] C436 (mocks) Wire the authoritative orchestration calendar API (C434
+  follow-up) end to end: expose `getOrchestrationCalendar` /
+  `useOrchestrationCalendar` atomically across mockApi (feed-derived newest-first
+  UTC-day buckets via `deriveOrchestrationFeed` with an unlimited limit, zero-filled
+  whole-scope `by_kind` over the canonical plan/run order + per-day breakdowns,
+  `total`/`total_items` before the bounded 1..365 `limit` page, newest-item
+  `(created_at, kind, id)` recency, orphan-run exclusion via the feed's plan join,
+  router-style 422 for a malformed project id / invalid kind / out-of-range limit,
+  unknown-project 404 + injectable `orchestrationCalendar` failure), the stable
+  `ApiClient` facade, live `httpApiClient`
+  (`GET /orchestration/calendar?project_id=&kind=&limit=`), `queryKeys` and
+  `useQueries`, with a shared `lib/orchestrationCalendar` derivation/validation
+  helper plus derivation/mockApi/live-HTTP/queryKey/failure-domain tests; parity
+  guard extended to both transports (populated/scoped/filtered/limited/empty/
+  404/422 cases + surface guard). Resolves the C434 mocks-transport follow-up.
+  My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C436 was added under the Never-empty well. Lint clean,
+  3201 tests (234 files), build green. ✅ 2026-11-22 — `681ac2c`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -7219,3 +7238,5 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `6f8ff97`
 - 2026-11-22 — `27ea42d` — C435 (screens): rendered the authoritative asset lineage calendar (C430/C432/C433 follow-up) via `useLineageCalendar` — a reusable `LineageCalendarPanel` on Projects (workspace-wide) and project detail (project-scoped) with active-day page-size chips wired to the endpoint's `limit` param, four zero-filled headline cards (active days, relationships, busiest day, newest link), a UTC Sunday-first 12-week heatmap with intensity legend, a zero-filled derived_from/variant_of/uses_input/related_to/duplicate_of relationship-type legend and newest-first active-day rows with stacked per-type composition bars, plus explicit loading/error/missing/empty/populated states. Every display value is derived in 11 tested `lineageCalendarHelpers` cases that reuse the canonical relationship-type order/labels/tones from `lib/lineageStats` and `lineageStatsHelpers` plus the shared heatmap palette/day labels from `activityCalendarHelpers`, so the view cannot drift from the lineage stats/feed views; read-only (no calendar-day detail route) and no new route was added. Resolves the C433 screens follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C435 was added under the Never-empty well. Lint clean, 3181 tests (233 files), build green.
   ✅ 2026-11-22 — `27ea42d`
+- 2026-11-22 — `681ac2c` — C436 (mocks): wired the authoritative orchestration calendar (C434 follow-up) end to end — `getOrchestrationCalendar`/`useOrchestrationCalendar` atomically across mockApi (feed-derived newest-first UTC-day buckets via `deriveOrchestrationFeed` with an unlimited limit, zero-filled whole-scope plan/run `by_kind` + per-day breakdowns, `total`/`total_items` before the bounded 1..365 page, newest-item `(created_at, kind, id)` recency, orphan-run exclusion via the plan join, router-style 422 for a malformed project id / invalid kind / out-of-range limit, unknown-project 404 + injectable `orchestrationCalendar` failure), the stable ApiClient facade, live httpApiClient (`GET /orchestration/calendar?project_id=&kind=&limit=`), queryKeys and useQueries, with a shared `lib/orchestrationCalendar` derivation/validation helper plus derivation/mockApi/live-HTTP/queryKey/failure-domain tests and a parity guard extended to both transports (populated/scoped/filtered/limited/empty/404/422 + surface guard). Resolves the C434 mocks-transport follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C436 was added under the Never-empty well. Lint clean, 3201 tests (234 files), build green.
+  ✅ 2026-11-22 — `681ac2c`
