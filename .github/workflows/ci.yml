@@ -13581,6 +13581,164 @@ jobs:
                     and bool(uplovlbadbody.get("error", {}).get("request_id")),
                     uplov_bad_res.text)
 
+          # Authoritative tag-domain overview (C509/C511) is the newest /api/v1
+          # URL the live client calls (getTagDomainOverview):
+          # GET /tags/overview?project_id=&recent_limit= combines the
+          # /tags/stats whole-scope tag/asset/assignment totals, per-project
+          # breakdown and most-used tag with a bounded newest-first /tags/feed
+          # recent_tags page from the same authoritative asset store (no second
+          # index; the three views cannot drift). Re-fetch /tags/stats and
+          # /tags/feed so the agreement checks see the same store state, reusing
+          # the tagged asset registered earlier with the "ci-smoke" tag. Only
+          # recent_tags is paged; counts, breakdown, most-used tag and recency
+          # stay whole-scope. Probe the full snapshot shape, stats/feed
+          # agreement, breakdown shapes, newest-first recency, the recent_limit
+          # page-only bound, the optional project scope, the request-id header
+          # and the shared 404/422 envelopes, keeping CI aligned with the exact
+          # /api/v1 URLs the VITE_API_MODE=live client calls as the repo grows.
+          tdov_res = httpx.get(f"{base}/tags/overview", timeout=5)
+          tdov_body = tdov_res.json() if tdov_res.status_code == 200 else {}
+          check("tags/overview 200 snapshot shape",
+                tdov_res.status_code == 200 and all(
+                    k in tdov_body for k in ("counts", "by_project", "recent_tags",
+                                             "most_used_tag", "newest_tag_at",
+                                             "generated_at")),
+                tdov_res.text)
+          check("tags/overview counts shape",
+                tdov_res.status_code == 200
+                and isinstance(tdov_body.get("counts"), dict)
+                and isinstance(tdov_body["counts"].get("total_tags"), int)
+                and isinstance(tdov_body["counts"].get("tagged_assets"), int)
+                and isinstance(tdov_body["counts"].get("total_assignments"), int)
+                and isinstance(tdov_body["counts"].get("most_used_count"), int)
+                and tdov_body["counts"].get("total_tags", 0) >= 1,
+                tdov_res.text)
+          check("tags/overview breakdown shapes",
+                tdov_res.status_code == 200
+                and isinstance(tdov_body.get("by_project"), list)
+                and all(isinstance(p, dict) and all(
+                    k in p for k in ("project_id", "tags", "tagged_assets", "assignments"))
+                    for p in tdov_body["by_project"])
+                and isinstance(tdov_body.get("recent_tags"), list)
+                and all(isinstance(t, dict) and all(
+                    k in t for k in ("tag", "asset_count", "project_count",
+                                     "newest_asset_at"))
+                    for t in tdov_body["recent_tags"]),
+                tdov_res.text)
+          tdov_stats = httpx.get(f"{base}/tags/stats", timeout=5)
+          tdov_stats_body = tdov_stats.json() if tdov_stats.status_code == 200 else {}
+          check("tags/overview stats agreement",
+                tdov_stats.status_code == 200
+                and tdov_body.get("counts") == {
+                    "total_tags": tdov_stats_body.get("total_tags"),
+                    "tagged_assets": tdov_stats_body.get("tagged_assets"),
+                    "total_assignments": tdov_stats_body.get("total_assignments"),
+                    "most_used_count": tdov_stats_body.get("most_used_count")}
+                and tdov_body.get("by_project") == tdov_stats_body.get("by_project")
+                and tdov_body.get("most_used_tag") == tdov_stats_body.get("most_used_tag"),
+                tdov_res.text + " | " + tdov_stats.text)
+          tdov_full = httpx.get(
+              f"{base}/tags/overview", params={"recent_limit": 50}, timeout=5)
+          tdov_full_body = tdov_full.json() if tdov_full.status_code == 200 else {}
+          tdov_feed = httpx.get(f"{base}/tags/feed", params={"limit": 50}, timeout=5)
+          tdov_feed_body = tdov_feed.json() if tdov_feed.status_code == 200 else {}
+          tdov_items = tdov_full_body.get("recent_tags", [])
+          check("tags/overview feed agreement + shape",
+                tdov_full.status_code == 200 and tdov_feed.status_code == 200
+                and isinstance(tdov_items, list)
+                and len(tdov_items) >= 1
+                and tdov_items == tdov_feed_body.get("items", [])[:len(tdov_items)]
+                and tdov_full_body.get("newest_tag_at")
+                    == tdov_items[0].get("newest_asset_at"),
+                tdov_full.text + " | " + tdov_feed.text)
+          tdov_recency = [i.get("newest_asset_at") for i in tdov_items]
+          check("tags/overview recent_tags newest-first",
+                tdov_full.status_code == 200
+                and tdov_recency == sorted(tdov_recency, reverse=True),
+                tdov_full.text)
+          if asset_id:
+              tdov_derived = [t for t in tdov_items if t.get("tag") == "ci-smoke"]
+              check("tags/overview derived tag",
+                    tdov_full.status_code == 200
+                    and len(tdov_derived) >= 1
+                    and tdov_derived[0].get("asset_count", 0) >= 1
+                    and tdov_derived[0].get("project_count", 0) >= 1,
+                    tdov_full.text)
+          else:
+              check("tags/overview derived setup", False,
+                    "could not register a tagged asset for the overview probe")
+          check("tags/overview request-id header",
+                "x-request-id" in {k.lower() for k in tdov_res.headers},
+                str(dict(tdov_res.headers)))
+          tdov_limited = httpx.get(
+              f"{base}/tags/overview", params={"recent_limit": 1}, timeout=5)
+          tdov_limited_body = (tdov_limited.json()
+                               if tdov_limited.status_code == 200 else {})
+          check("tags/overview recent_limit bounds page only",
+                tdov_limited.status_code == 200
+                and len(tdov_limited_body.get("recent_tags", [])) <= 1
+                and tdov_limited_body.get("counts") == tdov_body.get("counts")
+                and tdov_limited_body.get("by_project") == tdov_body.get("by_project")
+                and tdov_limited_body.get("most_used_tag") == tdov_body.get("most_used_tag")
+                and tdov_limited_body.get("newest_tag_at") == tdov_body.get("newest_tag_at"),
+                tdov_limited.text)
+          if project_id:
+              tdov_scoped = httpx.get(
+                  f"{base}/tags/overview",
+                  params={"project_id": project_id}, timeout=5)
+              tdov_scoped_body = (tdov_scoped.json()
+                                  if tdov_scoped.status_code == 200 else {})
+              tdov_scoped_stats = httpx.get(
+                  f"{base}/tags/stats",
+                  params={"project_id": project_id}, timeout=5)
+              tdov_scoped_stats_body = (tdov_scoped_stats.json()
+                                        if tdov_scoped_stats.status_code == 200 else {})
+              check("tags/overview project scope 200",
+                    tdov_scoped.status_code == 200 and tdov_scoped_stats.status_code == 200
+                    and tdov_scoped_body.get("counts") == {
+                        "total_tags": tdov_scoped_stats_body.get("total_tags"),
+                        "tagged_assets": tdov_scoped_stats_body.get("tagged_assets"),
+                        "total_assignments": tdov_scoped_stats_body.get("total_assignments"),
+                        "most_used_count": tdov_scoped_stats_body.get("most_used_count")}
+                    and tdov_scoped_body.get("by_project")
+                        == tdov_scoped_stats_body.get("by_project")
+                    and all(e.get("project_id") == project_id
+                            for e in tdov_scoped_body.get("by_project", []))
+                    and all(t.get("project_count") == 1
+                            for t in tdov_scoped_body.get("recent_tags", [])),
+                    tdov_scoped.text + " | " + tdov_scoped_stats.text)
+          else:
+              check("tags/overview project scope setup", False,
+                    "could not obtain a project id")
+          tdov_missing = httpx.get(
+              f"{base}/tags/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          tdov404body = tdov_missing.json() if tdov_missing.status_code == 404 else {}
+          check("tags/overview 404 shared envelope",
+                tdov_missing.status_code == 404
+                and tdov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(tdov404body.get("error", {}).get("request_id")),
+                tdov_missing.text)
+          tdov_bad = httpx.get(
+              f"{base}/tags/overview",
+              params={"project_id": "not-a-uuid"}, timeout=5)
+          tdovbadbody = tdov_bad.json() if tdov_bad.status_code == 422 else {}
+          check("tags/overview 422 malformed id envelope",
+                tdov_bad.status_code == 422
+                and tdovbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(tdovbadbody.get("error", {}).get("request_id")),
+                tdov_bad.text)
+          for tdov_bad_limit in (0, 51):
+              tdov_bad_res = httpx.get(
+                  f"{base}/tags/overview",
+                  params={"recent_limit": tdov_bad_limit}, timeout=5)
+              tdovlbadbody = tdov_bad_res.json() if tdov_bad_res.status_code == 422 else {}
+              check(f"tags/overview 422 invalid limit {tdov_bad_limit} envelope",
+                    tdov_bad_res.status_code == 422
+                    and tdovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(tdovlbadbody.get("error", {}).get("request_id")),
+                    tdov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
