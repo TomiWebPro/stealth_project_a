@@ -17,6 +17,7 @@ import { JobOverviewPanel } from "./JobOverviewPanel";
 import { JobQueuePanel } from "./JobQueuePanel";
 import { JobStatsPanel } from "./JobStatsPanel";
 import { JobsPanel } from "./JobsPanel";
+import { OrchestrationCalendarPanel } from "./OrchestrationCalendarPanel";
 import { OrchestrationFeedPanel } from "./OrchestrationFeedPanel";
 import { OrchestrationStatsPanel } from "./OrchestrationStatsPanel";
 import { PlanOverviewPanel } from "./PlanOverviewPanel";
@@ -121,6 +122,11 @@ export function JobsScreen() {
       <OrchestrationFeedPanel
         title="Global orchestration feed"
         description="Newest-first plans and runs from the authoritative orchestration stores, with kind filters."
+      />
+
+      <OrchestrationCalendarPanel
+        title="Global orchestration calendar"
+        description="Authoritative plan/run days from the workspace orchestration feed, with kind and day filters."
       />
 
       <PlanOverviewPanel

@@ -25,6 +25,7 @@ import { JobOverviewPanel } from "../jobs/JobOverviewPanel";
 import { JobQueuePanel } from "../jobs/JobQueuePanel";
 import { JobStatsPanel } from "../jobs/JobStatsPanel";
 import { JobsPanel } from "../jobs/JobsPanel";
+import { OrchestrationCalendarPanel } from "../jobs/OrchestrationCalendarPanel";
 import { OrchestrationFeedPanel } from "../jobs/OrchestrationFeedPanel";
 import { OrchestrationStatsPanel } from "../jobs/OrchestrationStatsPanel";
 import { PlanOverviewPanel } from "../jobs/PlanOverviewPanel";
@@ -501,6 +502,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project orchestration feed"
         description="Newest-first plans and runs from the authoritative orchestration stores, scoped to this project."
+      />
+      <OrchestrationCalendarPanel
+        projectId={projectId}
+        title="Project orchestration calendar"
+        description="Authoritative plan/run days for this project, with kind and day filters."
       />
       <PlanOverviewPanel
         projectId={projectId}
