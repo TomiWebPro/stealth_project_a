@@ -10801,6 +10801,168 @@ jobs:
                     and bool(lcbltbody.get("error", {}).get("request_id")),
                     lc_bad_limit_res.text)
 
+          # Authoritative orchestration calendar (C434/C436) is the newest /api/v1
+          # URL the live client calls (getOrchestrationCalendar). Re-fetch
+          # /orchestration/feed (limit 200) so the agreement checks see the same
+          # store state, then probe the snapshot shape, the zero-filled canonical
+          # plan/run by_kind breakdown and its total_items partition, active-day
+          # shapes + newest-first ordering, agreement with the feed, the kind
+          # filter, the limit page bound, the project_id scope and the shared
+          # 404/422 envelopes.
+          oc_kinds = {"plan", "run"}
+          oc_feed = httpx.get(f"{base}/orchestration/feed", params={"limit": 200}, timeout=5)
+          ocfbody = oc_feed.json() if oc_feed.status_code == 200 else {}
+          ocal = httpx.get(f"{base}/orchestration/calendar", timeout=5)
+          ocbody = ocal.json() if ocal.status_code == 200 else {}
+          check("orchestration/calendar 200 snapshot shape",
+                ocal.status_code == 200 and all(
+                    k in ocbody for k in ("days", "total", "total_items",
+                                          "by_kind", "newest_item_at",
+                                          "generated_at"))
+                and isinstance(ocbody.get("days"), list)
+                and isinstance(ocbody.get("total"), int) and ocbody.get("total", -1) >= 0
+                and isinstance(ocbody.get("total_items"), int)
+                and ocbody.get("total_items", -1) >= 0
+                and isinstance(ocbody.get("by_kind"), list)
+                and bool(ocbody.get("generated_at")),
+                ocal.text)
+          check("orchestration/calendar by_kind breakdown shapes",
+                ocal.status_code == 200
+                and all(isinstance(k, dict) and "kind" in k and "count" in k
+                        and isinstance(k.get("kind"), str) and isinstance(k.get("count"), int)
+                        and k.get("count") >= 0
+                        for k in ocbody.get("by_kind", [])),
+                ocal.text)
+          check("orchestration/calendar by_kind zero-filled canonical kinds",
+                ocal.status_code == 200
+                and {k.get("kind") for k in ocbody.get("by_kind", [])} >= oc_kinds
+                and len(ocbody.get("by_kind", [])) == len(oc_kinds),
+                ocal.text)
+          check("orchestration/calendar by_kind partitions total_items",
+                ocal.status_code == 200
+                and sum(k.get("count", 0) for k in ocbody.get("by_kind", []))
+                    == ocbody.get("total_items"),
+                ocal.text)
+          check("orchestration/calendar day shapes",
+                ocal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_kind"), list)
+                        and all(isinstance(k, dict) and isinstance(k.get("kind"), str)
+                                and isinstance(k.get("count"), int)
+                                for k in day.get("by_kind", []))
+                        for day in ocbody.get("days", [])),
+                ocal.text)
+          check("orchestration/calendar day by_kind partitions count",
+                ocal.status_code == 200
+                and all(sum(k.get("count", 0) for k in day.get("by_kind", []))
+                        == day.get("count") for day in ocbody.get("days", [])),
+                ocal.text)
+          oc_dates = [day.get("date") for day in ocbody.get("days", [])]
+          check("orchestration/calendar days newest-first",
+                oc_dates == sorted(oc_dates, reverse=True),
+                ocal.text)
+          check("orchestration/calendar totals invariants",
+                ocal.status_code == 200
+                and ocbody.get("total") == len(ocbody.get("days", []))
+                and sum(day.get("count", 0) for day in ocbody.get("days", []))
+                    == ocbody.get("total_items"),
+                ocal.text)
+          check("orchestration/calendar agrees with feed total",
+                ocal.status_code == 200 and oc_feed.status_code == 200
+                and ocbody.get("total_items") == ocfbody.get("total"),
+                ocal.text)
+          check("orchestration/calendar newest-item recency",
+                ocal.status_code == 200 and oc_feed.status_code == 200
+                and ocbody.get("newest_item_at")
+                    == max((i.get("created_at") for i in ocfbody.get("items", [])),
+                           default=None),
+                ocal.text)
+          check("orchestration/calendar derives active days",
+                ocal.status_code == 200 and ocbody.get("total", 0) >= 1
+                and ocbody.get("total_items", 0) >= 1
+                and len(ocbody.get("days", [])) >= 1,
+                ocal.text)
+          check("orchestration/calendar request-id header",
+                "x-request-id" in {k.lower() for k in ocal.headers},
+                str(dict(ocal.headers)))
+          oc_limited = httpx.get(f"{base}/orchestration/calendar", params={"limit": 1}, timeout=5)
+          oclb = oc_limited.json() if oc_limited.status_code == 200 else {}
+          check("orchestration/calendar limit=1 page bound",
+                oc_limited.status_code == 200 and len(oclb.get("days", [])) <= 1
+                and oclb.get("total") == ocbody.get("total")
+                and oclb.get("total_items") == ocbody.get("total_items"),
+                oc_limited.text)
+          oc_kind = httpx.get(
+              f"{base}/orchestration/calendar", params={"kind": "plan"}, timeout=5)
+          ockb = oc_kind.json() if oc_kind.status_code == 200 else {}
+          oc_kind_feed = httpx.get(
+              f"{base}/orchestration/feed", params={"kind": "plan", "limit": 200}, timeout=5)
+          ockfb = oc_kind_feed.json() if oc_kind_feed.status_code == 200 else {}
+          check("orchestration/calendar kind filter 200",
+                oc_kind.status_code == 200
+                and 0 <= ockb.get("total_items", -1) <= ocbody.get("total_items", 0)
+                and ockb.get("total_items") == ockfb.get("total")
+                and sum(k.get("count", 0) for k in ockb.get("by_kind", []))
+                    == ockb.get("total_items")
+                and all(k.get("count") == 0 for k in ockb.get("by_kind", [])
+                        if k.get("kind") != "plan"),
+                oc_kind.text)
+          if project_id:
+              oc_scoped = httpx.get(
+                  f"{base}/orchestration/calendar", params={"project_id": project_id}, timeout=5)
+              ocsb = oc_scoped.json() if oc_scoped.status_code == 200 else {}
+              oc_scoped_feed = httpx.get(
+                  f"{base}/orchestration/feed", params={"project_id": project_id, "limit": 200},
+                  timeout=5)
+              ocsfb = oc_scoped_feed.json() if oc_scoped_feed.status_code == 200 else {}
+              check("orchestration/calendar project scope 200",
+                    oc_scoped.status_code == 200
+                    and 1 <= ocsb.get("total_items", -1) <= ocbody.get("total_items", 0)
+                    and ocsb.get("total_items") == ocsfb.get("total")
+                    and sum(k.get("count", 0) for k in ocsb.get("by_kind", []))
+                        == ocsb.get("total_items"),
+                    oc_scoped.text)
+          else:
+              check("orchestration/calendar project scope setup", False,
+                    "could not obtain a project id")
+          oc_missing = httpx.get(
+              f"{base}/orchestration/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          oc404body = oc_missing.json() if oc_missing.status_code == 404 else {}
+          check("orchestration/calendar 404 shared envelope",
+                oc_missing.status_code == 404
+                and oc404body.get("error", {}).get("code") == "project_not_found"
+                and bool(oc404body.get("error", {}).get("request_id")),
+                oc_missing.text)
+          oc_bad_id = httpx.get(
+              f"{base}/orchestration/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          ocbadbody = oc_bad_id.json() if oc_bad_id.status_code == 422 else {}
+          check("orchestration/calendar 422 malformed id envelope",
+                oc_bad_id.status_code == 422
+                and ocbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(ocbadbody.get("error", {}).get("request_id")),
+                oc_bad_id.text)
+          oc_bad_kind = httpx.get(
+              f"{base}/orchestration/calendar", params={"kind": "mystery"}, timeout=5)
+          ocbkb = oc_bad_kind.json() if oc_bad_kind.status_code == 422 else {}
+          check("orchestration/calendar 422 invalid kind envelope",
+                oc_bad_kind.status_code == 422
+                and ocbkb.get("error", {}).get("code") == "validation_error"
+                and bool(ocbkb.get("error", {}).get("request_id")),
+                oc_bad_kind.text)
+          for oc_bad_limit in (0, 366):
+              oc_bad_limit_res = httpx.get(
+                  f"{base}/orchestration/calendar", params={"limit": oc_bad_limit}, timeout=5)
+              ocbltbody = oc_bad_limit_res.json() if oc_bad_limit_res.status_code == 422 else {}
+              check(f"orchestration/calendar 422 invalid limit {oc_bad_limit} envelope",
+                    oc_bad_limit_res.status_code == 422
+                    and ocbltbody.get("error", {}).get("code") == "validation_error"
+                    and bool(ocbltbody.get("error", {}).get("request_id")),
+                    oc_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
