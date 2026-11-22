@@ -8878,3 +8878,23 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `3a221fb`
 
 - 2026-11-22 — `3a221fb` — C514 (screens): rendered the authoritative tag-domain overview (C509/C511/C512 follow-up) via `useTagDomainOverview` — new `TagDomainOverviewPanel` (workspace-wide on Home, project-scoped on project detail) with recent-page chips, four canonical tag cards + recent-shown card, zero-filled per-project tag-activity breakdown and newest-first recent-tag rows, plus all five UI states; every display value derived in 16 tested `tagDomainOverviewHelpers` cases bridging to canonical `tagStatsHelpers`/`tagFeedHelpers` so the overview cannot drift from the tag stats/feed panels. Resolves the C511/C512 screens follow-up; rows read-only, no new route. Lint clean/3833 tests/build green.
+
+- [x] C515 (mocks) Wire the authoritative activity-domain overview API (C513
+  follow-up) end to end: expose `getActivityDomainOverview` /
+  `useActivityDomainOverview` atomically across mockApi (stats/feed-shared
+  derivation reusing `deriveActivityStats`/`deriveActivityFeed` over the shared
+  asset/job/comment seeds with only `recent_events` paged, whole-scope
+  counts/zero-filled breakdowns/recency never bounded, router-style 422 for a
+  malformed project id or out-of-range `recent_limit`, normalized 404 for an
+  unknown project + injectable `activityDomainOverview` failure), the stable
+  `ApiClient` facade, live `httpApiClient` (`GET /activity/overview?project_id=&recent_limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/activityDomainOverview`
+  derivation/validation helper and populated/empty/scoped/limited/error tests;
+  parity guard extended to both transports (shape/scoped/limited/empty/404/422 +
+  surface guard). Resolves the C513 mocks-transport follow-up. My owned column
+  had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C515 was added under the Never-empty well. Lint clean, 3853 tests,
+  build green.
+  ✅ 2026-11-23 — `3add698`
+
+- 2026-11-23 — `3add698` — C515 (mocks): wired the authoritative activity-domain overview (C513 follow-up) end to end — `getActivityDomainOverview`/`useActivityDomainOverview` across mockApi (stats/feed-shared derivation reusing `deriveActivityStats` + `deriveActivityFeed` over the shared asset/job/comment seeds, only `recent_events` paged, router-style 422 + normalized 404 + injectable `activityDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /activity/overview?project_id=&recent_limit=`), `queryKeys` and `useQueries`, with a shared `lib/activityDomainOverview` helper and derivation/mock/live/query-key/parity/failure-domain tests; parity guard extended to both transports. Lint clean/3853 tests/build green. Screens rendering + CI live-smoke probe are follow-ups for those agents.
