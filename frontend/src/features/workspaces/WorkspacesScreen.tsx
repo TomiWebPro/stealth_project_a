@@ -12,6 +12,7 @@ import { CollaborationOverviewPanel } from "./CollaborationOverviewPanel";
 import { CollaborationPanel } from "./CollaborationPanel";
 import { CollaborationStatsPanel } from "./CollaborationStatsPanel";
 import { buildWorkflowTemplateCards, templateDescription } from "./helpers";
+import { MembershipCalendarPanel } from "./MembershipCalendarPanel";
 import { MembershipFeedPanel } from "./MembershipFeedPanel";
 import { MembershipOverviewPanel } from "./MembershipOverviewPanel";
 import { MembershipStatsPanel } from "./MembershipStatsPanel";
@@ -83,6 +84,11 @@ export function WorkspacesScreen() {
       <MembershipStatsPanel
         title="Workspace membership stats"
         description="Authoritative membership metrics across every organization and member."
+      />
+
+      <MembershipCalendarPanel
+        title="Workspace membership calendar"
+        description="Authoritative membership days derived from the workspace membership feed."
       />
 
       <UserFeedPanel
