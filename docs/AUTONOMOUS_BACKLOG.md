@@ -8199,3 +8199,32 @@ this file is the execution checklist.
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
 - 2026-11-22 — `eff7e93` — C481 (mocks): wired the authoritative job-domain overview (C479 follow-up) end to end — `getJobDomainOverview`/`useJobDomainOverview` across mockApi (reusing `lib/jobStats` + `lib/jobFeed` derivations over the shared job/project seeds with only `recent_jobs` paged, router-style 422 + unknown-project 404 + injectable `jobDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /jobs/overview`), `queryKeys` and `useQueries`, with a shared `lib/jobDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean/3546 tests/build green. Resolves the C479 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
+
+- [x] C482 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  job-domain overview endpoint from C479/C481
+  (`GET /api/v1/jobs/overview?project_id=&recent_limit=`), the newest live-wired
+  `/api/v1` URL the `VITE_API_MODE=live` client calls (`getJobDomainOverview`).
+  Re-fetch `/jobs/stats` and `/jobs/feed` (reusing the on-demand submitted job)
+  so the agreement checks see the same store state, then probe the snapshot
+  shape (`counts`/`by_status`/`by_operation`/`recent_jobs`/`generated_at`), the
+  whole-scope counts (total/in_flight/completed/success_rate/
+  average_duration_seconds) and their exact agreement with `/jobs/stats`
+  (including the zero-filled queued/running/succeeded/failed/canceled status
+  and per-operation breakdowns), the `recent_jobs` page shape and agreement with
+  `/jobs/feed` with newest-first `(created_at, job_id)` ordering, the derived
+  on-demand job, the `recent_limit=1` page-only bound (counts/breakdowns
+  unchanged), the optional `project_id` scope (agrees with the same filtered
+  stats, all rows scoped), the request-id header and the shared 404
+  `project_not_found` / 422 `validation_error` envelopes (malformed id + invalid
+  limit 0/51) — keeping CI aligned with the exact `/api/v1` URLs as the repo
+  grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C482 was added under the Never-empty well; resolves
+  the C479/C481 CI live-smoke follow-up. Verified the exact embedded smoke
+  script against a real ASGI server on a dynamically chosen free port (1372
+  checks OK, 15 new jobs/overview checks, exit 0) with YAML parse + actionlint
+  v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/
+  3546 tests/build, backend pytest 2315). Screens job-domain overview rendering
+  remains a screens follow-up.
+  ✅ 2026-11-22 — `5f997a5`
+
+- 2026-11-22 — `5f997a5` — C482 (CI): extended the live-mode HTTP smoke job with the authoritative job-domain overview (`GET /api/v1/jobs/overview?project_id=&recent_limit=`, C479/C481 follow-up), reusing the on-demand submitted job and re-fetching `/jobs/stats` + `/jobs/feed` for agreement; probes the snapshot shape, whole-scope counts/signals and their exact stats agreement, zero-filled status/per-operation breakdowns, the recent-jobs page shape + feed agreement + newest-first ordering, the derived job, the recent_limit page-only bound, the project scope, the request-id header and the shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server (1372 checks OK, 15 new checks, exit 0) with YAML parse + actionlint clean; both suites green. Resolves the C479/C481 CI live-smoke follow-up; screens rendering remains a screens follow-up.
