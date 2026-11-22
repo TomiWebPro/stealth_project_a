@@ -7789,3 +7789,29 @@ this file is the execution checklist.
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
 - 2026-11-22 — `d62d847` — C460 (mocks): wired the authoritative organization calendar (C458 follow-up) end to end — `getOrganizationCalendar`/`useOrganizationCalendar` across mockApi (UTC-day buckets of the `lib/organizationFeed` projection with zero-filled active/empty adoption breakdowns, whole-scope totals before the page, newest-organization recency, router-style 422 + injectable failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /orgs/calendar`), `queryKeys` and `useQueries`, with a shared `lib/organizationCalendar` helper and unit/mock-failure/HTTP/parity/query-key tests. Also re-exported the new contract types from `lib/types.ts`. Parity guard extended to both transports. Lint clean/3367 tests/build green. Resolves the C458 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
+
+- [x] C461 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  organization calendar endpoint from C458/C460
+  (`GET /api/v1/orgs/calendar?limit=`), the CI follow-up to the newest live-wired
+  `/api/v1` URL. Re-fetches `/orgs/feed` (limit 200) so the agreement checks see
+  the same store state, then probes the snapshot shape (all six fields), the
+  zero-filled canonical active/empty `by_activity` breakdown and its
+  `total_organizations` partition, active-day shapes (ISO `date`, `count`,
+  zero-filled per-day `by_activity`) with per-day partition + newest-first
+  ISO-date ordering, the `total == len(days)` / `sum(day.count) ==
+  total_organizations` invariants, agreement with the feed (`total_organizations`
+  + newest-organization recency), the `/organizations/calendar` alias, the
+  `limit=1` page bound (totals unchanged) and the shared 422 `validation_error`
+  envelope (invalid limit 0/366) with request-id — keeping CI aligned with the
+  exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows.
+  No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C461 was added under the Never-empty well; resolves the
+  C458/C460 CI live-smoke follow-up. Verified the exact embedded smoke script
+  against a real ASGI server on a dynamically chosen free port (1292 checks OK,
+  16 new orgs/calendar checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); both suites green (frontend lint clean/3367
+  tests/build, backend pytest 2247). Screens organization-calendar rendering
+  remains a screens follow-up.
+  ✅ 2026-11-22 — `662a71a`
+
+- 2026-11-22 — `662a71a` — C461 (CI): extended the live-mode HTTP smoke job with the authoritative organization calendar endpoint (`GET /api/v1/orgs/calendar?limit=`, C458/C460 follow-up). Re-fetches `/orgs/feed` (limit 200) for agreement and probes the snapshot shape, zero-filled canonical active/empty `by_activity` + `total_organizations` partition, active-day shapes/ordering/invariants, feed total + newest-organization recency, the `/organizations/calendar` alias, `limit=1` page bound and 422 envelopes (limit 0/366) with request-id. Verified the exact embedded smoke script against a real ASGI server (1292 checks OK, 16 new checks, exit 0) with actionlint clean; frontend lint/3367 tests/build and backend pytest (2247) green. Screens organization-calendar rendering remains a screens follow-up.
