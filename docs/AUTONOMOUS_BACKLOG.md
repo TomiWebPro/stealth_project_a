@@ -7423,3 +7423,33 @@ this file is the execution checklist.
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
 - 2026-11-22 — `e06af97` — C444 (mocks): wired the authoritative extension-installation calendar (C442 follow-up) end to end — `getExtensionCalendar`/`useExtensionCalendar` atomically across mockApi (feed-derived UTC-day buckets sharing `deriveExtensionFeed`, zero-filled whole-scope/per-day `by_type`, `total`/`total_extensions` before the bounded page, newest-install recency, no-install-time skip, router-style 422 + injectable `extensionCalendar` failure), the stable ApiClient facade, live httpApiClient (`GET /extensions/calendar`), queryKeys and useQueries, with a shared `lib/extensionCalendar` helper and derivation/live-HTTP/queryKey/failure tests plus a two-transport parity guard. Resolves the C442 mocks-transport follow-up. Lint clean, 3252 tests, build green.
+
+- [x] C445 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  extension-installation calendar endpoint from C442/C444
+  (`GET /api/v1/extensions/calendar?type=&status=&limit=`), the CI follow-up to
+  the newest live-wired `/api/v1` URL. Reuses the extension installed in the
+  extensions/feed probe and re-fetches `/extensions/feed` (limit 200) so the
+  agreement checks see the same store state, then probes the snapshot shape
+  (all six fields with types), the zero-filled canonical
+  capability/ui/provider/runtime/bundle `by_type` breakdown and its
+  `total_extensions` partition, active-day shapes (ISO date, count, zero-filled
+  per-day `by_type`) with per-day partition + newest-first ISO-date ordering and
+  the `total == len(days)` / `sum(day.count) == total_extensions` invariants,
+  agreement with the feed (`total_extensions == /extensions/feed.total`,
+  `newest_extension_at == max(feed installed_at)`), the `type` filter (agrees
+  with the same filtered feed and zero-fills the other types), the `status`
+  filter (agrees with the same filtered feed), the `limit=1` page bound (totals
+  unchanged) and the shared 422 `validation_error` envelopes (invalid
+  type/status + invalid limit 0/366) with request-id — keeping CI aligned with
+  the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo
+  grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C445 was added under the Never-empty well; resolves
+  the C442/C444 CI live-smoke follow-up. Verified the exact embedded smoke script
+  against a real ASGI server on a dynamically chosen free port (all checks OK,
+  18 new extensions/calendar checks, exit 0) with YAML parse + actionlint
+  v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/
+  3252 tests/build, backend pytest 2189). Screens extension-calendar rendering
+  (C178) is already shipped; no further screens follow-up.
+  ✅ 2026-11-22 — `50236cf`
+
+- 2026-11-22 — `50236cf` — C445 (CI): extended the live-mode HTTP smoke job with the authoritative extension-installation calendar endpoint (`GET /api/v1/extensions/calendar?type=&status=&limit=`, C442/C444 follow-up). Reuses the on-demand installed extension, re-fetches `/extensions/feed` for agreement, and probes the snapshot shape, zero-filled canonical `by_type` breakdown + `total_extensions` partition, active-day shapes/ordering/invariants, feed agreement, `type`/`status` filters, `limit` page bound and 422 envelopes (invalid type/status/limit) with request-id. Verified the exact embedded smoke script against a real ASGI server (18 new checks OK) with YAML parse + actionlint clean; frontend lint/3252 tests/build and backend pytest (2189) green.
