@@ -14,6 +14,7 @@ export * from "./activityOverview";
 export * from "./audit";
 export * from "./auth";
 export * from "./projectFeed";
+export * from "./projectCalendar";
 export * from "./projectStats";
 export * from "./projectOverview";
 export * from "./conversation";

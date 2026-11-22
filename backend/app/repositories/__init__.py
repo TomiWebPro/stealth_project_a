@@ -75,6 +75,7 @@ from .plan_overview import PlanOverviewRepository
 from .run_overview import RunOverviewRepository
 from .projects import ProjectRepository
 from .project_feed import ProjectFeedRepository
+from .project_calendar import ProjectCalendarRepository
 from .project_stats import ProjectStatsRepository
 from .project_overview import ProjectOverviewRepository
 from .provider_feed import ProviderFeedRepository
@@ -126,6 +127,7 @@ class Repositories:
     activity_overview: ActivityOverviewRepository
     projects: ProjectRepository
     project_feed: ProjectFeedRepository
+    project_calendar: ProjectCalendarRepository
     project_stats: ProjectStatsRepository
     project_overview: ProjectOverviewRepository
     assets: AssetRepository
@@ -239,6 +241,7 @@ class Repositories:
     ) -> "Repositories":
         projects = ProjectRepository(store, clock=clock)
         project_feed = ProjectFeedRepository(store, clock=clock)
+        project_calendar = ProjectCalendarRepository(project_feed, clock=clock)
         project_stats = ProjectStatsRepository(store, clock=clock)
         project_overview = ProjectOverviewRepository(store, projects, clock=clock)
         assets = AssetRepository(store, projects, clock=clock)
@@ -370,6 +373,7 @@ class Repositories:
             activity_overview=activity_overview,
             projects=projects,
             project_feed=project_feed,
+            project_calendar=project_calendar,
             project_stats=project_stats,
             project_overview=project_overview,
             assets=assets,

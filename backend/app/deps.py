@@ -82,6 +82,7 @@ from .repositories.plan_overview import PlanOverviewRepository
 from .repositories.run_overview import RunOverviewRepository
 from .repositories.projects import ProjectRepository
 from .repositories.project_feed import ProjectFeedRepository
+from .repositories.project_calendar import ProjectCalendarRepository
 from .repositories.project_stats import ProjectStatsRepository
 from .repositories.project_overview import ProjectOverviewRepository
 from .repositories.provider_feed import ProviderFeedRepository
@@ -218,6 +219,12 @@ def get_project_feed_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> ProjectFeedRepository:
     return repositories.project_feed
+
+
+def get_project_calendar_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> ProjectCalendarRepository:
+    return repositories.project_calendar
 
 
 def get_project_stats_repository(
@@ -972,6 +979,7 @@ __all__ = [
     "get_run_overview_repository",
     "get_project_repository",
     "get_project_feed_repository",
+    "get_project_calendar_repository",
     "get_project_stats_repository",
     "get_project_overview_repository",
     "get_project_tree",

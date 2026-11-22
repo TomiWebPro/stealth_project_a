@@ -361,6 +361,10 @@ from .project_feed import (
     ProjectFeed,
     ProjectFeedItem,
 )
+from .project_calendar import (
+    ProjectCalendar,
+    ProjectCalendarDay,
+)
 from .project_stats import (
     ProjectLifecycle,
     ProjectLifecycleCount,
@@ -679,6 +683,9 @@ __all__ = [
     # project feed
     "ProjectFeed",
     "ProjectFeedItem",
+    # project calendar
+    "ProjectCalendar",
+    "ProjectCalendarDay",
     # project stats
     "ProjectLifecycle",
     "ProjectLifecycleCount",

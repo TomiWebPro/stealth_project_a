@@ -90,6 +90,11 @@ All paths are prefixed with `/api/v1`.
   `GET /projects/feed?org_id=&lifecycle=&limit=` — authoritative newest-first
   project feed (org-name join, lifecycle label, whole-scope total before the
   page) derived fresh from the project store;
+  `GET /projects/calendar?org_id=&lifecycle=&limit=` — authoritative daily
+  project calendar (newest-first page of active UTC days, each with a zero-filled
+  per-lifecycle breakdown, whole-scope day/project totals and newest-project
+  recency) derived fresh from the same feed; optional org/lifecycle scopes with
+  shared 422 `validation_error` envelopes and the request-id header;
   `GET /projects/stats?org_id=` — authoritative portfolio metrics (lifecycle
   breakdown, cross-domain totals/averages, recency) derived from the stores;
   soft-deleted assets are excluded;

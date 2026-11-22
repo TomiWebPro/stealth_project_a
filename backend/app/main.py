@@ -94,6 +94,7 @@ from .routers import (
     pipelines,
     projects,
     project_feed,
+    project_calendar,
     project_stats,
     project_overview,
     provider_feed,
@@ -331,6 +332,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # UUID-templated "/projects/{project_id}" route so "feed" is never parsed as
     # a project id.
     app.include_router(project_feed.router, prefix=API_PREFIX)
+    # "/projects/calendar" is a literal daily-project path; register it before
+    # the UUID-templated "/projects/{project_id}" route so "calendar" is never
+    # parsed as a project id.
+    app.include_router(project_calendar.router, prefix=API_PREFIX)
     app.include_router(projects.router, prefix=API_PREFIX)
     # "/conversations/stats" must be registered before "/conversations/{id}" so
     # the literal path wins over the UUID-templated one.
