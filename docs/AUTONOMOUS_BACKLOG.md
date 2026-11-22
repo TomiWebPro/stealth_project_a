@@ -7684,3 +7684,23 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `723ada4`
 
 - 2026-11-22 — `723ada4` — C455 (screens): rendered the authoritative search-document calendar (C450/C452/C453 follow-up) via `useSearchCalendar` as a reusable `SearchCalendarPanel` on Home and project detail with kind/day-size filters, four headline cards, a Sunday-first 12-week heatmap, a zero-filled project/asset/conversation kind legend and newest-first stacked active-day rows, plus all five UI states; every display value derived in tested `searchCalendarHelpers` that reuse the canonical search-kind labels/tones and shared calendar helpers so the view cannot drift from the search feed/stats views. Resolves the C453 screens follow-up. Lint clean/3321 tests/build green.
+
+- [x] C456 (mocks) Wire the authoritative collaboration calendar API (C454
+  follow-up) end to end: expose `getCollaborationCalendar` /
+  `useCollaborationCalendar` atomically across mockApi (buckets the same
+  presence/comment signal projection as `/collaboration/feed` by UTC day with
+  zero-filled presence/comment `by_kind`, whole-scope `total`/`total_signals`
+  before the bounded page, newest-signal recency, router-style 422 for a
+  malformed project id / invalid signal / out-of-range limit + unknown-project
+  404 + injectable `collaborationCalendar` failure), the stable `ApiClient`
+  facade, live `httpApiClient` (`GET /collaboration/calendar?project_id=&signal=&limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/collaborationCalendar`
+  derivation/validation helper built on `lib/collaborationFeed`; populated/empty/
+  error seeds and tests, parity guard extended to both transports. Resolves the
+  C454 mocks-transport follow-up. My owned column had no unchecked rows (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C456 was added under
+  the Never-empty well. Lint clean, 3343 tests (244 files), build green.
+  ✅ 2026-11-22 — `3b1559c`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-22 — `3b1559c` — C456 (mocks): wired the authoritative collaboration calendar (C454 follow-up) end to end — `getCollaborationCalendar`/`useCollaborationCalendar` across mockApi (UTC-day buckets of the same presence/comment feed projection with zero-filled kinds, whole-scope totals before the page, newest-signal recency, router-style 422 + unknown-project 404 + injectable failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /collaboration/calendar`), `queryKeys` and `useQueries`, with a shared `lib/collaborationCalendar` helper and unit/mock/parity/HTTP/query-key tests. Parity guard extended to both transports. Resolves the C454 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups. Lint clean/3343 tests/build green.
