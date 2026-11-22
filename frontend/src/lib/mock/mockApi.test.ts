@@ -80,6 +80,7 @@ import {
   fetchJobQueue,
   fetchJobs,
   fetchJobsByProject,
+  fetchLineageCalendar,
   fetchLineageStats,
   fetchLineageOverview,
   fetchMessages,
@@ -1168,6 +1169,102 @@ describe("mock API lineage stats (C77 follow-up)", () => {
 
     setMockFailure("lineageStats");
     await expect(fetchLineageStats()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API lineage calendar (C430 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+
+  it("derives newest-first UTC days whose totals agree with the relationship seeds", async () => {
+    const calendar = await fetchLineageCalendar();
+    const liveAssets = new Set(
+      ASSETS.filter((asset) => asset.status !== "deleted").map((asset) => asset.id),
+    );
+    const canonical = ASSET_RELATIONSHIPS.filter((rel) => liveAssets.has(rel.from_asset_id));
+
+    expect(calendar.generated_at).toBe(REFERENCE_NOW);
+    expect(calendar.total_relationships).toBe(canonical.length);
+    expect(calendar.total).toBe((calendar.days ?? []).length);
+    expect(calendar.by_type?.map((bucket) => bucket.type)).toEqual([
+      "derived_from",
+      "variant_of",
+      "uses_input",
+      "related_to",
+      "duplicate_of",
+    ]);
+    expect(calendar.by_type?.reduce((sum, bucket) => sum + bucket.count, 0)).toBe(
+      calendar.total_relationships,
+    );
+    expect((calendar.days ?? []).reduce((sum, day) => sum + day.count, 0)).toBe(
+      calendar.total_relationships,
+    );
+    for (const day of calendar.days ?? []) {
+      expect(day.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(day.by_type?.reduce((sum, bucket) => sum + bucket.count, 0)).toBe(day.count);
+    }
+    const dates = (calendar.days ?? []).map((day) => day.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+    expect(calendar.newest_relationship_at).toBeTruthy();
+  });
+
+  it("scopes to one project, zero-fills an unseeded project and bounds the page", async () => {
+    const liveAssets = new Map(
+      ASSETS.filter((asset) => asset.status !== "deleted").map((asset) => [asset.id, asset]),
+    );
+    const filmLinks = ASSET_RELATIONSHIPS.filter(
+      (rel) => liveAssets.get(rel.from_asset_id)?.project_id === filmId,
+    ).length;
+
+    const scoped = await fetchLineageCalendar({ projectId: filmId });
+    expect(scoped.total_relationships).toBe(filmLinks);
+    expect(scoped.total_relationships).toBeGreaterThan(0);
+
+    const empty = await fetchLineageCalendar({ projectId: emptyId });
+    expect(empty).toEqual({
+      days: [],
+      total: 0,
+      total_relationships: 0,
+      by_type: [
+        { type: "derived_from", count: 0 },
+        { type: "variant_of", count: 0 },
+        { type: "uses_input", count: 0 },
+        { type: "related_to", count: 0 },
+        { type: "duplicate_of", count: 0 },
+      ],
+      newest_relationship_at: null,
+      generated_at: REFERENCE_NOW,
+    });
+
+    const whole = await fetchLineageCalendar();
+    const limited = await fetchLineageCalendar({ limit: 1 });
+    expect(limited.days ?? []).toHaveLength(1);
+    expect(limited.total).toBe(whole.total);
+    expect(limited.total_relationships).toBe(whole.total_relationships);
+  });
+
+  it("mirrors router validation, the unknown-project 404 and the injected failure", async () => {
+    await expect(fetchLineageCalendar({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchLineageCalendar({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchLineageCalendar({ limit: 366 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(
+      fetchLineageCalendar({ projectId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    setMockFailure("lineageCalendar");
+    await expect(fetchLineageCalendar()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

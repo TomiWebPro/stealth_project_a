@@ -78,6 +78,7 @@ import {
   fetchJobQueue,
   fetchJobs,
   fetchJobStats,
+  fetchLineageCalendar,
   fetchLineageFeed,
   fetchLineageOverview,
   fetchLineageStats,
@@ -247,6 +248,7 @@ describe("mock error-state fakes", () => {
     ).rejects.toBeInstanceOf(ApiError);
     await expect(fetchLineageStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchLineageFeed()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchLineageCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCollaborationStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCollaborationFeed()).rejects.toBeInstanceOf(ApiError);
     const collabPresence = PRESENCE.find((entry) => entry.project_id === projectId);
@@ -1268,6 +1270,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchLineageFeed()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the lineage calendar domain", async () => {
+    setMockFailure("lineageCalendar");
+
+    await expect(fetchLineageCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchLineageCalendar()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the event feed domain", async () => {

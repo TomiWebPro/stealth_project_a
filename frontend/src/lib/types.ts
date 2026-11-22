@@ -112,6 +112,8 @@ export type {
   JobQueueEntry,
   JobQueueView,
   JobStatus,
+  LineageCalendar,
+  LineageCalendarDay,
   LineageFeed,
   LineageFeedItem,
   LineageOverview,

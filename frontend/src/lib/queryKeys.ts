@@ -39,6 +39,7 @@ import type { JobLogsOptions } from "./jobLogs";
 import type { JobOverviewOptions } from "./jobOverview";
 import type { JobQueueOptions } from "./jobQueue";
 import type { JobStatsOptions } from "./jobStats";
+import type { LineageCalendarOptions } from "./lineageCalendar";
 import type { LineageFeedOptions } from "./lineageFeed";
 import type { LineageOverviewOptions } from "./lineageOverview";
 import type { LineageStatsOptions } from "./lineageStats";
@@ -447,6 +448,10 @@ export const queryKeys = {
   lineageFeed: {
     feed: (options: LineageFeedOptions = {}) =>
       ["lineage-feed", "feed", options.projectId ?? "all", options.limit ?? "all"] as const,
+  },
+  lineageCalendar: {
+    calendar: (options: LineageCalendarOptions = {}) =>
+      ["lineage-calendar", "calendar", options.projectId ?? "all", options.limit ?? "all"] as const,
   },
   lineageOverview: {
     detail: (relationshipId: string, options: LineageOverviewOptions = {}) =>

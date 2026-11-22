@@ -46,6 +46,7 @@ import type { JobLogsOptions } from "../lib/jobLogs";
 import type { JobOverviewOptions } from "../lib/jobOverview";
 import type { JobQueueOptions } from "../lib/jobQueue";
 import type { JobStatsOptions } from "../lib/jobStats";
+import type { LineageCalendarOptions } from "../lib/lineageCalendar";
 import type { LineageFeedOptions } from "../lib/lineageFeed";
 import type { LineageOverviewOptions } from "../lib/lineageOverview";
 import type { LineageStatsOptions } from "../lib/lineageStats";
@@ -147,6 +148,7 @@ import type {
   JobOverview,
   JobQueueView,
   JobStats,
+  LineageCalendar,
   LineageFeed,
   LineageOverview,
   LineageStats,
@@ -791,6 +793,17 @@ export function useLineageFeed(
   return useQuery({
     queryKey: queryKeys.lineageFeed.feed(options),
     queryFn: () => api.getLineageFeed(options),
+  });
+}
+
+/** Authoritative lineage calendar from `/lineage/calendar`, optionally project-scoped (C430). */
+export function useLineageCalendar(
+  options?: LineageCalendarOptions,
+): UseQueryResult<LineageCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.lineageCalendar.calendar(options),
+    queryFn: () => api.getLineageCalendar(options),
   });
 }
 

@@ -33,6 +33,7 @@ import type { ExtensionFeedOptions } from "./extensionFeed";
 import type { ExtensionStatsOptions } from "./extensionStats";
 import type { ExportRow } from "./exports";
 import type { HomeSummary } from "./homeSummary";
+import type { LineageCalendarOptions } from "./lineageCalendar";
 import type { ImpactOptions } from "./impact";
 import type { JobFeedOptions } from "./jobFeed";
 import type { JobCalendarOptions } from "./jobCalendar";
@@ -145,6 +146,7 @@ import type {
   JobOverview,
   JobQueueView,
   JobStats,
+  LineageCalendar,
   LineageFeed,
   LineageOverview,
   LineageStats,
@@ -416,6 +418,12 @@ export interface ApiClient {
   getLineageStats(options?: LineageStatsOptions): Promise<LineageStats>;
   /** Newest-first authoritative asset lineage feed derived by `/lineage/feed`, optionally project-scoped (C157). */
   getLineageFeed(options?: LineageFeedOptions): Promise<LineageFeed>;
+  /**
+   * Authoritative lineage calendar from `/lineage/calendar`, a newest-first page of
+   * active UTC days optionally scoped by project. An unknown project scope
+   * surfaces a normalized 404 `ApiError` on both transports (C430).
+   */
+  getLineageCalendar(options?: LineageCalendarOptions): Promise<LineageCalendar>;
   /**
    * Authoritative single-relationship snapshot (both endpoints, source project
    * context, whole-source-asset activity and a bounded newest-first sibling
@@ -810,6 +818,7 @@ export const mockApiClient: ApiClient = {
   getChainOverview: mockApi.fetchChainOverview,
   getLineageStats: mockApi.fetchLineageStats,
   getLineageFeed: mockApi.fetchLineageFeed,
+  getLineageCalendar: mockApi.fetchLineageCalendar,
   getLineageOverview: mockApi.fetchLineageOverview,
   getCollaborationStats: mockApi.fetchCollaborationStats,
   getCollaborationFeed: mockApi.fetchCollaborationFeed,

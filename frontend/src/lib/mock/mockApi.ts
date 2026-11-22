@@ -119,6 +119,8 @@ import {
 } from "../exports";
 import type { ExportRow } from "../exports";
 import type { HomeSummary } from "../homeSummary";
+import { deriveLineageCalendar, validateLineageCalendarArgs } from "../lineageCalendar";
+import type { LineageCalendarOptions } from "../lineageCalendar";
 import { deriveLineageFeed, validateLineageFeedArgs } from "../lineageFeed";
 import type { LineageFeedOptions } from "../lineageFeed";
 import {
@@ -327,6 +329,7 @@ import type {
   JobOverview,
   JobQueueView,
   JobStats,
+  LineageCalendar,
   LineageFeed,
   LineageOverview,
   LineageStats,
@@ -455,7 +458,7 @@ function delay<T>(value: T): Promise<T> {
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
  * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionOverview`, `publishStats`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `organizationFeed`, `extensionStats`, `extensionFeed`, `pipelineStats`, `pipelineFeed`, `chainOverview`,
- * `lineageStats`, `lineageFeed`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
+ * `lineageStats`, `lineageFeed`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
@@ -1303,6 +1306,29 @@ export async function fetchLineageFeed(
   }
   return delay(
     deriveLineageFeed(ASSET_RELATIONSHIPS, ASSETS, PROJECTS, REFERENCE_NOW, options),
+  );
+}
+
+/**
+ * Authoritative asset lineage calendar (C430) derived from the same relationship/
+ * asset/project seeds as the live `/lineage/calendar` endpoint. Router-style 422
+ * validation (project id / limit), a normalized 404 for an unknown project scope
+ * and the `"lineageCalendar"` failure domain keep error and empty states at parity.
+ */
+export async function fetchLineageCalendar(
+  options?: LineageCalendarOptions,
+): Promise<LineageCalendar> {
+  failIfEnabled("lineageCalendar");
+  validateLineageCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveLineageCalendar(ASSET_RELATIONSHIPS, ASSETS, PROJECTS, REFERENCE_NOW, options),
   );
 }
 

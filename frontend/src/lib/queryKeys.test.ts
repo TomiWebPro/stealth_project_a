@@ -596,6 +596,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the lineage calendar key by project and limit", () => {
+    expect(queryKeys.lineageCalendar.calendar()).toEqual([
+      "lineage-calendar",
+      "calendar",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.lineageCalendar.calendar({ projectId: "p1", limit: 5 })).toEqual([
+      "lineage-calendar",
+      "calendar",
+      "p1",
+      5,
+    ]);
+  });
+
   it("scopes the collaboration feed key by project, signal and limit", () => {
     expect(queryKeys.collaborationFeed.feed()).toEqual([
       "collaboration-feed",

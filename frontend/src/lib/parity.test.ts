@@ -104,6 +104,8 @@ import type { JobOverviewOptions } from "./jobOverview";
 import { deriveJobQueue, validateJobQueueArgs } from "./jobQueue";
 import type { JobQueueOptions } from "./jobQueue";
 import { deriveJobStats, validateJobStatsArgs } from "./jobStats";
+import { deriveLineageCalendar, validateLineageCalendarArgs } from "./lineageCalendar";
+import type { LineageCalendarOptions } from "./lineageCalendar";
 import { deriveLineageFeed, validateLineageFeedArgs } from "./lineageFeed";
 import type { LineageFeedOptions } from "./lineageFeed";
 import {
@@ -2760,6 +2762,38 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveLineageFeed(ASSET_RELATIONSHIPS, ASSETS, PROJECTS, REFERENCE_NOW, options);
   }
 
+  // Authoritative lineage calendar buckets the same typed-relationship feed by
+  // UTC day; reproduce the router's 422 validation, unknown-project 404 and the
+  // repository derivation over the shared seeds so live and mock agree exactly
+  // (C430). This must precede the dynamic /lineage/{...} branch below.
+  if (path === "/lineage/calendar") {
+    const projectId = params.get("project_id") ?? undefined;
+    const rawLimit = params.get("limit");
+    const options: LineageCalendarOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(rawLimit !== null ? { limit: Number(rawLimit) } : {}),
+    };
+    try {
+      validateLineageCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveLineageCalendar(
+      ASSET_RELATIONSHIPS,
+      ASSETS,
+      PROJECTS,
+      REFERENCE_NOW,
+      options,
+    );
+  }
+
   // Authoritative single-relationship overview derives the same canonical-set
   // counts and LineageFeedItem sibling page as the live
   // `/lineage/{id}/overview` endpoint; mirror the router's 422 id + recent_limit
@@ -3535,6 +3569,13 @@ describe("live vs mock transport parity", () => {
         "getLineageFeed scoped and limited",
         (api) => api.getLineageFeed({ projectId: filmId, limit: 1 }),
       ],
+      ["getLineageCalendar", (api) => api.getLineageCalendar()],
+      ["getLineageCalendar scoped", (api) => api.getLineageCalendar({ projectId: filmId })],
+      ["getLineageCalendar limited", (api) => api.getLineageCalendar({ limit: 2 })],
+      [
+        "getLineageCalendar scoped and limited",
+        (api) => api.getLineageCalendar({ projectId: filmId, limit: 1 }),
+      ],
       ["getCollaborationStats", (api) => api.getCollaborationStats()],
       ["getCollaborationStats scoped", (api) => api.getCollaborationStats({ projectId: filmId })],
       ["getCollaborationFeed", (api) => api.getCollaborationFeed()],
@@ -3825,6 +3866,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getLineageFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getLineageFeed({ projectId: emptyId }),
+    );
+    expect(await live.getLineageCalendar({ projectId: emptyId })).toEqual(
+      await mockApiClient.getLineageCalendar({ projectId: emptyId }),
     );
     expect(await live.getCollaborationStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getCollaborationStats({ projectId: emptyId }),
@@ -5250,6 +5294,24 @@ describe("live vs mock transport parity", () => {
       expect(liveLineageFeed422).toMatchObject({ status: 422, code: "validation_error" });
     }
 
+    // Both transports 404 identically for an unknown lineage-calendar project
+    // scope and reject a malformed project id / out-of-range limit with the same
+    // envelope (C430).
+    const [mockLineageCalendar404, liveLineageCalendar404] = await Promise.all([
+      mockApiClient.getLineageCalendar({ projectId: missingId }).catch((cause) => cause),
+      live.getLineageCalendar({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockLineageCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveLineageCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { limit: 0 }, { limit: 366 }, { limit: 1.5 }]) {
+      const [mockLineageCalendar422, liveLineageCalendar422] = await Promise.all([
+        mockApiClient.getLineageCalendar(bad).catch((cause) => cause),
+        live.getLineageCalendar(bad).catch((cause) => cause),
+      ]);
+      expect(mockLineageCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveLineageCalendar422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
     // Both transports 404 identically for an unknown collaboration-stats project
     // scope and reject a malformed project id with the same 422 envelope.
     const [mockCollab404, liveCollab404] = await Promise.all([
@@ -6318,6 +6380,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getChainOverview).toBe("function");
     expect(typeof typed.getLineageStats).toBe("function");
     expect(typeof typed.getLineageFeed).toBe("function");
+    expect(typeof typed.getLineageCalendar).toBe("function");
     expect(typeof typed.getLineageOverview).toBe("function");
     expect(typeof typed.getCollaborationStats).toBe("function");
     expect(typeof typed.getCollaborationFeed).toBe("function");
