@@ -6803,6 +6803,25 @@ this file is the execution checklist.
   Lint clean, 3211 tests (235 files), build green.
   ✅ 2026-11-22 — `a84f307`
 
+- [x] C466 (backend) Authoritative pipeline-domain overview API:
+  `GET /api/v1/pipelines/overview?project_id=&recent_limit=` derives a compact
+  production dashboard snapshot combining the two existing authoritative
+  projections (no second index; the same three chain collections `/pipelines`
+  lists, `/pipelines/stats` aggregates and `/pipelines/feed` pages read) — whole-
+  scope chain/job/asset counts and zero-filled per-kind/per-project breakdowns
+  agreeing with `/pipelines/stats`, a bounded newest-first `recent_chains` page
+  from `/pipelines/feed` (reusing `PipelineFeedItem` verbatim) and newest-chain
+  recency; only `recent_chains` is bounded by `recent_limit` (1..50), an optional
+  `project_id` scope uses shared 404 `project_not_found` / 422 `validation_error`
+  envelopes and the literal path is registered before `/pipelines/{chain_id}/overview`.
+  `PipelineOverview`/`PipelineOverviewCounts` mirrored in
+  `frontend/src/types/pipelineOverview.ts` + exported from the types index, README
+  endpoint list synced, 7 tests × 2 storage backends green (2277 passed, contract
+  parity + route-surface guard). Mocks/screens/CI wiring of the overview is a
+  follow-up. My owned backend column had no unchecked items (only the repo-wide C6
+  docs pass remains, owned by other agents), so C466 was added under the Never-empty
+  well. ✅ 2026-11-22 — `dbc15f3`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -7896,6 +7915,8 @@ this file is the execution checklist.
   (`-shellcheck=`, no findings); both suites green (frontend lint clean/3397
   tests/build, backend pytest 2263). Screens user-calendar rendering remains a
   screens follow-up.
+
+- 2026-11-22 — `dbc15f3` — C466 (backend): added authoritative `GET /api/v1/pipelines/overview?project_id=&recent_limit=` — a pipeline dashboard snapshot combining the existing `/pipelines/stats` (whole-scope chain/job/asset counts + zero-filled per-kind/per-project breakdowns) and `/pipelines/feed` (bounded newest-first `recent_chains` + newest-chain recency) projections from the same authoritative chain stores; only `recent_chains` is paged, optional `project_id` scope with shared 404/422 envelopes, literal path wins over the chain-id overview. `PipelineOverview`/`PipelineOverviewCounts` mirrored in TS + exported, README synced; 7 tests × 2 backends green (2277 passed), parity + route guard clean. Mocks/screens/CI wiring is a follow-up.
   ✅ 2026-11-22 — `0726d5b`
 
 - 2026-11-22 — `0726d5b` — C465 (CI): extended the live-mode HTTP smoke job with the authoritative user/account calendar endpoint (`GET /api/v1/users/calendar?org_id=&limit=`, C462/C464 follow-up). Re-fetches `/users/feed` (limit 200) for agreement and probes the snapshot shape, zero-filled canonical with_avatar/without_avatar `by_avatar` + `total_users` partition, active-day shapes/ordering/invariants, feed total + newest-user recency, the org scope (identity global, membership total narrowed), unknown-org membership-only zero-fill, `limit=1` page bound and 404-free/422 envelopes (malformed org + limit 0/366) with request-id. Verified the exact embedded smoke script against a real ASGI server (1310 checks OK, 18 new checks, exit 0) with YAML parse + actionlint clean; frontend lint/3397 tests/build and backend pytest (2263) green. Resolves the C462/C464 CI live-smoke follow-up; screens user-calendar rendering remains a screens follow-up.
