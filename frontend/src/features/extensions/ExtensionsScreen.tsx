@@ -7,6 +7,7 @@ import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { Card, SectionHeader } from "../../ui/Card";
 import { EmptyState, Skeleton } from "../../ui/Feedback";
+import { ExtensionCalendarPanel } from "./ExtensionCalendarPanel";
 import { ExtensionFeedPanel } from "./ExtensionFeedPanel";
 import { ExtensionOverviewPanel } from "./ExtensionOverviewPanel";
 import { ExtensionStatsPanel } from "./ExtensionStatsPanel";
@@ -198,6 +199,7 @@ export function ExtensionsScreen() {
         status={status === "all" ? undefined : status}
       />
       <ExtensionOverviewPanel extensions={extensionsData ?? []} />
+      <ExtensionCalendarPanel />
       <ExtensionFeedPanel />
       <RegistryCard />
       <ExamplesCard />
