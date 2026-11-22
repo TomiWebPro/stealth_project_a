@@ -209,6 +209,8 @@ import { searchStatsQueryParams } from "./searchStats";
 import type { SearchStatsOptions } from "./searchStats";
 import { searchSuggestQueryParams } from "./searchSuggest";
 import type { SearchSuggestOptions } from "./searchSuggest";
+import { tagDomainOverviewQueryParams } from "./tagDomainOverview";
+import type { TagDomainOverviewOptions } from "./tagDomainOverview";
 import { tagFeedQueryParams } from "./tagFeed";
 import type { TagFeedOptions } from "./tagFeed";
 import { tagQueryParams } from "./tags";
@@ -352,6 +354,7 @@ import type {
   SearchStats,
   SearchSuggestResponse,
   StorageStats,
+  TagDomainOverview,
   TagFeed,
   TagIndex,
   TagOverview,
@@ -1857,6 +1860,11 @@ export function createHttpApiClient(
         if (cause instanceof ApiError && cause.status === 404) return undefined;
         throw cause;
       }
+    },
+
+    /** Authoritative tag-domain dashboard snapshot from GET /tags/overview (unknown project 404s surface to the hook). */
+    getTagDomainOverview(options?: TagDomainOverviewOptions): Promise<TagDomainOverview> {
+      return request<TagDomainOverview>("/tags/overview", tagDomainOverviewQueryParams(options));
     },
 
     /** Newest-first authoritative tag feed from GET /tags/feed (unknown project 404s surface to the hook). */

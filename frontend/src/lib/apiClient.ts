@@ -102,6 +102,7 @@ import type { SearchFeedOptions } from "./searchFeed";
 import type { SearchOverviewOptions } from "./searchOverview";
 import type { SearchStatsOptions } from "./searchStats";
 import type { SearchSuggestOptions } from "./searchSuggest";
+import type { TagDomainOverviewOptions } from "./tagDomainOverview";
 import type { TagFeedOptions } from "./tagFeed";
 import type { TagOptions } from "./tags";
 import type { TagOverviewOptions } from "./tagOverview";
@@ -233,6 +234,7 @@ import type {
   SearchStats,
   SearchSuggestResponse,
   StorageStats,
+  TagDomainOverview,
   TagFeed,
   TagIndex,
   TagOverview,
@@ -924,6 +926,12 @@ export interface ApiClient {
   ): Promise<PublishOverview | undefined>;
   /** Most-used-first asset tag facets, optionally scoped/filtered (C33). */
   getTags(options?: TagOptions): Promise<TagIndex>;
+  /**
+   * Authoritative tag-domain dashboard snapshot (whole-scope tag-index totals,
+   * per-project breakdown, most-used tag/recency and a bounded newest-first
+   * recent-tag page) from `/tags/overview`, optionally project-scoped (C509).
+   */
+  getTagDomainOverview(options?: TagDomainOverviewOptions): Promise<TagDomainOverview>;
   /** Newest-first authoritative tag feed derived by `/tags/feed`, optionally project-scoped (C325). */
   getTagFeed(options?: TagFeedOptions): Promise<TagFeed>;
   /**
@@ -1092,6 +1100,7 @@ export const mockApiClient: ApiClient = {
   getPublishCalendar: mockApi.fetchPublishCalendar,
   getPublishOverview: mockApi.fetchPublishOverview,
   getTags: mockApi.fetchTags,
+  getTagDomainOverview: mockApi.fetchTagDomainOverview,
   getTagFeed: mockApi.fetchTagFeed,
   getTagOverview: mockApi.fetchTagOverview,
   getTagStats: mockApi.fetchTagStats,

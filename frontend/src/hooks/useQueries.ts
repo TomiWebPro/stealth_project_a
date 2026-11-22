@@ -108,6 +108,7 @@ import type { SearchFeedOptions } from "../lib/searchFeed";
 import type { SearchOverviewOptions } from "../lib/searchOverview";
 import type { SearchStatsOptions } from "../lib/searchStats";
 import type { SearchSuggestOptions } from "../lib/searchSuggest";
+import type { TagDomainOverviewOptions } from "../lib/tagDomainOverview";
 import type { TagFeedOptions } from "../lib/tagFeed";
 import type { TagOptions } from "../lib/tags";
 import type { TagOverviewOptions } from "../lib/tagOverview";
@@ -238,6 +239,7 @@ import type {
   SearchSuggestResponse,
   StorageStats,
   StreamEvent,
+  TagDomainOverview,
   TagFeed,
   TagIndex,
   TagOverview,
@@ -1912,6 +1914,17 @@ export function useTagOverview(
   return useQuery({
     queryKey: queryKeys.tagOverview.detail(tag, options),
     queryFn: () => api.getTagOverview(tag, options),
+  });
+}
+
+/** Authoritative tag-domain dashboard snapshot from `/tags/overview`, optionally project-scoped (C509). */
+export function useTagDomainOverview(
+  options?: TagDomainOverviewOptions,
+): UseQueryResult<TagDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.tagDomainOverview.overview(options),
+    queryFn: () => api.getTagDomainOverview(options),
   });
 }
 

@@ -301,6 +301,11 @@ import type { SearchOverviewOptions } from "./searchOverview";
 import { deriveSearchStats, validateSearchStatsArgs } from "./searchStats";
 import { deriveSearchSuggest, validateSearchSuggestArgs } from "./searchSuggest";
 import type { SearchSuggestOptions } from "./searchSuggest";
+import {
+  deriveTagDomainOverview,
+  validateTagDomainOverviewArgs,
+} from "./tagDomainOverview";
+import type { TagDomainOverviewOptions } from "./tagDomainOverview";
 import { deriveTagFeed, validateTagFeedArgs } from "./tagFeed";
 import type { TagFeedOptions } from "./tagFeed";
 import { deriveMessageCalendar, validateMessageCalendarArgs } from "./messageCalendar";
@@ -1432,6 +1437,40 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     try {
       return deriveTagStats({ assets: ASSETS, projects: PROJECTS, now: REFERENCE_NOW }, options);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
+      throw cause;
+    }
+  }
+
+  // Authoritative tag-domain overview combines the same stats/feed projections
+  // as the live `/tags/overview` endpoint from the shared asset/project seeds;
+  // mirror its 422 validation, unknown-project 404 and repository derivation so
+  // live and mock agree exactly (C509). This literal path must precede the
+  // `/tags/{tag}/overview` branch below.
+  if (path === "/tags/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: TagDomainOverviewOptions = {
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateTagDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    try {
+      return deriveTagDomainOverview(
+        { assets: ASSETS, projects: PROJECTS, now: REFERENCE_NOW },
+        options,
+      );
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
       throw cause;
@@ -4605,6 +4644,19 @@ describe("live vs mock transport parity", () => {
       ["getMessageStats by status", (api) => api.getMessageStats({ status: "complete" })],
       ["getTagStats", (api) => api.getTagStats()],
       ["getTagStats scoped", (api) => api.getTagStats({ projectId: filmId })],
+      ["getTagDomainOverview", (api) => api.getTagDomainOverview()],
+      [
+        "getTagDomainOverview scoped",
+        (api) => api.getTagDomainOverview({ projectId: filmId }),
+      ],
+      [
+        "getTagDomainOverview limited",
+        (api) => api.getTagDomainOverview({ recentLimit: 1 }),
+      ],
+      [
+        "getTagDomainOverview scoped and limited",
+        (api) => api.getTagDomainOverview({ projectId: filmId, recentLimit: 2 }),
+      ],
       ["getTagOverview", (api) => api.getTagOverview(tagOverviewTag)],
       ["getTagOverview scoped", (api) => api.getTagOverview(tagOverviewTag, { projectId: filmId })],
       ["getTagOverview limited", (api) => api.getTagOverview(tagOverviewTag, { recentLimit: 1 })],
@@ -4761,6 +4813,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getUploadDomainOverview({ projectId: emptyId })).toEqual(
       await mockApiClient.getUploadDomainOverview({ projectId: emptyId }),
+    );
+    expect(await live.getTagDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getTagDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getEventStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getEventStats({ projectId: emptyId }),
@@ -7150,6 +7205,27 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockTagFeed404).toMatchObject({ status: 404, code: "not_found" });
     expect(liveTagFeed404).toMatchObject({ status: 404, code: "not_found" });
+    // Both reject a malformed tag-domain-overview project id / out-of-range
+    // recent limit with the same 422 envelope, and an unknown project with the
+    // same 404 (C509).
+    for (const bad of [{ projectId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockTagDomainErr, liveTagDomainErr] = await Promise.all([
+        mockApiClient.getTagDomainOverview(bad).catch((cause) => cause),
+        live.getTagDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockTagDomainErr).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveTagDomainErr).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    const [mockTagDomain404, liveTagDomain404] = await Promise.all([
+      mockApiClient
+        .getTagDomainOverview({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+      live
+        .getTagDomainOverview({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+    ]);
+    expect(mockTagDomain404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveTagDomain404).toMatchObject({ status: 404, code: "not_found" });
     // Both reject a malformed message-calendar conversation/project id, an
     // invalid role or an out-of-range day limit with the same 422 envelope (C414).
     for (const bad of [
@@ -7551,6 +7627,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getPublishCalendar).toBe("function");
     expect(typeof typed.getPublishOverview).toBe("function");
     expect(typeof typed.getTags).toBe("function");
+    expect(typeof typed.getTagDomainOverview).toBe("function");
     expect(typeof typed.getTagFeed).toBe("function");
     expect(typeof typed.getMessageCalendar).toBe("function");
     expect(typeof typed.getMessageFeed).toBe("function");

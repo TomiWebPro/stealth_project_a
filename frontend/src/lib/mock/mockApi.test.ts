@@ -143,6 +143,7 @@ import {
   fetchSearchOverview,
   fetchSearchStats,
   fetchStorageStats,
+  fetchTagDomainOverview,
   fetchTagOverview,
   fetchTimeline,
   fetchTimelineCalendar,
@@ -5629,6 +5630,69 @@ describe("fetchTagOverview (C282)", () => {
   it("injects a failure for the tagOverview domain", async () => {
     setMockFailure("tagOverview");
     await expect(fetchTagOverview("lora")).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("fetchTagDomainOverview (C509 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchTagDomainOverview();
+    expect(overview.counts.total_tags).toBeGreaterThan(0);
+    expect(overview.recent_tags?.length).toBeGreaterThan(0);
+    expect(overview.most_used_tag).not.toBeNull();
+    expect(overview.newest_tag_at).not.toBeNull();
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+    expect(overview.by_project?.length).toBeGreaterThan(0);
+  });
+
+  it("scopes the whole snapshot to one project and bounds only the recent page", async () => {
+    const scoped = await fetchTagDomainOverview({ projectId: filmId });
+    expect(scoped.counts.total_tags).toBeGreaterThan(0);
+    expect(scoped.by_project?.every((row) => row.project_id === filmId)).toBe(true);
+
+    const whole = await fetchTagDomainOverview();
+    const limited = await fetchTagDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_project).toEqual(whole.by_project);
+    expect(limited.most_used_tag).toBe(whole.most_used_tag);
+    expect(limited.newest_tag_at).toBe(whole.newest_tag_at);
+    expect(limited.recent_tags).toEqual(whole.recent_tags?.slice(0, 1));
+
+    const empty = await fetchTagDomainOverview({ projectId: emptyId });
+    expect(empty.counts).toEqual({
+      total_tags: 0,
+      tagged_assets: 0,
+      total_assignments: 0,
+      most_used_count: 0,
+    });
+    expect(empty.recent_tags).toEqual([]);
+    expect(empty.newest_tag_at).toBeNull();
+  });
+
+  it("mirrors validation, unknown-project 404 and injected failure", async () => {
+    await expect(fetchTagDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    for (const recentLimit of [0, 51]) {
+      await expect(fetchTagDomainOverview({ recentLimit })).rejects.toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+    await expect(fetchTagDomainOverview({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    setMockFailure("tagDomainOverview");
+    await expect(fetchTagDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

@@ -143,6 +143,7 @@ import {
   fetchSearchStats,
   fetchSearchSuggest,
   fetchStorageStats,
+  fetchTagDomainOverview,
   fetchTagFeed,
   fetchTags,
   fetchTagOverview,
@@ -217,6 +218,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchPublishCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPublishOverview(ASSETS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTagOverview("lora")).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchTagDomainOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTagFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTagStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTimeline()).rejects.toBeInstanceOf(ApiError);
@@ -1614,9 +1616,10 @@ describe("mock error-state fakes", () => {
     await expect(fetchConversationDomainOverview()).resolves.toBeDefined();
   });
 
-  it("exposes injectable failures for the tags, tag-overview, tag-stats and impact domains", async () => {
+  it("exposes injectable failures for the tags, tag-domain-overview, tag-overview, tag-stats and impact domains", async () => {
     const assetId = "0b5c1e2a-2000-4000-8000-000000000011";
     setMockFailure("tags");
+    setMockFailure("tagDomainOverview");
     setMockFailure("tagOverview");
     setMockFailure("tagStats");
     setMockFailure("impact");
@@ -1626,6 +1629,10 @@ describe("mock error-state fakes", () => {
       code: "mock_failure",
     });
     await expect(fetchTagOverview("lora")).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    await expect(fetchTagDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });
@@ -1641,6 +1648,7 @@ describe("mock error-state fakes", () => {
     clearMockFailures();
     await expect(fetchTags()).resolves.toBeDefined();
     await expect(fetchTagOverview("lora")).resolves.toBeDefined();
+    await expect(fetchTagDomainOverview()).resolves.toBeDefined();
     await expect(fetchTagStats()).resolves.toBeDefined();
     await expect(fetchAssetImpact(assetId)).resolves.toBeDefined();
   });
@@ -1699,6 +1707,7 @@ describe("mock error-state fakes", () => {
             ),
         ],
         ["tagOverview", () => fetchTagOverview("lora")],
+        ["tagDomainOverview", () => fetchTagDomainOverview()],
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],
         ["activityCalendar", () => fetchActivityCalendar()],

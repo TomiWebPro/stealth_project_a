@@ -7363,6 +7363,59 @@ describe("createHttpApiClient upload-domain overview (C504)", () => {
   });
 });
 
+describe("createHttpApiClient tag-domain overview (C509)", () => {
+  const project = "22222222-2222-4222-8222-222222222222";
+  const overview = {
+    counts: { total_tags: 3, tagged_assets: 2, total_assignments: 4, most_used_count: 2 },
+    by_project: [
+      { project_id: project, tags: 3, tagged_assets: 2, assignments: 4 },
+    ],
+    recent_tags: [
+      { tag: "lora", asset_count: 2, project_count: 1, newest_asset_at: "2026-01-02T09:00:00Z" },
+    ],
+    most_used_tag: "lora",
+    newest_tag_at: "2026-01-02T09:00:00Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /tags/overview with scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/tags/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getTagDomainOverview({ projectId: project, recentLimit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/tags/overview`);
+    expect(url.searchParams.get("project_id")).toBe(project);
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/tags/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getTagDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid project id." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getTagDomainOverview({ projectId: "bad" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid project id.",
+    });
+  });
+});
+
 describe("createHttpApiClient upload calendar (C406)", () => {
   const project = { id: "0b5c1e2a-1000-4000-8000-000000000001" };
   const calendar = {

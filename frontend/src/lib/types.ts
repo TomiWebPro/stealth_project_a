@@ -278,6 +278,8 @@ export type {
   StatusMessageCount,
   StreamEvent,
   StreamEventType,
+  TagDomainOverview,
+  TagDomainOverviewCounts,
   TagFacet,
   TagFeed,
   TagFeedItem,

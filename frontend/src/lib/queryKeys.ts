@@ -101,6 +101,7 @@ import type { SearchOverviewOptions } from "./searchOverview";
 import type { SearchStatsOptions } from "./searchStats";
 import type { SearchSuggestOptions } from "./searchSuggest";
 import type { TagOptions } from "./tags";
+import type { TagDomainOverviewOptions } from "./tagDomainOverview";
 import type { TagOverviewOptions } from "./tagOverview";
 import type { TagStatsOptions } from "./tagStats";
 import type { TagFeedOptions } from "./tagFeed";
@@ -915,6 +916,15 @@ export const queryKeys = {
         options.projectId ?? "all",
         options.prefix ?? "all",
         options.limit ?? "all",
+      ] as const,
+  },
+  tagDomainOverview: {
+    overview: (options: TagDomainOverviewOptions = {}) =>
+      [
+        "tag-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
       ] as const,
   },
   tagOverview: {

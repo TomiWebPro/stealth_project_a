@@ -999,6 +999,18 @@ describe("queryKeys", () => {
     ).toEqual(["upload-domain-overview", "overview", "p1", 2]);
   });
 
+  it("scopes the tag-domain overview key by project and recent limit", () => {
+    expect(queryKeys.tagDomainOverview.overview()).toEqual([
+      "tag-domain-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.tagDomainOverview.overview({ projectId: "p1", recentLimit: 2 }),
+    ).toEqual(["tag-domain-overview", "overview", "p1", 2]);
+  });
+
   it("scopes the upload overview key by upload id", () => {
     expect(queryKeys.uploadOverview.detail("u1")).toEqual(["upload-overview", "detail", "u1"]);
   });

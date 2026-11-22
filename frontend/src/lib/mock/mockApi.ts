@@ -327,6 +327,11 @@ import { deriveSearchOverview, validateSearchOverviewArgs } from "../searchOverv
 import type { SearchOverviewOptions } from "../searchOverview";
 import { deriveSearchStats, validateSearchStatsArgs } from "../searchStats";
 import type { SearchStatsOptions } from "../searchStats";
+import {
+  deriveTagDomainOverview,
+  validateTagDomainOverviewArgs,
+} from "../tagDomainOverview";
+import type { TagDomainOverviewOptions } from "../tagDomainOverview";
 import { deriveTagFeed, validateTagFeedArgs } from "../tagFeed";
 import type { TagFeedOptions } from "../tagFeed";
 import { deriveTagIndex, validateTagArgs } from "../tags";
@@ -474,6 +479,7 @@ import type {
   SearchSuggestResponse,
   StorageStats,
   StreamEvent,
+  TagDomainOverview,
   TagFeed,
   TagIndex,
   TagOverview,
@@ -548,7 +554,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -3754,6 +3760,29 @@ export async function fetchTagOverview(
     if (cause instanceof ApiError && cause.status === 404) return delay(undefined);
     throw cause;
   }
+}
+
+/**
+ * Authoritative tag-domain overview (C509 follow-up) derived from the same
+ * asset/project seeds as the live `/tags/overview` endpoint. Whole-scope totals,
+ * the per-project breakdown, the most-used tag and recency agree with
+ * `/tags/stats`, while only `recent_tags` is bounded by `recent_limit` (matching
+ * `/tags/feed`). Router-style 422 validation, a normalized 404 for an unknown
+ * project scope (thrown by the reused stats/feed derivations) and the injectable
+ * `"tagDomainOverview"` failure keep error and empty states at parity. Asset
+ * patches are consulted so the snapshot agrees with `/tags` after an edit.
+ */
+export async function fetchTagDomainOverview(
+  options?: TagDomainOverviewOptions,
+): Promise<TagDomainOverview> {
+  failIfEnabled("tagDomainOverview");
+  validateTagDomainOverviewArgs(options);
+  return delay(
+    deriveTagDomainOverview(
+      { assets: ASSETS.map(withAssetOverrides), projects: PROJECTS, now: REFERENCE_NOW },
+      options,
+    ),
+  );
 }
 
 /**
