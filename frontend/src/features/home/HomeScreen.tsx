@@ -17,6 +17,7 @@ import { CommentFeedPanel } from "../comments/CommentFeedPanel";
 import { CommentOverviewPanel } from "../comments/CommentOverviewPanel";
 import { CommentStatsPanel } from "../comments/CommentStatsPanel";
 import { AssetCalendarPanel } from "../assets/AssetCalendarPanel";
+import { AssetDomainOverviewPanel } from "../assets/AssetDomainOverviewPanel";
 import { AssetFeedPanel } from "../assets/AssetFeedPanel";
 import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
@@ -270,6 +271,10 @@ export function HomeScreen() {
         <AssetStatsPanel
           title="Workspace asset stats"
           description="Authoritative inventory metrics across every project in the workspace."
+        />
+        <AssetDomainOverviewPanel
+          title="Workspace asset overview"
+          description="Authoritative inventory counts, breakdowns and newest assets across every project in the workspace."
         />
         <AssetFeedPanel
           title="Workspace assets"

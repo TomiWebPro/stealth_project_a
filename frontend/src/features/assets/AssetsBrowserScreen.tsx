@@ -20,6 +20,7 @@ import {
   shotGroupSummary,
 } from "./helpers";
 import { AssetDetailPanel } from "./AssetDetailPanel";
+import { AssetDomainOverviewPanel } from "./AssetDomainOverviewPanel";
 import { AssetStatsPanel } from "./AssetStatsPanel";
 import { PublishStatsPanel } from "./PublishStatsPanel";
 import { VersionStatsPanel } from "./VersionStatsPanel";
@@ -208,6 +209,12 @@ function AssetsContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project asset stats"
         description="Authoritative inventory metrics scoped to this project."
+      />
+
+      <AssetDomainOverviewPanel
+        projectId={projectId}
+        title="Project asset overview"
+        description="Authoritative inventory counts, breakdowns and newest assets scoped to this project."
       />
 
       <VersionStatsPanel

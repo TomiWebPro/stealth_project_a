@@ -53,6 +53,7 @@ import { StoragePanel } from "../storage/StoragePanel";
 import { LineageView } from "../lineage/LineageView";
 import { VersionPanel } from "../assets/VersionPanel";
 import { AssetCalendarPanel } from "../assets/AssetCalendarPanel";
+import { AssetDomainOverviewPanel } from "../assets/AssetDomainOverviewPanel";
 import { AssetFeedPanel } from "../assets/AssetFeedPanel";
 import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
@@ -275,6 +276,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project asset stats"
         description="Authoritative inventory metrics scoped to this project."
+      />
+      <AssetDomainOverviewPanel
+        projectId={projectId}
+        title="Project asset overview"
+        description="Authoritative inventory counts, breakdowns and newest assets scoped to this project."
       />
       <AssetFeedPanel
         projectId={projectId}
