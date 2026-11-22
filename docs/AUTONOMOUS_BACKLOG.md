@@ -7872,3 +7872,30 @@ this file is the execution checklist.
   agents.
 
 - 2026-11-22 — `91bb989` — C464 (mocks): wired the authoritative user/account calendar (C462 follow-up) end to end — `getUserCalendar`/`useUserCalendar` across mockApi (UTC-day buckets of the `lib/userFeed` projection with zero-filled avatar coverage, whole-scope totals before the bounded page, org scope narrowing only the `lib/userStats` membership total, newest-account recency, router-style 422 + injectable `userCalendar` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /users/calendar`), `queryKeys` and `useQueries`, with a shared `lib/userCalendar` derivation/validation helper, seed-backed mock/failure/HTTP/parity/query-key tests and `lib/types` re-exports; parity guard extended to both transports. Lint clean/3397 tests/build green. Resolves the C462 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
+
+- [x] C465 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  user/account calendar endpoint from C462/C464
+  (`GET /api/v1/users/calendar?org_id=&limit=`), the CI follow-up to the newest
+  live-wired `/api/v1` URL. Re-fetches `/users/feed` (limit 200) so the agreement
+  checks see the same store state, then probes the snapshot shape (all eight
+  fields), the zero-filled canonical `with_avatar`/`without_avatar` `by_avatar`
+  breakdown and its `total_users` partition, active-day shapes (ISO `date`,
+  `count`, zero-filled per-day `by_avatar`) with per-day partition + newest-first
+  ISO-date ordering, the `total == len(days)` / `sum(day.count) == total_users`
+  invariants, agreement with the feed (`total_users` + newest-user recency), the
+  `org_id` scope (account identity metrics stay global while `total_memberships`
+  narrows), unknown-org zero-filling of only the membership total, the `limit=1`
+  page bound and the shared 422 `validation_error` envelope (malformed org id +
+  invalid limit 0/366) with request-id — keeping CI aligned with the exact
+  `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No
+  unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C465 was added under the Never-empty well; resolves the
+  C462/C464 CI live-smoke follow-up. Verified the exact embedded smoke script
+  against a real ASGI server on a dynamically chosen free port (1310 checks OK,
+  18 new users/calendar checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); both suites green (frontend lint clean/3397
+  tests/build, backend pytest 2263). Screens user-calendar rendering remains a
+  screens follow-up.
+  ✅ 2026-11-22 — `0726d5b`
+
+- 2026-11-22 — `0726d5b` — C465 (CI): extended the live-mode HTTP smoke job with the authoritative user/account calendar endpoint (`GET /api/v1/users/calendar?org_id=&limit=`, C462/C464 follow-up). Re-fetches `/users/feed` (limit 200) for agreement and probes the snapshot shape, zero-filled canonical with_avatar/without_avatar `by_avatar` + `total_users` partition, active-day shapes/ordering/invariants, feed total + newest-user recency, the org scope (identity global, membership total narrowed), unknown-org membership-only zero-fill, `limit=1` page bound and 404-free/422 envelopes (malformed org + limit 0/366) with request-id. Verified the exact embedded smoke script against a real ASGI server (1310 checks OK, 18 new checks, exit 0) with YAML parse + actionlint clean; frontend lint/3397 tests/build and backend pytest (2263) green. Resolves the C462/C464 CI live-smoke follow-up; screens user-calendar rendering remains a screens follow-up.
