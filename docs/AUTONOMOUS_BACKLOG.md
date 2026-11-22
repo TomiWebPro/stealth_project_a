@@ -7474,4 +7474,28 @@ this file is the execution checklist.
   under the Never-empty well.
   ✅ 2026-11-22 — `79308a6`
 
+- [x] C447 (screens) Render the authoritative extension-installation calendar
+  (C442/C444/C445 follow-up) via `useExtensionCalendar`: a reusable
+  `ExtensionCalendarPanel` on the Extensions screen with type/status filter chips
+  wired to the endpoint's `type`/`status` params and active-day page-size chips,
+  four zero-filled headline cards (active days, total installs, busiest day,
+  newest install), a UTC Sunday-first 12-week heatmap with intensity legend, a
+  zero-filled capability/ui/provider/runtime/bundle type legend and newest-first
+  active-day rows with stacked per-type composition bars, plus loading/error/
+  missing/empty/populated states — every display value derived in tested
+  `extensionCalendarHelpers` cases that reuse the canonical extension type
+  labels/tones from `extensionFeedHelpers` and the shared heatmap palette/day
+  labels from `activityCalendarHelpers`, so the view cannot drift from the
+  extension feed/stats views; read-only (no calendar-day detail route), no new
+  route was added. Resolves the C444 screens follow-up (C445's note that this was
+  already shipped was inaccurate — no panel consumed `useExtensionCalendar`).
+  The C446 pipeline calendar's screens wiring remains a follow-up for a later
+  cycle once its mocks transport (`usePipelineCalendar`) lands. My owned column
+  had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C447 was added under the Never-empty well. Lint clean, 3261 tests
+  (239 files), build green.
+  ✅ 2026-11-22 — `df92db0`
+
+- 2026-11-22 — `df92db0` — C447 (screens): rendered the authoritative extension-installation calendar (C442/C444/C445 follow-up) via `useExtensionCalendar` as a reusable `ExtensionCalendarPanel` on the Extensions screen with type/status/day-size filters, four headline cards, a Sunday-first 12-week heatmap, a zero-filled capability/ui/provider/runtime/bundle type legend and newest-first stacked active-day rows, plus all five UI states; every display value derived in tested `extensionCalendarHelpers` that reuse the canonical extension-type and shared calendar helpers so the view cannot drift from the extension feed/stats views. Resolves the C444 screens follow-up. Lint clean/3261 tests/build green.
+
 - 2026-11-22 — `79308a6` — C446 (backend): added authoritative `GET /api/v1/pipelines/calendar?project_id=&kind=&limit=` — a newest-first page of active UTC days derived from the same chain feed `/pipelines/feed` reads (no second index), each day with a zero-filled canonical training/shot/splat per-kind breakdown, plus whole-scope day/chain totals and newest-chain recency, with optional `project_id`/`kind` filters and shared 404/422 envelopes; contracts mirrored in TS (`frontend/src/types/pipelineCalendar.ts`), README endpoint list synced, 7 tests × 2 backends green. Mocks/screens/CI wiring is a follow-up. My owned backend column had no unchecked rows, so C446 was added under the Never-empty well.
