@@ -7935,3 +7935,22 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `7b7ebfd`
 
 - 2026-11-22 — `7b7ebfd` — C467 (screens): rendered the authoritative user/account calendar (C462/C464/C465 follow-up) on Workspaces via `useUserCalendar` — `UserCalendarPanel` with active-day page-size chips, a UTC account-creation heatmap, a zero-filled avatar-coverage legend, newest-first composed day rows and all five UI states, org-scoped to the first organization; every display value derived in 11 tested `userCalendarHelpers` cases that reuse the canonical avatar order and shared calendar helpers. Lint clean/3408 tests/build green. Resolves the C462/C464/C465 screens follow-up.
+
+- [x] C468 (mocks) Wire the authoritative pipeline-domain overview API (C466
+  follow-up) end to end: expose `getPipelineOverview` / `usePipelineOverview`
+  atomically across mockApi (reusing the same `lib/pipelineStats` and
+  `lib/pipelineFeed` projections as the dedicated endpoints, so counts and
+  breakdowns cannot drift from the recent chains; only `recent_chains` bounded
+  by `recent_limit`, router-style 422 for a malformed project id / out-of-range
+  recent limit, unknown-project 404 + injectable `pipelineOverview` failure),
+  the stable `ApiClient` facade, live `httpApiClient` (`GET /pipelines/overview`),
+  `queryKeys` and `useQueries`, with a shared `lib/pipelineOverview`
+  derivation/validation helper and populated/empty/error tests; parity guard
+  extended to both transports. Resolves the C466 mocks-transport follow-up. My
+  owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C468 was added under the Never-empty well. Lint
+  clean, 3428 tests (250 files), build green.
+  ✅ 2026-11-22 — `0ba02b9`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-22 — `0ba02b9` — C468 (mocks): wired the authoritative pipeline-domain overview (C466 follow-up) end to end — `getPipelineOverview`/`usePipelineOverview` across mockApi (reusing `lib/pipelineStats` + `lib/pipelineFeed` derivations over the shared chain/project seeds with only `recent_chains` paged, router-style 422 + unknown-project 404 + injectable `pipelineOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /pipelines/overview`), `queryKeys` and `useQueries`, with a shared `lib/pipelineOverview` helper and derivation/mock/HTTP/parity/query-key/failure tests; parity guard extended to both transports. Lint clean/3428 tests/build green. Resolves the C466 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
