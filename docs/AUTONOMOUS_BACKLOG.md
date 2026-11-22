@@ -8466,3 +8466,29 @@ this file is the execution checklist.
 
 - 2026-11-22 — `d3fea61` — C494 (mocks): wired the authoritative publish-domain overview (C492 follow-up) end to end — `getPublishDomainOverview`/`usePublishDomainOverview` across mockApi (reusing `lib/publishStats` + `lib/publishFeed` derivations over shared publish-receipt seeds, only `recent_publishes` paged, router-style 422 + normalized 404 + injectable `publishDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /publishes/overview?project_id=&recent_limit=`), `queryKeys` and `useQueries`, with a shared `lib/publishDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean, 3663 tests, build green. Resolves the C492 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
 
+- [x] C495 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  publish-domain overview endpoint from C492/C494
+  (`GET /api/v1/publishes/overview?project_id=&recent_limit=`): reuse the
+  on-demand asset already published via `PATCH /assets/{id}` (publish receipt)
+  so the derived snapshot has a real published deliverable, then probe the full
+  snapshot shape (`counts`/`by_version`/`by_project`/`recent_publishes`/
+  `newest_published_at`/`generated_at`), the count shape and breakdown shapes,
+  whole-scope agreement with re-fetched `/publishes/stats` (counts, by-version,
+  per-project and recency) and `/publishes` (recent-page items equal the feed's
+  newest page), the recent-page item shapes and newest-first
+  `(published_at, asset_id)` ordering, the derived on-demand published asset,
+  the `recent_limit` page-only bound (1 item, `0`/`51` → 422 with totals and
+  breakdowns unchanged), the optional `project_id` scope (agreement with scoped
+  `/publishes/stats`), the request-id header and the shared 404
+  `project_not_found` / 422 `validation_error` envelopes. No unchecked CI row
+  remained, so C495 was added under the Never-empty well; resolves the C494 CI
+  live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (1415 checks OK, 14 new
+  publishes/overview checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); frontend lint clean/3663 tests/build green and
+  backend pytest (2353) green. Screens publish-domain overview rendering
+  remains a screens follow-up.
+  ✅ 2026-11-22 — `52e6804`
+
+- 2026-11-22 — `52e6804` — C495 (CI): extended the live-mode HTTP smoke job with the authoritative publish-domain overview (`GET /api/v1/publishes/overview?project_id=&recent_limit=`, C492/C494 follow-up), reusing the on-demand published asset and re-fetching `/publishes/stats` + `/publishes` for agreement; probes the snapshot/count/breakdown shapes, whole-scope stats and recent-page feed agreement, derived item shapes + newest-first ordering, the recent_limit page-only bound, the project scope, the request-id header and the shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server (1415 checks OK, 14 new checks, exit 0) with YAML parse + actionlint clean; both suites green. Resolves the C494 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
