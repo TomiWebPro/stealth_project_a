@@ -7815,3 +7815,25 @@ this file is the execution checklist.
   ✅ 2026-11-22 — `662a71a`
 
 - 2026-11-22 — `662a71a` — C461 (CI): extended the live-mode HTTP smoke job with the authoritative organization calendar endpoint (`GET /api/v1/orgs/calendar?limit=`, C458/C460 follow-up). Re-fetches `/orgs/feed` (limit 200) for agreement and probes the snapshot shape, zero-filled canonical active/empty `by_activity` + `total_organizations` partition, active-day shapes/ordering/invariants, feed total + newest-organization recency, the `/organizations/calendar` alias, `limit=1` page bound and 422 envelopes (limit 0/366) with request-id. Verified the exact embedded smoke script against a real ASGI server (1292 checks OK, 16 new checks, exit 0) with actionlint clean; frontend lint/3367 tests/build and backend pytest (2247) green. Screens organization-calendar rendering remains a screens follow-up.
+
+- [x] C462 (backend) Authoritative user/account calendar API:
+  `GET /api/v1/users/calendar?org_id=&limit=` buckets the same authoritative
+  account projection `/users/feed` reads (no second index) by each user's UTC
+  creation day — each day carries an ISO date, account count and a zero-filled
+  avatar-coverage breakdown (`with_avatar`/`without_avatar`, so buckets partition
+  the day's account count) — with whole-scope day/account/membership totals, an
+  overall `by_avatar` breakdown and newest-account recency; only active days are
+  emitted, newest-first ISO ordering and `total`/`total_users` counted before the
+  bounded `limit` page (1..365). An optional `org_id` narrows only the membership
+  total (derived via `/users/stats` so the two views cannot drift) while account
+  identity metrics stay global; malformed `org_id` / bad `limit` use the shared
+  422 envelope with request-id. `UserAvatar`/`UserAvatarCount`/`UserCalendar`/
+  `UserCalendarDay` mirrored in `frontend/src/types/userCalendar.ts` + exported
+  from the types index, backend README endpoint list synced, 10 tests × 2 storage
+  backends green (2263 passed total, contract parity + route-surface guard).
+  Mocks/screens/CI wiring of the calendar is a follow-up. My owned backend column
+  had no unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C462 was added under the Never-empty well.
+  ✅ 2026-11-22 — `e7479b0`
+
+- 2026-11-22 — `e7479b0` — C462 (backend): added authoritative `GET /api/v1/users/calendar?org_id=&limit=` — daily UTC buckets of the account feed projection with zero-filled avatar-coverage breakdowns, whole-scope day/account/membership totals and newest-account recency; org scope narrows only the stats-shared membership total; shared 422 envelopes + request-id; TS contracts mirrored and exported, README synced; 10 tests × 2 backends green (2263 passed), parity + route guard clean. Mocks/screens/CI wiring is a follow-up.
