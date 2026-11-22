@@ -7732,3 +7732,27 @@ this file is the execution checklist.
   Screens collaboration-calendar rendering remains a screens follow-up.
 
 - 2026-11-22 — `9c8fb46` — C457 (CI): extended the live-mode HTTP smoke job with the authoritative collaboration calendar endpoint (`GET /api/v1/collaboration/calendar?project_id=&signal=&limit=`, C454/C456 follow-up). Re-fetches `/collaboration/feed` (limit 200) for agreement and probes the snapshot shape, zero-filled canonical presence/comment `by_kind` + `total_signals` partition, active-day shapes/ordering/invariants, feed total + newest-signal recency, `signal` filter, project scope, `limit` page bound and 404/422 envelopes with request-id. Verified the exact embedded smoke script against a real ASGI server (1276 checks OK, 16 new checks, exit 0) with actionlint clean; frontend lint/3343 tests/build and backend pytest (2233) green. Resolves the C456 CI live-smoke follow-up; screens collaboration-calendar rendering remains a screens follow-up.
+
+- [x] C458 (backend) Authoritative organization calendar API:
+  `GET /api/v1/orgs/calendar?limit=` (alias `/organizations/calendar`) derives a
+  newest-first page of active UTC calendar days from the same authoritative
+  organization feed `/orgs/feed` reads (no second index; organizations bucketed by
+  their `created_at` UTC day, with member activity joined from the authoritative
+  `MEMBERS` store, so the calendar agrees with the feed and `/orgs/stats`) — each
+  day with an ISO date, organization count and a zero-filled canonical
+  active/empty adoption-activity breakdown, plus whole-scope `total`/
+  `total_organizations`, an overall `by_activity` and newest-organization recency
+  counted before the bounded 1..365 `limit` page. Only active days are emitted,
+  newest-first ISO ordering is deterministic across backends, and a shared 422
+  envelope + request-id cover invalid limits. Completes the organization family
+  (feed/stats/overview/calendar). `OrganizationActivity`/
+  `OrganizationActivityCount`/`OrganizationCalendar`/`OrganizationCalendarDay`
+  mirrored in `frontend/src/types/organizationCalendar.ts` + exported from the
+  types index, backend README endpoint list synced, 7 tests × 2 storage backends
+  green (14 new; 2247 passed, contract parity + route-surface guard clean).
+  Mocks/screens/CI wiring of the calendar is a follow-up. My owned backend column
+  had no unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C458 was added under the Never-empty well.
+  ✅ 2026-11-22 — `9fc83f3`
+
+- 2026-11-22 — `9fc83f3` — C458 (backend): added authoritative `GET /api/v1/orgs/calendar?limit=` (alias `/organizations/calendar`) — a newest-first page of active UTC days derived fresh from the same organization feed `/orgs/feed` reads (no second index; organizations bucketed by `created_at` with active/empty member activity joined from `MEMBERS`, so calendar/feed/stats cannot drift), each day with a zero-filled canonical active/empty `by_activity` breakdown, plus whole-scope `total`/`total_organizations`/`by_activity` and newest-organization recency before the bounded 1..365 page; shared 422 envelope + request-id. Completes the organization family (feed/stats/overview/calendar). Contracts mirrored in `frontend/src/types/organizationCalendar.ts`, backend README synced, 7 tests × 2 backends green (2247 passed, parity + route guard clean). Mocks/screens/CI wiring are follow-ups.
