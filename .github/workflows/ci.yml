@@ -11133,6 +11133,160 @@ jobs:
                     and bool(mcbltbody.get("error", {}).get("request_id")),
                     mc_bad_limit_res.text)
 
+          # Authoritative extension-installation calendar (C442 backend + C444
+          # mocks) is the newest /api/v1 URL the live client calls
+          # (getExtensionCalendar): GET /extensions/calendar?type=&status=&limit=
+          # derives newest-first active UTC-day buckets from the same extension
+          # feed /extensions/feed reads (no second index; installations bucketed
+          # by installed_at, so the calendar agrees with the feed and
+          # /extensions/stats). Reuse the extension installed in the feed probe
+          # above and re-fetch /extensions/feed (limit 200) so the agreement
+          # checks see the same store state, then probe the snapshot shape, the
+          # zero-filled canonical capability/ui/provider/runtime/bundle by_type
+          # breakdown and its total_extensions partition, active-day shapes +
+          # newest-first ordering, agreement with the feed, the type/status
+          # filters, the limit page bound and the shared 422 envelope (invalid
+          # type/status + invalid limit 0/366).
+          ec_types = {"capability", "ui", "provider", "runtime", "bundle"}
+          ec_feed = httpx.get(f"{base}/extensions/feed", params={"limit": 200}, timeout=5)
+          ecfbody = ec_feed.json() if ec_feed.status_code == 200 else {}
+          ecal = httpx.get(f"{base}/extensions/calendar", timeout=5)
+          ecbody = ecal.json() if ecal.status_code == 200 else {}
+          check("extensions/calendar 200 snapshot shape",
+                ecal.status_code == 200 and all(
+                    k in ecbody for k in ("days", "total", "total_extensions",
+                                          "by_type", "newest_extension_at",
+                                          "generated_at"))
+                and isinstance(ecbody.get("days"), list)
+                and isinstance(ecbody.get("total"), int) and ecbody.get("total", -1) >= 0
+                and isinstance(ecbody.get("total_extensions"), int)
+                and ecbody.get("total_extensions", -1) >= 0
+                and isinstance(ecbody.get("by_type"), list)
+                and bool(ecbody.get("generated_at")),
+                ecal.text)
+          check("extensions/calendar by_type breakdown shapes",
+                ecal.status_code == 200
+                and all(isinstance(t, dict) and "type" in t and "count" in t
+                        and isinstance(t.get("type"), str) and isinstance(t.get("count"), int)
+                        and t.get("count") >= 0
+                        for t in ecbody.get("by_type", [])),
+                ecal.text)
+          check("extensions/calendar by_type zero-filled canonical types",
+                ecal.status_code == 200
+                and {t.get("type") for t in ecbody.get("by_type", [])} >= ec_types
+                and len(ecbody.get("by_type", [])) == len(ec_types),
+                ecal.text)
+          check("extensions/calendar by_type partitions total_extensions",
+                ecal.status_code == 200
+                and sum(t.get("count", 0) for t in ecbody.get("by_type", []))
+                    == ecbody.get("total_extensions"),
+                ecal.text)
+          check("extensions/calendar day shapes",
+                ecal.status_code == 200
+                and all(isinstance(day, dict)
+                        and isinstance(day.get("date"), str) and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day.get("count", -1) >= 0
+                        and isinstance(day.get("by_type"), list)
+                        and all(isinstance(t, dict) and isinstance(t.get("type"), str)
+                                and isinstance(t.get("count"), int)
+                                for t in day.get("by_type", []))
+                        for day in ecbody.get("days", [])),
+                ecal.text)
+          check("extensions/calendar day by_type partitions count",
+                ecal.status_code == 200
+                and all(sum(t.get("count", 0) for t in day.get("by_type", []))
+                        == day.get("count") for day in ecbody.get("days", [])),
+                ecal.text)
+          ec_dates = [day.get("date") for day in ecbody.get("days", [])]
+          check("extensions/calendar days newest-first",
+                ec_dates == sorted(ec_dates, reverse=True),
+                ecal.text)
+          check("extensions/calendar totals invariants",
+                ecal.status_code == 200
+                and ecbody.get("total") == len(ecbody.get("days", []))
+                and sum(day.get("count", 0) for day in ecbody.get("days", []))
+                    == ecbody.get("total_extensions"),
+                ecal.text)
+          check("extensions/calendar agrees with feed total",
+                ecal.status_code == 200 and ec_feed.status_code == 200
+                and ecbody.get("total_extensions") == ecfbody.get("total"),
+                ecal.text)
+          check("extensions/calendar newest-extension recency",
+                ecal.status_code == 200 and ec_feed.status_code == 200
+                and ecbody.get("newest_extension_at")
+                    == max((i.get("installed_at") for i in ecfbody.get("items", [])),
+                           default=None),
+                ecal.text)
+          check("extensions/calendar derives active days",
+                ecal.status_code == 200 and ecbody.get("total", 0) >= 1
+                and ecbody.get("total_extensions", 0) >= 1
+                and len(ecbody.get("days", [])) >= 1,
+                ecal.text)
+          check("extensions/calendar request-id header",
+                "x-request-id" in {k.lower() for k in ecal.headers},
+                str(dict(ecal.headers)))
+          ec_limited = httpx.get(f"{base}/extensions/calendar", params={"limit": 1}, timeout=5)
+          eclb = ec_limited.json() if ec_limited.status_code == 200 else {}
+          check("extensions/calendar limit=1 page bound",
+                ec_limited.status_code == 200 and len(eclb.get("days", [])) <= 1
+                and eclb.get("total") == ecbody.get("total")
+                and eclb.get("total_extensions") == ecbody.get("total_extensions"),
+                ec_limited.text)
+          ec_type = httpx.get(
+              f"{base}/extensions/calendar", params={"type": "provider"}, timeout=5)
+          ectb = ec_type.json() if ec_type.status_code == 200 else {}
+          ec_type_feed = httpx.get(
+              f"{base}/extensions/feed", params={"type": "provider", "limit": 200}, timeout=5)
+          ectfb = ec_type_feed.json() if ec_type_feed.status_code == 200 else {}
+          check("extensions/calendar type filter 200",
+                ec_type.status_code == 200
+                and 0 <= ectb.get("total_extensions", -1) <= ecbody.get("total_extensions", 0)
+                and ectb.get("total_extensions") == ectfb.get("total")
+                and sum(t.get("count", 0) for t in ectb.get("by_type", []))
+                    == ectb.get("total_extensions")
+                and all(t.get("count") == 0 for t in ectb.get("by_type", [])
+                        if t.get("type") != "provider"),
+                ec_type.text)
+          ec_status = httpx.get(
+              f"{base}/extensions/calendar", params={"status": "installed"}, timeout=5)
+          ecsb = ec_status.json() if ec_status.status_code == 200 else {}
+          ec_status_feed = httpx.get(
+              f"{base}/extensions/feed", params={"status": "installed", "limit": 200}, timeout=5)
+          ecsfb = ec_status_feed.json() if ec_status_feed.status_code == 200 else {}
+          check("extensions/calendar status filter 200",
+                ec_status.status_code == 200
+                and 0 <= ecsb.get("total_extensions", -1) <= ecbody.get("total_extensions", 0)
+                and ecsb.get("total_extensions") == ecsfb.get("total")
+                and sum(t.get("count", 0) for t in ecsb.get("by_type", []))
+                    == ecsb.get("total_extensions"),
+                ec_status.text)
+          ec_bad_type = httpx.get(
+              f"{base}/extensions/calendar", params={"type": "mystery"}, timeout=5)
+          ecbtbody = ec_bad_type.json() if ec_bad_type.status_code == 422 else {}
+          check("extensions/calendar 422 invalid type envelope",
+                ec_bad_type.status_code == 422
+                and ecbtbody.get("error", {}).get("code") == "validation_error"
+                and bool(ecbtbody.get("error", {}).get("request_id")),
+                ec_bad_type.text)
+          ec_bad_status = httpx.get(
+              f"{base}/extensions/calendar", params={"status": "mystery"}, timeout=5)
+          ecbsbody = ec_bad_status.json() if ec_bad_status.status_code == 422 else {}
+          check("extensions/calendar 422 invalid status envelope",
+                ec_bad_status.status_code == 422
+                and ecbsbody.get("error", {}).get("code") == "validation_error"
+                and bool(ecbsbody.get("error", {}).get("request_id")),
+                ec_bad_status.text)
+          for ec_bad_limit in (0, 366):
+              ec_bad_limit_res = httpx.get(
+                  f"{base}/extensions/calendar", params={"limit": ec_bad_limit}, timeout=5)
+              ecbltbody = ec_bad_limit_res.json() if ec_bad_limit_res.status_code == 422 else {}
+              check(f"extensions/calendar 422 invalid limit {ec_bad_limit} envelope",
+                    ec_bad_limit_res.status_code == 422
+                    and ecbltbody.get("error", {}).get("code") == "validation_error"
+                    and bool(ecbltbody.get("error", {}).get("request_id")),
+                    ec_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
