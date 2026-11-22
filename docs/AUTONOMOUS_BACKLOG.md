@@ -7954,3 +7954,27 @@ this file is the execution checklist.
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
 - 2026-11-22 — `0ba02b9` — C468 (mocks): wired the authoritative pipeline-domain overview (C466 follow-up) end to end — `getPipelineOverview`/`usePipelineOverview` across mockApi (reusing `lib/pipelineStats` + `lib/pipelineFeed` derivations over the shared chain/project seeds with only `recent_chains` paged, router-style 422 + unknown-project 404 + injectable `pipelineOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /pipelines/overview`), `queryKeys` and `useQueries`, with a shared `lib/pipelineOverview` helper and derivation/mock/HTTP/parity/query-key/failure tests; parity guard extended to both transports. Lint clean/3428 tests/build green. Resolves the C466 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
+
+- [x] C469 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  pipeline-domain overview endpoint from C466/C468
+  (`GET /api/v1/pipelines/overview?project_id=&recent_limit=`), the CI follow-up
+  to the newest live-wired `/api/v1` URL. Reuses the on-demand LoRA training chain
+  created in the pipelines/feed probe so the snapshot has real counts and a
+  non-empty recent page, then probes the full snapshot shape, the stats-shared
+  whole-scope counts and zero-filled per-kind/per-project breakdowns, agreement
+  with a re-fetched `/pipelines/stats` and the earlier `/pipelines/feed` (counts,
+  kind breakdowns, newest-first recent chains and recency), the derived chain's
+  job/asset counts, the `recent_limit` page-only bound, the optional `project_id`
+  scope, the request-id header and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes (malformed id + invalid limit 0/51). No unchecked
+  CI row remained (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C469 was added under the Never-empty well; resolves the C466/C468
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a
+  real ASGI server on a dynamically chosen free port (1324 checks OK, 14 new
+  pipelines/overview checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); both suites green (frontend lint clean/3428
+  tests/build, backend pytest 2277). Screens pipeline-overview rendering remains
+  a screens follow-up.
+  ✅ 2026-11-22 — `2d9caa9`
+
+- 2026-11-22 — `2d9caa9` — C469 (CI): extended the live-mode HTTP smoke job with the authoritative pipeline-domain overview endpoint (`GET /api/v1/pipelines/overview?project_id=&recent_limit=`, C466/C468 follow-up), reusing the on-demand LoRA chain from the pipelines/feed probe; probes snapshot shape, stats-shared counts/breakdowns, stats/feed agreement, the recent_limit page-only bound, project scope, request-id and shared 404/422 envelopes. Verified the exact embedded smoke script against a real ASGI server on a free port (1324 checks OK, 14 new checks, exit 0) with YAML parse + actionlint clean; frontend lint/3428 tests/build and backend pytest (2277) green. Resolves the C466/C468 CI live-smoke follow-up; screens rendering remains a screens follow-up.
