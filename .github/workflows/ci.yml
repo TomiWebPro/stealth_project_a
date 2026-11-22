@@ -12763,6 +12763,165 @@ jobs:
                     and bool(polbadbody.get("error", {}).get("request_id")),
                     pov_bad_res.text)
 
+          # Authoritative conversation-domain overview (C488/C490) is the newest
+          # /api/v1 URL the live client calls (getConversationDomainOverview):
+          # GET /conversations/overview?project_id=&recent_limit= combines the
+          # /conversations/stats whole-scope totals, zero-filled message role/status
+          # breakdowns and activity recency with a bounded newest-first
+          # /conversations/feed recent page from the same authoritative stores (no
+          # second index; the two views cannot drift). Re-fetch /conversations/stats
+          # and /conversations/feed so the agreement checks see the same store state,
+          # reusing the on-demand conversation seeded by the feed probe above. Only
+          # recent_conversations is paged; counts, breakdowns and recency stay
+          # whole-scope. Probe the full snapshot shape, stats/feed agreement,
+          # zero-filled canonical roles/statuses, newest-first recency, the
+          # recent_limit page-only bound, the optional project scope, the request-id
+          # header and the shared 404/422 envelopes, keeping CI aligned with the
+          # exact /api/v1 URLs the VITE_API_MODE=live client calls as the repo grows.
+          cov = httpx.get(f"{base}/conversations/overview", timeout=5)
+          covbody = cov.json() if cov.status_code == 200 else {}
+          check("conversations/overview 200 snapshot shape",
+                cov.status_code == 200 and all(
+                    k in covbody for k in ("counts", "by_role", "by_status",
+                                           "recent_conversations", "last_activity_at",
+                                           "generated_at")),
+                cov.text)
+          check("conversations/overview counts shape",
+                cov.status_code == 200
+                and isinstance(covbody.get("counts"), dict)
+                and isinstance(covbody["counts"].get("total_conversations"), int)
+                and isinstance(covbody["counts"].get("total_messages"), int)
+                and isinstance(covbody["counts"].get("average_messages_per_conversation"),
+                               (int, float))
+                and covbody["counts"].get("total_conversations", 0) >= 1
+                and covbody["counts"].get("total_messages", 0) >= 2,
+                cov.text)
+          check("conversations/overview breakdown shapes",
+                cov.status_code == 200
+                and isinstance(covbody.get("by_role"), list)
+                and all(isinstance(r, dict) and "role" in r and "count" in r
+                        for r in covbody["by_role"])
+                and isinstance(covbody.get("by_status"), list)
+                and all(isinstance(s, dict) and "status" in s and "count" in s
+                        for s in covbody["by_status"]),
+                cov.text)
+          check("conversations/overview zero-filled buckets",
+                cov.status_code == 200
+                and {r.get("role") for r in covbody["by_role"]} >= {
+                    "system", "user", "assistant", "tool"}
+                and {s.get("status") for s in covbody["by_status"]} >= {
+                    "pending", "streaming", "complete", "error"},
+                cov.text)
+          cov_stats = httpx.get(f"{base}/conversations/stats", timeout=5)
+          covstbody = cov_stats.json() if cov_stats.status_code == 200 else {}
+          check("conversations/overview stats agreement",
+                cov_stats.status_code == 200
+                and covbody.get("counts", {}).get("total_conversations")
+                    == covstbody.get("total_conversations")
+                and covbody.get("counts", {}).get("total_messages")
+                    == covstbody.get("total_messages")
+                and covbody.get("counts", {}).get("average_messages_per_conversation")
+                    == covstbody.get("average_messages_per_conversation")
+                and covbody.get("by_role") == covstbody.get("by_role")
+                and covbody.get("by_status") == covstbody.get("by_status")
+                and covbody.get("last_activity_at") == covstbody.get("last_activity_at"),
+                cov.text + " | " + cov_stats.text)
+          cov_full = httpx.get(
+              f"{base}/conversations/overview", params={"recent_limit": 50}, timeout=5)
+          covfbody = cov_full.json() if cov_full.status_code == 200 else {}
+          cov_feed = httpx.get(
+              f"{base}/conversations/feed", params={"limit": 50}, timeout=5)
+          covfdbody = cov_feed.json() if cov_feed.status_code == 200 else {}
+          cov_items = covfbody.get("recent_conversations", [])
+          check("conversations/overview feed agreement + shape",
+                cov_full.status_code == 200 and cov_feed.status_code == 200
+                and isinstance(cov_items, list)
+                and len(cov_items) >= 1
+                and cov_items == covfdbody.get("items", [])[:len(cov_items)]
+                and all(all(k in i for k in (
+                    "conversation_id", "project_id", "project_name", "title",
+                    "message_count", "created_at", "updated_at"))
+                    for i in cov_items),
+                cov_full.text + " | " + cov_feed.text)
+          cov_updated_keys = [i.get("updated_at") for i in cov_items]
+          check("conversations/overview recent_conversations newest-first",
+                cov_updated_keys == sorted(cov_updated_keys, reverse=True),
+                cov_full.text)
+          if conversation_id:
+              cov_derived = next(
+                  (i for i in cov_items
+                   if i.get("conversation_id") == conversation_id), None)
+              check("conversations/overview derived conversation",
+                    cov_derived is not None
+                    and cov_derived.get("title") == "CI smoke conversation"
+                    and cov_derived.get("project_id") == project_id
+                    and cov_derived.get("message_count", 0) >= 2,
+                    cov_full.text)
+          else:
+              check("conversations/overview derived setup", False,
+                    "could not create a conversation for the overview probe")
+          check("conversations/overview request-id header",
+                "x-request-id" in {k.lower() for k in cov.headers},
+                str(dict(cov.headers)))
+          cov_limited = httpx.get(
+              f"{base}/conversations/overview", params={"recent_limit": 1}, timeout=5)
+          covlbody = cov_limited.json() if cov_limited.status_code == 200 else {}
+          check("conversations/overview recent_limit bounds page only",
+                cov_limited.status_code == 200
+                and len(covlbody.get("recent_conversations", [])) <= 1
+                and covlbody.get("counts") == covbody.get("counts")
+                and covlbody.get("by_role") == covbody.get("by_role")
+                and covlbody.get("by_status") == covbody.get("by_status")
+                and covlbody.get("last_activity_at") == covbody.get("last_activity_at"),
+                cov_limited.text)
+          if project_id:
+              cov_scoped = httpx.get(
+                  f"{base}/conversations/overview",
+                  params={"project_id": project_id}, timeout=5)
+              covsbody = cov_scoped.json() if cov_scoped.status_code == 200 else {}
+              covs_stats = httpx.get(
+                  f"{base}/conversations/stats",
+                  params={"project_id": project_id}, timeout=5)
+              covsstbody = covs_stats.json() if covs_stats.status_code == 200 else {}
+              check("conversations/overview project scope 200",
+                    cov_scoped.status_code == 200 and covs_stats.status_code == 200
+                    and covsbody.get("counts", {}).get("total_conversations")
+                        == covsstbody.get("total_conversations")
+                    and all(i.get("project_id") == project_id
+                            for i in covsbody.get("recent_conversations", [])),
+                    cov_scoped.text + " | " + covs_stats.text)
+          else:
+              check("conversations/overview project scope setup", False,
+                    "could not obtain a project id")
+          cov_missing = httpx.get(
+              f"{base}/conversations/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          cov404body = cov_missing.json() if cov_missing.status_code == 404 else {}
+          check("conversations/overview 404 shared envelope",
+                cov_missing.status_code == 404
+                and cov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(cov404body.get("error", {}).get("request_id")),
+                cov_missing.text)
+          cov_bad = httpx.get(
+              f"{base}/conversations/overview",
+              params={"project_id": "not-a-uuid"}, timeout=5)
+          covbadbody = cov_bad.json() if cov_bad.status_code == 422 else {}
+          check("conversations/overview 422 malformed id envelope",
+                cov_bad.status_code == 422
+                and covbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(covbadbody.get("error", {}).get("request_id")),
+                cov_bad.text)
+          for cov_bad_limit in (0, 51):
+              cov_bad_res = httpx.get(
+                  f"{base}/conversations/overview",
+                  params={"recent_limit": cov_bad_limit}, timeout=5)
+              covlbadbody = cov_bad_res.json() if cov_bad_res.status_code == 422 else {}
+              check(f"conversations/overview 422 invalid limit {cov_bad_limit} envelope",
+                    cov_bad_res.status_code == 422
+                    and covlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(covlbadbody.get("error", {}).get("request_id")),
+                    cov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
