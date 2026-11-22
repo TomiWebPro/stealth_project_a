@@ -14,6 +14,7 @@ import { PipelineStatsPanel } from "./PipelineStatsPanel";
 import { LineageFeedPanel } from "../lineage/LineageFeedPanel";
 import { LineageOverviewPanel } from "../lineage/LineageOverviewPanel";
 import { LineageStatsPanel } from "../lineage/LineageStatsPanel";
+import { ProjectCalendarPanel } from "./ProjectCalendarPanel";
 import { ProjectDetailScreen } from "./ProjectDetailScreen";
 import { ProjectFeedPanel } from "./ProjectFeedPanel";
 import { ProjectStatsPanel } from "./ProjectStatsPanel";
@@ -85,6 +86,11 @@ export function ProjectsScreen() {
       <ProjectFeedPanel
         title="Global project feed"
         description="Newest-first projects from the authoritative project store, with lifecycle filters."
+      />
+
+      <ProjectCalendarPanel
+        title="Workspace project calendar"
+        description="Authoritative project days derived from the workspace project feed, with lifecycle filters."
       />
 
       <PipelineStatsPanel

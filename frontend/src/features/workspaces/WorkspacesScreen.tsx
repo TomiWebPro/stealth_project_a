@@ -5,6 +5,7 @@ import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { Card, SectionHeader } from "../../ui/Card";
 import { EmptyState, Skeleton } from "../../ui/Feedback";
+import { ProjectCalendarPanel } from "../projects/ProjectCalendarPanel";
 import { ProjectStatsPanel } from "../projects/ProjectStatsPanel";
 import { CollaborationFeedPanel } from "./CollaborationFeedPanel";
 import { CollaborationOverviewPanel } from "./CollaborationOverviewPanel";
@@ -59,6 +60,12 @@ export function WorkspacesScreen() {
         orgId={orgId}
         title="Organization project stats"
         description="Authoritative portfolio metrics scoped to this organization."
+      />
+
+      <ProjectCalendarPanel
+        orgId={orgId}
+        title="Organization project calendar"
+        description="Authoritative project days derived from this organization's project feed."
       />
 
       <OrganizationStatsPanel
