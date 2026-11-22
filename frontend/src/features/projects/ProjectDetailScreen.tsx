@@ -84,6 +84,7 @@ import { UploadCalendarPanel } from "../uploads/UploadCalendarPanel";
 import { UploadFeedPanel } from "../uploads/UploadFeedPanel";
 import { UploadOverviewPanel } from "../uploads/UploadOverviewPanel";
 import { UploadStatsPanel } from "../uploads/UploadStatsPanel";
+import { CollaborationCalendarPanel } from "../workspaces/CollaborationCalendarPanel";
 import { CollaborationFeedPanel } from "../workspaces/CollaborationFeedPanel";
 import { CollaborationOverviewPanel } from "../workspaces/CollaborationOverviewPanel";
 import { CollaborationStatsPanel } from "../workspaces/CollaborationStatsPanel";
@@ -499,6 +500,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project collaboration feed"
         description="Newest-first presence and comment signals scoped to this project."
+      />
+      <CollaborationCalendarPanel
+        projectId={projectId}
+        title="Project collaboration calendar"
+        description="Authoritative collaboration days for this project, shown as a UTC heatmap with per-day composition."
       />
       <CollaborationOverviewPanel
         projectId={projectId}

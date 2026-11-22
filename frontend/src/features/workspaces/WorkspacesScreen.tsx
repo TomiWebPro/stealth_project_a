@@ -7,6 +7,7 @@ import { Card, SectionHeader } from "../../ui/Card";
 import { EmptyState, Skeleton } from "../../ui/Feedback";
 import { ProjectCalendarPanel } from "../projects/ProjectCalendarPanel";
 import { ProjectStatsPanel } from "../projects/ProjectStatsPanel";
+import { CollaborationCalendarPanel } from "./CollaborationCalendarPanel";
 import { CollaborationFeedPanel } from "./CollaborationFeedPanel";
 import { CollaborationOverviewPanel } from "./CollaborationOverviewPanel";
 import { CollaborationPanel } from "./CollaborationPanel";
@@ -105,6 +106,11 @@ export function WorkspacesScreen() {
       <CollaborationFeedPanel
         title="Workspace collaboration feed"
         description="Newest-first presence and comment signals across the workspace."
+      />
+
+      <CollaborationCalendarPanel
+        title="Workspace collaboration calendar"
+        description="Authoritative collaboration days from the workspace presence/comment feed, shown as a UTC heatmap with per-day composition."
       />
 
       <CollaborationOverviewPanel
