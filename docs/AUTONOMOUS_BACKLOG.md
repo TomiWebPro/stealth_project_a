@@ -8898,3 +8898,25 @@ this file is the execution checklist.
   ✅ 2026-11-23 — `3add698`
 
 - 2026-11-23 — `3add698` — C515 (mocks): wired the authoritative activity-domain overview (C513 follow-up) end to end — `getActivityDomainOverview`/`useActivityDomainOverview` across mockApi (stats/feed-shared derivation reusing `deriveActivityStats` + `deriveActivityFeed` over the shared asset/job/comment seeds, only `recent_events` paged, router-style 422 + normalized 404 + injectable `activityDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /activity/overview?project_id=&recent_limit=`), `queryKeys` and `useQueries`, with a shared `lib/activityDomainOverview` helper and derivation/mock/live/query-key/parity/failure-domain tests; parity guard extended to both transports. Lint clean/3853 tests/build green. Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- [x] C516 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  activity-domain overview endpoint from C513/C515
+  (`GET /api/v1/activity/overview?project_id=&recent_limit=`), the CI follow-up to
+  the newest live-wired `/api/v1` URL. Reuses the activity events already created
+  by the asset/job/comment probes and re-fetches `/activity/stats` + `/activity`
+  for agreement; probes the full snapshot shape, whole-scope counts/breakdown/
+  recency and their exact stats agreement, the zero-filled four-kind breakdown,
+  the recent-events page shape + feed agreement + newest-first recency, the
+  `recent_limit` page-only bound, the project scope, the request-id header and
+  the shared 404 `project_not_found` / 422 `validation_error` envelopes
+  (malformed id + invalid limit 0/51). No unchecked CI row remained (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C516 was added under
+  the Never-empty well; resolves the C513/C515 CI live-smoke follow-up. Verified
+  the exact embedded smoke script against a real ASGI server on a dynamically
+  chosen free port (all probes OK, 14 new activity/overview checks, exit 0) with
+  YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green
+  (frontend lint clean/3853 tests/build, backend pytest 2415). Screens
+  activity-domain-overview rendering remains a screens follow-up.
+  ✅ 2026-11-23 — `f30e734`
+
+- 2026-11-23 — `f30e734` — C516 (CI): extended the live-mode HTTP smoke job with the authoritative activity-domain overview (`GET /api/v1/activity/overview?project_id=&recent_limit=`, C513/C515 follow-up), reusing the seeded activity events and re-fetching `/activity/stats` + `/activity` for agreement; probes the full snapshot/count/breakdown/recency shapes, exact stats agreement, the zero-filled four-kind breakdown, the recent-events page shape + feed agreement + newest-first recency, the `recent_limit` page-only bound, the project scope, request-id and shared 404/422 envelopes (malformed id + invalid limit 0/51). Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (all probes OK, 14 new checks, exit 0) with YAML parse + actionlint v1.7.12 clean; both suites green (frontend lint clean/3853 tests/build, backend pytest 2415). Resolves the C513/C515 CI live-smoke follow-up; screens rendering remains a screens follow-up.
