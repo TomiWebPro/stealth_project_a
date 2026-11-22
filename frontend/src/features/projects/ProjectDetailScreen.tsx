@@ -73,6 +73,7 @@ import { formatAssetMeta, isPublishAsset, assetTypeTone, assetPreviewUrl } from 
 import { ChainOverviewPanel } from "./ChainOverviewPanel";
 import { PipelineCalendarPanel } from "./PipelineCalendarPanel";
 import { PipelineFeedPanel } from "./PipelineFeedPanel";
+import { PipelineOverviewPanel } from "./PipelineOverviewPanel";
 import { PipelineStatsPanel } from "./PipelineStatsPanel";
 import { ProjectFeedPanel } from "./ProjectFeedPanel";
 import { ProjectOverviewPanel } from "./ProjectOverviewPanel";
@@ -485,6 +486,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project pipeline calendar"
         description="Authoritative pipeline days from this project's chain feed, shown as a UTC heatmap with kind filters."
+      />
+      <PipelineOverviewPanel
+        projectId={projectId}
+        title="Project pipeline overview"
+        description="Authoritative pipeline counts, breakdowns and newest chains scoped to this project."
       />
       <ChainOverviewPanel
         projectId={projectId}

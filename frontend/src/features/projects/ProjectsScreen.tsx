@@ -11,6 +11,7 @@ import { ChainOverviewPanel } from "./ChainOverviewPanel";
 import { formatProjectUpdatedAt } from "./helpers";
 import { PipelineCalendarPanel } from "./PipelineCalendarPanel";
 import { PipelineFeedPanel } from "./PipelineFeedPanel";
+import { PipelineOverviewPanel } from "./PipelineOverviewPanel";
 import { PipelineStatsPanel } from "./PipelineStatsPanel";
 import { LineageCalendarPanel } from "../lineage/LineageCalendarPanel";
 import { LineageFeedPanel } from "../lineage/LineageFeedPanel";
@@ -108,6 +109,11 @@ export function ProjectsScreen() {
       <PipelineCalendarPanel
         title="Workspace pipeline calendar"
         description="Authoritative pipeline days derived from the workspace pipeline feed, shown as a UTC heatmap with kind filters."
+      />
+
+      <PipelineOverviewPanel
+        title="Workspace pipeline overview"
+        description="Authoritative pipeline counts, breakdowns and newest chains across the workspace."
       />
 
       <ChainOverviewPanel
