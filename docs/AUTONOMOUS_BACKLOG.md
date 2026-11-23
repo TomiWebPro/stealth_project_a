@@ -9681,3 +9681,37 @@ this file is the execution checklist.
   zero-filled/422/failure tests, failure-domain + wildcard coverage and parity-guard
   cases for both transports. Lint clean, 4114 tests, build green. Resolves the C541
   mocks-transport follow-up; screens rendering and CI live-smoke probe remain follow-ups.
+
+- [x] C544 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  organization-domain overview endpoint from C541/C543
+  (`GET /api/v1/orgs/overview?org_id=&recent_limit=`): probe the full snapshot
+  shape (`counts`/`by_role`/`by_organization`/`recent_organizations`/
+  `newest_org_at`/`generated_at`), the stats-shared whole-scope membership counts
+  and deterministic role/per-organization breakdowns, count invariants (role and
+  per-org member sums equal the whole-scope total, 3-decimal average), stats/feed
+  agreement with a bounded newest-first recent-organization page, the
+  `recent_limit` page-only bound, the `org_id` scope (reusing the on-demand CI org),
+  the unknown-but-valid org zero-filled 200, the `/organizations/overview` alias,
+  the request-id header and the shared 422 `validation_error` envelopes (malformed
+  id + invalid limit), keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C544 was
+  added under the Never-empty well; resolves the C543 CI live-smoke follow-up.
+  Verified the exact embedded smoke script against a real ASGI server on a
+  dynamically chosen free port (1597 checks OK, 15 new orgs/overview checks, exit
+  0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings); frontend
+  lint clean/4114 tests/build green and backend pytest (2511 passed) green.
+  ✅ 2026-11-23 — `8ace785`
+  Screens organization-domain overview rendering remains a screens follow-up.
+
+- 2026-11-23 — `8ace785` — C544 (CI): extended the live-mode HTTP smoke job with
+  the authoritative organization-domain overview endpoint
+  (`GET /api/v1/orgs/overview?org_id=&recent_limit=`, C541/C543 follow-up), probing
+  the full snapshot shape, stats-shared membership counts/breakdowns and count
+  invariants, stats/feed agreement, the page-only recent_limit bound, the org_id
+  scope (incl. unknown-but-valid zero-filled), the alias and the shared 422
+  envelope with request-id. Verified the exact embedded smoke script against a
+  real ASGI server (1597 checks OK, 15 new checks, exit 0) with YAML parse +
+  actionlint clean; both suites green (frontend lint clean/4114 tests/build,
+  backend pytest 2511). Resolves the C543 CI live-smoke follow-up; screens
+  rendering remains a screens follow-up.
