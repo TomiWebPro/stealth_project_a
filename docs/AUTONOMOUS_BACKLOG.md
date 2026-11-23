@@ -10334,3 +10334,26 @@ this file is the execution checklist.
   memory+sqlite (2601 passed, contract parity + route-surface guard clean).
   Mocks/screens/CI wiring is a follow-up. My owned backend column had no unchecked
   rows, so C564 was added under the Never-empty well.
+
+- [x] C565 (screens) Render the authoritative message-domain overview (C560/C562/C563
+   follow-up) via `useMessageDomainOverview`: a reusable `MessageDomainOverviewPanel`
+   on Home (workspace-wide) and project detail (project-scoped) with role and
+   recent-page filter chips, six zero-filled message stat cards, canonical role/
+   status/per-conversation distributions and a bounded newest-first message page —
+   with explicit loading/error/missing/empty/populated states — every display value
+   derived in tested `messageDomainOverviewHelpers` that reuse the canonical message
+   stats/feed view models so the overview cannot drift from those panels. Recent rows
+   deep-link to the existing chat route with the selected conversation; no new route
+   was added. Resolves the C563 screens follow-up. My owned column had no unchecked
+   rows, so C565 was added under the Never-empty well. Lint clean, 4324 tests, build
+   green. ✅ 2026-11-23 — `23d8186`
+
+- 2026-11-23 — `23d8186` — C565 (screens): rendered the authoritative message-domain
+  overview (`GET /messages/overview`, C560 backend / C562 mocks / C563 CI follow-up)
+  on Home (global) and project detail (scoped) via `useMessageDomainOverview`, using a
+  reusable `MessageDomainOverviewPanel` with role/recent chips, six whole-scope stat
+  cards, zero-filled role/status/per-conversation breakdowns and a newest-first message
+  page across all five UI states. Display values live in tested
+  `messageDomainOverviewHelpers` bridging the canonical message-stats/feed view models;
+  rows deep-link via `navigate("chat", { conversationId })`. Lint clean, 4324 tests,
+  build green. Resolves the C563 screens follow-up.
