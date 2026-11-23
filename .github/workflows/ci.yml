@@ -14588,6 +14588,181 @@ jobs:
                     and bool(cdovlbadbody.get("error", {}).get("request_id")),
                     cdov_bad_res.text)
 
+          # Authoritative event-domain overview (C534/C535) is the newest /api/v1
+          # URL the live client calls (getEventDomainOverview):
+          # GET /events/overview?project_id=&recent_limit= combines the
+          # /events/stats whole-scope event/job totals and zero-filled type/job
+          # breakdowns with the whole-scope newest-event recency and a bounded
+          # newest-first /events/feed page over the same authoritative JOB_EVENTS
+          # store (no second index; stats/feed/overview cannot drift). Re-fetch
+          # /events/stats and /events/feed so the agreement checks see the same
+          # store state as the on-demand job submitted in the log probe (which
+          # carries a real JOB_EVENTS stream). Only `recent_events` is bounded by
+          # `recent_limit`; counts/breakdowns/recency stay whole-scope. Probe the
+          # full snapshot shape, stats/feed agreement, the six canonical event
+          # types, the derived on-demand job events, the deterministic newest-first
+          # (timestamp, job_id, seq) page, the page-only recent_limit bound, the
+          # project scope, the request-id header and the shared 404/422 envelopes,
+          # keeping CI aligned with the exact /api/v1 URLs the VITE_API_MODE=live
+          # client calls as the repo grows.
+          edov_res = httpx.get(f"{base}/events/overview", timeout=5)
+          edov_body = edov_res.json() if edov_res.status_code == 200 else {}
+          check("events/overview 200 snapshot shape",
+                edov_res.status_code == 200 and all(
+                    k in edov_body for k in ("counts", "by_type", "by_job",
+                                             "recent_events", "newest_event_at",
+                                             "generated_at")),
+                edov_res.text)
+          check("events/overview counts shape",
+                edov_res.status_code == 200
+                and isinstance(edov_body.get("counts"), dict)
+                and all(isinstance(edov_body["counts"].get(k), int) for k in (
+                    "total_events", "total_jobs"))
+                and edov_body["counts"].get("total_events", 0) >= 1
+                and edov_body["counts"].get("total_jobs", 0) >= 1,
+                edov_res.text)
+          check("events/overview breakdown shapes",
+                edov_res.status_code == 200
+                and isinstance(edov_body.get("by_type"), list)
+                and all(isinstance(t, dict) and all(k in t for k in ("type", "count"))
+                        for t in edov_body["by_type"])
+                and isinstance(edov_body.get("by_job"), list)
+                and all(isinstance(j, dict)
+                        and all(k in j for k in ("job_id", "events", "newest_event_at"))
+                        for j in edov_body["by_job"])
+                and isinstance(edov_body.get("recent_events"), list)
+                and all(isinstance(i, dict) and all(k in i for k in (
+                    "job_id", "seq", "type", "operation_id", "project_id",
+                    "project_name", "timestamp"))
+                    for i in edov_body["recent_events"]),
+                edov_res.text)
+          edov_types = {"status", "progress", "intermediate", "result", "error", "log"}
+          check("events/overview zero-filled types",
+                edov_res.status_code == 200
+                and {t.get("type") for t in edov_body["by_type"]} >= edov_types,
+                edov_res.text)
+          edov_stats = httpx.get(f"{base}/events/stats", timeout=5)
+          edov_stats_body = edov_stats.json() if edov_stats.status_code == 200 else {}
+          check("events/overview stats agreement",
+                edov_stats.status_code == 200
+                and edov_body.get("counts") == {
+                    "total_events": edov_stats_body.get("total_events"),
+                    "total_jobs": edov_stats_body.get("total_jobs")}
+                and edov_body.get("by_type") == edov_stats_body.get("by_type")
+                and edov_body.get("by_job") == edov_stats_body.get("by_job")
+                and edov_body.get("newest_event_at")
+                    == edov_stats_body.get("newest_event_at"),
+                edov_res.text + " | " + edov_stats.text)
+          edov_full = httpx.get(
+              f"{base}/events/overview", params={"recent_limit": 50}, timeout=5)
+          edov_full_body = edov_full.json() if edov_full.status_code == 200 else {}
+          edov_feed = httpx.get(f"{base}/events/feed", params={"limit": 50}, timeout=5)
+          edov_feed_body = edov_feed.json() if edov_feed.status_code == 200 else {}
+          edov_items = edov_full_body.get("recent_events", [])
+          check("events/overview feed agreement + shape",
+                edov_full.status_code == 200 and edov_feed.status_code == 200
+                and isinstance(edov_items, list)
+                and len(edov_items) >= 1
+                and edov_items == edov_feed_body.get("items", [])
+                and edov_feed_body.get("total", 0)
+                    <= edov_full_body.get("counts", {}).get("total_events", 0),
+                edov_full.text + " | " + edov_feed.text)
+          if job_id:
+              edov_derived = next(
+                  (i for i in edov_items if i.get("job_id") == job_id), None)
+              check("events/overview derived submitted-job events",
+                    edov_full.status_code == 200 and edov_derived is not None
+                    and edov_derived.get("operation_id") == "text-to-image"
+                    and edov_derived.get("project_id") == project_id
+                    and isinstance(edov_derived.get("project_name"), str)
+                    and bool(edov_derived.get("project_name"))
+                    and isinstance(edov_derived.get("seq"), int)
+                    and isinstance(edov_derived.get("type"), str),
+                    edov_full.text)
+          else:
+              check("events/overview derived setup", False,
+                    "could not submit a job for the event-overview probe")
+          edov_order = [(i.get("timestamp"), i.get("job_id"), i.get("seq"))
+                        for i in edov_items]
+          check("events/overview deterministic newest-first order",
+                edov_full.status_code == 200
+                and edov_order == sorted(edov_order, reverse=True),
+                edov_full.text)
+          check("events/overview whole-scope recency",
+                edov_full.status_code == 200 and len(edov_items) >= 1
+                and edov_full_body.get("newest_event_at") is not None
+                and edov_full_body.get("newest_event_at")
+                    >= max(i.get("timestamp") for i in edov_items),
+                edov_full.text)
+          check("events/overview request-id header",
+                "x-request-id" in {k.lower() for k in edov_res.headers},
+                str(dict(edov_res.headers)))
+          edov_limited = httpx.get(
+              f"{base}/events/overview", params={"recent_limit": 1}, timeout=5)
+          edov_limited_body = (edov_limited.json()
+                               if edov_limited.status_code == 200 else {})
+          check("events/overview recent_limit bounds page only",
+                edov_limited.status_code == 200
+                and len(edov_limited_body.get("recent_events", [])) <= 1
+                and edov_limited_body.get("counts") == edov_body.get("counts")
+                and edov_limited_body.get("by_type") == edov_body.get("by_type")
+                and edov_limited_body.get("by_job") == edov_body.get("by_job")
+                and edov_limited_body.get("newest_event_at")
+                    == edov_body.get("newest_event_at"),
+                edov_limited.text)
+          if project_id:
+              edov_scoped = httpx.get(
+                  f"{base}/events/overview", params={"project_id": project_id}, timeout=5)
+              edov_scoped_body = (edov_scoped.json()
+                                  if edov_scoped.status_code == 200 else {})
+              edov_scoped_stats = httpx.get(
+                  f"{base}/events/stats", params={"project_id": project_id}, timeout=5)
+              edov_scoped_stats_body = (edov_scoped_stats.json()
+                                        if edov_scoped_stats.status_code == 200 else {})
+              check("events/overview project scope 200",
+                    edov_scoped.status_code == 200 and edov_scoped_stats.status_code == 200
+                    and edov_scoped_body.get("counts", {}).get("total_events", 0) >= 1
+                    and all(i.get("project_id") == project_id
+                            for i in edov_scoped_body.get("recent_events", []))
+                    and edov_scoped_body.get("counts") == {
+                        "total_events": edov_scoped_stats_body.get("total_events"),
+                        "total_jobs": edov_scoped_stats_body.get("total_jobs")}
+                    and edov_scoped_body.get("by_type")
+                        == edov_scoped_stats_body.get("by_type")
+                    and edov_scoped_body.get("by_job")
+                        == edov_scoped_stats_body.get("by_job"),
+                    edov_scoped.text + " | " + edov_scoped_stats.text)
+          else:
+              check("events/overview project scope setup", False,
+                    "could not obtain a project id")
+          edov_missing = httpx.get(
+              f"{base}/events/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          edov404body = edov_missing.json() if edov_missing.status_code == 404 else {}
+          check("events/overview 404 shared envelope",
+                edov_missing.status_code == 404
+                and edov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(edov404body.get("error", {}).get("request_id")),
+                edov_missing.text)
+          edov_bad_id = httpx.get(
+              f"{base}/events/overview", params={"project_id": "not-a-uuid"}, timeout=5)
+          edovbadbody = edov_bad_id.json() if edov_bad_id.status_code == 422 else {}
+          check("events/overview 422 malformed id envelope",
+                edov_bad_id.status_code == 422
+                and edovbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(edovbadbody.get("error", {}).get("request_id")),
+                edov_bad_id.text)
+          for edov_bad_limit in (0, 51):
+              edov_bad_res = httpx.get(
+                  f"{base}/events/overview",
+                  params={"recent_limit": edov_bad_limit}, timeout=5)
+              edovlbadbody = edov_bad_res.json() if edov_bad_res.status_code == 422 else {}
+              check(f"events/overview 422 invalid recent_limit {edov_bad_limit} envelope",
+                    edov_bad_res.status_code == 422
+                    and edovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(edovlbadbody.get("error", {}).get("request_id")),
+                    edov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
