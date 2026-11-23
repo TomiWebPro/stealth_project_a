@@ -32,6 +32,7 @@ from .message_calendar import MessageCalendarRepository
 from .message_stats import MessageStatsRepository
 from .collaboration_stats import CollaborationStatsRepository
 from .collaboration_feed import CollaborationFeedRepository
+from .collaboration_domain_overview import CollaborationDomainOverviewRepository
 from .collaboration_calendar import CollaborationCalendarRepository
 from .collaboration_overview import CollaborationOverviewRepository
 from .comment_feed import CommentFeedRepository
@@ -175,6 +176,7 @@ class Repositories:
     message_stats: MessageStatsRepository
     collaboration_stats: CollaborationStatsRepository
     collaboration_feed: CollaborationFeedRepository
+    collaboration_domain_overview: CollaborationDomainOverviewRepository
     collaboration_calendar: CollaborationCalendarRepository
     collaboration_overview: CollaborationOverviewRepository
     comment_feed: CommentFeedRepository
@@ -319,6 +321,9 @@ class Repositories:
         message_stats = MessageStatsRepository(store, conversations, projects, clock=clock)
         collaboration_stats = CollaborationStatsRepository(store, projects, clock=clock)
         collaboration_feed = CollaborationFeedRepository(store, projects, clock=clock)
+        collaboration_domain_overview = CollaborationDomainOverviewRepository(
+            collaboration_stats, collaboration_feed, clock=clock
+        )
         collaboration_calendar = CollaborationCalendarRepository(
             collaboration_feed, clock=clock
         )
@@ -499,6 +504,7 @@ class Repositories:
             message_stats=message_stats,
             collaboration_stats=collaboration_stats,
             collaboration_feed=collaboration_feed,
+            collaboration_domain_overview=collaboration_domain_overview,
             collaboration_calendar=collaboration_calendar,
             collaboration_overview=collaboration_overview,
             comment_feed=comment_feed,

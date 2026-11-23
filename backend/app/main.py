@@ -49,6 +49,7 @@ from .routers import (
     message_stats,
     collaboration_stats,
     collaboration_feed,
+    collaboration_domain_overview,
     collaboration_calendar,
     collaboration_overview,
     comment_feed,
@@ -409,6 +410,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/collaboration/feed" is a literal path with no templated sibling; register
     # it beside the collaboration stats router so both views stay explicit.
     app.include_router(collaboration_feed.router, prefix=API_PREFIX)
+    # "/collaboration/overview" is a literal domain dashboard snapshot; register
+    # it beside the other collaboration literals so "overview" stays unambiguous
+    # against the "/collaboration/{signal_key}/overview" nested single-signal route.
+    app.include_router(collaboration_domain_overview.router, prefix=API_PREFIX)
     # "/collaboration/calendar" is a literal daily path; register it before the
     # templated "/collaboration/{signal_key}/overview" route so "calendar" is
     # never parsed as a signal key. It reuses the authoritative feed derivation.

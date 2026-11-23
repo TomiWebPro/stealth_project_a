@@ -483,6 +483,13 @@ All paths are prefixed with `/api/v1`.
   (coarse presence/comment kind, joined project name, unified recency and
   whole-scope total before the `limit` page; optional project + signal filters with
   shared 404/422 envelopes)
+  `GET /collaboration/overview?project_id=&recent_limit=` — authoritative
+  collaboration-domain dashboard combining the `/collaboration/stats` whole-scope
+  presence/comment/participant counts, zero-filled `by_state` and `by_project`
+  breakdowns and whole-scope recency with a bounded newest-first `recent_signals`
+  page from `/collaboration/feed` (all from the same presence/comment stores, no
+  second index); only the recent page is bounded, optional project scope with
+  shared 404/422 envelopes
   `GET /collaboration/calendar?project_id=&signal=&limit=` — authoritative daily
   collaboration-signal calendar (newest-first page of active UTC days, each with a
   zero-filled per-signal presence/comment `by_kind` breakdown and whole-scope
