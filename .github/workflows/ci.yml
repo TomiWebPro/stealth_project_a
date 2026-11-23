@@ -16562,6 +16562,124 @@ jobs:
                     and bool(tcblbody.get("error", {}).get("request_id")),
                     tcal_bad_res.text)
 
+          # Authoritative workspace operational health (C577/C579) is the newest
+          # /api/v1 URL the live client calls (getWorkspaceHealth):
+          # GET /workspace/health?project_id= derives a single readiness snapshot
+          # from the same authoritative stores /dashboard, /providers/stats,
+          # /jobs/stats and /extensions/stats read (no second index). Reuse the
+          # on-demand project so the scoped probe has a real target. Probe the
+          # full snapshot + section shapes, the canonical partition/ready-gate
+          # invariants, agreement with /providers/stats (the provider fleet stays
+          # workspace-wide), the request-id header, the project scope (jobs and
+          # storage narrow, providers and extensions stay workspace-wide), and
+          # the shared 404/422 envelopes, keeping CI aligned with the exact
+          # /api/v1 URLs the VITE_API_MODE=live client calls as the repo grows.
+          wh_res = httpx.get(f"{base}/workspace/health", timeout=5)
+          wh_body = wh_res.json() if wh_res.status_code == 200 else {}
+          check("workspace/health 200 snapshot shape",
+                wh_res.status_code == 200
+                and set(wh_body) == {"providers", "jobs", "storage", "extensions",
+                                     "issues", "ready", "generated_at"}
+                and isinstance(wh_body.get("issues"), list)
+                and isinstance(wh_body.get("ready"), bool),
+                wh_res.text)
+          wh_providers = wh_body.get("providers", {})
+          wh_jobs = wh_body.get("jobs", {})
+          wh_storage = wh_body.get("storage", {})
+          wh_extensions = wh_body.get("extensions", {})
+          check("workspace/health section shapes",
+                wh_res.status_code == 200
+                and isinstance(wh_providers, dict)
+                and set(wh_providers) == {"total", "available", "degraded", "unavailable"}
+                and all(isinstance(v, int) and v >= 0 for v in wh_providers.values())
+                and isinstance(wh_jobs, dict)
+                and set(wh_jobs) == {"total", "queued", "running", "failed", "active"}
+                and all(isinstance(v, int) and v >= 0 for v in wh_jobs.values())
+                and isinstance(wh_storage, dict)
+                and set(wh_storage) == {"used_bytes", "quota_bytes", "utilization",
+                                        "over_quota", "object_count"}
+                and isinstance(wh_extensions, dict)
+                and set(wh_extensions) == {"installed", "enabled", "signed", "verified"}
+                and all(isinstance(v, int) and v >= 0 for v in wh_extensions.values()),
+                wh_res.text)
+          check("workspace/health provider + job partitions",
+                wh_res.status_code == 200
+                and wh_providers.get("total", -1)
+                    == wh_providers.get("available", -2) + wh_providers.get("degraded", 0)
+                       + wh_providers.get("unavailable", 0)
+                and wh_jobs.get("active", -1)
+                    == wh_jobs.get("queued", -2) + wh_jobs.get("running", 0)
+                and wh_jobs.get("total", -1) >= wh_jobs.get("active", 0),
+                wh_res.text)
+          check("workspace/health storage utilization + quota invariants",
+                wh_res.status_code == 200
+                and isinstance(wh_storage.get("used_bytes"), int)
+                and isinstance(wh_storage.get("quota_bytes"), int)
+                and isinstance(wh_storage.get("utilization"), (int, float))
+                and isinstance(wh_storage.get("over_quota"), bool)
+                and wh_storage.get("utilization", -1) >= 0
+                and wh_storage.get("over_quota")
+                    == (wh_storage.get("quota_bytes", 0) > 0
+                        and wh_storage.get("used_bytes", 0) > wh_storage.get("quota_bytes", 0))
+                and (wh_storage.get("quota_bytes", 1) == 0
+                     or abs(wh_storage.get("utilization", -1)
+                            - round(wh_storage["used_bytes"] / wh_storage["quota_bytes"], 4))
+                        < 1e-9),
+                wh_res.text)
+          _wh_blocking = {"no_available_provider", "storage_over_quota"}
+          check("workspace/health issues sorted + ready gate",
+                wh_res.status_code == 200
+                and all(isinstance(i, str) for i in wh_body.get("issues", []))
+                and wh_body.get("issues") == sorted(wh_body.get("issues", []))
+                and wh_body.get("ready")
+                    == (not any(i in _wh_blocking for i in wh_body.get("issues", []))),
+                wh_res.text)
+          check("workspace/health provider fleet agrees with /providers/stats",
+                wh_res.status_code == 200 and provider_stats.status_code == 200
+                and wh_providers.get("total") == pstbody.get("total")
+                and wh_providers.get("available") == pstbody.get("available")
+                and wh_providers.get("degraded") == pstbody.get("degraded")
+                and wh_providers.get("unavailable") == pstbody.get("unavailable"),
+                wh_res.text + " | " + provider_stats.text)
+          check("workspace/health request-id header",
+                "x-request-id" in {k.lower() for k in wh_res.headers},
+                str(dict(wh_res.headers)))
+          if project_id:
+              wh_scoped = httpx.get(
+                  f"{base}/workspace/health", params={"project_id": project_id}, timeout=5)
+              whsbody = wh_scoped.json() if wh_scoped.status_code == 200 else {}
+              check("workspace/health project scope narrows jobs/storage only",
+                    wh_scoped.status_code == 200
+                    and set(whsbody) == set(wh_body)
+                    and whsbody.get("providers") == wh_providers
+                    and whsbody.get("extensions") == wh_extensions
+                    and isinstance(whsbody.get("jobs"), dict)
+                    and isinstance(whsbody.get("storage"), dict)
+                    and whsbody["jobs"].get("total", -1) <= wh_jobs.get("total", 0)
+                    and whsbody["storage"].get("object_count", -1)
+                        <= wh_storage.get("object_count", 0),
+                    wh_scoped.text)
+          else:
+              check("workspace/health project scope setup", False,
+                    "no project id available")
+          wh_missing = httpx.get(
+              f"{base}/workspace/health",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          wh404body = wh_missing.json() if wh_missing.status_code == 404 else {}
+          check("workspace/health 404 project_not_found envelope",
+                wh_missing.status_code == 404
+                and wh404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wh404body.get("error", {}).get("request_id")),
+                wh_missing.text)
+          wh_bad = httpx.get(
+              f"{base}/workspace/health", params={"project_id": "not-a-uuid"}, timeout=5)
+          whbadbody = wh_bad.json() if wh_bad.status_code == 422 else {}
+          check("workspace/health 422 malformed project id envelope",
+                wh_bad.status_code == 422
+                and whbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(whbadbody.get("error", {}).get("request_id")),
+                wh_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
