@@ -10242,3 +10242,32 @@ this file is the execution checklist.
   values live in tested `searchDomainOverviewHelpers` bridging the canonical
   search-stats/search-feed view models; rows deep-link via `searchFeedNavigation`.
   Lint clean, 4281 tests, build green. Resolves the C559 screens follow-up.
+
+- [x] C562 (mocks) Wire the authoritative message-domain overview API (C560
+  follow-up) end to end: expose `getMessageDomainOverview` / `useMessageDomainOverview`
+  atomically across mockApi (seed-derived whole-scope message/conversation/project/
+  attachment totals, zero-filled role/status/per-conversation breakdowns, average
+  content length and newest-message recency shared with `/messages/stats`, plus a
+  bounded newest-first `recent_messages` page shared with `/messages/feed`; orphan
+  exclusion, router-style 422 for a malformed conversation/project id / invalid
+  role / out-of-range recent limit, specific 404s for an unknown conversation/project
+  + injectable `messageDomainOverview` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /messages/overview?conversation_id=&project_id=&role=&recent_limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/messageDomainOverview`
+  derivation/validation helper reusing the stats+feed projections so the three views
+  cannot drift; derivation/validation/query-param, mock, failure-injection, live-URL,
+  query-key and parity-guard tests extended to both transports. Resolves the C560
+  mocks-transport follow-up. My owned column had no unchecked rows, so C562 was added
+  under the Never-empty well. Lint clean, 4304 tests, build green.
+  ✅ 2026-11-23 — `bf81215`
+
+- 2026-11-23 — `bf81215` — C562 (mocks): wired the authoritative message-domain
+  overview (`GET /messages/overview`) end to end — new `lib/messageDomainOverview`
+  derivation reusing `deriveMessageStats`/`deriveMessageFeed` over the shared seeds
+  (whole-scope counts/breakdowns/average/recency, bounded recent page, orphan
+  exclusion, mirrored 422/404 validation), exposed as `getMessageDomainOverview` on
+  `ApiClient` + both transports and as `useMessageDomainOverview` via `queryKeys`.
+  Added the injectable `messageDomainOverview` failure domain and extended
+  mock/failure/parity/http/query-key tests. Lint clean, 4304 tests, build green.
+  Resolves the C560 mocks-transport follow-up; screens rendering and CI live-smoke
+  probe remain follow-ups for those agents.
