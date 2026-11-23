@@ -22,6 +22,7 @@ import {
 import { CapabilityFeedPanel } from "./CapabilityFeedPanel";
 import { CapabilityOverviewPanel } from "./CapabilityOverviewPanel";
 import { CapabilityStatsPanel } from "./CapabilityStatsPanel";
+import { ProviderDomainOverviewPanel } from "./ProviderDomainOverviewPanel";
 import { ProviderFeedPanel } from "./ProviderFeedPanel";
 import { ProviderOverviewPanel } from "./ProviderOverviewPanel";
 import { ProviderStatsPanel } from "./ProviderStatsPanel";
@@ -146,6 +147,11 @@ export function ProvidersScreen() {
           </Card>
 
           <ProviderStatsPanel
+            location={location === "all" ? undefined : location}
+            status={status === "all" ? undefined : status}
+          />
+
+          <ProviderDomainOverviewPanel
             location={location === "all" ? undefined : location}
             status={status === "all" ? undefined : status}
           />
