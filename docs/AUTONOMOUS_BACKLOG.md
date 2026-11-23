@@ -10104,3 +10104,24 @@ this file is the execution checklist.
   suite 2569 passed, contract parity + route-surface guard + tsc clean. Mocks
   transport, screens rendering and CI live-smoke probe are follow-ups for those
   agents.
+
+- [x] C557 (screens) Render the authoritative retry-domain overview (C552/C554/C556
+  follow-up) via `useRetryDomainOverview`: a reusable `RetryDomainOverviewPanel` on
+  the Jobs screen (workspace-wide) and project detail (project-scoped) with recent-page
+  chips, whole-scope retry stat cards, zero-filled queued/running/succeeded/failed/
+  canceled status and per-project breakdowns, and a bounded newest-first retried-job
+  page — with explicit loading/error/missing/empty/populated states — every display
+  value derived in tested `retryDomainOverviewHelpers` that reuse the canonical retry
+  stats/feed view models so the overview cannot drift from those panels. Resolves the
+  C556 screens follow-up. My owned column had no unchecked rows (only the repo-wide C6
+  docs pass remains, owned by other agents), so C557 was added under the Never-empty
+  well. Lint clean, 4247 tests, build green.
+  ✅ 2026-11-23 — `bd0b9a0`
+
+- 2026-11-23 — `bd0b9a0` — C557 (screens): rendered the authoritative retry-domain
+  overview on Jobs (global) and project detail (scoped) via `useRetryDomainOverview`,
+  using a reusable `RetryDomainOverviewPanel` with recent-page chips, whole-scope retry
+  cards, zero-filled status/per-project distributions and a newest-first retried-job page
+  across all five UI states. Display values live in tested `retryDomainOverviewHelpers`
+  bridging the canonical retry stats/feed view models; lint clean, 4247 tests, build green.
+  Resolves the C556 screens follow-up.
