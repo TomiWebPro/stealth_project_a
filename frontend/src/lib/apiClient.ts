@@ -65,6 +65,7 @@ import type { MessageStatsOptions } from "./messageStats";
 import type { MessageOverviewOptions } from "./messageOverview";
 import type { UserOverviewOptions } from "./userOverview";
 import type { OperationDomainOverviewOptions } from "./operationDomainOverview";
+import type { OrganizationDomainOverviewOptions } from "./organizationDomainOverview";
 import type { OperationFeedOptions } from "./operationFeed";
 import type { OperationJobFeedOptions } from "./operationJobFeed";
 import type { OperationExecutionStatsOptions } from "./operationExecutionStats";
@@ -205,6 +206,7 @@ import type {
   OperationStats,
   Organization,
   OrganizationCalendar,
+  OrganizationDomainOverview,
   OrganizationFeed,
   OrganizationOverview,
   OrganizationStats,
@@ -495,6 +497,14 @@ export interface ApiClient {
   getOrganizationCalendar(options?: OrganizationCalendarOptions): Promise<OrganizationCalendar>;
   /** Authoritative organization/membership metrics derived by `/orgs/stats`, optionally org-scoped (C69). */
   getOrganizationStats(options?: OrganizationStatsOptions): Promise<OrganizationStats>;
+  /**
+   * Authoritative organization-domain dashboard snapshot from `/orgs/overview`:
+   * stats-shared whole-scope totals/breakdowns plus a bounded deterministic
+   * recent-organization page, optionally scoped by org (C541).
+   */
+  getOrganizationDomainOverview(
+    options?: OrganizationDomainOverviewOptions,
+  ): Promise<OrganizationDomainOverview>;
   /** Authoritative user/community metrics derived by `/users/stats`, optionally org-scoped (C337). */
   getUserStats(options?: UserStatsOptions): Promise<UserStats>;
   /** Newest-first authoritative account feed derived by `/users/feed`, optionally org-scoped/limited (C341). */
@@ -1065,6 +1075,7 @@ export const mockApiClient: ApiClient = {
   getOrganizationFeed: mockApi.fetchOrganizationFeed,
   getOrganizationCalendar: mockApi.fetchOrganizationCalendar,
   getOrganizationStats: mockApi.fetchOrganizationStats,
+  getOrganizationDomainOverview: mockApi.fetchOrganizationDomainOverview,
   getUserStats: mockApi.fetchUserStats,
   getUserFeed: mockApi.fetchUserFeed,
   getUserCalendar: mockApi.fetchUserCalendar,

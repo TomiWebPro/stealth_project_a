@@ -118,6 +118,8 @@ import { lineageOverviewQueryParams } from "./lineageOverview";
 import type { LineageOverviewOptions } from "./lineageOverview";
 import { lineageStatsQueryParams } from "./lineageStats";
 import type { LineageStatsOptions } from "./lineageStats";
+import { organizationDomainOverviewQueryParams } from "./organizationDomainOverview";
+import type { OrganizationDomainOverviewOptions } from "./organizationDomainOverview";
 import { organizationCalendarQueryParams } from "./organizationCalendar";
 import type { OrganizationCalendarOptions } from "./organizationCalendar";
 import { organizationFeedQueryParams } from "./organizationFeed";
@@ -332,6 +334,7 @@ import type {
   OperationStats,
   Organization,
   OrganizationCalendar,
+  OrganizationDomainOverview,
   OrganizationFeed,
   OrganizationOverview,
   OrganizationStats,
@@ -925,6 +928,16 @@ export function createHttpApiClient(
     /** Authoritative organization/membership metrics derived by `/orgs/stats`. */
     getOrganizationStats(options?: OrganizationStatsOptions): Promise<OrganizationStats> {
       return request<OrganizationStats>("/orgs/stats", organizationStatsQueryParams(options));
+    },
+
+    /** Authoritative organization-domain dashboard snapshot derived by `/orgs/overview` (C541). */
+    getOrganizationDomainOverview(
+      options?: OrganizationDomainOverviewOptions,
+    ): Promise<OrganizationDomainOverview> {
+      return request<OrganizationDomainOverview>(
+        "/orgs/overview",
+        organizationDomainOverviewQueryParams(options),
+      );
     },
 
     /** Authoritative user/community metrics derived by `/users/stats` (C337). */

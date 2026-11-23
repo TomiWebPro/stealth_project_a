@@ -188,6 +188,11 @@ import {
   validateOrganizationCalendarArgs,
 } from "./organizationCalendar";
 import type { OrganizationCalendarOptions } from "./organizationCalendar";
+import {
+  deriveOrganizationDomainOverview,
+  validateOrganizationDomainOverviewArgs,
+} from "./organizationDomainOverview";
+import type { OrganizationDomainOverviewOptions } from "./organizationDomainOverview";
 import { deriveOrganizationFeed, validateOrganizationFeedArgs } from "./organizationFeed";
 import type { OrganizationFeedOptions } from "./organizationFeed";
 import {
@@ -3002,6 +3007,38 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
   // view as the `/orgs/feed` endpoint from the shared auth/project seeds; mirror
   // its 422 validation, page bound and repository derivation so live and mock
   // agree exactly.
+  // Authoritative organization-domain overview combines the stats whole-scope
+  // totals/breakdowns with a bounded /orgs/feed page over the same auth store;
+  // mirror the router's 422 validation so both transports agree (C541). This
+  // literal path precedes the dynamic /orgs/{org_id} branches below.
+  if (path === "/orgs/overview") {
+    const orgIdRaw = params.get("org_id");
+    const recentLimitRaw = params.get("recent_limit");
+    const options: OrganizationDomainOverviewOptions = {
+      ...(orgIdRaw !== null ? { orgId: orgIdRaw } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateOrganizationDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveOrganizationDomainOverview(
+      ORGANIZATIONS,
+      ORGANIZATION_MEMBERS,
+      USERS,
+      PROJECTS,
+      REFERENCE_NOW,
+      options,
+    );
+  }
+
   if (path === "/orgs/feed") {
     const limitRaw = params.get("limit");
     const options: OrganizationFeedOptions =
@@ -4504,6 +4541,15 @@ describe("live vs mock transport parity", () => {
       ["getOrganizationStats", (api) => api.getOrganizationStats()],
       ["getOrganizationStats scoped", (api) => api.getOrganizationStats({ orgId })],
       ["getOrganizationStats unknown", (api) => api.getOrganizationStats({ orgId: "00000000-0000-4000-8000-000000000000" })],
+      ["getOrganizationDomainOverview", (api) => api.getOrganizationDomainOverview()],
+      [
+        "getOrganizationDomainOverview scoped",
+        (api) => api.getOrganizationDomainOverview({ orgId, recentLimit: 2 }),
+      ],
+      [
+        "getOrganizationDomainOverview limited",
+        (api) => api.getOrganizationDomainOverview({ recentLimit: 1 }),
+      ],
       ["getUserStats", (api) => api.getUserStats()],
       ["getUserStats scoped", (api) => api.getUserStats({ orgId })],
       ["getUserStats unknown", (api) => api.getUserStats({ orgId: "00000000-0000-4000-8000-000000000000" })],
@@ -7402,6 +7448,31 @@ describe("live vs mock transport parity", () => {
     expect(mockOrgStats422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveOrgStats422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // The organization-domain overview narrows the whole snapshot identically
+    // on both transports and rejects invalid scopes/page bounds with the same 422.
+    expect(await live.getOrganizationDomainOverview({ orgId })).toEqual(
+      await mockApiClient.getOrganizationDomainOverview({ orgId }),
+    );
+    expect(await live.getOrganizationDomainOverview({ orgId: missingId })).toEqual(
+      await mockApiClient.getOrganizationDomainOverview({ orgId: missingId }),
+    );
+    const [mockOrgOverview422, liveOrgOverview422] = await Promise.all([
+      mockApiClient
+        .getOrganizationDomainOverview({ orgId: "not-a-uuid" })
+        .catch((cause) => cause),
+      live.getOrganizationDomainOverview({ orgId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockOrgOverview422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveOrgOverview422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockOrgOverviewLimit422, liveOrgOverviewLimit422] = await Promise.all([
+      mockApiClient
+        .getOrganizationDomainOverview({ recentLimit: 51 })
+        .catch((cause) => cause),
+      live.getOrganizationDomainOverview({ recentLimit: 51 }).catch((cause) => cause),
+    ]);
+    expect(mockOrgOverviewLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveOrgOverviewLimit422).toMatchObject({ status: 422, code: "validation_error" });
+
     // Both transports derive the same user/community snapshot, including the
     // org-scoped membership breakdowns and the zero-filled unknown-org case,
     // while user identity totals stay global (C337).
@@ -8119,6 +8190,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getOrganizationFeed).toBe("function");
     expect(typeof typed.getOrganizationCalendar).toBe("function");
     expect(typeof typed.getOrganizationStats).toBe("function");
+    expect(typeof typed.getOrganizationDomainOverview).toBe("function");
     expect(typeof typed.getUserStats).toBe("function");
     expect(typeof typed.getUserFeed).toBe("function");
     expect(typeof typed.getUserCalendar).toBe("function");

@@ -184,6 +184,8 @@ export type {
   OrganizationActivityCount,
   OrganizationCalendar,
   OrganizationCalendarDay,
+  OrganizationDomainOverview,
+  OrganizationDomainOverviewCounts,
   OrganizationFeed,
   OrganizationFeedItem,
   OrganizationMemberCount,

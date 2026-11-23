@@ -104,6 +104,7 @@ import {
   fetchOperationJobFeed,
   fetchOperationOverview,
   fetchOrganizationOverview,
+  fetchOrganizationDomainOverview,
   fetchOrganizationStats,
   fetchUserCalendar,
   fetchUserStats,
@@ -1251,6 +1252,62 @@ describe("mock API organization stats (C69 follow-up)", () => {
 
     setMockFailure("organizationStats");
     await expect(fetchOrganizationStats()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API organization-domain overview (C541 follow-up)", () => {
+  const orgId = ORGANIZATIONS[0]?.id ?? "";
+
+  it("derives a populated snapshot agreeing with the organization stats/feed", async () => {
+    const overview = await fetchOrganizationDomainOverview();
+    const stats = await fetchOrganizationStats();
+
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+    expect(overview.counts.total_organizations).toBe(stats.total_organizations);
+    expect(overview.counts.total_members).toBe(stats.total_members);
+    expect(overview.counts.total_users).toBe(stats.total_users);
+    expect(overview.counts.average_members_per_org).toBe(stats.average_members_per_org);
+    expect(overview.by_role).toEqual(stats.by_role);
+    expect(overview.by_organization).toEqual(stats.by_organization);
+    expect(overview.newest_org_at).toBe(stats.newest_org_at);
+    expect((overview.recent_organizations ?? []).length).toBeGreaterThan(0);
+  });
+
+  it("narrows the whole snapshot by org and bounds only the recent page", async () => {
+    const whole = await fetchOrganizationDomainOverview();
+    const scoped = await fetchOrganizationDomainOverview({ orgId });
+    const limited = await fetchOrganizationDomainOverview({ recentLimit: 1 });
+
+    expect(scoped.counts.total_organizations).toBe(1);
+    expect(scoped.counts.total_users).toBe(whole.counts.total_users);
+    expect(scoped.recent_organizations).toHaveLength(1);
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_role).toEqual(whole.by_role);
+    expect(limited.recent_organizations).toEqual(whole.recent_organizations?.slice(0, 1));
+  });
+
+  it("zero-fills an unknown org and mirrors router-style 422 validation", async () => {
+    const unknown = await fetchOrganizationDomainOverview({
+      orgId: "00000000-0000-4000-8000-000000000000",
+    });
+    expect(unknown.counts.total_organizations).toBe(0);
+    expect(unknown.recent_organizations).toEqual([]);
+
+    await expect(
+      fetchOrganizationDomainOverview({ orgId: "not-a-uuid" }),
+    ).rejects.toMatchObject({ status: 422, code: "validation_error" });
+    await expect(fetchOrganizationDomainOverview({ recentLimit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+  });
+
+  it("injects a failure for the organization-domain overview domain", async () => {
+    setMockFailure("organizationDomainOverview");
+    await expect(fetchOrganizationDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

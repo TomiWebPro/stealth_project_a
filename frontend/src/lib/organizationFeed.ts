@@ -23,6 +23,13 @@ import type { Organization, OrganizationFeed, OrganizationFeedItem, Project } fr
 /** Optional page bound mirrored from the authoritative `/orgs/feed` endpoint. */
 export interface OrganizationFeedOptions {
   readonly limit?: number;
+  /**
+   * Internal org scope used by `/orgs/overview` (the backend feed repository
+   * accepts `org_id` even though the `/orgs/feed` router only exposes `limit`).
+   * It is intentionally omitted from `organizationFeedQueryParams` so live
+   * `/orgs/feed` requests keep the router's exact query surface.
+   */
+  readonly orgId?: string;
 }
 
 const DEFAULT_LIMIT = 50;
@@ -61,7 +68,10 @@ export function deriveOrganizationFeed(
   options: OrganizationFeedOptions = {},
 ): OrganizationFeed {
   const { limit = DEFAULT_LIMIT } = options;
-  const orgIds = new Set(organizations.map((org) => org.id));
+  const scopedOrgs = options.orgId
+    ? organizations.filter((org) => org.id === options.orgId)
+    : organizations;
+  const orgIds = new Set(scopedOrgs.map((org) => org.id));
 
   const memberCounts = new Map<string, number>();
   for (const orgId of orgIds) memberCounts.set(orgId, 0);
@@ -79,7 +89,7 @@ export function deriveOrganizationFeed(
     }
   }
 
-  const sorted = [...organizations].sort(
+  const sorted = [...scopedOrgs].sort(
     (a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id),
   );
   const items: OrganizationFeedItem[] = sorted.map((org) => ({

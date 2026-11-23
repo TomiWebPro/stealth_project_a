@@ -66,6 +66,7 @@ import type { LineageStatsOptions } from "../lib/lineageStats";
 import type { OperationFeedOptions } from "../lib/operationFeed";
 import type { OperationJobFeedOptions } from "../lib/operationJobFeed";
 import type { OperationExecutionStatsOptions } from "../lib/operationExecutionStats";
+import type { OrganizationDomainOverviewOptions } from "../lib/organizationDomainOverview";
 import type { OrganizationCalendarOptions } from "../lib/organizationCalendar";
 import type { OrganizationFeedOptions } from "../lib/organizationFeed";
 import type { OrganizationOverviewOptions } from "../lib/organizationOverview";
@@ -204,6 +205,7 @@ import type {
   OperationStats,
   Organization,
   OrganizationCalendar,
+  OrganizationDomainOverview,
   OrganizationFeed,
   OrganizationOverview,
   OrganizationStats,
@@ -802,6 +804,20 @@ export function useOrganizationStats(
   return useQuery({
     queryKey: queryKeys.organizationStats.summary(options),
     queryFn: () => api.getOrganizationStats(options),
+  });
+}
+
+/**
+ * Authoritative organization-domain dashboard snapshot from `/orgs/overview`,
+ * optionally org-scoped and page-bounded (C541).
+ */
+export function useOrganizationDomainOverview(
+  options?: OrganizationDomainOverviewOptions,
+): UseQueryResult<OrganizationDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.organizationDomainOverview.overview(options),
+    queryFn: () => api.getOrganizationDomainOverview(options),
   });
 }
 

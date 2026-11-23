@@ -58,6 +58,7 @@ import type { OperationDomainOverviewOptions } from "./operationDomainOverview";
 import type { OperationFeedOptions } from "./operationFeed";
 import type { OperationJobFeedOptions } from "./operationJobFeed";
 import type { OperationExecutionStatsOptions } from "./operationExecutionStats";
+import type { OrganizationDomainOverviewOptions } from "./organizationDomainOverview";
 import type { OrganizationCalendarOptions } from "./organizationCalendar";
 import type { OrganizationFeedOptions } from "./organizationFeed";
 import type { OrganizationOverviewOptions } from "./organizationOverview";
@@ -502,6 +503,15 @@ export const queryKeys = {
   organizationStats: {
     summary: (options: OrganizationStatsOptions = {}) =>
       ["organization-stats", "summary", options.orgId ?? "all"] as const,
+  },
+  organizationDomainOverview: {
+    overview: (options: OrganizationDomainOverviewOptions = {}) =>
+      [
+        "organization-domain-overview",
+        "overview",
+        options.orgId ?? "all",
+        options.recentLimit ?? "all",
+      ] as const,
   },
   userStats: {
     summary: (options: UserStatsOptions = {}) =>

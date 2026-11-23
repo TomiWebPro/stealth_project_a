@@ -103,6 +103,7 @@ import {
   fetchOrganizationFeed,
   fetchOrganizationCalendar,
   fetchOrganizationOverview,
+  fetchOrganizationDomainOverview,
   fetchOrganizationStats,
   fetchUserCalendar,
   fetchUserFeed,
@@ -703,6 +704,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchOrganizationStats()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the organization-domain overview domain", async () => {
+    setMockFailure("organizationDomainOverview");
+
+    await expect(fetchOrganizationDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchOrganizationDomainOverview()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the user stats domain", async () => {
@@ -1835,6 +1848,7 @@ describe("mock error-state fakes", () => {
         ["assetExports", () => fetchAssetExports(assetId)],
         ["extensionOverview", () => fetchExtensionOverview(computeExtensionId(EXTENSIONS[0]?.manifest.id ?? ""))],
         ["organizationOverview", () => fetchOrganizationOverview(ORGANIZATIONS[0]?.id ?? "")],
+        ["organizationDomainOverview", () => fetchOrganizationDomainOverview()],
         ["organizationCalendar", () => fetchOrganizationCalendar()],
         ["userOverview", () => fetchUserOverview(USERS[0]?.id ?? "")],
         ["membershipOverview", () => fetchMembershipOverview(ORGANIZATIONS[0]?.id ?? "", USERS[0]?.id ?? "")],
