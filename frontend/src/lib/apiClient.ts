@@ -138,6 +138,7 @@ import type { VersionStatsOptions } from "./versionStats";
 import type { WorkspaceHealthOptions } from "./workspaceHealth";
 import type { WorkspaceOverviewOptions } from "./workspaceOverview";
 import type { WorkspaceProjectBoardOptions } from "./workspaceProjects";
+import type { WorkspaceAssetBoardOptions } from "./workspaceAssets";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -295,6 +296,7 @@ import type {
   VersionStats,
   WorkspaceHealth,
   WorkspaceOverview,
+  WorkspaceAssetBoard,
   WorkspaceProjectBoard,
 } from "./types";
 import * as mockApi from "./mock/mockApi";
@@ -407,6 +409,16 @@ export interface ApiClient {
   getWorkspaceProjectBoard(
     options?: WorkspaceProjectBoardOptions,
   ): Promise<WorkspaceProjectBoard>;
+  /**
+   * Authoritative workspace asset board from `/workspace/assets`: a bounded
+   * newest-first page of per-asset overview snapshots whose whole-scope `total`
+   * and zero-filled type/status breakdowns are never bounded by `limit` (C588).
+   * An invalid type/status/limit or malformed project id surfaces a normalized
+   * 422 `ApiError` and an unknown project a 404 on both transports.
+   */
+  getWorkspaceAssetBoard(
+    options?: WorkspaceAssetBoardOptions,
+  ): Promise<WorkspaceAssetBoard>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1162,6 +1174,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceHealth: mockApi.fetchWorkspaceHealth,
   getWorkspaceOverview: mockApi.fetchWorkspaceOverview,
   getWorkspaceProjectBoard: mockApi.fetchWorkspaceProjectBoard,
+  getWorkspaceAssetBoard: mockApi.fetchWorkspaceAssetBoard,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

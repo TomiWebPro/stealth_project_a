@@ -119,6 +119,8 @@ import {
   validateWorkspaceProjectBoardArgs,
 } from "./workspaceProjects";
 import type { WorkspaceProjectBoardOptions } from "./workspaceProjects";
+import { deriveWorkspaceAssetBoard, validateWorkspaceAssetBoardArgs } from "./workspaceAssets";
+import type { WorkspaceAssetBoardOptions } from "./workspaceAssets";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -1709,6 +1711,45 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
         presence: PRESENCE,
         providers: PROVIDERS,
         extensions: EXTENSIONS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    );
+  }
+
+  // Authoritative workspace asset board reuses the canonical single-asset
+  // overview derivation over the same asset stores; reproduce the router's 422
+  // validation and unknown-project 404 so both transports agree (C588).
+  if (path === "/workspace/assets") {
+    const typeRaw = params.get("type");
+    const statusRaw = params.get("status");
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: WorkspaceAssetBoardOptions = {
+      ...(typeRaw !== null ? { type: typeRaw as WorkspaceAssetBoardOptions["type"] } : {}),
+      ...(statusRaw !== null ? { status: statusRaw as WorkspaceAssetBoardOptions["status"] } : {}),
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceAssetBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveWorkspaceAssetBoard(
+      {
+        projects: PROJECTS,
+        assets: ASSETS,
+        assetVersions: ASSET_VERSIONS,
+        relationships: ASSET_RELATIONSHIPS,
+        comments: COMMENTS,
         now: REFERENCE_NOW,
       },
       options,
@@ -4785,6 +4826,15 @@ describe("live vs mock transport parity", () => {
       [
         "getWorkspaceProjectBoard archived and limited",
         (api) => api.getWorkspaceProjectBoard({ status: "archived", limit: 1 }),
+      ],
+      ["getWorkspaceAssetBoard", (api) => api.getWorkspaceAssetBoard()],
+      ["getWorkspaceAssetBoard typed", (api) => api.getWorkspaceAssetBoard({ type: "lora" })],
+      ["getWorkspaceAssetBoard status", (api) => api.getWorkspaceAssetBoard({ status: "ready" })],
+      ["getWorkspaceAssetBoard scoped", (api) => api.getWorkspaceAssetBoard({ projectId: filmId })],
+      ["getWorkspaceAssetBoard limited", (api) => api.getWorkspaceAssetBoard({ limit: 2 })],
+      [
+        "getWorkspaceAssetBoard typed, scoped and limited",
+        (api) => api.getWorkspaceAssetBoard({ type: "image", status: "ready", projectId: filmId, limit: 1 }),
       ],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
@@ -8461,6 +8511,34 @@ describe("live vs mock transport parity", () => {
       expect(mockBoard422).toMatchObject({ status: 422, code: "validation_error" });
       expect(liveBoard422).toMatchObject({ status: 422, code: "validation_error" });
     }
+    // Both reject an invalid workspace-asset-board type/status, malformed
+    // project id or out-of-range limit with the same 422 envelope (C588), and an
+    // unknown project with the same 404.
+    for (const bad of [
+      { type: "unknown" as "image" },
+      { status: "unknown" as "ready" },
+      { projectId: "not-a-uuid" },
+      { limit: 0 },
+      { limit: 101 },
+      { limit: 1.5 },
+    ]) {
+      const [mockAssetBoard422, liveAssetBoard422] = await Promise.all([
+        mockApiClient.getWorkspaceAssetBoard(bad).catch((cause) => cause),
+        live.getWorkspaceAssetBoard(bad).catch((cause) => cause),
+      ]);
+      expect(mockAssetBoard422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveAssetBoard422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    const [mockAssetBoard404, liveAssetBoard404] = await Promise.all([
+      mockApiClient
+        .getWorkspaceAssetBoard({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+      live
+        .getWorkspaceAssetBoard({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+    ]);
+    expect(mockAssetBoard404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveAssetBoard404).toMatchObject({ status: 404, code: "not_found" });
     // Both reject a malformed tag-feed project id / out-of-range limit with the
     // same 422 envelope, and an unknown project with the same 404 (C325).
     for (const bad of [
@@ -8944,6 +9022,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceHealth).toBe("function");
     expect(typeof typed.getWorkspaceOverview).toBe("function");
     expect(typeof typed.getWorkspaceProjectBoard).toBe("function");
+    expect(typeof typed.getWorkspaceAssetBoard).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

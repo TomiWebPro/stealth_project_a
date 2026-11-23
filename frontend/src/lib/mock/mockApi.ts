@@ -451,6 +451,8 @@ import {
   validateWorkspaceProjectBoardArgs,
 } from "../workspaceProjects";
 import type { WorkspaceProjectBoardOptions } from "../workspaceProjects";
+import { deriveWorkspaceAssetBoard, validateWorkspaceAssetBoardArgs } from "../workspaceAssets";
+import type { WorkspaceAssetBoardOptions } from "../workspaceAssets";
 import type {
   Asset,
   AssetCalendar,
@@ -603,6 +605,7 @@ import type {
   VersionStats,
   WorkspaceHealth,
   WorkspaceOverview,
+  WorkspaceAssetBoard,
   WorkspaceProjectBoard,
 } from "../types";
 import {
@@ -663,6 +666,7 @@ function delay<T>(value: T): Promise<T> {
  * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationDomainOverview`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
+ * `workspaceAssets`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -848,6 +852,43 @@ export async function fetchWorkspaceProjectBoard(
         presence: PRESENCE,
         providers: PROVIDERS,
         extensions: EXTENSIONS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace asset board (C588) derived from the same stores as
+ * the live `/workspace/assets` endpoint: each row reuses the canonical
+ * single-asset overview projection so the board cannot drift from
+ * `/assets/{id}/overview`, and the zero-filled type/status breakdowns agree with
+ * `/assets/stats`. Router-style 422 validation for an invalid type/status,
+ * malformed project id or out-of-range limit, a normalized 404 for an unknown
+ * project and the injectable `"workspaceAssets"` failure domain keep error and
+ * empty states at parity with live mode.
+ */
+export async function fetchWorkspaceAssetBoard(
+  options?: WorkspaceAssetBoardOptions,
+): Promise<WorkspaceAssetBoard> {
+  failIfEnabled("workspaceAssets");
+  validateWorkspaceAssetBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveWorkspaceAssetBoard(
+      {
+        projects: PROJECTS,
+        assets: ASSETS,
+        assetVersions: ASSET_VERSIONS,
+        relationships: ASSET_RELATIONSHIPS,
+        comments: COMMENTS,
         now: REFERENCE_NOW,
       },
       options,

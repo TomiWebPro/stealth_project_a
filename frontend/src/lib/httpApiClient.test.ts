@@ -7615,6 +7615,70 @@ describe("createHttpApiClient workspace project board (C585 follow-up)", () => {
   });
 });
 
+describe("createHttpApiClient workspace asset board (C588 follow-up)", () => {
+  const board = {
+    assets: [
+      {
+        asset_id: "1b5c1e2a-2000-4000-8000-000000000001",
+        asset_name: "Design frame",
+        asset_type: "image",
+        status: "ready",
+        version: 1,
+        project_id: "0b5c1e2a-1000-4000-8000-000000000001",
+        project_name: "Film",
+        created_at: "2026-01-06T00:00:00Z",
+        published: false,
+        counts: { versions: 1, upstream: 0, downstream: 0, comments: 0, tags: 0 },
+      },
+    ],
+    total: 3,
+    by_type: [{ type: "image", count: 1 }],
+    by_status: [{ status: "ready", count: 1 }],
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /workspace/assets with the optional type, status, project and limit", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/assets": board });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getWorkspaceAssetBoard()).resolves.toEqual(board);
+    await expect(
+      api.getWorkspaceAssetBoard({
+        type: "lora",
+        status: "ready",
+        projectId: "0b5c1e2a-1000-4000-8000-000000000001",
+        limit: 5,
+      }),
+    ).resolves.toEqual(board);
+
+    const first = new URL(calls[0] ?? "");
+    expect(first.pathname).toBe(`${API_PREFIX}/workspace/assets`);
+    expect(first.searchParams.get("type")).toBeNull();
+    expect(first.searchParams.get("status")).toBeNull();
+    expect(first.searchParams.get("project_id")).toBeNull();
+    expect(first.searchParams.get("limit")).toBeNull();
+    const second = new URL(calls[1] ?? "");
+    expect(second.searchParams.get("type")).toBe("lora");
+    expect(second.searchParams.get("status")).toBe("ready");
+    expect(second.searchParams.get("project_id")).toBe("0b5c1e2a-1000-4000-8000-000000000001");
+    expect(second.searchParams.get("limit")).toBe("5");
+  });
+
+  it("surfaces 422 validation envelopes instead of swallowing them", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "failed" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getWorkspaceAssetBoard({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+  });
+});
+
 describe("createHttpApiClient tag calendar (C573 follow-up)", () => {
   const calendar = {
     days: [

@@ -375,6 +375,8 @@ export type {
   WorkspaceHealth,
   WorkspaceOverview,
   WorkspaceOverviewCounts,
+  WorkspaceAssetBoard,
+  WorkspaceAssetRow,
   WorkspaceProjectBoard,
   WorkspaceProjectRow,
 } from "../types";

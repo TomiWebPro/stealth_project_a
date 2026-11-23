@@ -277,6 +277,8 @@ import { workspaceOverviewQueryParams } from "./workspaceOverview";
 import type { WorkspaceOverviewOptions } from "./workspaceOverview";
 import { workspaceProjectBoardQueryParams } from "./workspaceProjects";
 import type { WorkspaceProjectBoardOptions } from "./workspaceProjects";
+import { workspaceAssetBoardQueryParams } from "./workspaceAssets";
+import type { WorkspaceAssetBoardOptions } from "./workspaceAssets";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -434,6 +436,7 @@ import type {
   VersionStats,
   WorkspaceHealth,
   WorkspaceOverview,
+  WorkspaceAssetBoard,
   WorkspaceProjectBoard,
 } from "./types";
 
@@ -724,6 +727,16 @@ export function createHttpApiClient(
       return request<WorkspaceProjectBoard>(
         "/workspace/projects",
         workspaceProjectBoardQueryParams(options),
+      );
+    },
+
+    /** Authoritative workspace asset board from `/workspace/assets` (C588). */
+    getWorkspaceAssetBoard(
+      options?: WorkspaceAssetBoardOptions,
+    ): Promise<WorkspaceAssetBoard> {
+      return request<WorkspaceAssetBoard>(
+        "/workspace/assets",
+        workspaceAssetBoardQueryParams(options),
       );
     },
 
