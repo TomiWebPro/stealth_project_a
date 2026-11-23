@@ -16680,6 +16680,130 @@ jobs:
                 and bool(whbadbody.get("error", {}).get("request_id")),
                 wh_bad.text)
 
+          # Authoritative workspace command-center overview (C581/C583) is the
+          # newest /api/v1 URL the live client calls (getWorkspaceOverview):
+          # GET /workspace/overview?project_id=&recent_limit= combines the
+          # canonical /dashboard, /workspace/health and /activity projections
+          # into one snapshot (no second index). Reuse the on-demand project and
+          # the /workspace/health snapshot probed above so the derived shapes can
+          # be cross-checked. Probe the full snapshot + counts/health shapes,
+          # health agreement with the standalone endpoint (excluding the
+          # generated_at timestamp), whole-scope counts, the bounded newest-first
+          # recent_activity page, the request-id header, the project scope and the
+          # shared 404/422 envelopes, keeping CI aligned with the exact /api/v1
+          # URLs the VITE_API_MODE=live client calls as the repo grows.
+          wo_res = httpx.get(f"{base}/workspace/overview", timeout=5)
+          wo_body = wo_res.json() if wo_res.status_code == 200 else {}
+          check("workspace/overview 200 snapshot shape",
+                wo_res.status_code == 200
+                and all(k in wo_body for k in ("project_id", "project_name",
+                        "counts", "health", "recent_activity", "generated_at"))
+                and isinstance(wo_body.get("counts"), dict)
+                and isinstance(wo_body.get("health"), dict)
+                and isinstance(wo_body.get("recent_activity"), list),
+                wo_res.text)
+          wo_counts = wo_body.get("counts", {})
+          check("workspace/overview counts shape",
+                wo_res.status_code == 200
+                and set(wo_counts) == {"projects", "assets", "conversations",
+                                       "jobs", "comments", "enabled_extensions"}
+                and all(isinstance(v, int) and v >= 0 for v in wo_counts.values()),
+                wo_res.text)
+          wo_health = wo_body.get("health", {})
+          check("workspace/overview health shape",
+                wo_res.status_code == 200
+                and set(wo_health) == {"providers", "jobs", "storage", "extensions",
+                                       "issues", "ready", "generated_at"}
+                and isinstance(wo_health.get("issues"), list)
+                and isinstance(wo_health.get("ready"), bool),
+                wo_res.text)
+          # The health block is reused from /workspace/health, so every section
+          # agrees with the standalone snapshot (only generated_at differs).
+          if wh_res.status_code == 200:
+              wo_hcmp = {k: v for k, v in wo_health.items() if k != "generated_at"}
+              wh_cmp = {k: v for k, v in wh_body.items() if k != "generated_at"}
+              check("workspace/overview health agrees with /workspace/health",
+                    wo_hcmp == wh_cmp, wo_res.text + " | " + wh_res.text)
+          else:
+              check("workspace/overview health agreement setup", False,
+                    "no workspace/health snapshot available")
+          check("workspace/overview whole-scope counts",
+                wo_res.status_code == 200
+                and wo_counts.get("projects", 0) >= 1
+                and wo_counts.get("assets", 0) >= 1
+                and wo_counts.get("enabled_extensions", 0)
+                    == wo_health.get("extensions", {}).get("enabled", -1),
+                wo_res.text)
+          wo_activity = wo_body.get("recent_activity", [])
+          wo_act_kinds = {"asset", "publish", "job", "comment"}
+          check("workspace/overview recent_activity shape",
+                wo_res.status_code == 200
+                and len(wo_activity) >= 1
+                and all(all(k in ev for k in ("id", "kind", "project_id",
+                        "actor_id", "label", "detail", "timestamp", "tone"))
+                        and ev.get("kind") in wo_act_kinds for ev in wo_activity),
+                wo_res.text)
+          wo_times = [ev.get("timestamp") for ev in wo_activity]
+          check("workspace/overview recent_activity newest-first",
+                wo_res.status_code == 200
+                and wo_times == sorted(wo_times, reverse=True), wo_res.text)
+          check("workspace/overview request-id header",
+                "x-request-id" in {k.lower() for k in wo_res.headers},
+                str(dict(wo_res.headers)))
+          wo_limited = httpx.get(
+              f"{base}/workspace/overview", params={"recent_limit": 1}, timeout=5)
+          wolbody = wo_limited.json() if wo_limited.status_code == 200 else {}
+          check("workspace/overview recent_limit bounds page only",
+                wo_limited.status_code == 200
+                and len(wolbody.get("recent_activity", [])) <= 1
+                and wolbody.get("counts") == wo_counts,
+                wo_limited.text)
+          for wo_bad_limit in (0, 51):
+              wo_bad = httpx.get(
+                  f"{base}/workspace/overview",
+                  params={"recent_limit": wo_bad_limit}, timeout=5)
+              woblbody = wo_bad.json() if wo_bad.status_code == 422 else {}
+              check(f"workspace/overview 422 invalid limit {wo_bad_limit}",
+                    wo_bad.status_code == 422
+                    and woblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(woblbody.get("error", {}).get("request_id")),
+                    wo_bad.text)
+          if project_id:
+              wo_scoped = httpx.get(
+                  f"{base}/workspace/overview",
+                  params={"project_id": project_id}, timeout=5)
+              wosbody = wo_scoped.json() if wo_scoped.status_code == 200 else {}
+              check("workspace/overview project scope 200",
+                    wo_scoped.status_code == 200
+                    and wosbody.get("project_id") == project_id
+                    and isinstance(wosbody.get("project_name"), str)
+                    and isinstance(wosbody.get("counts"), dict)
+                    and wosbody["counts"].get("projects", -1) <= wo_counts.get("projects", 0)
+                    and wosbody["counts"].get("jobs", -1) <= wo_counts.get("jobs", 0)
+                    and all(ev.get("project_id") == project_id
+                            for ev in wosbody.get("recent_activity", [])),
+                    wo_scoped.text)
+          else:
+              check("workspace/overview project scope setup", False,
+                    "no project id available")
+          wo_missing = httpx.get(
+              f"{base}/workspace/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          wo404body = wo_missing.json() if wo_missing.status_code == 404 else {}
+          check("workspace/overview 404 project_not_found envelope",
+                wo_missing.status_code == 404
+                and wo404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wo404body.get("error", {}).get("request_id")),
+                wo_missing.text)
+          wo_bad = httpx.get(
+              f"{base}/workspace/overview", params={"project_id": "not-a-uuid"}, timeout=5)
+          wobadbody = wo_bad.json() if wo_bad.status_code == 422 else {}
+          check("workspace/overview 422 malformed project id envelope",
+                wo_bad.status_code == 422
+                and wobadbody.get("error", {}).get("code") == "validation_error"
+                and bool(wobadbody.get("error", {}).get("request_id")),
+                wo_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
