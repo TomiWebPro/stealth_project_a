@@ -10219,3 +10219,26 @@ this file is the execution checklist.
   recency, 404/422 envelopes) on memory+sqlite. Full suite 2585 passed, contract
   parity + route-surface guard + tsc clean. Mocks transport, screens rendering and
   CI live-smoke probe are follow-ups for those agents.
+
+- [x] C561 (screens) Render the authoritative search-domain overview (C555/C558/C559
+  follow-up) via `useSearchDomainOverview`: a reusable `SearchDomainOverviewPanel`
+  on Home (workspace-wide) and project detail (project-scoped) with recent-page
+  chips, whole-scope searchable-document cards, a zero-filled project/asset/
+  conversation breakdown and a bounded newest-first document page — with explicit
+  loading/error/missing/empty/populated states — every display value derived in
+  tested `searchDomainOverviewHelpers` that reuse the canonical search stats/feed
+  view models so the overview cannot drift from those panels. Recent rows deep-link
+  to the project, asset or chat route via the canonical feed navigation rules; no
+  new route was added. Resolves the C559 screens follow-up. My owned column had no
+  unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents),
+  so C561 was added under the Never-empty well. Lint clean, 4281 tests, build green.
+  ✅ 2026-11-23 — `b8557bc`
+
+- 2026-11-23 — `b8557bc` — C561 (screens): rendered the authoritative search-domain
+  overview on Home (global) and project detail (scoped) via
+  `useSearchDomainOverview`, using a reusable `SearchDomainOverviewPanel` with
+  recent-page chips, whole-scope search-document cards, a zero-filled kind
+  breakdown and a newest-first document page across all five UI states. Display
+  values live in tested `searchDomainOverviewHelpers` bridging the canonical
+  search-stats/search-feed view models; rows deep-link via `searchFeedNavigation`.
+  Lint clean, 4281 tests, build green. Resolves the C559 screens follow-up.
