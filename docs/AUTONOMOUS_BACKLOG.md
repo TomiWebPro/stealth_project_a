@@ -10721,3 +10721,27 @@ this file is the execution checklist.
   across all five UI states. Display values live in 15 tested `tagCalendarHelpers`
   cases bridging the canonical shared calendar helpers; rows are read-only and no
   new route was added. Resolves the C576 screens follow-up.
+
+- [x] C579 (mocks) Wire the authoritative workspace operational-health API (C577
+  follow-up) end to end: expose `getWorkspaceHealth` / `useWorkspaceHealth`
+  atomically across mockApi (seed-derived provider-availability, active/failed-job,
+  live-asset storage-versus-quota and extension-trust summaries; sorted canonical
+  `issues` with the blocking `ready` gate; soft-deleted and project-scoped
+  exclusion; router-style 422 for a malformed project id, unknown-project 404 +
+  injectable `workspaceHealth` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /workspace/health?project_id=`), `queryKeys` and `useQueries`,
+  with a shared `lib/workspaceHealth` derivation/validation helper and
+  populated/scoped/empty/error tests; parity guard extended to both transports.
+  Resolves the C577 mocks-transport follow-up. My owned column had no unchecked
+  rows, so C579 was added under the Never-empty well. Lint clean, 4439 tests,
+  build green. ✅ 2026-11-23 — `33b075b`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `33b075b` — C579 (mocks): wired the authoritative workspace
+  operational-health snapshot (`GET /workspace/health`, C577 backend follow-up) end
+  to end across mockApi, the stable ApiClient facade, live httpApiClient, queryKeys
+  and useQueries, with a shared `lib/workspaceHealth` derivation/validation helper,
+  seed-derived provider/job/storage/extension summaries, sorted canonical issues +
+  blocking ready gate, a 10 GiB quota default, 422/404 parity on both transports and
+  an injectable `workspaceHealth` failure domain; lint clean/4439 tests/build green.
+  Screens rendering + CI live-smoke probe remain follow-ups for those agents.
