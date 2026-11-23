@@ -11200,3 +11200,36 @@ this file is the execution checklist.
   and an injectable `workspaceJobs` failure domain. Resolves the C593 mocks
   transport follow-up; screens rendering and CI live-smoke probe remain
   follow-ups for those agents. Lint clean, 4589 tests, build green.
+
+- [x] C595 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace job board endpoint from C593/C594
+  (`GET /api/v1/workspace/jobs?status=&project_id=&limit=`): reuse the on-demand
+  job submitted for the log probe so the derived page has a real row, then probe
+  the snapshot shape (`jobs`/`total`/`by_status`/`generated_at`), row shapes with
+  identity + lifecycle + event/retry count buckets, the zero-filled status
+  breakdown and whole-scope total (sum == total), cross-endpoint agreement with
+  `/jobs/{id}/overview` (so each row cannot drift from the single-job view),
+  newest-first `(created_at, job_id)` ordering, the `status`/`project_id` filters,
+  the `limit` page bound (counters unchanged), the request-id header and the
+  shared 404 `project_not_found` / 422 `validation_error` envelopes, keeping CI
+  aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as
+  the repo grows. No unchecked CI row remained, so C595 was added under the
+  Never-empty well; resolves the C594 CI live-smoke follow-up. Verified the
+  exact embedded smoke script against a real ASGI server on a dynamically chosen
+  free port (1785 checks OK) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`); frontend lint clean/4589 tests/build green and backend pytest
+  (2713) green.
+  ✅ 2026-11-24 — `c372255`
+  Screens workspace-job-board rendering remains a screens follow-up.
+
+- 2026-11-24 — `c372255` — C595 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace job board
+  (`GET /workspace/jobs?status=&project_id=&limit=`, C593 backend / C594 mocks
+  follow-up) — full snapshot + zero-filled `by_status`/whole-scope total shapes,
+  row shape with identity/lifecycle + canonical event/retry count buckets,
+  cross-endpoint agreement with `/jobs/{id}/overview`, newest-first ordering,
+  status/project filters, limit page bound, request-id header and the shared
+  404/422 envelopes. Resolves the C594 CI live-smoke follow-up; screens rendering
+  remains a screens follow-up. Exact embedded smoke script verified against a
+  real ASGI server (1785 checks OK, dynamic free port) with YAML parse +
+  actionlint clean; both suites green.
