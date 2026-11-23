@@ -64,6 +64,7 @@ import { UploadDomainOverviewPanel } from "../uploads/UploadDomainOverviewPanel"
 import { OrganizationStatsPanel } from "../workspaces/OrganizationStatsPanel";
 import { UserFeedPanel } from "../workspaces/UserFeedPanel";
 import { UserStatsPanel } from "../workspaces/UserStatsPanel";
+import { WorkspaceHealthPanel } from "../workspaces/WorkspaceHealthPanel";
 import { DashboardPanel } from "./DashboardPanel";
 import {
   assetTypeTone,
@@ -194,6 +195,10 @@ export function HomeScreen() {
 
       <div className="space-y-6">
         <DashboardPanel />
+        <WorkspaceHealthPanel
+          title="Workspace health"
+          description="Authoritative provider, job, storage and extension readiness derived from the studio stores."
+        />
         <TimelinePanel
           title="Workspace timeline"
           description="A unified, newest-first stream of projects, assets, jobs, conversations, messages, comments and uploads across the workspace."

@@ -58,6 +58,7 @@ import { LineageGraph } from "../lineage/LineageGraph";
 import { LineageOverviewPanel } from "../lineage/LineageOverviewPanel";
 import { LineageStatsPanel } from "../lineage/LineageStatsPanel";
 import { StoragePanel } from "../storage/StoragePanel";
+import { WorkspaceHealthPanel } from "../workspaces/WorkspaceHealthPanel";
 import { LineageView } from "../lineage/LineageView";
 import { VersionPanel } from "../assets/VersionPanel";
 import { AssetCalendarPanel } from "../assets/AssetCalendarPanel";
@@ -278,6 +279,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         description="Newest-first projects in this organization, derived from the authoritative project store."
       />
       <StoragePanel projectId={projectId} />
+      <WorkspaceHealthPanel
+        projectId={projectId}
+        title="Project health"
+        description="Authoritative provider, job, storage and extension readiness scoped to this project."
+      />
       <ActivityStatsPanel
         projectId={projectId}
         title="Project activity stats"
