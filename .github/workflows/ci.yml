@@ -14929,6 +14929,196 @@ jobs:
                     and bool(odovlbadbody.get("error", {}).get("request_id")),
                     odov_bad_res.text)
 
+          # Authoritative organization-domain overview (C541) is the newest
+          # /api/v1 URL the live client will call (getOrganizationDomainOverview):
+          # GET /orgs/overview?org_id=&recent_limit= combines the whole-scope
+          # /orgs/stats membership totals + deterministic role/per-organization
+          # breakdowns with a bounded newest-first /orgs/feed page over the same
+          # authoritative auth/project stores (no second index; stats/feed/
+          # overview cannot drift). Only `recent_organizations` is bounded by
+          # `recent_limit`; counts, breakdowns and recency stay whole-scope. Probe
+          # the full snapshot shape, stats/feed agreement, count invariants,
+          # newest-first page order, the page-only limit bound, the org_id scope
+          # (incl. unknown-but-valid zero-filled), the /organizations/overview
+          # alias, the request-id header and the shared 422 envelopes, keeping CI
+          # aligned with the exact /api/v1 URLs the VITE_API_MODE=live client calls
+          # as the repo grows.
+          ogdov_res = httpx.get(f"{base}/orgs/overview", timeout=5)
+          ogdov_body = ogdov_res.json() if ogdov_res.status_code == 200 else {}
+          check("orgs/overview 200 snapshot shape",
+                ogdov_res.status_code == 200 and all(
+                    k in ogdov_body for k in ("counts", "by_role", "by_organization",
+                                             "recent_organizations", "newest_org_at",
+                                             "generated_at")),
+                ogdov_res.text)
+          check("orgs/overview counts shape",
+                ogdov_res.status_code == 200
+                and isinstance(ogdov_body.get("counts"), dict)
+                and all(isinstance(ogdov_body["counts"].get(k), int) for k in (
+                    "total_organizations", "total_members", "total_users"))
+                and isinstance(ogdov_body["counts"].get("average_members_per_org"), float),
+                ogdov_res.text)
+          check("orgs/overview breakdown + page shapes",
+                ogdov_res.status_code == 200
+                and isinstance(ogdov_body.get("by_role"), list)
+                and all(isinstance(r, dict) and isinstance(r.get("role"), str)
+                        and isinstance(r.get("members"), int)
+                        for r in ogdov_body["by_role"])
+                and isinstance(ogdov_body.get("by_organization"), list)
+                and all(isinstance(o, dict) and isinstance(o.get("org_id"), str)
+                        and isinstance(o.get("members"), int)
+                        for o in ogdov_body["by_organization"])
+                and isinstance(ogdov_body.get("recent_organizations"), list)
+                and all(all(k in i for k in (
+                    "org_id", "name", "slug", "member_count", "project_count",
+                    "created_at"))
+                    and isinstance(i.get("org_id"), str) and i["org_id"]
+                    and isinstance(i.get("name"), str)
+                    and isinstance(i.get("slug"), str)
+                    and isinstance(i.get("member_count"), int)
+                    and isinstance(i.get("project_count"), int)
+                    and isinstance(i.get("created_at"), str)
+                    for i in ogdov_body["recent_organizations"]),
+                ogdov_res.text)
+          ogdov_counts = ogdov_body.get("counts", {})
+          ogdov_norgs = ogdov_counts.get("total_organizations", 0)
+          ogdov_nmembers = ogdov_counts.get("total_members", 0)
+          check("orgs/overview count invariants",
+                ogdov_res.status_code == 200
+                and ogdov_norgs >= 1
+                and sum(r.get("members", 0) for r in ogdov_body.get("by_role", []))
+                    == ogdov_nmembers
+                and sum(o.get("members", 0) for o in ogdov_body.get("by_organization", []))
+                    == ogdov_nmembers
+                and ogdov_counts.get("total_users", 0) >= 0
+                and abs(ogdov_counts.get("average_members_per_org", -1)
+                        - round(ogdov_nmembers / ogdov_norgs, 3)) < 1e-9,
+                ogdov_res.text)
+          ogdov_stats = httpx.get(f"{base}/orgs/stats", timeout=5)
+          ogdov_stats_body = ogdov_stats.json() if ogdov_stats.status_code == 200 else {}
+          check("orgs/overview stats agreement",
+                ogdov_stats.status_code == 200
+                and ogdov_body.get("counts") == {
+                    "total_organizations": ogdov_stats_body.get("total_organizations"),
+                    "total_members": ogdov_stats_body.get("total_members"),
+                    "total_users": ogdov_stats_body.get("total_users"),
+                    "average_members_per_org": ogdov_stats_body.get("average_members_per_org")}
+                and ogdov_body.get("by_role") == ogdov_stats_body.get("by_role")
+                and ogdov_body.get("by_organization") == ogdov_stats_body.get("by_organization")
+                and ogdov_body.get("newest_org_at") == ogdov_stats_body.get("newest_org_at"),
+                ogdov_res.text + " | " + ogdov_stats.text)
+          ogdov_full = httpx.get(f"{base}/orgs/overview", params={"recent_limit": 50}, timeout=5)
+          ogdov_full_body = (ogdov_full.json() if ogdov_full.status_code == 200 else {})
+          ogdov_feed = httpx.get(f"{base}/orgs/feed", params={"limit": 50}, timeout=5)
+          ogdov_feed_body = (ogdov_feed.json() if ogdov_feed.status_code == 200 else {})
+          check("orgs/overview feed agreement + shape",
+                ogdov_full.status_code == 200 and ogdov_feed.status_code == 200
+                and isinstance(ogdov_full_body.get("recent_organizations"), list)
+                and len(ogdov_full_body.get("recent_organizations", [])) >= 1
+                and ogdov_full_body.get("recent_organizations")
+                    == ogdov_feed_body.get("items", [])
+                and ogdov_feed_body.get("total", 0) == ogdov_full_body.get("counts", {}).get(
+                    "total_organizations"),
+                ogdov_full.text + " | " + ogdov_feed.text)
+          ogdov_keys = [(i.get("created_at"), i.get("org_id"))
+                        for i in ogdov_full_body.get("recent_organizations", [])]
+          check("orgs/overview newest-first order",
+                ogdov_full.status_code == 200 and len(ogdov_keys) >= 1
+                and ogdov_keys == sorted(ogdov_keys, reverse=True),
+                ogdov_full.text)
+          check("orgs/overview request-id header",
+                "x-request-id" in {k.lower() for k in ogdov_res.headers},
+                str(dict(ogdov_res.headers)))
+          ogdov_limited = httpx.get(
+              f"{base}/orgs/overview", params={"recent_limit": 1}, timeout=5)
+          ogdov_limited_body = (ogdov_limited.json()
+                                if ogdov_limited.status_code == 200 else {})
+          check("orgs/overview recent_limit bounds page only",
+                ogdov_limited.status_code == 200
+                and len(ogdov_limited_body.get("recent_organizations", [])) == 1
+                and ogdov_limited_body.get("counts") == ogdov_body.get("counts")
+                and ogdov_limited_body.get("by_role") == ogdov_body.get("by_role")
+                and ogdov_limited_body.get("by_organization")
+                    == ogdov_body.get("by_organization")
+                and ogdov_limited_body.get("newest_org_at")
+                    == ogdov_body.get("newest_org_at"),
+                ogdov_limited.text)
+          if created_org_id:
+              ogdov_scoped = httpx.get(
+                  f"{base}/orgs/overview", params={"org_id": created_org_id}, timeout=5)
+              ogdov_scoped_body = (ogdov_scoped.json()
+                                   if ogdov_scoped.status_code == 200 else {})
+              ogdov_scoped_stats = httpx.get(
+                  f"{base}/orgs/stats", params={"org_id": created_org_id}, timeout=5)
+              ogdov_scoped_stats_body = (ogdov_scoped_stats.json()
+                                         if ogdov_scoped_stats.status_code == 200 else {})
+              # /orgs/feed exposes no org_id query param; the overview scopes the
+              # same repository internally, so compare against the matching rows
+              # of the unscoped feed instead.
+              ogdov_all_feed = httpx.get(f"{base}/orgs/feed", params={"limit": 50}, timeout=5)
+              ogdov_all_feed_body = (ogdov_all_feed.json()
+                                     if ogdov_all_feed.status_code == 200 else {})
+              ogdov_expected_recent = [
+                  i for i in ogdov_all_feed_body.get("items", [])
+                  if i.get("org_id") == created_org_id
+              ]
+              check("orgs/overview org_id scope 200",
+                    ogdov_scoped.status_code == 200
+                    and ogdov_scoped_body.get("counts", {}).get("total_organizations") == 1
+                    and ogdov_scoped_body.get("counts", {}).get("total_users")
+                        == ogdov_body.get("counts", {}).get("total_users")
+                    and all(o.get("org_id") == created_org_id
+                            for o in ogdov_scoped_body.get("by_organization", []))
+                    and all(i.get("org_id") == created_org_id
+                            for i in ogdov_scoped_body.get("recent_organizations", []))
+                    and len(ogdov_expected_recent) == 1
+                    and ogdov_scoped_body.get("recent_organizations")
+                        == ogdov_expected_recent
+                    and ogdov_scoped_stats_body.get("total_organizations") == 1
+                    and ogdov_scoped_body.get("counts", {}).get("total_members")
+                        == ogdov_scoped_stats_body.get("total_members"),
+                    ogdov_scoped.text + " | " + ogdov_scoped_stats.text
+                    + " | " + ogdov_all_feed.text)
+          else:
+              check("orgs/overview org_id scope setup", False,
+                    "could not create an organization for the overview probe")
+          ogdov_unknown = httpx.get(
+              f"{base}/orgs/overview",
+              params={"org_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          ogdov_unknown_body = (ogdov_unknown.json() if ogdov_unknown.status_code == 200 else {})
+          check("orgs/overview unknown org zero-filled 200",
+                ogdov_unknown.status_code == 200
+                and ogdov_unknown_body.get("counts", {}).get("total_organizations") == 0
+                and ogdov_unknown_body.get("counts", {}).get("total_members") == 0
+                and ogdov_unknown_body.get("by_organization") == []
+                and ogdov_unknown_body.get("recent_organizations") == []
+                and ogdov_unknown_body.get("newest_org_at") is None,
+                ogdov_unknown.text)
+          ogdov_alias = httpx.get(f"{base}/organizations/overview", timeout=5)
+          ogdov_alias_body = (ogdov_alias.json() if ogdov_alias.status_code == 200 else {})
+          check("organizations/overview alias 200",
+                ogdov_alias.status_code == 200
+                and ogdov_alias_body.get("counts") == ogdov_body.get("counts")
+                and ogdov_alias_body.get("by_role") == ogdov_body.get("by_role"),
+                ogdov_alias.text)
+          ogdov_bad_id = httpx.get(
+              f"{base}/orgs/overview", params={"org_id": "not-a-uuid"}, timeout=5)
+          ogdovbidbody = ogdov_bad_id.json() if ogdov_bad_id.status_code == 422 else {}
+          check("orgs/overview 422 malformed org id envelope",
+                ogdov_bad_id.status_code == 422
+                and ogdovbidbody.get("error", {}).get("code") == "validation_error"
+                and bool(ogdovbidbody.get("error", {}).get("request_id")),
+                ogdov_bad_id.text)
+          for ogdov_bad_limit in (0, 51):
+              ogdov_bad_res = httpx.get(
+                  f"{base}/orgs/overview", params={"recent_limit": ogdov_bad_limit}, timeout=5)
+              ogdovlbadbody = ogdov_bad_res.json() if ogdov_bad_res.status_code == 422 else {}
+              check(f"orgs/overview 422 invalid recent_limit {ogdov_bad_limit} envelope",
+                    ogdov_bad_res.status_code == 422
+                    and ogdovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(ogdovlbadbody.get("error", {}).get("request_id")),
+                    ogdov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
