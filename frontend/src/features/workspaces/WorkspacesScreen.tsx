@@ -16,6 +16,7 @@ import { CollaborationPanel } from "./CollaborationPanel";
 import { CollaborationStatsPanel } from "./CollaborationStatsPanel";
 import { buildWorkflowTemplateCards, templateDescription } from "./helpers";
 import { MembershipCalendarPanel } from "./MembershipCalendarPanel";
+import { MembershipDomainOverviewPanel } from "./MembershipDomainOverviewPanel";
 import { MembershipFeedPanel } from "./MembershipFeedPanel";
 import { MembershipOverviewPanel } from "./MembershipOverviewPanel";
 import { MembershipStatsPanel } from "./MembershipStatsPanel";
@@ -58,6 +59,11 @@ export function WorkspacesScreen() {
       />
 
       <MembershipOverviewPanel />
+
+      <MembershipDomainOverviewPanel
+        title="Workspace membership dashboard"
+        description="Authoritative workspace-wide membership counts, zero-filled role/per-organization breakdowns and the newest members."
+      />
 
       <MembershipFeedPanel
         orgId={orgId}
@@ -124,6 +130,12 @@ export function WorkspacesScreen() {
       <MembershipStatsPanel
         title="Workspace membership stats"
         description="Authoritative membership metrics across every organization and member."
+      />
+
+      <MembershipDomainOverviewPanel
+        orgId={orgId}
+        title="Organization membership dashboard"
+        description="Authoritative membership counts, zero-filled role breakdowns and the newest members scoped to this organization."
       />
 
       <MembershipCalendarPanel
