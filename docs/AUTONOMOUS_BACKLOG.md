@@ -9843,3 +9843,26 @@ this file is the execution checklist.
   actionlint clean; both suites green (frontend lint clean/4153 tests/build,
   backend pytest 2525). Resolves the C547 CI live-smoke follow-up; screens
   rendering remains a screens follow-up.
+
+- [x] C549 (screens) Render the authoritative capability-domain overview (C545/
+  C547/C548 follow-up) via `useCapabilityDomainOverview`: a reusable
+  `CapabilityDomainOverviewPanel` on the Providers screen wired to that screen's
+  existing location/status filters, with a recent-page size chip, five whole-scope
+  catalog stat cards, zero-filled provider-health/location breakdowns, schema-match
+  and advertisement coverage bars, and a bounded ascending-operation-id capability
+  snapshot page — with explicit loading/error/missing/empty/populated states — every
+  display value derived in tested `capabilityDomainOverviewHelpers` that reuse the
+  canonical capability stats/feed view models so the overview cannot drift from
+  those panels. Resolves the C548 screens follow-up. My owned column had no unchecked
+  rows (only the repo-wide C6 docs pass remains, owned by other agents), so C549 was
+  added under the Never-empty well. Lint clean, 4171 tests, build green.
+  ✅ 2026-11-23 — `9b5af4e`
+
+- 2026-11-23 — `9b5af4e` — C549 (screens): rendered the authoritative capability-domain
+  overview on Providers via `useCapabilityDomainOverview`, using a reusable
+  `CapabilityDomainOverviewPanel` wired to the screen's location/status filters with a
+  recent-page chip, whole-scope catalog cards, zero-filled health/location breakdowns,
+  coverage bars and a bounded capability page across all five UI states. Display values
+  live in tested `capabilityDomainOverviewHelpers` bridging the canonical capability
+  stats/feed view models; lint clean, 4171 tests, build green. Resolves the C548 screens
+  follow-up.
