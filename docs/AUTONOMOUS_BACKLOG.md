@@ -10271,3 +10271,35 @@ this file is the execution checklist.
   mock/failure/parity/http/query-key tests. Lint clean, 4304 tests, build green.
   Resolves the C560 mocks-transport follow-up; screens rendering and CI live-smoke
   probe remain follow-ups for those agents.
+
+- [x] C563 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  message-domain overview endpoint from C560/C562
+  (`GET /api/v1/messages/overview?conversation_id=&project_id=&role=&recent_limit=`):
+  reuse the on-demand conversation (seed user message + appended assistant reply)
+  so the derived snapshot has real counts and a non-empty recent page, then probe
+  the full snapshot shape (`counts`, `by_role`, `by_status`, `by_conversation`,
+  `recent_messages`, `newest_message_at`, `average_content_length`, `generated_at`),
+  whole-scope count/breakdown/recency/average agreement with `/messages/stats` and
+  a bounded newest-first `recent_messages` page matching `/messages/feed`, the
+  page-only `recent_limit` bound, the `conversation_id`/`project_id`/`role` scopes
+  and the shared 404 `conversation_not_found` / `project_not_found` + 422
+  `validation_error` envelopes (malformed ids, invalid role, out-of-range recent
+  limit) with request-id, keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C563 was added under the Never-empty well; resolves the C562 CI live-smoke
+  follow-up. Verified the exact embedded smoke script against a real ASGI server
+  on a dynamically chosen free port (all checks OK, 22 new) with YAML parse +
+  actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/4304 tests/build green
+  and backend pytest (2585) green.
+  ✅ 2026-11-23 — `a4f4910`
+  Screens message-domain overview rendering remains a screens follow-up.
+
+- 2026-11-23 — `a4f4910` — C563 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative message-domain overview
+  (`GET /api/v1/messages/overview`) from C560/C562 — snapshot shape, stats/feed
+  agreement, newest-first bounded page, `recent_limit` page-only bound, the three
+  scopes and the shared 404/422 envelopes with request-id. Exact embedded script
+  verified against a real ASGI server (all checks OK, 22 new) with YAML parse +
+  actionlint clean. Resolves the C562 CI live-smoke follow-up; screens rendering
+  remains a screens follow-up.
