@@ -8,6 +8,7 @@ import { Button } from "../../ui/Button";
 import { Card, SectionHeader } from "../../ui/Card";
 import { EmptyState, Skeleton } from "../../ui/Feedback";
 import { ExtensionCalendarPanel } from "./ExtensionCalendarPanel";
+import { ExtensionDomainOverviewPanel } from "./ExtensionDomainOverviewPanel";
 import { ExtensionFeedPanel } from "./ExtensionFeedPanel";
 import { ExtensionOverviewPanel } from "./ExtensionOverviewPanel";
 import { ExtensionStatsPanel } from "./ExtensionStatsPanel";
@@ -195,6 +196,10 @@ export function ExtensionsScreen() {
       </Card>
 
       <ExtensionStatsPanel
+        type={type === "all" ? undefined : type}
+        status={status === "all" ? undefined : status}
+      />
+      <ExtensionDomainOverviewPanel
         type={type === "all" ? undefined : type}
         status={status === "all" ? undefined : status}
       />
