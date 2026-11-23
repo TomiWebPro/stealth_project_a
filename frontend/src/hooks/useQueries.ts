@@ -142,6 +142,7 @@ import type { WorkspaceOverviewOptions } from "../lib/workspaceOverview";
 import type { WorkspaceProjectBoardOptions } from "../lib/workspaceProjects";
 import type { WorkspaceAssetBoardOptions } from "../lib/workspaceAssets";
 import type { WorkspaceJobBoardOptions } from "../lib/workspaceJobs";
+import type { WorkspaceConversationBoardOptions } from "../lib/workspaceConversations";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -299,6 +300,7 @@ import type {
   WorkspaceHealth,
   WorkspaceOverview,
   WorkspaceAssetBoard,
+  WorkspaceConversationBoard,
   WorkspaceJobBoard,
   WorkspaceProjectBoard,
 } from "../lib/types";
@@ -489,6 +491,17 @@ export function useWorkspaceJobBoard(
   return useQuery({
     queryKey: queryKeys.workspaceJobs.board(options),
     queryFn: () => api.getWorkspaceJobBoard(options),
+  });
+}
+
+/** Authoritative workspace conversation board from `/workspace/conversations`, optionally role/project/limit filtered. */
+export function useWorkspaceConversationBoard(
+  options?: WorkspaceConversationBoardOptions,
+): UseQueryResult<WorkspaceConversationBoard> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceConversations.board(options),
+    queryFn: () => api.getWorkspaceConversationBoard(options),
   });
 }
 

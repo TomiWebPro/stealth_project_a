@@ -134,6 +134,7 @@ import type { WorkspaceOverviewOptions } from "./workspaceOverview";
 import type { WorkspaceProjectBoardOptions } from "./workspaceProjects";
 import type { WorkspaceAssetBoardOptions } from "./workspaceAssets";
 import type { WorkspaceJobBoardOptions } from "./workspaceJobs";
+import type { WorkspaceConversationBoardOptions } from "./workspaceConversations";
 
 /**
  * Centralised TanStack Query keys.
@@ -257,6 +258,16 @@ export const queryKeys = {
         "workspace-jobs",
         "board",
         options.status ?? "all",
+        options.projectId ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  workspaceConversations: {
+    board: (options: WorkspaceConversationBoardOptions = {}) =>
+      [
+        "workspace-conversations",
+        "board",
+        options.role ?? "all",
         options.projectId ?? "all",
         options.limit ?? "all",
       ] as const,

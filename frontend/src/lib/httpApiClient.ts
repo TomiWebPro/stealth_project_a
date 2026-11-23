@@ -281,6 +281,8 @@ import { workspaceAssetBoardQueryParams } from "./workspaceAssets";
 import type { WorkspaceAssetBoardOptions } from "./workspaceAssets";
 import { workspaceJobBoardQueryParams } from "./workspaceJobs";
 import type { WorkspaceJobBoardOptions } from "./workspaceJobs";
+import { workspaceConversationBoardQueryParams } from "./workspaceConversations";
+import type { WorkspaceConversationBoardOptions } from "./workspaceConversations";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -439,6 +441,7 @@ import type {
   WorkspaceHealth,
   WorkspaceOverview,
   WorkspaceAssetBoard,
+  WorkspaceConversationBoard,
   WorkspaceJobBoard,
   WorkspaceProjectBoard,
 } from "./types";
@@ -750,6 +753,16 @@ export function createHttpApiClient(
       return request<WorkspaceJobBoard>(
         "/workspace/jobs",
         workspaceJobBoardQueryParams(options),
+      );
+    },
+
+    /** Authoritative workspace conversation board from `/workspace/conversations`. */
+    getWorkspaceConversationBoard(
+      options?: WorkspaceConversationBoardOptions,
+    ): Promise<WorkspaceConversationBoard> {
+      return request<WorkspaceConversationBoard>(
+        "/workspace/conversations",
+        workspaceConversationBoardQueryParams(options),
       );
     },
 

@@ -140,6 +140,7 @@ import type { WorkspaceOverviewOptions } from "./workspaceOverview";
 import type { WorkspaceProjectBoardOptions } from "./workspaceProjects";
 import type { WorkspaceAssetBoardOptions } from "./workspaceAssets";
 import type { WorkspaceJobBoardOptions } from "./workspaceJobs";
+import type { WorkspaceConversationBoardOptions } from "./workspaceConversations";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -298,6 +299,7 @@ import type {
   WorkspaceHealth,
   WorkspaceOverview,
   WorkspaceAssetBoard,
+  WorkspaceConversationBoard,
   WorkspaceJobBoard,
   WorkspaceProjectBoard,
 } from "./types";
@@ -431,6 +433,16 @@ export interface ApiClient {
   getWorkspaceJobBoard(
     options?: WorkspaceJobBoardOptions,
   ): Promise<WorkspaceJobBoard>;
+  /**
+   * Authoritative workspace conversation board from `/workspace/conversations`:
+   * a bounded newest-first page of per-conversation overview snapshots whose
+   * whole-scope `total` and zero-filled role breakdown are never bounded by
+   * `limit`. An invalid role/limit or malformed project id surfaces a normalized
+   * 422 `ApiError` and an unknown project a 404 on both transports.
+   */
+  getWorkspaceConversationBoard(
+    options?: WorkspaceConversationBoardOptions,
+  ): Promise<WorkspaceConversationBoard>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1188,6 +1200,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceProjectBoard: mockApi.fetchWorkspaceProjectBoard,
   getWorkspaceAssetBoard: mockApi.fetchWorkspaceAssetBoard,
   getWorkspaceJobBoard: mockApi.fetchWorkspaceJobBoard,
+  getWorkspaceConversationBoard: mockApi.fetchWorkspaceConversationBoard,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

@@ -377,6 +377,8 @@ export type {
   WorkspaceOverviewCounts,
   WorkspaceAssetBoard,
   WorkspaceAssetRow,
+  WorkspaceConversationBoard,
+  WorkspaceConversationRow,
   WorkspaceJobBoard,
   WorkspaceJobRow,
   WorkspaceProjectBoard,

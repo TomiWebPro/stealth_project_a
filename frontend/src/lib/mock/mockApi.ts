@@ -455,6 +455,11 @@ import { deriveWorkspaceAssetBoard, validateWorkspaceAssetBoardArgs } from "../w
 import type { WorkspaceAssetBoardOptions } from "../workspaceAssets";
 import { deriveWorkspaceJobBoard, validateWorkspaceJobBoardArgs } from "../workspaceJobs";
 import type { WorkspaceJobBoardOptions } from "../workspaceJobs";
+import {
+  deriveWorkspaceConversationBoard,
+  validateWorkspaceConversationBoardArgs,
+} from "../workspaceConversations";
+import type { WorkspaceConversationBoardOptions } from "../workspaceConversations";
 import type {
   Asset,
   AssetCalendar,
@@ -608,6 +613,7 @@ import type {
   WorkspaceHealth,
   WorkspaceOverview,
   WorkspaceAssetBoard,
+  WorkspaceConversationBoard,
   WorkspaceJobBoard,
   WorkspaceProjectBoard,
 } from "../types";
@@ -926,6 +932,40 @@ export async function fetchWorkspaceJobBoard(
         jobs: JOBS,
         events: JOB_EVENTS,
         retries: JOB_RETRIES,
+        projects: PROJECTS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace conversation board derived from the same conversation,
+ * message and project stores as the live `/workspace/conversations` endpoint.
+ * Each row reuses the canonical single-conversation overview derivation so it
+ * cannot drift from `/conversations/{id}/overview`. Router-style 422 validation
+ * for an invalid role, malformed project id or out-of-range limit, a normalized
+ * 404 for an unknown project and the injectable `"workspaceConversations"`
+ * failure domain keep error and empty states at parity with live mode.
+ */
+export async function fetchWorkspaceConversationBoard(
+  options?: WorkspaceConversationBoardOptions,
+): Promise<WorkspaceConversationBoard> {
+  failIfEnabled("workspaceConversations");
+  validateWorkspaceConversationBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveWorkspaceConversationBoard(
+      {
+        conversations: CONVERSATIONS,
+        messages: MESSAGES,
         projects: PROJECTS,
         now: REFERENCE_NOW,
       },
