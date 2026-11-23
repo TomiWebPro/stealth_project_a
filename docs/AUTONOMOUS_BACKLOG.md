@@ -9925,3 +9925,37 @@ this file is the execution checklist.
   scoping, a bounded recent-user page, router-style 422 validation, an injectable
   failure domain and parity coverage on both transports. Lint clean, 4193 tests, build
   green. Screens rendering + CI live-smoke probe remain follow-ups for those agents.
+
+- [x] C551 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  user-domain overview endpoint from C549/C550
+  (`GET /api/v1/users/overview?org_id=&recent_limit=`): probe the full snapshot
+  shape (`counts`/`by_role`/`by_organization`/`recent_users`/`newest_user_at`/
+  `generated_at`), the count shape + canonical four-role buckets and invariants
+  (`with_avatar <= total_users`, role/organization bucket sums equal
+  `total_memberships`, 3-decimal average), the stats-shared whole-scope counts and
+  breakdowns (agreement with `/users/stats`), the newest-first
+  `(created_at, user_id)` `recent_users` page (agreement with `/users/feed`), the
+  page-only `recent_limit` bound (`1`, `0`/`51` → 422), the `org_id` scope (global
+  identity totals, narrowed memberships, scope rows all carry that org), the
+  unknown-but-valid org zero-filled 200 and the shared 422 `validation_error`
+  envelopes (malformed id + invalid limit) with request-id, keeping CI aligned
+  with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo
+  grows. No unchecked CI row remained, so C551 was added under the Never-empty
+  well; resolves the C549/C550 CI live-smoke follow-up. Verified the exact
+  embedded smoke script against a real ASGI server on a dynamically chosen free
+  port (1626 checks OK, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`); both suites green (frontend lint clean/4193 tests/build,
+  backend pytest 2539). Screens user-domain overview rendering remains a screens
+  follow-up.
+  ✅ 2026-11-23 — `8877347`
+
+- 2026-11-23 — `8877347` — C551 (CI): extended the live-mode HTTP smoke job with
+  the authoritative user-domain overview endpoint
+  (`GET /api/v1/users/overview?org_id=&recent_limit=`, C549/C550 follow-up) — full
+  snapshot/count/breakdown/page shapes, stats + feed agreement, four-role and
+  count invariants, newest-first recency, page-only `recent_limit` bound,
+  `org_id` scope + unknown-org zero-filled case, request-id header and shared 422
+  envelopes. Verified the exact embedded smoke script against a real ASGI server
+  (1626 checks OK), YAML parse + actionlint; both suites green. Resolves the
+  C549/C550 CI live-smoke follow-up; screens rendering remains a screens
+  follow-up.
