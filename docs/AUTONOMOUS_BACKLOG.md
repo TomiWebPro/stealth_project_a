@@ -10541,3 +10541,35 @@ this file is the execution checklist.
   a real ASGI server (1708 checks OK, 18 new, exit 0) with YAML parse + actionlint
   clean. Resolves the C571 CI live-smoke follow-up; screens rendering remains a
   screens follow-up.
+
+- [x] C573 (backend) Authoritative tag calendar API:
+  `GET /api/v1/tags/calendar?project_id=&limit=` derives a newest-first page of
+  active UTC calendar days from the same authoritative tag feed `/tags/feed` reads
+  (no second index; soft-deleted assets excluded and a tag repeated on one asset
+  counted once, so the calendar agrees with the feed, `/tags/stats` and the facet
+  index) — each distinct tag is bucketed by the UTC day of its newest live-asset
+  application, with a deterministic per-project attribution breakdown using an
+  `(created_at, asset_id)` tie-break, plus whole-scope active-day/tag totals, a
+  whole-scope `by_project` breakdown and newest-tag recency; only active days are
+  emitted, ordered newest-first by ISO date with `total`/`total_tags`/`by_project`
+  counted over the whole filtered scope before the bounded `limit` page (1..365);
+  optional `project_id` scope (unknown → shared 404 `project_not_found`, malformed →
+  shared 422) with request-id on all paths. `TagCalendar`/`TagCalendarDay`/
+  `TagCalendarProjectCount` mirrored in `frontend/src/types/tagCalendar.ts` +
+  exported from the types index, README endpoint list synced, 6 tests × 2 storage
+  backends green (2629 passed, contract parity + route-surface guard + tsc clean).
+  Mocks/screens/CI wiring is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so C573
+  was added under the Never-empty well.
+  ✅ 2026-11-23 — `34f3939`
+
+- 2026-11-23 — `34f3939` — C573 (backend): added the authoritative tag calendar
+  (`GET /api/v1/tags/calendar?project_id=&limit=`), a new `TagCalendarRepository`
+  reusing the tag-feed derivation so the daily view cannot drift from the index,
+  stats or feed. Each distinct tag is bucketed by the day its newest live asset was
+  tagged with a deterministic per-project breakdown; whole-scope totals are counted
+  before the bounded page and an optional project scope uses the shared 404/422
+  envelopes. Contracts mirrored in `frontend/src/types/tagCalendar.ts`, endpoint
+  documented in `backend/README.md`. Full backend pytest green (2629 passed, +12 new),
+  contract parity + route-surface guard + frontend tsc clean. Mocks transport,
+  screens rendering and CI live-smoke probe remain follow-ups for those agents.
