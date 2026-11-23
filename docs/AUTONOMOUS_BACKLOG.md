@@ -9646,3 +9646,38 @@ this file is the execution checklist.
   recent-operation page and all five UI states. Display values live in tested
   `operationDomainOverviewHelpers` bridging the canonical operation stats/feed view
   models; lint clean, 4096 tests, build green. Resolves the C540 screens follow-up.
+
+- [x] C543 (mocks) Wire the authoritative organization-domain overview API (C541
+  follow-up) end to end: expose `getOrganizationDomainOverview` /
+  `useOrganizationDomainOverview` atomically across mockApi (seed-derived dashboard
+  combining stats-shared whole-scope membership totals, zero-filled role/per-org
+  breakdowns and recency with a bounded newest-first `/orgs/feed` page, both views
+  narrowed identically by `org_id`, an unknown-but-valid org zero-filling,
+  router-style 422 for a malformed org id / out-of-range `recent_limit` and an
+  injectable `organizationDomainOverview` failure), the stable `ApiClient` facade,
+  live `httpApiClient` (`GET /orgs/overview?org_id=&recent_limit=`), `queryKeys` and
+  `useQueries`, with a shared `lib/organizationDomainOverview` derivation/validation
+  helper reusing `deriveOrganizationStats`/`deriveOrganizationFeed` so the views
+  cannot drift; backward-compatible optional `orgId` scope added to
+  `deriveOrganizationFeed` (not forwarded on `/orgs/feed`); populated/empty/error
+  seeds, failure-domain and wildcard coverage, and parity guard extended to both
+  transports (shape/scoped/limited/unknown-org/422 cases + surface guard). Resolves
+  the C541 mocks-transport follow-up. My owned column had no unchecked rows (only
+  the repo-wide C6 docs pass remains, owned by other agents), so C543 was added
+  under the Never-empty well. Lint clean, 4114 tests, build green.
+  ✅ 2026-11-23 — `8e4797e`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `8e4797e` — C543 (mocks): wired the authoritative organization-domain
+  overview (`GET /api/v1/orgs/overview?org_id=&recent_limit=`, C541 follow-up) end to
+  end. Added `lib/organizationDomainOverview` (reuses `deriveOrganizationStats` /
+  `deriveOrganizationFeed` so stats/feed/overview cannot drift; org-id validation
+  shared with `/orgs/stats` plus the router's 1..50 `recent_limit` bound), mock
+  `fetchOrganizationDomainOverview` with the injectable failure domain, the stable
+  `ApiClient` method + facade mapping, the live `httpApiClient` request, query keys
+  and `useOrganizationDomainOverview`, and extended `deriveOrganizationFeed` with an
+  internal `orgId` scope that is deliberately not forwarded on `/orgs/feed`. Tests:
+  new derivation/validation/query-param unit tests, mock API populated/scoped/limited/
+  zero-filled/422/failure tests, failure-domain + wildcard coverage and parity-guard
+  cases for both transports. Lint clean, 4114 tests, build green. Resolves the C541
+  mocks-transport follow-up; screens rendering and CI live-smoke probe remain follow-ups.
