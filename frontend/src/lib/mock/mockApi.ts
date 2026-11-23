@@ -446,6 +446,11 @@ import { deriveWorkspaceHealth, validateWorkspaceHealthArgs } from "../workspace
 import type { WorkspaceHealthOptions } from "../workspaceHealth";
 import { deriveWorkspaceOverview, validateWorkspaceOverviewArgs } from "../workspaceOverview";
 import type { WorkspaceOverviewOptions } from "../workspaceOverview";
+import {
+  deriveWorkspaceProjectBoard,
+  validateWorkspaceProjectBoardArgs,
+} from "../workspaceProjects";
+import type { WorkspaceProjectBoardOptions } from "../workspaceProjects";
 import type {
   Asset,
   AssetCalendar,
@@ -598,6 +603,7 @@ import type {
   VersionStats,
   WorkspaceHealth,
   WorkspaceOverview,
+  WorkspaceProjectBoard,
 } from "../types";
 import {
   ASSETS,
@@ -656,7 +662,7 @@ function delay<T>(value: T): Promise<T> {
  * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `eventDomainOverview`, `retryStats`, `retryFeed`, `retryCalendar`, `retryDomainOverview`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagCalendar`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationDomainOverview`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `capabilityDomainOverview`, `organizationStats`, `organizationDomainOverview`, `userStats`, `userDomainOverview`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationDomainOverview`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
- * `eventOverview`, `workspaceHealth`, `workspaceOverview`,
+ * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -808,6 +814,38 @@ export async function fetchWorkspaceOverview(
         conversations: CONVERSATIONS,
         jobs: JOBS,
         comments: COMMENTS,
+        providers: PROVIDERS,
+        extensions: EXTENSIONS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace project board (C585) derived from the same stores as
+ * the live `/workspace/projects` endpoint: each row reuses the canonical
+ * project-overview and workspace-health projections so the board cannot drift
+ * from the single-project views. Router-style 422 validation for an invalid
+ * lifecycle status or out-of-range limit and the injectable `"workspaceProjects"`
+ * failure domain keep error and empty states at parity with live mode.
+ */
+export async function fetchWorkspaceProjectBoard(
+  options?: WorkspaceProjectBoardOptions,
+): Promise<WorkspaceProjectBoard> {
+  failIfEnabled("workspaceProjects");
+  validateWorkspaceProjectBoardArgs(options);
+  return delay(
+    deriveWorkspaceProjectBoard(
+      {
+        projects: PROJECTS,
+        assets: ASSETS.map(withAssetOverrides),
+        assetVersions: ASSET_VERSIONS,
+        conversations: CONVERSATIONS,
+        jobs: JOBS,
+        comments: COMMENTS,
+        presence: PRESENCE,
         providers: PROVIDERS,
         extensions: EXTENSIONS,
         now: REFERENCE_NOW,

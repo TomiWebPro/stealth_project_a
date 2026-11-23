@@ -375,6 +375,8 @@ export type {
   WorkspaceHealth,
   WorkspaceOverview,
   WorkspaceOverviewCounts,
+  WorkspaceProjectBoard,
+  WorkspaceProjectRow,
 } from "../types";
 
 // Job-statistics contracts are not (yet) re-exported from the canonical types

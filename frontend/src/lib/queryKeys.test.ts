@@ -128,6 +128,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the workspace-project board key by status and limit", () => {
+    expect(queryKeys.workspaceProjects.board()).toEqual([
+      "workspace-projects",
+      "board",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.workspaceProjects.board({ status: "archived", limit: 5 })).toEqual([
+      "workspace-projects",
+      "board",
+      "archived",
+      5,
+    ]);
+  });
+
   it("scopes the job stats key by project", () => {
     expect(queryKeys.jobStats.summary()).toEqual(["job-stats", "summary", "all"]);
     expect(queryKeys.jobStats.summary({ projectId: "p1" })).toEqual([

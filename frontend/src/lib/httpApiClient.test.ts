@@ -7553,6 +7553,68 @@ describe("createHttpApiClient workspace overview (C581 follow-up)", () => {
   });
 });
 
+describe("createHttpApiClient workspace project board (C585 follow-up)", () => {
+  const board = {
+    projects: [
+      {
+        project_id: "0b5c1e2a-1000-4000-8000-000000000001",
+        project_name: "Film",
+        lifecycle: "active",
+        created_at: "2026-01-06T00:00:00Z",
+        counts: {
+          assets: 3,
+          conversations: 1,
+          jobs: 4,
+          comments: 2,
+          publishes: 1,
+          versions: 2,
+          collaborators: 2,
+        },
+        ready: true,
+        issues: ["failed_jobs_present"],
+      },
+    ],
+    total: 2,
+    by_lifecycle: [
+      { lifecycle: "active", count: 1 },
+      { lifecycle: "archived", count: 1 },
+    ],
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /workspace/projects with the optional status and limit", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/projects": board });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getWorkspaceProjectBoard()).resolves.toEqual(board);
+    await expect(
+      api.getWorkspaceProjectBoard({ status: "archived", limit: 5 }),
+    ).resolves.toEqual(board);
+
+    const first = new URL(calls[0] ?? "");
+    expect(first.pathname).toBe(`${API_PREFIX}/workspace/projects`);
+    expect(first.searchParams.get("status")).toBeNull();
+    expect(first.searchParams.get("limit")).toBeNull();
+    const second = new URL(calls[1] ?? "");
+    expect(second.searchParams.get("status")).toBe("archived");
+    expect(second.searchParams.get("limit")).toBe("5");
+  });
+
+  it("surfaces 422 validation envelopes instead of swallowing them", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "failed" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getWorkspaceProjectBoard({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+  });
+});
+
 describe("createHttpApiClient tag calendar (C573 follow-up)", () => {
   const calendar = {
     days: [

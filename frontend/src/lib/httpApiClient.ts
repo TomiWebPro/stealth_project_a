@@ -275,6 +275,8 @@ import { workspaceHealthQueryParams } from "./workspaceHealth";
 import type { WorkspaceHealthOptions } from "./workspaceHealth";
 import { workspaceOverviewQueryParams } from "./workspaceOverview";
 import type { WorkspaceOverviewOptions } from "./workspaceOverview";
+import { workspaceProjectBoardQueryParams } from "./workspaceProjects";
+import type { WorkspaceProjectBoardOptions } from "./workspaceProjects";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -432,6 +434,7 @@ import type {
   VersionStats,
   WorkspaceHealth,
   WorkspaceOverview,
+  WorkspaceProjectBoard,
 } from "./types";
 
 /**
@@ -711,6 +714,16 @@ export function createHttpApiClient(
       return request<WorkspaceOverview>(
         "/workspace/overview",
         workspaceOverviewQueryParams(options),
+      );
+    },
+
+    /** Authoritative workspace project board from `/workspace/projects` (C585). */
+    getWorkspaceProjectBoard(
+      options?: WorkspaceProjectBoardOptions,
+    ): Promise<WorkspaceProjectBoard> {
+      return request<WorkspaceProjectBoard>(
+        "/workspace/projects",
+        workspaceProjectBoardQueryParams(options),
       );
     },
 

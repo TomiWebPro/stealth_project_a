@@ -137,6 +137,7 @@ import type { VersionFeedOptions } from "./versionFeed";
 import type { VersionStatsOptions } from "./versionStats";
 import type { WorkspaceHealthOptions } from "./workspaceHealth";
 import type { WorkspaceOverviewOptions } from "./workspaceOverview";
+import type { WorkspaceProjectBoardOptions } from "./workspaceProjects";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -294,6 +295,7 @@ import type {
   VersionStats,
   WorkspaceHealth,
   WorkspaceOverview,
+  WorkspaceProjectBoard,
 } from "./types";
 import * as mockApi from "./mock/mockApi";
 
@@ -395,6 +397,16 @@ export interface ApiClient {
    * out-of-range limit a 422 on both transports (C581).
    */
   getWorkspaceOverview(options?: WorkspaceOverviewOptions): Promise<WorkspaceOverview>;
+  /**
+   * Authoritative workspace project board from `/workspace/projects`: a bounded
+   * newest-first page of per-project lifecycle/count/readiness snapshots whose
+   * whole-scope `total` and zero-filled lifecycle breakdown are never bounded by
+   * `limit` (C585). An invalid `status` or out-of-range `limit` surfaces a
+   * normalized 422 `ApiError` on both transports.
+   */
+  getWorkspaceProjectBoard(
+    options?: WorkspaceProjectBoardOptions,
+  ): Promise<WorkspaceProjectBoard>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1149,6 +1161,7 @@ export const mockApiClient: ApiClient = {
   getDashboard: mockApi.fetchDashboard,
   getWorkspaceHealth: mockApi.fetchWorkspaceHealth,
   getWorkspaceOverview: mockApi.fetchWorkspaceOverview,
+  getWorkspaceProjectBoard: mockApi.fetchWorkspaceProjectBoard,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

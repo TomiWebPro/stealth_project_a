@@ -114,6 +114,11 @@ import { deriveWorkspaceHealth, validateWorkspaceHealthArgs } from "./workspaceH
 import type { WorkspaceHealthOptions } from "./workspaceHealth";
 import { deriveWorkspaceOverview, validateWorkspaceOverviewArgs } from "./workspaceOverview";
 import type { WorkspaceOverviewOptions } from "./workspaceOverview";
+import {
+  deriveWorkspaceProjectBoard,
+  validateWorkspaceProjectBoardArgs,
+} from "./workspaceProjects";
+import type { WorkspaceProjectBoardOptions } from "./workspaceProjects";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -1668,6 +1673,46 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
       throw cause;
     }
+  }
+
+  // Authoritative workspace project board reuses the canonical project-overview
+  // and workspace-health derivations over the same stores; reproduce the router's
+  // 422 validation so both transports agree (C585).
+  if (path === "/workspace/projects") {
+    const statusRaw = params.get("status");
+    const limitRaw = params.get("limit");
+    const options: WorkspaceProjectBoardOptions = {
+      ...(statusRaw !== null
+        ? { status: statusRaw as WorkspaceProjectBoardOptions["status"] }
+        : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceProjectBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveWorkspaceProjectBoard(
+      {
+        projects: PROJECTS,
+        assets: ASSETS,
+        assetVersions: ASSET_VERSIONS,
+        conversations: CONVERSATIONS,
+        jobs: JOBS,
+        comments: COMMENTS,
+        presence: PRESENCE,
+        providers: PROVIDERS,
+        extensions: EXTENSIONS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    );
   }
 
   // Authoritative workspace operational-health snapshot is derived fresh from
@@ -4730,6 +4775,16 @@ describe("live vs mock transport parity", () => {
       [
         "getWorkspaceOverview scoped and limited",
         (api) => api.getWorkspaceOverview({ projectId: filmId, recentLimit: 3 }),
+      ],
+      ["getWorkspaceProjectBoard", (api) => api.getWorkspaceProjectBoard()],
+      [
+        "getWorkspaceProjectBoard archived",
+        (api) => api.getWorkspaceProjectBoard({ status: "archived" }),
+      ],
+      ["getWorkspaceProjectBoard limited", (api) => api.getWorkspaceProjectBoard({ limit: 2 })],
+      [
+        "getWorkspaceProjectBoard archived and limited",
+        (api) => api.getWorkspaceProjectBoard({ status: "archived", limit: 1 }),
       ],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
@@ -8391,6 +8446,21 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockOverview404).toMatchObject({ status: 404, code: "not_found" });
     expect(liveOverview404).toMatchObject({ status: 404, code: "not_found" });
+    // Both reject an invalid workspace-project-board lifecycle status or
+    // out-of-range limit with the same 422 envelope (C585).
+    for (const bad of [
+      { status: "unknown" as "active" },
+      { limit: 0 },
+      { limit: 101 },
+      { limit: 1.5 },
+    ]) {
+      const [mockBoard422, liveBoard422] = await Promise.all([
+        mockApiClient.getWorkspaceProjectBoard(bad).catch((cause) => cause),
+        live.getWorkspaceProjectBoard(bad).catch((cause) => cause),
+      ]);
+      expect(mockBoard422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveBoard422).toMatchObject({ status: 422, code: "validation_error" });
+    }
     // Both reject a malformed tag-feed project id / out-of-range limit with the
     // same 422 envelope, and an unknown project with the same 404 (C325).
     for (const bad of [
@@ -8873,6 +8943,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getDashboard).toBe("function");
     expect(typeof typed.getWorkspaceHealth).toBe("function");
     expect(typeof typed.getWorkspaceOverview).toBe("function");
+    expect(typeof typed.getWorkspaceProjectBoard).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

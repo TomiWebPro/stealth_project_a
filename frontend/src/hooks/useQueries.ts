@@ -139,6 +139,7 @@ import type { VersionFeedOptions } from "../lib/versionFeed";
 import type { VersionStatsOptions } from "../lib/versionStats";
 import type { WorkspaceHealthOptions } from "../lib/workspaceHealth";
 import type { WorkspaceOverviewOptions } from "../lib/workspaceOverview";
+import type { WorkspaceProjectBoardOptions } from "../lib/workspaceProjects";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -295,6 +296,7 @@ import type {
   VersionStats,
   WorkspaceHealth,
   WorkspaceOverview,
+  WorkspaceProjectBoard,
 } from "../lib/types";
 import { queryKeys } from "../lib/queryKeys";
 
@@ -450,6 +452,17 @@ export function useWorkspaceOverview(
   return useQuery({
     queryKey: queryKeys.workspaceOverview.summary(options),
     queryFn: () => api.getWorkspaceOverview(options),
+  });
+}
+
+/** Authoritative workspace project board from `/workspace/projects`, optionally status/limit filtered (C585). */
+export function useWorkspaceProjectBoard(
+  options?: WorkspaceProjectBoardOptions,
+): UseQueryResult<WorkspaceProjectBoard> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceProjects.board(options),
+    queryFn: () => api.getWorkspaceProjectBoard(options),
   });
 }
 
