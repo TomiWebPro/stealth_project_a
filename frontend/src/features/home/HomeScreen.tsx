@@ -26,6 +26,7 @@ import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
 import { TagStatsPanel } from "../tags/TagStatsPanel";
 import { TimelineCalendarPanel } from "../timeline/TimelineCalendarPanel";
+import { TimelineDomainOverviewPanel } from "../timeline/TimelineDomainOverviewPanel";
 import { TimelinePanel } from "../timeline/TimelinePanel";
 import { TimelineOverviewPanel } from "../timeline/TimelineOverviewPanel";
 import { TimelineStatsPanel } from "../timeline/TimelineStatsPanel";
@@ -207,6 +208,10 @@ export function HomeScreen() {
         <TimelineOverviewPanel
           title="Workspace timeline overview"
           description="Select any timeline entry to inspect its identity, project activity and newest siblings."
+        />
+        <TimelineDomainOverviewPanel
+          title="Workspace timeline domain overview"
+          description="Authoritative entry counts, breakdowns and newest events across the unified workspace timeline."
         />
         <ActivityFeedPanel />
         <ActivityStatsPanel

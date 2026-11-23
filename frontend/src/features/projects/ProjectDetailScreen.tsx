@@ -68,6 +68,7 @@ import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
 import { TagStatsPanel } from "../tags/TagStatsPanel";
 import { TimelineCalendarPanel } from "../timeline/TimelineCalendarPanel";
+import { TimelineDomainOverviewPanel } from "../timeline/TimelineDomainOverviewPanel";
 import { TimelinePanel } from "../timeline/TimelinePanel";
 import { TimelineOverviewPanel } from "../timeline/TimelineOverviewPanel";
 import { TimelineStatsPanel } from "../timeline/TimelineStatsPanel";
@@ -264,6 +265,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project timeline overview"
         description="Select an entry in this project to inspect its identity, activity and newest siblings."
+      />
+      <TimelineDomainOverviewPanel
+        projectId={projectId}
+        title="Project timeline domain overview"
+        description="Authoritative entry counts, breakdowns and newest events from this project's unified timeline."
       />
       <ProjectFeedPanel
         orgId={project.org_id}
