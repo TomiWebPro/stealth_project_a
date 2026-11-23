@@ -90,6 +90,15 @@ All paths are prefixed with `/api/v1`.
   scoped counts, health and activity (unknown → shared 404 `project_not_found`,
   malformed id/out-of-range `recent_limit` → shared 422 `validation_error`);
   the request-id header is on every response
+- **Workspace project board:** `GET /workspace/projects?status=&limit=` —
+  authoritative newest-first page of per-project snapshots, each reusing the
+  `/projects/{id}/overview` counts/lifecycle and the `/workspace/health`
+  readiness signal (no second index; the board cannot drift from those views);
+  `total` and the zero-filled `by_lifecycle` breakdown describe the whole
+  filtered scope before the bounded `limit` page; optional `status`
+  (`active`/`archived`) filter, with the shared 422 `validation_error` envelope
+  for an invalid status or out-of-range limit and the request-id header on
+  every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the

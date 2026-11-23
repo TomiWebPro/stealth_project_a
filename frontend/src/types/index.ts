@@ -152,3 +152,4 @@ export * from "./timelineOverview";
 export * from "./timelineCalendar";
 export * from "./workspaceHealth";
 export * from "./workspaceOverview";
+export * from "./workspaceProjects";

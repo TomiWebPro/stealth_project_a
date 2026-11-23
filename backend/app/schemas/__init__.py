@@ -728,6 +728,10 @@ from .timeline_calendar import (
     TimelineCalendar,
     TimelineCalendarDay,
 )
+from .workspace_projects import (
+    WorkspaceProjectBoard,
+    WorkspaceProjectRow,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1305,4 +1309,7 @@ __all__ = [
     # timeline activity calendar
     "TimelineCalendar",
     "TimelineCalendarDay",
+    # workspace project board
+    "WorkspaceProjectBoard",
+    "WorkspaceProjectRow",
 ]
