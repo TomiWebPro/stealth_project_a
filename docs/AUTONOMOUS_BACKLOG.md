@@ -9458,3 +9458,37 @@ this file is the execution checklist.
   (1567 checks OK, 16 new checks, exit 0) with YAML parse + actionlint clean;
   both suites green. Resolves the C534/C535 CI live-smoke follow-up; screens
   rendering remains a screens follow-up.
+
+- [x] C537 (backend) Authoritative operation-catalog overview API:
+   `GET /api/v1/operations/overview?streaming=&provider_id=&limit=` derives a
+   compact operation-catalog dashboard from the same authoritative
+   `OPERATION_CATALOG` the `/operations/stats` and `/operations/feed` views read
+   (no second index; views cannot drift) — whole-scope catalog totals and
+   deterministic asset-type breakdowns from `OperationStatsRepository.stats`
+   combined with a bounded ascending `(title, operation_id)` `operations` page
+   from `OperationFeedRepository.feed`; both `streaming`/`provider_id` filters
+   narrow the whole snapshot identically (backward-compatible optional filters
+   added to the stats repository), `limit` is page-only (1..50, default 5) with
+   a shared 422 envelope, and the literal path is mounted before
+   `/operations/{operation_id}`. `OperationDomainOverview`/
+   `OperationDomainOverviewCounts` mirrored in
+   `frontend/src/types/operationDomainOverview.ts` + exported from the types
+   index, README endpoint list synced, 8 tests × 2 storage backends green
+   (16 new; 2497 passed, contract parity + route-surface guard + tsc clean).
+   Mocks/screens/CI wiring of the snapshot is a follow-up for those agents.
+   My owned backend column had no unchecked items (only the repo-wide C6 docs
+   pass remains, owned by other agents), so C537 was added under the Never-empty
+   well. ✅ 2026-11-23 — `42ab2f0`
+
+- 2026-11-23 — `42ab2f0` — C537 (backend): added authoritative
+   `GET /api/v1/operations/overview?streaming=&provider_id=&limit=` — a catalog
+   dashboard combining `/operations/stats` whole-scope totals + deterministic
+   asset-type breakdowns with a bounded `/operations/feed` page from the same
+   authoritative catalog (no second index; views cannot drift); both filters
+   narrow the whole snapshot (optional backward-compatible filters added to the
+   stats repo), `limit` is page-only with a shared 422 envelope, literal path
+   mounted before `/operations/{operation_id}`. Contracts mirrored in
+   `frontend/src/types/operationDomainOverview.ts` + types index, README synced;
+   16 new tests green on memory+sqlite (2497 passed, contract parity + route guard
+   + tsc clean). Mocks transport, screens rendering and CI live-smoke probe are
+   follow-ups for those agents.
