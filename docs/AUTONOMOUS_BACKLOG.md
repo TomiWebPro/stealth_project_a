@@ -9030,3 +9030,20 @@ this file is the execution checklist.
   (empty/agreement/page-shape/filters/limit/live-derivation/literal-route/422) on
   memory+sqlite. Full suite 2445 passed, contract parity + route-surface guard clean.
   Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents.
+
+- [x] C522 (screens) Render the authoritative provider-domain overview (C517/C519/C520
+  follow-up) via `useProviderDomainOverview`: a reusable `ProviderDomainOverviewPanel` on
+  the Providers screen with provider-page-size chips wired to the endpoint's `limit`
+  param and the active location/status selects, five zero-filled fleet stat cards,
+  zero-filled status/location distributions and per-operation availability coverage, and
+  a bounded ascending `(name, provider_id)` provider snapshot page, plus explicit
+  loading/error/missing/empty/populated states — every display value derived in tested
+  `providerDomainOverviewHelpers` cases that bridge to the canonical
+  `providerStatsHelpers`/`providerFeedHelpers` view models so the overview cannot drift
+  from the stats/feed panels. Resolves the C519/C520 screens follow-up. Rows stay read-only
+  (no provider-detail route); no new route was added. My owned column had no unchecked
+  rows (only the repo-wide C6 docs pass remains, owned by other agents), so C522 was added
+  under the Never-empty well. Lint clean, 3907 tests, build green.
+  ✅ 2026-11-23 — `2d758b8`
+
+- 2026-11-23 — `2d758b8` — C522 (screens): rendered the authoritative provider-domain overview (C517/C519/C520 follow-up) on the Providers screen via `useProviderDomainOverview` — new `ProviderDomainOverviewPanel` with limit chips, five fleet stat cards, zero-filled status/location/operation breakdowns and a bounded provider snapshot page, plus all five UI states; every display value derived in 17 tested `providerDomainOverviewHelpers` cases reusing the canonical stats/feed view models so the overview cannot drift from those panels. Lint clean/3907 tests/build green. Resolves the C519/C520 screens follow-up.
