@@ -9959,3 +9959,34 @@ this file is the execution checklist.
   (1626 checks OK), YAML parse + actionlint; both suites green. Resolves the
   C549/C550 CI live-smoke follow-up; screens rendering remains a screens
   follow-up.
+
+- [x] C552 (backend) Authoritative retry-domain overview API:
+  `GET /api/v1/retries/overview?project_id=&recent_limit=` derives a compact
+  retry-domain dashboard from the same authoritative `JOB_RETRIES` ledger the
+  `/retries/stats` aggregate and `/retries/feed` page read (no second index; views
+  cannot drift) — whole-scope accepted-retry/job totals, a zero-filled
+  retried-jobs-by-status breakdown, per-project retry/job activity and
+  newest-retry recency from `RetryStatsRepository.stats` combined with a bounded
+  newest-first `(retried_at, job_id)` retried-job page from
+  `RetryFeedRepository.feed`; an optional `project_id` narrows both source views
+  identically (unknown → shared 404 `project_not_found`), `recent_limit` is
+  page-only (1..50, default 5) with the shared 422 envelope, and the literal path
+  is mounted before the nested `/retries/{job_id}/overview` route.
+  `RetryDomainOverview`/`RetryDomainOverviewCounts` mirrored in
+  `frontend/src/types/retryDomainOverview.ts` + exported from the types index,
+  README endpoint list synced, 7 tests × 2 storage backends green (2553 passed,
+  contract parity + route-surface guard + frontend tsc/build clean). Mocks
+  transport, screens rendering and CI live-smoke probe are follow-ups. My owned
+  backend column had no unchecked items (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C552 was added under the Never-empty well.
+  ✅ 2026-11-23 — `83b9a8a`
+
+- 2026-11-23 — `83b9a8a` — C552 (backend): added authoritative
+  `GET /api/v1/retries/overview?project_id=&recent_limit=` combining stats-shared
+  retry totals/zero-filled status + per-project breakdowns/recency with a bounded
+  newest-first retried-job page from the same ledger; added Pydantic contracts, a
+  TS mirror, full DI/router/README wiring and 7 success/failure tests (stats+feed
+  agreement, empty store, project scope, page bound, live derivation, literal
+  route, 404/422 envelopes) on memory+sqlite. Full suite 2553 passed, contract
+  parity + route-surface guard + tsc + build clean. Mocks transport, screens
+  rendering and CI live-smoke probe are follow-ups for those agents.
