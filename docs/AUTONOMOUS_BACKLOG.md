@@ -10746,6 +10746,37 @@ this file is the execution checklist.
   an injectable `workspaceHealth` failure domain; lint clean/4439 tests/build green.
   Screens rendering + CI live-smoke probe remain follow-ups for those agents.
 
+- [x] C580 (backend) Authoritative workspace command-center overview API:
+  `GET /api/v1/workspace/overview?project_id=&recent_limit=` — a single snapshot
+  combining the canonical `/dashboard`, `/workspace/health` and `/activity`
+  projections into one call (no second index; the views cannot drift) — whole-scope
+  entity counts (projects, live assets, conversations, jobs, comments and enabled
+  extensions), the full readiness block and a bounded newest-first `recent_activity`
+  page reusing the canonical `ActivityEvent` wire shape. Counts/health always describe
+  the whole requested scope and are never bounded by `recent_limit`; soft-deleted
+  assets are excluded and extension trust stays workspace-wide (matching
+  `/workspace/health`). An optional `project_id` narrows the scoped counts, health
+  and activity (unknown → shared 404 `project_not_found`, malformed id/out-of-range
+  `recent_limit` → shared 422 `validation_error`); request-id on every path.
+  `WorkspaceOverview`/`WorkspaceOverviewCounts` mirrored in
+  `frontend/src/types/workspaceOverview.ts` + exported from the types index, README
+  endpoint list synced, 9 tests × 2 storage backends green (2665 passed, contract
+  parity + route-surface guard clean). Mocks/screens/CI wiring is a follow-up. My
+  owned backend column had no unchecked items (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C580 was added under the Never-empty well.
+  ✅ 2026-11-23 — `a8e54fa`
+  Mocks/screens/CI wiring of the snapshot are follow-ups for those agents.
+
+- 2026-11-23 — `a8e54fa` — C580 (backend): added the authoritative workspace
+  command-center overview (`GET /workspace/overview`), a new `WorkspaceOverviewRepository`
+  reusing the canonical dashboard/health/activity derivations so one call yields
+  whole-scope counts, the readiness block and a bounded newest-first activity page
+  with no second index. Optional `project_id` scopes counts/health/activity with the
+  shared 404/422 envelopes; contracts mirrored in `frontend/src/types/workspaceOverview.ts`,
+  endpoint documented in `backend/README.md`; 9 tests on memory+SQLite, full backend
+  pytest (2665), contract parity and route-surface guard green. Mocks transport,
+  screens rendering and CI live-smoke probe remain follow-ups for those agents.
+
 - [x] C580 (CI) Extend the live-mode HTTP smoke job with the authoritative
   workspace operational-health endpoint from C577/C579
   (`GET /api/v1/workspace/health?project_id=`): reuse the on-demand project so the
