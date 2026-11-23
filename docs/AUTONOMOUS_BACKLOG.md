@@ -9492,3 +9492,25 @@ this file is the execution checklist.
    16 new tests green on memory+sqlite (2497 passed, contract parity + route guard
    + tsc clean). Mocks transport, screens rendering and CI live-smoke probe are
    follow-ups for those agents.
+
+- [x] C538 (screens) Render the authoritative event-domain overview (C534/C535/C536
+  follow-up) via `useEventDomainOverview`: a reusable `EventDomainOverviewPanel` on
+  the Jobs screen (workspace-wide) and project detail (project-scoped) with five
+  stat cards, zero-filled status/progress/intermediate/result/error/log type and
+  per-job event breakdowns, a bounded newest-first recent-event page with
+  recent-size chips and project-detail deep links, and loading/error/missing/empty/
+  populated states — every display value derived in tested
+  `eventDomainOverviewHelpers` that reuse the canonical stats/feed view models so
+  the overview cannot drift from those panels. Resolves the C536 screens follow-up.
+  My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C538 was added under the Never-empty well. Lint clean,
+  4055 tests, build green.
+  ✅ 2026-11-23 — `24b3a1f`
+
+- 2026-11-23 — `24b3a1f` — C538 (screens): rendered the authoritative event-domain
+  overview on Jobs and project detail via `useEventDomainOverview`, using a new
+  reusable `EventDomainOverviewPanel` with five stat cards, zero-filled event-type
+  and per-job breakdowns, a bounded newest-first recent-event page with page-size
+  chips and project deep links, and all five UI states. Display values live in
+  tested `eventDomainOverviewHelpers` bridging the canonical event stats/feed view
+  models; lint clean, 4055 tests, build green. Resolves the C536 screens follow-up.
