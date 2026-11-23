@@ -565,6 +565,10 @@ from .search_stats import (
     SearchKindCount,
     SearchStats,
 )
+from .search_domain_overview import (
+    SearchDomainOverview,
+    SearchDomainOverviewCounts,
+)
 from .search_overview import (
     SearchOverview,
     SearchOverviewCounts,
@@ -1151,6 +1155,9 @@ __all__ = [
     # search stats
     "SearchKindCount",
     "SearchStats",
+    # search domain overview
+    "SearchDomainOverview",
+    "SearchDomainOverviewCounts",
     # search overview
     "SearchOverview",
     "SearchOverviewCounts",

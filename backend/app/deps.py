@@ -125,6 +125,7 @@ from .repositories.search import SearchRepository
 from .repositories.search_feed import SearchFeedRepository
 from .repositories.search_calendar import SearchCalendarRepository
 from .repositories.search_stats import SearchStatsRepository
+from .repositories.search_domain_overview import SearchDomainOverviewRepository
 from .repositories.search_suggest import SearchSuggestRepository
 from .repositories.search_overview import SearchOverviewRepository
 from .repositories.tags import TagRepository
@@ -985,6 +986,12 @@ def get_search_stats_repository(
     return repositories.search_stats
 
 
+def get_search_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> SearchDomainOverviewRepository:
+    return repositories.search_domain_overview
+
+
 def get_search_suggest_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> SearchSuggestRepository:
@@ -1252,6 +1259,7 @@ __all__ = [
     "get_search_feed_repository",
     "get_search_calendar_repository",
     "get_search_stats_repository",
+    "get_search_domain_overview_repository",
     "get_search_suggest_repository",
     "get_search_overview_repository",
     "get_tag_repository",

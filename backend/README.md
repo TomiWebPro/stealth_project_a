@@ -686,6 +686,11 @@ All paths are prefixed with `/api/v1`.
    (no second index), with a whole-scope `total` before the `limit` page, joined
    project names, soft-deleted-asset exclusion, optional `project_id`/`kind` filters
    and shared 404/422 envelopes
+   `GET /search/overview?project_id=&recent_limit=` — authoritative search-domain
+   dashboard combining the stats-shared whole-scope document total, zero-filled
+   per-kind breakdown and newest-document recency with a bounded newest-first
+   `recent_documents` page from the feed (the three views cannot drift); optional
+   project scope with shared 404/422 envelopes
    `GET /search/calendar?project_id=&kind=&limit=` — authoritative daily search-document
    calendar (newest-first page of active UTC days, each with a zero-filled per-kind
    breakdown and whole-scope `total`/`total_documents`) derived fresh from the same

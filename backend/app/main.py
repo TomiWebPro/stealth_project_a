@@ -138,6 +138,7 @@ from .routers import (
     search_feed,
     search_calendar,
     search_stats,
+    search_domain_overview,
     search_suggest,
     search_overview,
     shots,
@@ -687,6 +688,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(search_feed.router, prefix=API_PREFIX)
     app.include_router(search_calendar.router, prefix=API_PREFIX)
     app.include_router(search_stats.router, prefix=API_PREFIX)
+    # "/search/overview" is a literal dashboard path; register it with the other
+    # aggregate search paths (before the search router) so it stays explicit. It
+    # reuses the authoritative stats/feed derivations, so all three views cannot
+    # drift.
+    app.include_router(search_domain_overview.router, prefix=API_PREFIX)
     app.include_router(search_suggest.router, prefix=API_PREFIX)
     # "/search/{kind}/{id}/overview" is a nested single-document view; mount it
     # beside the other search routers so the literal feed/stats paths stay explicit.

@@ -118,6 +118,7 @@ from .search import SearchRepository
 from .search_feed import SearchFeedRepository
 from .search_calendar import SearchCalendarRepository
 from .search_stats import SearchStatsRepository
+from .search_domain_overview import SearchDomainOverviewRepository
 from .search_suggest import SearchSuggestRepository
 from .search_overview import SearchOverviewRepository
 from .tags import TagRepository
@@ -277,6 +278,7 @@ class Repositories:
     search_feed: SearchFeedRepository
     search_calendar: SearchCalendarRepository
     search_stats: SearchStatsRepository
+    search_domain_overview: SearchDomainOverviewRepository
     search_suggest: SearchSuggestRepository
     search_overview: SearchOverviewRepository
     dashboard: DashboardRepository
@@ -473,6 +475,9 @@ class Repositories:
         search_feed = SearchFeedRepository(store, projects, clock=clock)
         search_calendar = SearchCalendarRepository(search_feed, clock=clock)
         search_stats = SearchStatsRepository(store, projects, clock=clock)
+        search_domain_overview = SearchDomainOverviewRepository(
+            search_stats, search_feed, clock=clock
+        )
         search_suggest = SearchSuggestRepository(store, clock=clock)
         search_overview = SearchOverviewRepository(store, search_feed, clock=clock)
         dashboard = DashboardRepository(store, clock=clock)
@@ -629,6 +634,7 @@ class Repositories:
             search_feed=search_feed,
             search_calendar=search_calendar,
             search_stats=search_stats,
+            search_domain_overview=search_domain_overview,
             search_suggest=search_suggest,
             search_overview=search_overview,
             dashboard=dashboard,

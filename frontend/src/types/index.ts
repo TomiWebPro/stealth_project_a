@@ -68,6 +68,7 @@ export * from "./search";
 export * from "./searchFeed";
 export * from "./searchCalendar";
 export * from "./searchStats";
+export * from "./searchDomainOverview";
 export * from "./searchSuggest";
 export * from "./searchOverview";
 export * from "./dashboard";
