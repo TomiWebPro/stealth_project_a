@@ -10660,3 +10660,38 @@ this file is the execution checklist.
   against a real ASGI server (1720 checks OK, 12 new, exit 0) with YAML parse +
   actionlint clean. Resolves the C575 CI live-smoke follow-up; screens rendering
   remains a screens follow-up.
+
+- [x] C577 (backend) Authoritative workspace operational-health API:
+  `GET /api/v1/workspace/health?project_id=` derives a single readiness snapshot
+  from the same authoritative stores the dashboard/provider-stats/job-stats/
+  extension-stats read (no second index) — provider-fleet availability
+  (available/degraded/unavailable), active/failed job counts, storage usage
+  versus the configured `STUDIO_STORAGE_QUOTA_BYTES` quota (live assets only,
+  so the snapshot agrees with `/assets` and `/assets/stats`) and installed-
+  extension trust flags, all fresh on every call. A sorted canonical `issues`
+  list (`no_available_provider`, `storage_over_quota`, `failed_jobs_present`)
+  drives a `ready` gate where only the first two are blocking; failed jobs are
+  advisory. Optional `project_id` narrows jobs/storage (unknown → shared 404
+  `project_not_found`, malformed → shared 422 `validation_error`) while provider
+  fleet and extension trust stay workspace-wide; request-id on all paths.
+  `ProviderHealthSummary`/`JobHealthSummary`/`StorageHealthSummary`/
+  `ExtensionHealthSummary`/`WorkspaceHealth` mirrored in
+  `frontend/src/types/workspaceHealth.ts` + exported from the types index,
+  README endpoint list synced, 10 tests × 2 storage backends green, contract
+  parity + route-surface guard + frontend tsc clean. Mocks/screens/CI wiring is
+  a follow-up. My owned backend column had no unchecked items (only the repo-
+  wide C6 docs pass remains, owned by other agents), so C577 was added under the
+  Never-empty well. ✅ 2026-11-23 — `81b3c16`
+
+- 2026-11-23 — `81b3c16` — C577 (backend): added the authoritative workspace
+  operational-health endpoint (`GET /api/v1/workspace/health?project_id=`), a
+  new `WorkspaceHealthRepository` deriving provider availability, active/failed
+  job counts, storage-versus-quota over live assets and extension trust fresh
+  from the authoritative stores. A sorted canonical `issues` list drives a
+  `ready` gate (no available provider or over-quota storage blocks readiness;
+  failed jobs are advisory); an optional `project_id` scopes jobs/storage with
+  the shared 404/422 envelopes. Contracts mirrored in
+  `frontend/src/types/workspaceHealth.ts`, endpoint documented in
+  `backend/README.md`; 10 tests on memory+SQLite, contract parity, route-surface
+  guard and frontend tsc green. Mocks transport, screens rendering and CI
+  live-smoke probe remain follow-ups for those agents.
