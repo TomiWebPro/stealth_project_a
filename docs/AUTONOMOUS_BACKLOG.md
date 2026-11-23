@@ -10956,3 +10956,31 @@ this file is the execution checklist.
   tested `workspaceOverviewHelpers` cases bridging the canonical activity/health
   helpers. Rows deep-link to project detail; read-only, no new route. Lint clean,
   4494 tests, build green. Resolves the C584 screens follow-up.
+
+- [x] C587 (mocks) Wire the authoritative workspace project board API (C585
+  follow-up) end to end: expose `getWorkspaceProjectBoard` /
+  `useWorkspaceProjectBoard` atomically across mockApi (seed-derived newest-first
+  `(created_at, id)` page reusing the canonical project-overview and
+  workspace-health projections so each row cannot drift from the single-project
+  views, whole-scope `total` and zero-filled active/archived lifecycle breakdown
+  before the `limit` page, `status` filter, router-style 422 for an invalid
+  status or out-of-range limit + injectable `workspaceProjects` failure), the
+  stable `ApiClient` facade, live `httpApiClient`
+  (`GET /workspace/projects?status=&limit=`), `queryKeys` and `useQueries`, with
+  a shared `lib/workspaceProjects` derivation/validation helper and
+  populated/filtered/limited/empty/error tests; parity guard extended to both
+  transports. My owned column had no unchecked rows, so C587 was added under the
+  Never-empty well. Lint clean, 4507 tests, build green.
+  ✅ 2026-11-23 — `17ea26c`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `17ea26c` — C587 (mocks): wired the authoritative workspace
+  project board (`GET /workspace/projects?status=&limit=`, C585 backend
+  follow-up) end to end across mockApi, the stable ApiClient facade, live
+  httpApiClient, queryKeys and useQueries with a shared `lib/workspaceProjects`
+  derivation reusing the canonical project-overview/workspace-health projections
+  over the seed stores — deterministic newest-first `(created_at, id)` page,
+  whole-scope totals/lifecycle breakdown before the bounded page, mirrored 422
+  validation and an injectable `workspaceProjects` failure domain. Resolves the
+  C585 mocks-transport follow-up; screens rendering and CI live-smoke probe
+  remain follow-ups for those agents. Lint clean, 4507 tests, build green.
