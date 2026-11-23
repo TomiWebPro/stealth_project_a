@@ -10600,3 +10600,32 @@ this file is the execution checklist.
   documented in `backend/README.md`. Full backend pytest green (2629 passed, +12 new),
   contract parity + route-surface guard + frontend tsc clean. Mocks transport,
   screens rendering and CI live-smoke probe remain follow-ups for those agents.
+
+- [x] C575 (mocks) Wire the authoritative tag calendar API (C573 follow-up) end
+  to end: expose `getTagCalendar` / `useTagCalendar` atomically across mockApi
+  (newest-first active-day page derived by reusing the same tag-feed projection
+  as `/tags/feed`; tags bucketed by the UTC day of their newest live-asset
+  application, per-project attribution with an `(created_at, asset_id)`
+  tie-break, whole-scope `total`/`total_tags`/`by_project`/`newest_tag_at`
+  before the bounded page, soft-deleted-asset exclusion, router-style 422 for a
+  malformed project id or out-of-range limit, unknown-project 404 + injectable
+  `tagCalendar` failure), the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /tags/calendar?project_id=&limit=`), `queryKeys` and `useQueries`, with a
+  shared `lib/tagCalendar` derivation/validation helper reusing the tag-feed
+  projection so the index/stats/feed/calendar views cannot drift;
+  derivation/validation/query-param, mock, failure-injection, live-URL,
+  query-key and parity-guard tests extended to both transports. My owned column
+  had no unchecked rows, so C575 was added under the Never-empty well. Lint
+  clean, 4413 tests, build green. ✅ 2026-11-23 — `50c68c5`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `50c68c5` — C575 (mocks): wired the authoritative tag calendar
+  (`GET /tags/calendar?project_id=&limit=`, C573 backend follow-up) end to end
+  across mockApi, the stable ApiClient facade, live httpApiClient, queryKeys and
+  useQueries with a shared `lib/tagCalendar` derivation that reuses the
+  tag-feed projection over the shared asset/project seeds — grouping distinct
+  tags by the UTC day of their newest live application with a stable per-project
+  tie-break, whole-scope counts before the bounded page, mirrored 422/404
+  validation and an injectable `tagCalendar` failure domain. Resolves the C573
+  mocks-transport follow-up; screens rendering and CI live-smoke probe remain
+  follow-ups for those agents. Lint clean, 4413 tests, build green.
