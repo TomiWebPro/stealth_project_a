@@ -9334,6 +9334,40 @@ this file is the execution checklist.
   clean; both suites green. Resolves the C529/C531 CI live-smoke follow-up;
   screens rendering remains a screens follow-up.
 
+- [x] C533 (backend) Authoritative event-domain overview API:
+  `GET /api/v1/events/overview?project_id=&recent_limit=` derives a compact
+  event-domain dashboard snapshot from the same authoritative `JOB_EVENTS` store
+  the `/events/feed` and `/events/stats` read (no second index) — whole-scope
+  event/job totals, a zero-filled canonical event-type breakdown and per-job
+  event activity with recency plus whole-scope newest-event recency from
+  `EventStatsRepository.stats`, and a bounded newest-first `recent_events` page
+  reusing the canonical `EventFeedItem` feed shape; counts/breakdowns/recency are
+  never bounded by the page. Optional `project_id` scope uses the shared 404
+  `project_not_found` envelope, malformed id / invalid `recent_limit` the shared
+  422 `validation_error` envelope, with request-id on all paths.
+  `EventDomainOverview`/`EventDomainOverviewCounts` mirrored in
+  `frontend/src/types/eventDomainOverview.ts` + exported from the types index,
+  README endpoint list synced, 6 tests × 2 storage backends green (12 new;
+  2481 passed, contract parity + route-surface guard). Mocks/screens/CI wiring
+  of the snapshot is a follow-up for those agents. My owned backend column had
+  no unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C533 was added under the Never-empty well.
+  ✅ 2026-11-23 — `159242b`
+
+- 2026-11-23 — `159242b` — C533 (backend): added authoritative
+  `GET /api/v1/events/overview?project_id=&recent_limit=` — a job-event dashboard
+  combining `/events/stats` whole-scope event/job totals, zero-filled event-type
+  and per-job activity breakdowns and newest-event recency with a bounded
+  newest-first `recent_events` page from `/events/feed`, all from the same
+  authoritative event store (no second index, views cannot drift); only the
+  recent page is bounded, project scope uses shared 404 `project_not_found` /
+  422 `validation_error` envelopes with request-id. Contracts mirrored in
+  `frontend/src/types/eventDomainOverview.ts` + types index, README synced; 12
+  new tests green on memory+sqlite (2481 passed, contract parity + route-surface
+  guard). Mocks transport, screens rendering and CI live-smoke probe are
+  follow-ups. My owned backend column had no unchecked items, so C533 was added
+  under the Never-empty well.
+
 - [x] C533 (screens) Render the authoritative collaboration-domain overview (C529/C531/
   C532 follow-up) via `useCollaborationDomainOverview`: a reusable
   `CollaborationDomainOverviewPanel` with workspace-wide (Workspaces) and
