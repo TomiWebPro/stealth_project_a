@@ -132,6 +132,7 @@ from .routers import (
     retry_feed,
     retry_calendar,
     retry_stats,
+    retry_domain_overview,
     retry_overview,
     search,
     search_feed,
@@ -547,6 +548,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(retry_feed.router, prefix=API_PREFIX)
     app.include_router(retry_calendar.router, prefix=API_PREFIX)
     app.include_router(retry_stats.router, prefix=API_PREFIX)
+    # "/retries/overview" is a literal dashboard path; register it before the
+    # nested "/retries/{job_id}/overview" route so it wins explicitly.
+    app.include_router(retry_domain_overview.router, prefix=API_PREFIX)
     # "/retries/{job_id}/overview" is a nested single-retry view; mount it beside
     # the other retry routers so its literal suffix stays explicit.
     app.include_router(retry_overview.router, prefix=API_PREFIX)

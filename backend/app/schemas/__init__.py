@@ -528,6 +528,10 @@ from .retry_overview import (
     RetryOverview,
     RetryOverviewCounts,
 )
+from .retry_domain_overview import (
+    RetryDomainOverview,
+    RetryDomainOverviewCounts,
+)
 from .provider import (
     CapabilityQuery,
     Extension,
@@ -1131,6 +1135,9 @@ __all__ = [
     # retry overview
     "RetryOverview",
     "RetryOverviewCounts",
+    # retry domain overview
+    "RetryDomainOverview",
+    "RetryDomainOverviewCounts",
     # search
     "SearchResponse",
     "SearchResult",

@@ -112,6 +112,7 @@ from .publish_domain_overview import PublishDomainOverviewRepository
 from .retry_feed import RetryFeedRepository
 from .retry_calendar import RetryCalendarRepository
 from .retry_stats import RetryStatsRepository
+from .retry_domain_overview import RetryDomainOverviewRepository
 from .retry_overview import RetryOverviewRepository
 from .search import SearchRepository
 from .search_feed import SearchFeedRepository
@@ -250,6 +251,7 @@ class Repositories:
     retry_feed: RetryFeedRepository
     retry_calendar: RetryCalendarRepository
     retry_stats: RetryStatsRepository
+    retry_domain_overview: RetryDomainOverviewRepository
     retry_overview: RetryOverviewRepository
     orchestration: OrchestrationRepository
     orchestration_calendar: OrchestrationCalendarRepository
@@ -422,6 +424,9 @@ class Repositories:
         retry_feed = RetryFeedRepository(store, projects, clock=clock)
         retry_calendar = RetryCalendarRepository(retry_feed, clock=clock)
         retry_stats = RetryStatsRepository(store, projects, clock=clock)
+        retry_domain_overview = RetryDomainOverviewRepository(
+            retry_stats, retry_feed, clock=clock
+        )
         retry_overview = RetryOverviewRepository(store, jobs, clock=clock)
         orchestration = OrchestrationRepository(
             store,
@@ -598,6 +603,7 @@ class Repositories:
             retry_feed=retry_feed,
             retry_calendar=retry_calendar,
             retry_stats=retry_stats,
+            retry_domain_overview=retry_domain_overview,
             retry_overview=retry_overview,
             orchestration=orchestration,
             orchestration_calendar=orchestration_calendar,

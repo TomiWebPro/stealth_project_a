@@ -135,6 +135,7 @@ export * from "./jobOverview";
 export * from "./retryFeed";
 export * from "./retryCalendar";
 export * from "./retryStats";
+export * from "./retryDomainOverview";
 export * from "./retryOverview";
 export * from "./versionFeed";
 export * from "./versionStats";

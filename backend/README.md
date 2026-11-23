@@ -402,6 +402,13 @@ All paths are prefixed with `/api/v1`.
   recency) derived from the same feed so the two views cannot drift; only active
   days are emitted, bounded 1..365 `limit`, optional project scope with shared
   404/422 envelopes
+  `GET /retries/overview?project_id=&recent_limit=` — authoritative retry-domain
+  dashboard snapshot combining the whole-scope retry/job totals, zero-filled
+  per-status and per-project breakdowns and newest-retry recency from
+  `/retries/stats` with a bounded newest-first retried-job page from
+  `/retries/feed`; both source views reuse the same derivation so they cannot
+  drift, only `recent_retries` is paged, and an optional project scope uses the
+  shared 404/422 envelopes
   `GET /retries/{job_id}/overview?recent_limit=` — authoritative single-retry
   snapshot (job identity/lifecycle, joined project name, whole-project/whole-
   workspace retry counts and a bounded newest-first sibling page reusing the
