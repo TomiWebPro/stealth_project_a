@@ -15640,6 +15640,171 @@ jobs:
                     and bool(rdovlbadbody.get("error", {}).get("request_id")),
                     rdov_bad_res.text)
 
+          # Authoritative search-domain overview (C555/C558) is the newest /api/v1
+          # URL the live client calls (getSearchDomainOverview):
+          # GET /search/overview?project_id=&recent_limit= combines the whole-scope
+          # /search/stats document total + zero-filled project/asset/conversation
+          # by_kind breakdown and newest-document recency with a bounded newest-first
+          # /search/feed page over the same authoritative project/asset/conversation
+          # stores (no second index; stats/feed/overview cannot drift). Reuse the
+          # on-demand project created by earlier probes so the derived snapshot has
+          # real counts and a non-empty recent page. Only `recent_documents` is
+          # bounded by `recent_limit`; counts, breakdown and recency stay whole-scope.
+          # Probe the full snapshot shape, stats/feed agreement, newest-first page
+          # order, the page-only limit bound, the project_id scope, the request-id
+          # header and the shared 404/422 envelopes, keeping CI aligned with the
+          # exact /api/v1 URLs the VITE_API_MODE=live client calls as the repo grows.
+          sdov_res = httpx.get(f"{base}/search/overview", timeout=5)
+          sdov_body = sdov_res.json() if sdov_res.status_code == 200 else {}
+          check("search/overview 200 snapshot shape",
+                sdov_res.status_code == 200 and all(
+                    k in sdov_body for k in ("counts", "by_kind",
+                                             "recent_documents",
+                                             "newest_document_at", "generated_at")),
+                sdov_res.text)
+          check("search/overview counts shape",
+                sdov_res.status_code == 200
+                and isinstance(sdov_body.get("counts"), dict)
+                and isinstance(sdov_body["counts"].get("total_documents"), int)
+                and sdov_body["counts"].get("total_documents", 0) >= 1,
+                sdov_res.text)
+          check("search/overview breakdown + page shapes",
+                sdov_res.status_code == 200
+                and isinstance(sdov_body.get("by_kind"), list)
+                and all(isinstance(k, dict) and isinstance(k.get("kind"), str)
+                        and isinstance(k.get("count"), int)
+                        for k in sdov_body["by_kind"])
+                and {k.get("kind") for k in sdov_body["by_kind"]} >= {
+                    "project", "asset", "conversation"}
+                and isinstance(sdov_body.get("recent_documents"), list)
+                and all(all(kf in i for kf in (
+                    "kind", "id", "title", "subtitle", "project_id",
+                    "project_name", "updated_at"))
+                    and isinstance(i.get("kind"), str)
+                    and isinstance(i.get("id"), str)
+                    and isinstance(i.get("title"), str)
+                    and isinstance(i.get("updated_at"), str)
+                    for i in sdov_body["recent_documents"]),
+                sdov_res.text)
+          sdov_stats = httpx.get(f"{base}/search/stats", timeout=5)
+          sdov_stats_body = sdov_stats.json() if sdov_stats.status_code == 200 else {}
+          check("search/overview stats agreement",
+                sdov_stats.status_code == 200
+                and sdov_body.get("counts")
+                    == {"total_documents": sdov_stats_body.get("total_documents")}
+                and sdov_body.get("by_kind") == sdov_stats_body.get("by_kind")
+                and sdov_body.get("newest_document_at")
+                    == sdov_stats_body.get("newest_document_at"),
+                sdov_res.text + " | " + sdov_stats.text)
+          sdov_full = httpx.get(
+              f"{base}/search/overview", params={"recent_limit": 50}, timeout=5)
+          sdov_full_body = (sdov_full.json() if sdov_full.status_code == 200 else {})
+          sdov_feed = httpx.get(f"{base}/search/feed", params={"limit": 50}, timeout=5)
+          sdov_feed_body = sdov_feed.json() if sdov_feed.status_code == 200 else {}
+          check("search/overview feed agreement + shape",
+                sdov_full.status_code == 200 and sdov_feed.status_code == 200
+                and isinstance(sdov_full_body.get("recent_documents"), list)
+                and len(sdov_full_body.get("recent_documents", [])) >= 1
+                and sdov_full_body.get("recent_documents")
+                    == sdov_feed_body.get("items", [])
+                and sdov_feed_body.get("total", 0)
+                    == sdov_full_body.get("counts", {}).get("total_documents"),
+                sdov_full.text + " | " + sdov_feed.text)
+          sdov_times = [i.get("updated_at")
+                        for i in sdov_full_body.get("recent_documents", [])]
+          check("search/overview newest-first order",
+                sdov_full.status_code == 200 and len(sdov_times) >= 1
+                and sdov_times == sorted(sdov_times, reverse=True),
+                sdov_full.text)
+          if project_id:
+              sdov_item = next(
+                  (i for i in sdov_full_body.get("recent_documents", [])
+                   if i.get("kind") == "project" and i.get("id") == project_id), None)
+              check("search/overview derived project document",
+                    sdov_full.status_code == 200 and sdov_item is not None
+                    and sdov_item.get("project_id") == project_id,
+                    sdov_full.text)
+          else:
+              check("search/overview derived setup", False,
+                    "could not obtain a project id")
+          check("search/overview request-id header",
+                "x-request-id" in {k.lower() for k in sdov_res.headers},
+                str(dict(sdov_res.headers)))
+          sdov_limited = httpx.get(
+              f"{base}/search/overview", params={"recent_limit": 1}, timeout=5)
+          sdov_limited_body = (sdov_limited.json()
+                               if sdov_limited.status_code == 200 else {})
+          check("search/overview recent_limit bounds page only",
+                sdov_limited.status_code == 200
+                and len(sdov_limited_body.get("recent_documents", [])) == 1
+                and sdov_limited_body.get("counts") == sdov_body.get("counts")
+                and sdov_limited_body.get("by_kind") == sdov_body.get("by_kind")
+                and sdov_limited_body.get("newest_document_at")
+                    == sdov_body.get("newest_document_at"),
+                sdov_limited.text)
+          if project_id:
+              sdov_scoped = httpx.get(
+                  f"{base}/search/overview",
+                  params={"project_id": project_id, "recent_limit": 50}, timeout=5)
+              sdov_scoped_body = (sdov_scoped.json()
+                                  if sdov_scoped.status_code == 200 else {})
+              sdov_scoped_stats = httpx.get(
+                  f"{base}/search/stats", params={"project_id": project_id}, timeout=5)
+              sdov_scoped_stats_body = (sdov_scoped_stats.json()
+                                        if sdov_scoped_stats.status_code == 200 else {})
+              sdov_scoped_feed = httpx.get(
+                  f"{base}/search/feed",
+                  params={"project_id": project_id, "limit": 50}, timeout=5)
+              sdov_scoped_feed_body = (sdov_scoped_feed.json()
+                                       if sdov_scoped_feed.status_code == 200 else {})
+              check("search/overview project scope 200",
+                    sdov_scoped.status_code == 200
+                    and sdov_scoped_stats.status_code == 200
+                    and sdov_scoped_feed.status_code == 200
+                    and sdov_scoped_body.get("counts", {}).get("total_documents")
+                        == sdov_scoped_stats_body.get("total_documents")
+                    and sdov_scoped_body.get("by_kind")
+                        == sdov_scoped_stats_body.get("by_kind")
+                    and sdov_scoped_body.get("newest_document_at")
+                        == sdov_scoped_stats_body.get("newest_document_at")
+                    and all(i.get("project_id") == project_id
+                            for i in sdov_scoped_body.get("recent_documents", []))
+                    and sdov_scoped_body.get("recent_documents")
+                        == sdov_scoped_feed_body.get("items", []),
+                    sdov_scoped.text + " | " + sdov_scoped_stats.text
+                    + " | " + sdov_scoped_feed.text)
+          else:
+              check("search/overview project scope setup", False,
+                    "could not obtain a project id")
+          sdov_missing = httpx.get(
+              f"{base}/search/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          sdov404body = sdov_missing.json() if sdov_missing.status_code == 404 else {}
+          check("search/overview 404 shared envelope",
+                sdov_missing.status_code == 404
+                and sdov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(sdov404body.get("error", {}).get("request_id")),
+                sdov_missing.text)
+          sdov_bad_id = httpx.get(
+              f"{base}/search/overview", params={"project_id": "not-a-uuid"}, timeout=5)
+          sdovbidbody = sdov_bad_id.json() if sdov_bad_id.status_code == 422 else {}
+          check("search/overview 422 malformed id envelope",
+                sdov_bad_id.status_code == 422
+                and sdovbidbody.get("error", {}).get("code") == "validation_error"
+                and bool(sdovbidbody.get("error", {}).get("request_id")),
+                sdov_bad_id.text)
+          for sdov_bad_limit in (0, 51):
+              sdov_bad_res = httpx.get(
+                  f"{base}/search/overview",
+                  params={"recent_limit": sdov_bad_limit}, timeout=5)
+              sdovlbadbody = (sdov_bad_res.json()
+                              if sdov_bad_res.status_code == 422 else {})
+              check(f"search/overview 422 invalid recent_limit {sdov_bad_limit} envelope",
+                    sdov_bad_res.status_code == 422
+                    and sdovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(sdovlbadbody.get("error", {}).get("request_id")),
+                    sdov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
