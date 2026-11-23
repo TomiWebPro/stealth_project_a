@@ -129,6 +129,7 @@ import type { VersionCalendarOptions } from "./versionCalendar";
 import type { VersionDomainOverviewOptions } from "./versionDomainOverview";
 import type { VersionFeedOptions } from "./versionFeed";
 import type { VersionStatsOptions } from "./versionStats";
+import type { WorkspaceHealthOptions } from "./workspaceHealth";
 
 /**
  * Centralised TanStack Query keys.
@@ -217,6 +218,10 @@ export const queryKeys = {
   dashboard: {
     summary: (options: DashboardOptions = {}) =>
       ["dashboard", "summary", options.recentLimit ?? "all"] as const,
+  },
+  workspaceHealth: {
+    summary: (options: WorkspaceHealthOptions = {}) =>
+      ["workspace-health", "summary", options.projectId ?? "all"] as const,
   },
   jobStats: {
     summary: (options: JobStatsOptions = {}) =>

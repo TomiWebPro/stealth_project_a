@@ -137,6 +137,7 @@ import type { VersionCalendarOptions } from "../lib/versionCalendar";
 import type { VersionDomainOverviewOptions } from "../lib/versionDomainOverview";
 import type { VersionFeedOptions } from "../lib/versionFeed";
 import type { VersionStatsOptions } from "../lib/versionStats";
+import type { WorkspaceHealthOptions } from "../lib/workspaceHealth";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -291,6 +292,7 @@ import type {
   VersionFeed,
   VersionOverview,
   VersionStats,
+  WorkspaceHealth,
 } from "../lib/types";
 import { queryKeys } from "../lib/queryKeys";
 
@@ -424,6 +426,17 @@ export function useDashboard(options?: DashboardOptions): UseQueryResult<Dashboa
   return useQuery({
     queryKey: queryKeys.dashboard.summary(options),
     queryFn: () => api.getDashboard(options),
+  });
+}
+
+/** Authoritative workspace operational-health snapshot from `/workspace/health`, optionally project-scoped (C577). */
+export function useWorkspaceHealth(
+  options?: WorkspaceHealthOptions,
+): UseQueryResult<WorkspaceHealth> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceHealth.summary(options),
+    queryFn: () => api.getWorkspaceHealth(options),
   });
 }
 

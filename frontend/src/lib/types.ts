@@ -368,6 +368,11 @@ export type {
   VersionOverviewCounts,
   VersionProjectCount,
   VersionStats,
+  ExtensionHealthSummary,
+  JobHealthSummary,
+  ProviderHealthSummary,
+  StorageHealthSummary,
+  WorkspaceHealth,
 } from "../types";
 
 // Job-statistics contracts are not (yet) re-exported from the canonical types

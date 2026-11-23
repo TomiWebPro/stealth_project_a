@@ -104,6 +104,15 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the workspace-health key by project", () => {
+    expect(queryKeys.workspaceHealth.summary()).toEqual(["workspace-health", "summary", "all"]);
+    expect(queryKeys.workspaceHealth.summary({ projectId: "p1" })).toEqual([
+      "workspace-health",
+      "summary",
+      "p1",
+    ]);
+  });
+
   it("scopes the job stats key by project", () => {
     expect(queryKeys.jobStats.summary()).toEqual(["job-stats", "summary", "all"]);
     expect(queryKeys.jobStats.summary({ projectId: "p1" })).toEqual([

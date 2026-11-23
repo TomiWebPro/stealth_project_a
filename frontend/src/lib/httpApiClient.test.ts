@@ -7432,6 +7432,52 @@ describe("createHttpApiClient tag feed (C325 follow-up)", () => {
   });
 });
 
+describe("createHttpApiClient workspace health (C577 follow-up)", () => {
+  const snapshot = {
+    providers: { total: 2, available: 1, degraded: 1, unavailable: 0 },
+    jobs: { total: 3, queued: 1, running: 1, failed: 1, active: 2 },
+    storage: {
+      used_bytes: 100,
+      quota_bytes: 1000,
+      utilization: 0.1,
+      over_quota: false,
+      object_count: 2,
+    },
+    extensions: { installed: 1, enabled: 1, signed: 1, verified: 1 },
+    issues: ["failed_jobs_present"],
+    ready: true,
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /workspace/health with the optional project scope", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/health": snapshot });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+    const projectId = "0b5c1e2a-1000-4000-8000-000000000001";
+
+    await expect(api.getWorkspaceHealth()).resolves.toEqual(snapshot);
+    await expect(api.getWorkspaceHealth({ projectId })).resolves.toEqual(snapshot);
+
+    const first = new URL(calls[0] ?? "");
+    expect(first.pathname).toBe(`${API_PREFIX}/workspace/health`);
+    expect(first.searchParams.get("project_id")).toBeNull();
+    const second = new URL(calls[1] ?? "");
+    expect(second.searchParams.get("project_id")).toBe(projectId);
+  });
+
+  it("surfaces 404 and 422 envelopes instead of swallowing them", async () => {
+    for (const [status, code] of [
+      [404, "project_not_found"],
+      [422, "validation_error"],
+    ] as const) {
+      const failing = createHttpApiClient("http://localhost:8000", {
+        fetchImpl: (async () =>
+          jsonResponse({ error: { code, message: "failed" } }, { status })) as typeof fetch,
+      });
+      await expect(failing.getWorkspaceHealth()).rejects.toMatchObject({ status, code });
+    }
+  });
+});
+
 describe("createHttpApiClient tag calendar (C573 follow-up)", () => {
   const calendar = {
     days: [

@@ -442,6 +442,8 @@ import type { VersionOverviewOptions } from "../versionOverview";
 import type { VersionFeedOptions } from "../versionFeed";
 import { deriveVersionStats, validateVersionStatsArgs } from "../versionStats";
 import type { VersionStatsOptions } from "../versionStats";
+import { deriveWorkspaceHealth, validateWorkspaceHealthArgs } from "../workspaceHealth";
+import type { WorkspaceHealthOptions } from "../workspaceHealth";
 import type {
   Asset,
   AssetCalendar,
@@ -592,6 +594,7 @@ import type {
   VersionFeed,
   VersionOverview,
   VersionStats,
+  WorkspaceHealth,
 } from "../types";
 import {
   ASSETS,
@@ -650,7 +653,7 @@ function delay<T>(value: T): Promise<T> {
  * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `eventDomainOverview`, `retryStats`, `retryFeed`, `retryCalendar`, `retryDomainOverview`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagCalendar`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationDomainOverview`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `capabilityDomainOverview`, `organizationStats`, `organizationDomainOverview`, `userStats`, `userDomainOverview`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationDomainOverview`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
- * `eventOverview`,
+ * `eventOverview`, `workspaceHealth`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -747,6 +750,33 @@ export async function fetchDashboard(options?: DashboardOptions) {
         jobs: JOBS,
         providers: PROVIDERS,
         extensions: EXTENSIONS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace operational-health snapshot (C577) derived from the
+ * same provider/job/asset/extension seeds as the live `/workspace/health`
+ * endpoint. Router-style 422 validation, a normalized 404 for an unknown
+ * project scope and the injectable `"workspaceHealth"` failure domain keep
+ * error and empty states at parity with live mode.
+ */
+export async function fetchWorkspaceHealth(
+  options?: WorkspaceHealthOptions,
+): Promise<WorkspaceHealth> {
+  failIfEnabled("workspaceHealth");
+  validateWorkspaceHealthArgs(options);
+  return delay(
+    deriveWorkspaceHealth(
+      {
+        providers: PROVIDERS,
+        jobs: JOBS,
+        assets: ASSETS.map(withAssetOverrides),
+        extensions: EXTENSIONS,
+        projects: PROJECTS,
         now: REFERENCE_NOW,
       },
       options,

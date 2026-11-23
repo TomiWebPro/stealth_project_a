@@ -135,6 +135,7 @@ import type { VersionCalendarOptions } from "./versionCalendar";
 import type { VersionDomainOverviewOptions } from "./versionDomainOverview";
 import type { VersionFeedOptions } from "./versionFeed";
 import type { VersionStatsOptions } from "./versionStats";
+import type { WorkspaceHealthOptions } from "./workspaceHealth";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -290,6 +291,7 @@ import type {
   VersionFeed,
   VersionOverview,
   VersionStats,
+  WorkspaceHealth,
 } from "./types";
 import * as mockApi from "./mock/mockApi";
 
@@ -376,6 +378,13 @@ export interface ApiClient {
   ): Promise<ActivityOverview | undefined>;
   /** Authoritative workspace snapshot derived by the backend `/dashboard` endpoint (C25). */
   getDashboard(options?: DashboardOptions): Promise<DashboardSummary>;
+  /**
+   * Authoritative workspace operational-health readiness snapshot from
+   * `/workspace/health`, optionally project-scoped (jobs + storage only). An
+   * unknown `projectId` scope surfaces a normalized 404 `ApiError` and a
+   * malformed one a 422 on both transports (C577).
+   */
+  getWorkspaceHealth(options?: WorkspaceHealthOptions): Promise<WorkspaceHealth>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1128,6 +1137,7 @@ export const mockApiClient: ApiClient = {
   getActivityStats: mockApi.fetchActivityStats,
   getActivityOverview: mockApi.fetchActivityOverview,
   getDashboard: mockApi.fetchDashboard,
+  getWorkspaceHealth: mockApi.fetchWorkspaceHealth,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

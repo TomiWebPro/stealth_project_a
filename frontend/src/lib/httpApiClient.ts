@@ -271,6 +271,8 @@ import { versionOverviewQueryParams } from "./versionOverview";
 import type { VersionOverviewOptions } from "./versionOverview";
 import { versionStatsQueryParams } from "./versionStats";
 import type { VersionStatsOptions } from "./versionStats";
+import { workspaceHealthQueryParams } from "./workspaceHealth";
+import type { WorkspaceHealthOptions } from "./workspaceHealth";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -426,6 +428,7 @@ import type {
   VersionFeed,
   VersionOverview,
   VersionStats,
+  WorkspaceHealth,
 } from "./types";
 
 /**
@@ -693,6 +696,11 @@ export function createHttpApiClient(
     /** The backend owns the whole snapshot; the live transport just forwards it. */
     getDashboard(options?: DashboardOptions): Promise<DashboardSummary> {
       return request<DashboardSummary>("/dashboard", dashboardQueryParams(options));
+    },
+
+    /** Authoritative workspace operational-health snapshot from `/workspace/health` (C577). */
+    getWorkspaceHealth(options?: WorkspaceHealthOptions): Promise<WorkspaceHealth> {
+      return request<WorkspaceHealth>("/workspace/health", workspaceHealthQueryParams(options));
     },
 
     /** Authoritative job execution metrics derived by the backend `/jobs/stats`. */

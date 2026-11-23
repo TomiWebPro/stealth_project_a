@@ -110,6 +110,8 @@ import { deriveCommentStats, validateCommentStatsArgs } from "./commentStats";
 import { deriveCommentOverview, validateCommentOverviewArgs } from "./commentOverview";
 import type { ApiClient } from "./apiClient";
 import { deriveDashboardSummary, validateDashboardArgs } from "./dashboard";
+import { deriveWorkspaceHealth, validateWorkspaceHealthArgs } from "./workspaceHealth";
+import type { WorkspaceHealthOptions } from "./workspaceHealth";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -1623,6 +1625,43 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       },
       options,
     );
+  }
+
+  // Authoritative workspace operational-health snapshot is derived fresh from
+  // the same provider/job/asset/extension stores on every call; reproduce the
+  // router's 422 validation and unknown-project 404 so both transports agree
+  // (C577).
+  if (path === "/workspace/health") {
+    const projectId = params.get("project_id") ?? undefined;
+    const options: WorkspaceHealthOptions =
+      projectId !== undefined ? { projectId } : {};
+    try {
+      validateWorkspaceHealthArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    try {
+      return deriveWorkspaceHealth(
+        {
+          providers: PROVIDERS,
+          jobs: JOBS,
+          assets: ASSETS,
+          extensions: EXTENSIONS,
+          projects: PROJECTS,
+          now: REFERENCE_NOW,
+        },
+        options,
+      );
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
+      throw cause;
+    }
   }
 
   // Authoritative tag calendar buckets the same distinct-tag feed derivation
@@ -4637,6 +4676,8 @@ describe("live vs mock transport parity", () => {
       ["getTimelineOverview missing", (api) => api.getTimelineOverview(missingTimelineEntryKey)],
       ["getDashboard", (api) => api.getDashboard()],
       ["getDashboard limited", (api) => api.getDashboard({ recentLimit: 3 })],
+      ["getWorkspaceHealth", (api) => api.getWorkspaceHealth()],
+      ["getWorkspaceHealth scoped", (api) => api.getWorkspaceHealth({ projectId: filmId })],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
       ["getJobQueue", (api) => api.getJobQueue()],
@@ -8261,6 +8302,20 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockTagCalendar404).toMatchObject({ status: 404, code: "not_found" });
     expect(liveTagCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    // Both reject a malformed workspace-health project id with the shared 422
+    // envelope, and an unknown project with the shared 404 (C577).
+    const [mockHealth422, liveHealth422] = await Promise.all([
+      mockApiClient.getWorkspaceHealth({ projectId: "not-a-uuid" }).catch((cause) => cause),
+      live.getWorkspaceHealth({ projectId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockHealth422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveHealth422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockHealth404, liveHealth404] = await Promise.all([
+      mockApiClient.getWorkspaceHealth({ projectId: "00000000-0000-4000-8000-000000000000" }).catch((cause) => cause),
+      live.getWorkspaceHealth({ projectId: "00000000-0000-4000-8000-000000000000" }).catch((cause) => cause),
+    ]);
+    expect(mockHealth404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveHealth404).toMatchObject({ status: 404, code: "not_found" });
     // Both reject a malformed tag-feed project id / out-of-range limit with the
     // same 422 envelope, and an unknown project with the same 404 (C325).
     for (const bad of [
@@ -8741,6 +8796,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getActivityStats).toBe("function");
     expect(typeof typed.getActivityOverview).toBe("function");
     expect(typeof typed.getDashboard).toBe("function");
+    expect(typeof typed.getWorkspaceHealth).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

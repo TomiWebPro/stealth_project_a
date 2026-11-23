@@ -182,6 +182,7 @@ import {
   fetchVersionFeed,
   fetchVersionOverview,
   fetchVersionStats,
+  fetchWorkspaceHealth,
   fetchWorkflowTemplates,
   setMockFailure,
 } from "./mockApi";
@@ -1930,6 +1931,7 @@ describe("mock error-state fakes", () => {
         ],
         ["tagOverview", () => fetchTagOverview("lora")],
         ["tagCalendar", () => fetchTagCalendar()],
+        ["workspaceHealth", () => fetchWorkspaceHealth()],
         ["tagDomainOverview", () => fetchTagDomainOverview()],
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],
