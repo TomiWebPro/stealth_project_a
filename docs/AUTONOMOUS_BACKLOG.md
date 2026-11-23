@@ -9589,3 +9589,39 @@ this file is the execution checklist.
   YAML parse + actionlint clean; both suites green (frontend lint clean/4077
   tests/build, backend pytest 2497). Resolves the C539 CI live-smoke follow-up;
   screens rendering remains a screens follow-up.
+
+- [x] C541 (backend) Authoritative organization-domain overview API:
+  `GET /api/v1/orgs/overview?org_id=&recent_limit=` (alias
+  `/organizations/overview`) derives a workspace dashboard snapshot combining
+  the whole-scope `/orgs/stats` membership totals, zero-filled member-role
+  breakdown, per-organization member counts, 3-decimal average and
+  newest-organization recency with a bounded newest-first `/orgs/feed` page
+  (member/project activity joins), all from the authoritative auth/project
+  stores — no second index; only `recent_organizations` is paged. An optional
+  `org_id` narrows both source views identically (unknown-but-valid org →
+  zero-filled 200, matching `/orgs/stats` + `/orgs/feed`; malformed id or invalid
+  limit → shared 422 envelope), and the literal overview path is registered
+  before `/orgs/{org_id}` in auth.router. `OrganizationDomainOverview`/
+  `OrganizationDomainOverviewCounts` mirrored in
+  `frontend/src/types/organizationDomainOverview.ts` + exported from the types
+  index, README endpoint list synced, 7 tests × 2 storage backends green (2511
+  passed, contract parity + route-surface guard + frontend tsc clean). Mocks
+  transport, screens rendering and CI live-smoke probe are follow-ups. My owned
+  backend column had no unchecked items (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C541 was added under the Never-empty well.
+  ✅ 2026-11-23 — `71e2f9f`
+
+- 2026-11-23 — `71e2f9f` — C541 (backend): added authoritative
+  `GET /api/v1/orgs/overview?org_id=&recent_limit=` (alias
+  `/organizations/overview`) — a workspace dashboard snapshot combining the
+  whole-scope `/orgs/stats` membership totals, zero-filled role/per-org
+  breakdowns, average and recency with a bounded newest-first `/orgs/feed` page
+  over the same authoritative auth/project stores (no second index; views cannot
+  drift). Optional `org_id` narrows both source views (unknown-but-valid org →
+  zero-filled 200; malformed id/invalid limit → shared 422); literal overview
+  path mounted before `/orgs/{org_id}`. New Pydantic contracts + TS mirror,
+  repository combining the stats/feed repositories, full DI/repos/README wiring
+  and 7 success/failure tests (empty/agreement/org-scope/unknown-org/alias/
+  limit-bound/live-derivation/422) on memory+sqlite. Full suite 2511 passed,
+  contract parity + route-surface guard + frontend tsc clean. Mocks transport,
+  screens rendering and CI live-smoke probe are follow-ups.
