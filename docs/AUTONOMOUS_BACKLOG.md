@@ -9242,3 +9242,21 @@ this file is the execution checklist.
   route-surface guard + tsc clean). Mocks transport, screens rendering and CI
   live-smoke probe are follow-ups. My owned backend column had no unchecked items,
   so C529 was added under the Never-empty well.
+
+- [x] C530 (screens) Render the authoritative lineage-domain overview (C525/C527/
+  C528 follow-up) via `useLineageDomainOverview`: a reusable
+  `LineageDomainOverviewPanel` on Projects (workspace-wide) and project detail
+  (project-scoped) with recent-link page-size chips, four zero-filled stat cards
+  (relationships/linked assets/types in use/recent shown), zero-filled
+  relationship-type and per-project breakdowns, and newest-first link rows with
+  project + source/target deep links (asset links scope the assets browser to the
+  row's project first), plus loading/error/missing/empty/populated states — every
+  display value derived in tested `lineageDomainOverviewHelpers` that reuse the
+  canonical lineage stats/feed view models so the overview cannot drift from those
+  panels. Resolves the C528 screens follow-up. No new route was added. My owned
+  column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C530 was added under the Never-empty well. Lint clean, 3983
+  tests, build green.
+  ✅ 2026-11-23 — `82a9a28`
+
+- 2026-11-23 — `82a9a28` — C530 (screens): rendered the authoritative lineage-domain overview (C525/C527/C528 follow-up) via `useLineageDomainOverview` — new `LineageDomainOverviewPanel` (workspace-wide on Projects, project-scoped on project detail) with recent page-size chips, four stat cards, zero-filled type/project breakdowns and newest-first relationship rows deep-linking to project + source/target assets (scope the browser to the row's project first), plus all five UI states; 17 tested `lineageDomainOverviewHelpers` cases reuse the canonical lineage stats/feed view models so the overview cannot drift from those panels. Lint clean/3983 tests/build green. Resolves the C528 screens follow-up.
