@@ -9551,3 +9551,41 @@ this file is the execution checklist.
   parity tests (incl. filtered/limited/empty/422 + surface guard); lint clean,
   4077 tests, build green. Resolves the C537 mocks-transport follow-up; screens
   rendering and CI live-smoke probe remain follow-ups for those agents.
+
+- [x] C540 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  operation-domain overview endpoint from C537/C539
+  (`GET /api/v1/operations/overview?streaming=&provider_id=&limit=`): probe the
+  full snapshot shape (`counts`/`by_output_type`/`by_input_type`/`operations`/
+  `generated_at`), the stats-shared whole-scope counts and deterministic
+  asset-type breakdowns, the count invariants (`with_provider +
+  without_provider == total`, `unique_output_types == len(by_output_type)`),
+  the compact operation-card item shapes with sorted/deduplicated provider
+  bindings and matching provider counts, the ascending `(title, operation_id)`
+  order, the whole-scope stats/feed agreement, the `limit` page-only bound
+  (1 item, `0`/`51` → 422, counts unchanged), both `streaming`/`provider_id`
+  filters (including an unknown provider yielding a zero-filled 200) and the
+  shared 422 `validation_error` envelope with request-id, keeping CI aligned
+  with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the
+  repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C540 was added under the Never-empty
+  well; resolves the C539 CI live-smoke follow-up. Verified the exact embedded
+  smoke script against a real ASGI server on a dynamically chosen free port
+  (1582 checks OK, 15 new operations/overview checks, exit 0) with YAML parse
+  + actionlint v1.7.12 (`-shellcheck=`, no findings); both suites green
+  (frontend lint clean/4077 tests/build, backend pytest 2497).
+  ✅ 2026-11-23 — `5970574`
+  Screens operation-domain overview rendering remains a screens follow-up.
+
+- 2026-11-23 — `5970574` — C540 (CI): extended the live-mode HTTP smoke job with
+  the authoritative operation-domain overview endpoint
+  (`GET /api/v1/operations/overview?streaming=&provider_id=&limit=`, C537/C539
+  follow-up), probing the full snapshot shape, stats-shared whole-scope
+  counts/breakdowns and count invariants, compact operation-card item shapes
+  with sorted provider bindings, ascending `(title, operation_id)` order,
+  stats/feed agreement, the page-only limit bound, both filters (incl. unknown
+  provider zero-filled 200) and the shared 422 envelope with request-id.
+  Verified the exact embedded smoke script against a real ASGI server on a
+  dynamically chosen free port (1582 checks OK, 15 new checks, exit 0) with
+  YAML parse + actionlint clean; both suites green (frontend lint clean/4077
+  tests/build, backend pytest 2497). Resolves the C539 CI live-smoke follow-up;
+  screens rendering remains a screens follow-up.
