@@ -10506,3 +10506,38 @@ this file is the execution checklist.
   `timelineDomainOverview` failure domain, and parity coverage on both transports.
   Lint clean, 4387 tests, build green. Resolves the C570 mocks-transport follow-up;
   screens rendering and CI live-smoke probe remain follow-ups for those agents.
+
+- [x] C572 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  timeline-domain overview endpoint from C570/C571
+  (`GET /api/v1/timeline/overview?project_id=&kind=&recent_limit=`): reuse the
+  on-demand project and the entities minted by the probes above (which now carry
+  real cross-domain timeline entries) so the derived snapshot has real counts and
+  a non-empty recent page, then probe the snapshot shape
+  (`counts`/`by_kind`/`by_project`/`recent_entries`/`newest_entry_at`/`generated_at`),
+  the seven canonical timeline kinds, the zero-filled kind/project breakdowns and
+  their partition invariants, derived recent-entry shapes and newest-first
+  `(occurred_at, kind, id)` ordering, whole-scope stats agreement and feed
+  agreement (recent page matches `/timeline?limit=`, whole-scope total unchanged),
+  the page-only `recent_limit` bound and `kind` narrow, the whole-scope
+  `project_id` scope (unknown → shared 404 `project_not_found`), and the shared
+  422 `validation_error` envelopes (malformed id + invalid kind + out-of-range
+  recent limit) with request-id, keeping CI aligned with the exact `/api/v1`
+  URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI
+  row remained (only the repo-wide C6 docs pass remains, owned by other agents),
+  so C572 was added under the Never-empty well; resolves the C571 CI live-smoke
+  follow-up. Verified the exact embedded smoke script against a real ASGI server
+  on a dynamically chosen free port (1708 checks OK, 18 new, exit 0) with YAML
+  parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/4387 tests/build
+  green and backend pytest (2617) green.
+  ✅ 2026-11-23 — `24c60f5`
+  Screens timeline-domain overview rendering remains a screens follow-up.
+
+- 2026-11-23 — `24c60f5` — C572 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative timeline-domain overview
+  (`GET /api/v1/timeline/overview`) from C570/C571 — snapshot shape, whole-scope
+  stats/feed agreement, zero-filled kind/project breakdowns, newest-first bounded
+  page, page-only `recent_limit`/`kind` scopes, whole-scope project scope and the
+  shared 404/422 envelopes with request-id. Exact embedded script verified against
+  a real ASGI server (1708 checks OK, 18 new, exit 0) with YAML parse + actionlint
+  clean. Resolves the C571 CI live-smoke follow-up; screens rendering remains a
+  screens follow-up.
