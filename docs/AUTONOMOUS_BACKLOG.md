@@ -9333,3 +9333,23 @@ this file is the execution checklist.
   server (1551 checks OK, 17 new checks, exit 0) with YAML parse + actionlint
   clean; both suites green. Resolves the C529/C531 CI live-smoke follow-up;
   screens rendering remains a screens follow-up.
+
+- [x] C533 (screens) Render the authoritative collaboration-domain overview (C529/C531/
+  C532 follow-up) via `useCollaborationDomainOverview`: a reusable
+  `CollaborationDomainOverviewPanel` with workspace-wide (Workspaces) and
+  project-scoped (project detail) variants, recent-signal page-size chips,
+  five zero-filled stat cards (presence/comments/participants/latest/recent
+  shown), zero-filled online/away/offline presence-state and per-project
+  activity breakdowns, and newest-first recent-signal rows with signal/state
+  badges, body/actor previews and project + asset deep links (asset links scope
+  the assets browser to the row's project first) — plus explicit loading/error/
+  missing/empty/populated states, every display value derived in tested
+  `collaborationDomainOverviewHelpers` that bridge to the canonical
+  `collaborationStatsHelpers`/`collaborationFeedHelpers` view models so the
+  overview cannot drift from the stats/feed panels. Resolves the C529/C531/C532
+  screens follow-up; rows stay read-only (no signal-detail route) and no new
+  route was added. My owned column had no unchecked rows (only the repo-wide C6
+  docs pass remains, owned by other agents), so C533 was added under the
+  Never-empty well. ✅ 2026-11-23 — `3ab8a16`
+
+- 2026-11-23 — `3ab8a16` — C533 (screens): rendered the authoritative collaboration-domain overview (C529/C531/C532 follow-up) via `useCollaborationDomainOverview` — new `CollaborationDomainOverviewPanel` (workspace-wide on Workspaces, project-scoped on project detail) with recent page-size chips, five stat cards, zero-filled presence-state/per-project breakdowns and newest-first recent-signal rows deep-linking to project + asset (scoping the assets browser to the row's project first), plus all five UI states; 18 tested `collaborationDomainOverviewHelpers` cases reuse the canonical stats/feed view models so the overview cannot drift from those panels. Lint clean/4021 tests/build green. Resolves the C529/C531/C532 screens follow-up.
