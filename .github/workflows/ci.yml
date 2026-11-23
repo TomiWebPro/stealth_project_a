@@ -16050,6 +16050,190 @@ jobs:
                     and bool(mdovlbadbody.get("error", {}).get("request_id")),
                     mdov_bad_res.text)
 
+          # Authoritative membership-domain overview (C564/C566) is the newest
+          # /api/v1 URL the live client calls (getMembershipDomainOverview):
+          # GET /memberships/overview?org_id=&role=&recent_limit= combines the
+          # whole-scope /memberships/stats totals, zero-filled role/per-organization
+          # breakdowns and newest-membership recency with a bounded newest-first
+          # /memberships/feed page over the same authoritative auth stores (no
+          # second index; stats/feed/overview cannot drift). Reuse the dev user's
+          # seeded owner membership + the on-demand org so the snapshot has real
+          # counts and a non-empty recent page. Only `recent_memberships` is
+          # bounded by `recent_limit`; counts and breakdowns stay whole-scope.
+          # Probe the full snapshot shape, stats/feed agreement, newest-first page
+          # order, the page-only limit bound, the org/role scopes, an unknown-org
+          # zero-fill, the request-id header and the shared 422 envelopes, keeping
+          # CI aligned with the exact /api/v1 URLs the VITE_API_MODE=live client
+          # calls as the repo grows.
+          mbov_res = httpx.get(f"{base}/memberships/overview", timeout=5)
+          mbov_body = mbov_res.json() if mbov_res.status_code == 200 else {}
+          check("memberships/overview 200 snapshot shape",
+                mbov_res.status_code == 200 and all(
+                    k in mbov_body for k in ("counts", "by_role", "by_organization",
+                                             "recent_memberships", "newest_membership_at",
+                                             "generated_at")),
+                mbov_res.text)
+          mbov_counts = mbov_body.get("counts", {})
+          check("memberships/overview counts shape",
+                mbov_res.status_code == 200
+                and isinstance(mbov_counts, dict)
+                and isinstance(mbov_counts.get("total_memberships"), int)
+                and isinstance(mbov_counts.get("total_organizations"), int)
+                and isinstance(mbov_counts.get("total_users"), int)
+                and isinstance(mbov_counts.get("average_memberships_per_user"), (int, float))
+                and mbov_counts.get("total_memberships", 0) >= 1
+                and mbov_counts.get("total_organizations", 0) >= 1,
+                mbov_res.text)
+          mbov_roles = {
+              r.get("role"): r.get("members")
+              for r in mbov_body.get("by_role", []) if isinstance(r, dict)}
+          check("memberships/overview breakdown + page shapes",
+                mbov_res.status_code == 200
+                and set(mbov_roles) >= {"owner", "admin", "member", "viewer"}
+                and all(isinstance(c, int) and c >= 0 for c in mbov_roles.values())
+                and sum(mbov_roles.values()) == mbov_counts.get("total_memberships")
+                and isinstance(mbov_body.get("by_organization"), list)
+                and all(isinstance(o, dict) and all(
+                    k in o for k in ("org_id", "members"))
+                    and isinstance(o.get("members"), int)
+                    for o in mbov_body["by_organization"])
+                and sum(o.get("members", 0) for o in mbov_body["by_organization"])
+                    == mbov_counts.get("total_memberships")
+                and isinstance(mbov_body.get("recent_memberships"), list)
+                and all(all(k in i for k in (
+                    "org_id", "org_name", "org_slug", "user_id", "email",
+                    "display_name", "avatar_url", "role", "joined_at"))
+                    and i.get("role") in {"owner", "admin", "member", "viewer"}
+                    for i in mbov_body["recent_memberships"]),
+                mbov_res.text)
+          mbov_stats = httpx.get(f"{base}/memberships/stats", timeout=5)
+          mbov_stats_body = (mbov_stats.json()
+                             if mbov_stats.status_code == 200 else {})
+          check("memberships/overview stats agreement",
+                mbov_stats.status_code == 200
+                and mbov_counts == {k: mbov_stats_body.get(k) for k in (
+                    "total_memberships", "total_organizations", "total_users",
+                    "average_memberships_per_user")}
+                and mbov_body.get("by_role") == mbov_stats_body.get("by_role")
+                and mbov_body.get("by_organization")
+                    == mbov_stats_body.get("by_organization")
+                and mbov_body.get("newest_membership_at")
+                    == mbov_stats_body.get("newest_membership_at"),
+                mbov_res.text + " | " + mbov_stats.text)
+          mbov_full = httpx.get(
+              f"{base}/memberships/overview", params={"recent_limit": 50}, timeout=5)
+          mbov_full_body = (mbov_full.json() if mbov_full.status_code == 200 else {})
+          mbov_feed = httpx.get(
+              f"{base}/memberships/feed", params={"limit": 50}, timeout=5)
+          mbov_feed_body = mbov_feed.json() if mbov_feed.status_code == 200 else {}
+          check("memberships/overview feed agreement + shape",
+                mbov_full.status_code == 200 and mbov_feed.status_code == 200
+                and len(mbov_full_body.get("recent_memberships", [])) >= 1
+                and mbov_full_body.get("recent_memberships")
+                    == mbov_feed_body.get("items", [])
+                and mbov_feed_body.get("total", 0)
+                    == mbov_full_body.get("counts", {}).get("total_memberships"),
+                mbov_full.text + " | " + mbov_feed.text)
+          mbov_times = [(i.get("joined_at"), i.get("org_id"), i.get("user_id"))
+                        for i in mbov_full_body.get("recent_memberships", [])]
+          check("memberships/overview newest-first order",
+                mbov_full.status_code == 200 and len(mbov_times) >= 1
+                and mbov_times == sorted(mbov_times, reverse=True),
+                mbov_full.text)
+          check("memberships/overview derives seeded owner membership",
+                mbov_full.status_code == 200
+                and any(i.get("role") == "owner"
+                        for i in mbov_full_body.get("recent_memberships", [])),
+                mbov_full.text)
+          check("memberships/overview request-id header",
+                "x-request-id" in {k.lower() for k in mbov_res.headers},
+                str(dict(mbov_res.headers)))
+          mbov_limited = httpx.get(
+              f"{base}/memberships/overview", params={"recent_limit": 1}, timeout=5)
+          mbov_limited_body = (mbov_limited.json()
+                               if mbov_limited.status_code == 200 else {})
+          check("memberships/overview recent_limit bounds page only",
+                mbov_limited.status_code == 200
+                and len(mbov_limited_body.get("recent_memberships", [])) == 1
+                and mbov_limited_body.get("counts") == mbov_body.get("counts")
+                and mbov_limited_body.get("by_role") == mbov_body.get("by_role")
+                and mbov_limited_body.get("by_organization")
+                    == mbov_body.get("by_organization")
+                and mbov_limited_body.get("newest_membership_at")
+                    == mbov_body.get("newest_membership_at"),
+                mbov_limited.text)
+          if us_org_id:
+              mbov_scoped = httpx.get(
+                  f"{base}/memberships/overview",
+                  params={"org_id": us_org_id, "recent_limit": 50}, timeout=5)
+              mbovs_body = mbov_scoped.json() if mbov_scoped.status_code == 200 else {}
+              check("memberships/overview org scope 200",
+                    mbov_scoped.status_code == 200
+                    and mbovs_body.get("counts", {}).get("total_organizations") == 1
+                    and all(i.get("org_id") == us_org_id
+                            for i in mbovs_body.get("recent_memberships", []))
+                    and all(o.get("org_id") == us_org_id
+                            for o in mbovs_body.get("by_organization", []))
+                    and sum(r.get("members", 0) for r in mbovs_body.get("by_role", []))
+                        == mbovs_body.get("counts", {}).get("total_memberships"),
+                    mbov_scoped.text)
+          else:
+              check("memberships/overview org scope setup", False,
+                    "no org id available")
+          mbov_role = httpx.get(
+              f"{base}/memberships/overview",
+              params={"role": "owner", "recent_limit": 50}, timeout=5)
+          mbovr_body = mbov_role.json() if mbov_role.status_code == 200 else {}
+          check("memberships/overview role filter 200",
+                mbov_role.status_code == 200
+                and len(mbovr_body.get("recent_memberships", [])) >= 1
+                and all(i.get("role") == "owner"
+                        for i in mbovr_body.get("recent_memberships", []))
+                and sum(r.get("members", 0) for r in mbovr_body.get("by_role", []))
+                    == mbovr_body.get("counts", {}).get("total_memberships"),
+                mbov_role.text)
+          mbov_unknown = httpx.get(
+              f"{base}/memberships/overview",
+              params={"org_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          mbovub = mbov_unknown.json() if mbov_unknown.status_code == 200 else {}
+          check("memberships/overview unknown org zero-fills",
+                mbov_unknown.status_code == 200
+                and mbovub.get("counts", {}).get("total_memberships") == 0
+                and mbovub.get("counts", {}).get("total_organizations") == 0
+                and mbovub.get("counts", {}).get("total_users") == 0
+                and mbovub.get("counts", {}).get("average_memberships_per_user") == 0.0
+                and mbovub.get("by_organization") == []
+                and mbovub.get("recent_memberships") == []
+                and mbovub.get("newest_membership_at") is None,
+                mbov_unknown.text)
+          mbov_bad_org = httpx.get(
+              f"{base}/memberships/overview", params={"org_id": "not-a-uuid"}, timeout=5)
+          mbovbob = mbov_bad_org.json() if mbov_bad_org.status_code == 422 else {}
+          check("memberships/overview 422 malformed org id envelope",
+                mbov_bad_org.status_code == 422
+                and mbovbob.get("error", {}).get("code") == "validation_error"
+                and bool(mbovbob.get("error", {}).get("request_id")),
+                mbov_bad_org.text)
+          mbov_bad_role = httpx.get(
+              f"{base}/memberships/overview", params={"role": "mystery"}, timeout=5)
+          mbovbrb = mbov_bad_role.json() if mbov_bad_role.status_code == 422 else {}
+          check("memberships/overview 422 invalid role envelope",
+                mbov_bad_role.status_code == 422
+                and mbovbrb.get("error", {}).get("code") == "validation_error"
+                and bool(mbovbrb.get("error", {}).get("request_id")),
+                mbov_bad_role.text)
+          for mbov_bad_limit in (0, 51):
+              mbov_bad_res = httpx.get(
+                  f"{base}/memberships/overview",
+                  params={"recent_limit": mbov_bad_limit}, timeout=5)
+              mbovlbadbody = (mbov_bad_res.json()
+                              if mbov_bad_res.status_code == 422 else {})
+              check(f"memberships/overview 422 invalid recent_limit {mbov_bad_limit} envelope",
+                    mbov_bad_res.status_code == 422
+                    and mbovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(mbovlbadbody.get("error", {}).get("request_id")),
+                    mbov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
