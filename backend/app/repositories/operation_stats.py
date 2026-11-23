@@ -22,9 +22,28 @@ from .base import BaseRepository
 
 
 class OperationStatsRepository(BaseRepository):
-    def stats(self) -> OperationStats:
-        """Build fresh catalog metrics from the authoritative operation list."""
-        operations = OPERATION_CATALOG.operations
+    def stats(
+        self,
+        *,
+        streaming: bool | None = None,
+        provider_id: str | None = None,
+    ) -> OperationStats:
+        """Build fresh catalog metrics from the authoritative operation list.
+
+        Optional ``streaming``/``provider_id`` filters narrow the same derivation
+        used by ``OperationFeedRepository.feed`` so the overview snapshot always
+        agrees with the filtered feed. With no filters (the default, used by
+        ``GET /operations/stats``) every catalog operation is counted.
+        """
+        operations = [
+            spec
+            for spec in OPERATION_CATALOG.operations
+            if (streaming is None or spec.streaming == streaming)
+            and (
+                provider_id is None
+                or provider_id in sorted(set(spec.provider_ids))
+            )
+        ]
 
         output_counts: Counter[str] = Counter()
         input_counts: Counter[str] = Counter()

@@ -77,6 +77,7 @@ from .repositories.job_logs import JobLogsRepository
 from .repositories.job_queue import JobQueueRepository
 from .repositories.jobs import JobRepository
 from .repositories.operation_feed import OperationFeedRepository
+from .repositories.operation_domain_overview import OperationDomainOverviewRepository
 from .repositories.operation_overview import OperationOverviewRepository
 from .repositories.operation_stats import OperationStatsRepository
 from .repositories.operation_execution_stats import OperationExecutionStatsRepository
@@ -594,6 +595,12 @@ def get_operation_feed_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> OperationFeedRepository:
     return repositories.operation_feed
+
+
+def get_operation_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> OperationDomainOverviewRepository:
+    return repositories.operation_domain_overview
 
 
 def get_operation_overview_repository(
@@ -1163,6 +1170,7 @@ __all__ = [
     "get_lineage_overview_repository",
     "get_link_service",
     "get_operation_feed_repository",
+    "get_operation_domain_overview_repository",
     "get_operation_overview_repository",
     "get_operation_stats_repository",
     "get_operation_execution_stats_repository",

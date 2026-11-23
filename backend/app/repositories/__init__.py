@@ -70,6 +70,7 @@ from .capability_overview import CapabilityOverviewRepository
 from .capability_stats import CapabilityStatsRepository
 from .capability_feed import CapabilityFeedRepository
 from .operation_feed import OperationFeedRepository
+from .operation_domain_overview import OperationDomainOverviewRepository
 from .operation_overview import OperationOverviewRepository
 from .operation_stats import OperationStatsRepository
 from .operation_execution_stats import OperationExecutionStatsRepository
@@ -213,6 +214,7 @@ class Repositories:
     lineage_calendar: LineageCalendarRepository
     lineage_overview: LineageOverviewRepository
     operation_feed: OperationFeedRepository
+    operation_domain_overview: OperationDomainOverviewRepository
     operation_overview: OperationOverviewRepository
     operation_stats: OperationStatsRepository
     operation_execution_stats: OperationExecutionStatsRepository
@@ -374,6 +376,9 @@ class Repositories:
         lineage_overview = LineageOverviewRepository(store, projects, clock=clock)
         operation_feed = OperationFeedRepository(store, clock=clock)
         operation_stats = OperationStatsRepository(store, clock=clock)
+        operation_domain_overview = OperationDomainOverviewRepository(
+            operation_stats, operation_feed, clock=clock
+        )
         operation_execution_stats = OperationExecutionStatsRepository(store, projects, clock=clock)
         operation_job_feed = OperationJobFeedRepository(store, projects, clock=clock)
         pipeline_stats = PipelineStatsRepository(store, projects, clock=clock)
@@ -545,6 +550,7 @@ class Repositories:
             lineage_calendar=lineage_calendar,
             lineage_overview=lineage_overview,
             operation_feed=operation_feed,
+            operation_domain_overview=operation_domain_overview,
             operation_overview=operation_overview,
             operation_stats=operation_stats,
             operation_execution_stats=operation_execution_stats,

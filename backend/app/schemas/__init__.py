@@ -334,6 +334,10 @@ from .operation_stats import (
     OperationStats,
     OperationTypeCount,
 )
+from .operation_domain_overview import (
+    OperationDomainOverview,
+    OperationDomainOverviewCounts,
+)
 from .operation_execution_stats import (
     OperationExecutionStats,
 )
@@ -1004,6 +1008,9 @@ __all__ = [
     # operation stats
     "OperationStats",
     "OperationTypeCount",
+    # operation domain overview
+    "OperationDomainOverview",
+    "OperationDomainOverviewCounts",
     # operation execution stats
     "OperationExecutionStats",
     # operation job feed

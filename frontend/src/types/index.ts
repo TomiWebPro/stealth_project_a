@@ -47,6 +47,7 @@ export * from "./assetFeed";
 export * from "./assetStats";
 export * from "./operation";
 export * from "./operationFeed";
+export * from "./operationDomainOverview";
 export * from "./operationOverview";
 export * from "./operationExecutionStats";
 export * from "./operationJobFeed";

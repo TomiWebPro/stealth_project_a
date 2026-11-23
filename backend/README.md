@@ -312,7 +312,12 @@ All paths are prefixed with `/api/v1`.
   shared 404 envelope for an unknown operation;
   `GET /operations/stats` — authoritative catalog metrics (total/streaming/
   provider coverage, setting counts and zero-free asset-type breakdowns) derived
-  from the operation catalog
+  from the operation catalog;
+  `GET /operations/overview?streaming=&provider_id=&limit=` — authoritative
+  operation-catalog dashboard snapshot combining `/operations/stats` whole-scope
+  totals + deterministic asset-type breakdowns with a bounded `/operations/feed`
+  page, all from the same catalog (no second index; only the page is bounded);
+  both filters narrow the whole snapshot with a shared 422 envelope
   `GET /operations/{operation_id}/stats?project_id=` — authoritative single-operation
   execution metrics (zero-filled lifecycle status breakdown reusing the
   `/jobs/stats` buckets, per-status totals, terminal success rate, in-flight/
