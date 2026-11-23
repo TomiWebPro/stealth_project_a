@@ -9260,3 +9260,34 @@ this file is the execution checklist.
   ✅ 2026-11-23 — `82a9a28`
 
 - 2026-11-23 — `82a9a28` — C530 (screens): rendered the authoritative lineage-domain overview (C525/C527/C528 follow-up) via `useLineageDomainOverview` — new `LineageDomainOverviewPanel` (workspace-wide on Projects, project-scoped on project detail) with recent page-size chips, four stat cards, zero-filled type/project breakdowns and newest-first relationship rows deep-linking to project + source/target assets (scope the browser to the row's project first), plus all five UI states; 17 tested `lineageDomainOverviewHelpers` cases reuse the canonical lineage stats/feed view models so the overview cannot drift from those panels. Lint clean/3983 tests/build green. Resolves the C528 screens follow-up.
+
+- [x] C531 (mocks) Wire the authoritative collaboration-domain overview API (C529
+  follow-up) end to end: expose `getCollaborationDomainOverview` /
+  `useCollaborationDomainOverview` atomically across mockApi (stats/feed-shared
+  derivation reusing `deriveCollaborationStats` + `deriveCollaborationFeed` over
+  the shared presence/comment/project seeds with only `recent_signals` paged,
+  router-style 422 for a malformed project id / out-of-range `recent_limit`,
+  unknown-project 404 + injectable `collaborationDomainOverview` failure), the
+  stable `ApiClient` facade, live `httpApiClient`
+  (`GET /collaboration/overview?project_id=&recent_limit=`), `queryKeys` and
+  `useQueries`, with a shared `lib/collaborationDomainOverview`
+  derivation/validation helper and populated/empty/error tests; parity guard
+  extended to both transports (shape/scoped/limited/empty/404/422 cases + surface
+  guard). Resolves the C529 mocks-transport follow-up. My owned column had no
+  unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents),
+  so C531 was added under the Never-empty well. Lint clean, 4003 tests, build green.
+  ✅ 2026-11-23 — `3f14023`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `3f14023` — C531 (mocks): wired the authoritative collaboration-domain
+  overview (C529 follow-up) end to end — new `lib/collaborationDomainOverview`
+  derivation/validation helper reusing `deriveCollaborationStats`/`deriveCollaborationFeed`
+  over the same presence/comment/project seeds (only `recent_signals` is bounded by
+  `recent_limit`, default 5, max 50); `fetchCollaborationDomainOverview` with 422/404
+  + injectable failure, `getCollaborationDomainOverview` on the stable `ApiClient`
+  facade and live `httpApiClient` (`GET /collaboration/overview?project_id=&recent_limit=`),
+  `queryKeys.collaborationDomainOverview` and `useCollaborationDomainOverview`. Added
+  derivation/mockApi/httpApiClient/queryKeys/mockFailures/parity tests (incl.
+  scoped/limited/empty/404/422 + surface guard); lint clean, 4003 tests, build green.
+  Resolves the C529 mocks-transport follow-up; screens rendering and CI live-smoke
+  probe remain follow-ups for those agents.
