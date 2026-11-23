@@ -541,6 +541,11 @@ All paths are prefixed with `/api/v1`.
   day with a zero-filled active/empty adoption-activity breakdown, whole-scope
   totals and newest-organization recency before the bounded `limit` page; shared
   422 envelope
+  `GET /orgs/overview?org_id=&recent_limit=` (alias `/organizations/overview`) —
+  authoritative organization-domain dashboard snapshot combining the whole-scope
+  `/orgs/stats` membership totals/role+per-org breakdowns/recency with a bounded
+  newest-first `/orgs/feed` page; unknown-but-valid `org_id` yields a zero-filled
+  200, malformed id/invalid limit use the shared 422 envelope
   `GET /orgs/{id}/overview?recent_limit=` (alias `/organizations/{id}/overview`) —
   authoritative single-organization snapshot (identity, whole-scope
   member/project counts, a zero-filled role breakdown and bounded newest-first

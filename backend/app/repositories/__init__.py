@@ -83,6 +83,7 @@ from .chain_overview import ChainOverviewRepository
 from .organization_feed import OrganizationFeedRepository
 from .organization_calendar import OrganizationCalendarRepository
 from .organization_stats import OrganizationStatsRepository
+from .organization_domain_overview import OrganizationDomainOverviewRepository
 from .organization_overview import OrganizationOverviewRepository
 from .orchestration import OrchestrationRepository
 from .orchestration_calendar import OrchestrationCalendarRepository
@@ -227,6 +228,7 @@ class Repositories:
     organization_feed: OrganizationFeedRepository
     organization_calendar: OrganizationCalendarRepository
     organization_stats: OrganizationStatsRepository
+    organization_domain_overview: OrganizationDomainOverviewRepository
     organization_overview: OrganizationOverviewRepository
     providers: ProviderRepository
     capability_overview: CapabilityOverviewRepository
@@ -433,6 +435,9 @@ class Repositories:
             clock=clock,
         )
         organization_overview = OrganizationOverviewRepository(store, auth, clock=clock)
+        organization_domain_overview = OrganizationDomainOverviewRepository(
+            organization_stats, organization_feed, clock=clock
+        )
         event_feed = EventFeedRepository(store, projects, clock=clock)
         event_calendar = EventCalendarRepository(event_feed, clock=clock)
         event_stats = EventStatsRepository(store, projects, clock=clock)
@@ -563,6 +568,7 @@ class Repositories:
             organization_feed=organization_feed,
             organization_calendar=organization_calendar,
             organization_stats=organization_stats,
+            organization_domain_overview=organization_domain_overview,
             organization_overview=organization_overview,
             providers=providers,
             capability_overview=capability_overview,

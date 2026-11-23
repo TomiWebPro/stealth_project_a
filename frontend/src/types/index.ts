@@ -99,6 +99,7 @@ export * from "./organizationFeed";
 export * from "./organizationCalendar";
 export * from "./organizationStats";
 export * from "./organizationOverview";
+export * from "./organizationDomainOverview";
 export * from "./pipelineStats";
 export * from "./pipelineFeed";
 export * from "./pipelineCalendar";

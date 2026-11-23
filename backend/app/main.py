@@ -101,6 +101,7 @@ from .routers import (
     organization_feed,
     organization_calendar,
     organization_stats,
+    organization_domain_overview,
     organization_overview,
     orchestration,
     orchestration_calendar,
@@ -586,6 +587,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(organization_stats.router, prefix=API_PREFIX)
     app.include_router(organization_feed.router, prefix=API_PREFIX)
     app.include_router(organization_calendar.router, prefix=API_PREFIX)
+    # "/orgs/overview" is a literal organization dashboard snapshot; register it
+    # with the other organization aggregates and before auth.router's
+    # "/orgs/{org_id}" so "overview" is never parsed as an org id. It reuses the
+    # authoritative stats/feed derivations, so all three views cannot drift.
+    app.include_router(organization_domain_overview.router, prefix=API_PREFIX)
     # "/orgs/{org_id}/overview" is a nested single-organization view; mount it
     # beside the organization routers and before auth.router so its literal
     # suffix stays explicit.

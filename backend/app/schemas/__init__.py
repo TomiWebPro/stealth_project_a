@@ -363,6 +363,10 @@ from .organization_overview import (
     OrganizationOverview,
     OrganizationOverviewCounts,
 )
+from .organization_domain_overview import (
+    OrganizationDomainOverview,
+    OrganizationDomainOverviewCounts,
+)
 from .pipeline_stats import (
     PipelineKind,
     PipelineKindStats,
@@ -1030,6 +1034,9 @@ __all__ = [
     # organization overview
     "OrganizationOverview",
     "OrganizationOverviewCounts",
+    # organization domain overview
+    "OrganizationDomainOverview",
+    "OrganizationDomainOverviewCounts",
     # pipeline stats
     "PipelineKind",
     "PipelineKindStats",

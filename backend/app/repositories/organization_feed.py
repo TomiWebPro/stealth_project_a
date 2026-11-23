@@ -33,14 +33,20 @@ class OrganizationFeedRepository(BaseRepository):
     def __init__(self, store: DocumentStore, clock=utcnow) -> None:
         super().__init__(store, clock)
 
-    def feed(self, *, limit: int = 50) -> OrganizationFeed:
+    def feed(self, *, org_id: UUID | None = None, limit: int = 50) -> OrganizationFeed:
         """Build the newest-first organization feed with authoritative joins.
 
         ``total`` counts every organization before the ``limit`` page is applied.
         ``items`` holds at most ``limit`` entries in descending
-        ``(created_at, org_id)`` order with a stable id tie-break.
+        ``(created_at, org_id)`` order with a stable id tie-break. An optional
+        ``org_id`` narrows the feed to one organization (an unknown id yields an
+        empty, zero-filled feed), matching ``OrganizationStatsRepository.stats``.
         """
-        organizations = self._load_all(Collections.ORGANIZATIONS, Organization)
+        organizations = [
+            org
+            for org in self._load_all(Collections.ORGANIZATIONS, Organization)
+            if org_id is None or org.id == org_id
+        ]
         org_ids = {org.id for org in organizations}
 
         # Membership documents carry an extra `_org_id` discriminator; count only
