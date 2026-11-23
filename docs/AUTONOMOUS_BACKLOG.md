@@ -10806,3 +10806,29 @@ this file is the execution checklist.
   envelopes. Exact embedded script verified against a real ASGI server (1730 checks
   OK, 10 new, exit 0) with YAML parse + actionlint clean. Resolves the C579 CI
   live-smoke follow-up; screens rendering remains a screens follow-up.
+
+- [x] C582 (screens) Render the authoritative workspace operational-health
+  snapshot (C577/C579/C580 follow-up) via `useWorkspaceHealth`: a reusable
+  `WorkspaceHealthPanel` on Home (workspace-wide) and project detail
+  (project-scoped) with a readiness gate banner, four headline cards (available
+  providers, active jobs, storage utilization and enabled extensions),
+  zero-filled provider-availability/job-health/extension-trust breakdowns, a
+  storage-versus-quota card with an over-quota signal and friendly blocking vs
+  advisory issue rows, plus loading/error/missing/empty/populated states — every
+  display value derived in 22 tested `workspaceHealthHelpers` cases that reuse
+  the canonical byte, provider-status, job-status and relative-time helpers so
+  the view cannot drift from the storage/feed panels. Resolves the C580 screens
+  follow-up. Read-only (no issue-detail route); no new route was added. My owned
+  column had no unchecked rows, so C582 was added under the Never-empty well.
+  Lint clean, 4461 tests, build green.
+  ✅ 2026-11-23 — `cea6020`
+
+- 2026-11-23 — `cea6020` — C582 (screens): rendered the authoritative workspace
+  operational-health snapshot (`GET /workspace/health`, C577 backend / C579
+  mocks / C580 CI follow-up) via `useWorkspaceHealth` in a reusable
+  `WorkspaceHealthPanel`, wired workspace-wide on Home and project-scoped on
+  project detail. The panel shows a readiness gate, four headline cards,
+  provider/job/extension breakdowns, storage-versus-quota and friendly issue
+  rows across all five UI states; display values live in 22 tested
+  `workspaceHealthHelpers` cases bridging the canonical byte/status/time
+  helpers. Read-only, no new route; lint clean, 4461 tests, build green.
