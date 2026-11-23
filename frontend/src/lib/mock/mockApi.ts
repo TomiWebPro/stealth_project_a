@@ -133,6 +133,11 @@ import {
   validateExtensionCalendarArgs,
 } from "../extensionCalendar";
 import type { ExtensionCalendar, ExtensionCalendarOptions } from "../extensionCalendar";
+import {
+  deriveExtensionDomainOverview,
+  validateExtensionDomainOverviewArgs,
+} from "../extensionDomainOverview";
+import type { ExtensionDomainOverviewOptions } from "../extensionDomainOverview";
 import { deriveExtensionFeed, extensionId, validateExtensionFeedArgs } from "../extensionFeed";
 import type { ExtensionFeedOptions } from "../extensionFeed";
 import { deriveExtensionOverview } from "../extensionOverview";
@@ -414,6 +419,7 @@ import type {
   EventOverview,
   EventStats,
   Extension,
+  ExtensionDomainOverview,
   ExtensionFeed,
   ExtensionOverview,
   ExtensionStats,
@@ -561,12 +567,12 @@ function delay<T>(value: T): Promise<T> {
  * state so mock mode exercises the same error paths as live mode; `"*"` fails
  * every guarded query. Guarded domains: `home`, `dashboard`, `activity`,
  * `activityCalendar`, `activityStats`, `activityDomainOverview`, `activityOverview`, `jobStats`, `jobDomainOverview`,
- * `assetStats`, `assetFeed`, `assetDomainOverview`, `assetCalendar`, `conversationStats`, `conversationDomainOverview`, `projectStats`, `projectDomainOverview`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `providerDomainOverview`, `extensionStats`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
+ * `assetStats`, `assetFeed`, `assetDomainOverview`, `assetCalendar`, `conversationStats`, `conversationDomainOverview`, `projectStats`, `projectDomainOverview`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `providerDomainOverview`, `extensionStats`, `extensionDomainOverview`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -1187,6 +1193,22 @@ export async function fetchExtensionFeed(
   failIfEnabled("extensionFeed");
   validateExtensionFeedArgs(options);
   return delay(deriveExtensionFeed(EXTENSIONS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative extension-fleet dashboard snapshot (C521 follow-up) derived from
+ * the same extension seeds as the live `/extensions/overview` endpoint. The whole-
+ * scope counts/breakdowns come from `/extensions/stats` and only the deterministic
+ * `extensions` page from `/extensions/feed`, so the three views cannot drift.
+ * Router-style 422 validation (type / status / limit) and the injectable
+ * `"extensionDomainOverview"` failure domain keep error/empty states at parity.
+ */
+export async function fetchExtensionDomainOverview(
+  options?: ExtensionDomainOverviewOptions,
+): Promise<ExtensionDomainOverview> {
+  failIfEnabled("extensionDomainOverview");
+  validateExtensionDomainOverviewArgs(options);
+  return delay(deriveExtensionDomainOverview(EXTENSIONS, REFERENCE_NOW, options));
 }
 
 /**

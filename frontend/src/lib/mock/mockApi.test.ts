@@ -73,6 +73,8 @@ import {
   fetchEventStats,
   fetchExtension,
   fetchExtensions,
+  fetchExtensionDomainOverview,
+  fetchExtensionFeed,
   fetchExtensionOverview,
   fetchExtensionStats,
   fetchHomeSummary,
@@ -5698,6 +5700,80 @@ describe("fetchProviderDomainOverview (C517 follow-up)", () => {
 
     setMockFailure("providerDomainOverview");
     await expect(fetchProviderDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("fetchExtensionDomainOverview (C521 follow-up)", () => {
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchExtensionDomainOverview();
+    const stats = await fetchExtensionStats();
+    const feed = await fetchExtensionFeed();
+
+    expect(overview.counts).toEqual({
+      total_registered: stats.total_registered,
+      total_installed: stats.total_installed,
+      enabled: stats.enabled,
+      signed: stats.signed,
+      verified: stats.verified,
+      total_permissions: stats.total_permissions,
+      unique_permissions: stats.unique_permissions,
+      total_capabilities: stats.total_capabilities,
+    });
+    expect(overview.by_type).toEqual(stats.by_type);
+    expect(overview.by_status).toEqual(stats.by_status);
+    expect(overview.by_permission).toEqual(stats.by_permission);
+    expect(overview.extensions).toEqual(feed.items);
+    expect(overview.counts.total_registered).toBeGreaterThan(0);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("narrows the whole snapshot by both filters and bounds only the extension page", async () => {
+    const scoped = await fetchExtensionDomainOverview({ type: "ui", status: "enabled" });
+    const scopedStats = await fetchExtensionStats({ type: "ui", status: "enabled" });
+    expect(scoped.counts.total_registered).toBe(scopedStats.total_registered);
+    expect(scoped.counts.total_installed).toBe(scopedStats.total_installed);
+    expect(scoped.extensions).toEqual(
+      (await fetchExtensionFeed({ type: "ui", status: "enabled" })).items,
+    );
+
+    const whole = await fetchExtensionDomainOverview();
+    const limited = await fetchExtensionDomainOverview({ limit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_type).toEqual(whole.by_type);
+    expect(limited.by_status).toEqual(whole.by_status);
+    expect(limited.by_permission).toEqual(whole.by_permission);
+    expect(limited.extensions).toEqual(whole.extensions?.slice(0, 1));
+
+    const empty = await fetchExtensionDomainOverview({
+      type: "runtime",
+      status: "update_available",
+    });
+    expect(empty.counts.total_registered).toBe(0);
+    expect(empty.counts.total_installed).toBe(0);
+    expect(empty.extensions).toEqual([]);
+  });
+
+  it("mirrors router validation and the injectable failure domain", async () => {
+    await expect(fetchExtensionDomainOverview({ type: "mystery" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchExtensionDomainOverview({ status: "bogus" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    for (const limit of [0, 201]) {
+      await expect(fetchExtensionDomainOverview({ limit })).rejects.toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+
+    setMockFailure("extensionDomainOverview");
+    await expect(fetchExtensionDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

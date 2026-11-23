@@ -941,6 +941,19 @@ describe("queryKeys", () => {
     ).toEqual(["provider-domain-overview", "overview", "cloud", "degraded", 5]);
   });
 
+  it("scopes the extension domain overview key by type, status and limit", () => {
+    expect(queryKeys.extensionDomainOverview.overview()).toEqual([
+      "extension-domain-overview",
+      "overview",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.extensionDomainOverview.overview({ type: "ui", status: "enabled", limit: 5 }),
+    ).toEqual(["extension-domain-overview", "overview", "ui", "enabled", 5]);
+  });
+
   it("scopes the extension stats key by type and status", () => {
     expect(queryKeys.extensionStats.summary()).toEqual([
       "extension-stats",

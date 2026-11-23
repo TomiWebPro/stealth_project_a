@@ -117,6 +117,11 @@ import {
   validateExtensionCalendarArgs,
 } from "./extensionCalendar";
 import type { ExtensionCalendarOptions } from "./extensionCalendar";
+import {
+  deriveExtensionDomainOverview,
+  validateExtensionDomainOverviewArgs,
+} from "./extensionDomainOverview";
+import type { ExtensionDomainOverviewOptions } from "./extensionDomainOverview";
 import { deriveExtensionFeed, extensionId as computeExtensionId, validateExtensionFeedArgs } from "./extensionFeed";
 import type { ExtensionFeedOptions } from "./extensionFeed";
 import { deriveExtensionOverview } from "./extensionOverview";
@@ -3917,6 +3922,32 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     return deriveExtensionFeed(EXTENSIONS, REFERENCE_NOW, options);
   }
+  // Authoritative extension-domain overview combines the stats + feed projections
+  // over the same extension store. Mirror the router's 422 validation (type /
+  // status / limit) so live and mock agree; this must precede the dynamic
+  // /extensions/{id} detail branch below.
+  if (path === "/extensions/overview") {
+    const typeRaw = params.get("type");
+    const statusRaw = params.get("status");
+    const limitRaw = params.get("limit");
+    const options: ExtensionDomainOverviewOptions = {
+      ...(typeRaw !== null ? { type: typeRaw as ExtensionDomainOverviewOptions["type"] } : {}),
+      ...(statusRaw !== null ? { status: statusRaw as ExtensionDomainOverviewOptions["status"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateExtensionDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveExtensionDomainOverview(EXTENSIONS, REFERENCE_NOW, options);
+  }
   if (path === "/extensions/calendar") {
     const typeRaw = params.get("type");
     const statusRaw = params.get("status");
@@ -4299,6 +4330,12 @@ describe("live vs mock transport parity", () => {
         "getExtensionFeed filtered and limited",
         (api) => api.getExtensionFeed({ type: "ui", status: "disabled", limit: 1 }),
       ],
+      ["getExtensionDomainOverview", (api) => api.getExtensionDomainOverview()],
+      [
+        "getExtensionDomainOverview filtered",
+        (api) => api.getExtensionDomainOverview({ type: "ui", status: "enabled" }),
+      ],
+      ["getExtensionDomainOverview limited", (api) => api.getExtensionDomainOverview({ limit: 2 })],
       ["getExtensionCalendar", (api) => api.getExtensionCalendar()],
       ["getExtensionCalendar scoped", (api) => api.getExtensionCalendar({ type: "provider" })],
       [
@@ -7216,6 +7253,26 @@ describe("live vs mock transport parity", () => {
     expect(mockProviderDomainLimit422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveProviderDomainLimit422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // Both narrow the extension-domain snapshot identically to stats/feed and
+    // reject invalid filters/page bounds with the same 422 envelope.
+    expect(
+      await live.getExtensionDomainOverview({ type: "ui", status: "enabled" }),
+    ).toEqual(
+      await mockApiClient.getExtensionDomainOverview({ type: "ui", status: "enabled" }),
+    );
+    const [mockExtensionDomainType422, liveExtensionDomainType422] = await Promise.all([
+      mockApiClient.getExtensionDomainOverview({ type: "mystery" as never }).catch((cause) => cause),
+      live.getExtensionDomainOverview({ type: "mystery" as never }).catch((cause) => cause),
+    ]);
+    expect(mockExtensionDomainType422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveExtensionDomainType422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockExtensionDomainLimit422, liveExtensionDomainLimit422] = await Promise.all([
+      mockApiClient.getExtensionDomainOverview({ limit: 201 }).catch((cause) => cause),
+      live.getExtensionDomainOverview({ limit: 201 }).catch((cause) => cause),
+    ]);
+    expect(mockExtensionDomainLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveExtensionDomainLimit422).toMatchObject({ status: 422, code: "validation_error" });
+
     // Both narrow the capability feed to an empty page and reject invalid
     // filters and page bounds with the same 422 envelope.
     expect(
@@ -7797,6 +7854,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getProviderDomainOverview).toBe("function");
     expect(typeof typed.getExtensionStats).toBe("function");
     expect(typeof typed.getExtensionFeed).toBe("function");
+    expect(typeof typed.getExtensionDomainOverview).toBe("function");
     expect(typeof typed.getExtensionCalendar).toBe("function");
     expect(typeof typed.getExtensionOverview).toBe("function");
     expect(typeof typed.getOrganizationFeed).toBe("function");

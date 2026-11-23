@@ -35,6 +35,7 @@ import type { EventFeedOptions } from "./eventFeed";
 import type { EventOverviewOptions } from "./eventOverview";
 import type { EventStatsOptions } from "./eventStats";
 import type { ExtensionCalendarOptions } from "./extensionCalendar";
+import type { ExtensionDomainOverviewOptions } from "./extensionDomainOverview";
 import type { ExtensionFeedOptions } from "./extensionFeed";
 import type { ExtensionStatsOptions } from "./extensionStats";
 import type { ExportRow } from "./exports";
@@ -163,6 +164,7 @@ import type {
   EventStats,
   Extension,
   ExtensionCalendar,
+  ExtensionDomainOverview,
   ExtensionFeed,
   ExtensionOverview,
   ExtensionStats,
@@ -455,6 +457,14 @@ export interface ApiClient {
   getExtensionStats(options?: ExtensionStatsOptions): Promise<ExtensionStats>;
   /** Newest-first authoritative extension installation feed derived by `/extensions/feed`, optionally filtered/limited (C173). */
   getExtensionFeed(options?: ExtensionFeedOptions): Promise<ExtensionFeed>;
+  /**
+   * Authoritative extension-fleet dashboard snapshot from `/extensions/overview`:
+   * whole-scope stats-shared totals/breakdowns plus a bounded deterministic
+   * extension page, optionally filtered (C521).
+   */
+  getExtensionDomainOverview(
+    options?: ExtensionDomainOverviewOptions,
+  ): Promise<ExtensionDomainOverview>;
   /**
    * Authoritative extension-installation calendar from `/extensions/calendar`, a
    * newest-first page of active UTC days optionally scoped by type/status (C442).
@@ -1009,6 +1019,7 @@ export const mockApiClient: ApiClient = {
   getProviderDomainOverview: mockApi.fetchProviderDomainOverview,
   getExtensionStats: mockApi.fetchExtensionStats,
   getExtensionFeed: mockApi.fetchExtensionFeed,
+  getExtensionDomainOverview: mockApi.fetchExtensionDomainOverview,
   getExtensionCalendar: mockApi.fetchExtensionCalendar,
   getExtensionOverview: mockApi.fetchExtensionOverview,
   getOrganizationFeed: mockApi.fetchOrganizationFeed,

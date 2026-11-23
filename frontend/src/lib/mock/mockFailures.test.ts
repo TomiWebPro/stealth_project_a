@@ -69,6 +69,7 @@ import {
   fetchEventStats,
   fetchExtension,
   fetchExtensionCalendar,
+  fetchExtensionDomainOverview,
   fetchExtensionFeed,
   fetchExtensionOverview,
   fetchExtensions,
@@ -253,6 +254,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchProviderStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProviderDomainOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchExtensionStats()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchExtensionDomainOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOperationStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOperationExecutionStats("text-to-image")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOperationJobFeed("lora-train")).rejects.toBeInstanceOf(ApiError);
@@ -1007,6 +1009,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchProviderDomainOverview()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the extension domain overview domain", async () => {
+    setMockFailure("extensionDomainOverview");
+
+    await expect(fetchExtensionDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchExtensionDomainOverview()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the activity overview domain", async () => {
@@ -1774,6 +1788,7 @@ describe("mock error-state fakes", () => {
         ["membershipStats", () => fetchMembershipStats()],
         ["membershipCalendar", () => fetchMembershipCalendar()],
         ["extensionStats", () => fetchExtensionStats()],
+        ["extensionDomainOverview", () => fetchExtensionDomainOverview()],
         ["extensionCalendar", () => fetchExtensionCalendar()],
         ["operations", () => fetchOperations()],
         ["capabilities", () => fetchCapabilities()],

@@ -36,6 +36,7 @@ import type { EventFeedOptions } from "./eventFeed";
 import type { EventOverviewOptions } from "./eventOverview";
 import type { EventStatsOptions } from "./eventStats";
 import type { ExtensionCalendarOptions } from "./extensionCalendar";
+import type { ExtensionDomainOverviewOptions } from "./extensionDomainOverview";
 import type { ExtensionFeedOptions } from "./extensionFeed";
 import type { ExtensionStatsOptions } from "./extensionStats";
 import type { ImpactOptions } from "./impact";
@@ -445,6 +446,16 @@ export const queryKeys = {
         "provider-domain-overview",
         "overview",
         options.location ?? "all",
+        options.status ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  extensionDomainOverview: {
+    overview: (options: ExtensionDomainOverviewOptions = {}) =>
+      [
+        "extension-domain-overview",
+        "overview",
+        options.type ?? "all",
         options.status ?? "all",
         options.limit ?? "all",
       ] as const,

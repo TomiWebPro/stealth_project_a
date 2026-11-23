@@ -7501,6 +7501,77 @@ describe("createHttpApiClient provider-domain overview (C517)", () => {
   });
 });
 
+describe("createHttpApiClient extension-domain overview (C521)", () => {
+  const overview = {
+    counts: {
+      total_registered: 3,
+      total_installed: 2,
+      enabled: 1,
+      signed: 2,
+      verified: 1,
+      total_permissions: 4,
+      unique_permissions: 3,
+      total_capabilities: 2,
+    },
+    by_type: [{ type: "ui", count: 1 }],
+    by_status: [{ status: "enabled", count: 1 }],
+    by_permission: [{ permission: "assets.read", extensions: 2 }],
+    extensions: [
+      {
+        extension_id: "f9c71eba-e91c-5724-ad4e-367cfdb0ad80",
+        manifest_id: "comfyui-local-adapter",
+        name: "ComfyUI Local Adapter",
+        version: "1.0.0",
+        publisher: "Studio Core",
+        type: "provider",
+        status: "enabled",
+        signed: true,
+        verified: false,
+        installed_at: "2026-03-18T10:30:00.000Z",
+      },
+    ],
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /extensions/overview with filters and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/extensions/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getExtensionDomainOverview({ type: "provider", status: "enabled", limit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/extensions/overview`);
+    expect(url.searchParams.get("type")).toBe("provider");
+    expect(url.searchParams.get("status")).toBe("enabled");
+    expect(url.searchParams.get("limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/extensions/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getExtensionDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid extension type." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getExtensionDomainOverview({ type: "mystery" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid extension type.",
+    });
+  });
+});
+
 describe("createHttpApiClient tag-domain overview (C509)", () => {
   const project = "22222222-2222-4222-8222-222222222222";
   const overview = {

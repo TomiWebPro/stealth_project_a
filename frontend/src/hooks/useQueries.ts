@@ -43,6 +43,7 @@ import type { EventFeedOptions } from "../lib/eventFeed";
 import type { EventOverviewOptions } from "../lib/eventOverview";
 import type { EventStatsOptions } from "../lib/eventStats";
 import type { ExtensionCalendarOptions } from "../lib/extensionCalendar";
+import type { ExtensionDomainOverviewOptions } from "../lib/extensionDomainOverview";
 import type { ExtensionFeedOptions } from "../lib/extensionFeed";
 import type { ExtensionStatsOptions } from "../lib/extensionStats";
 import type { HomeSummary } from "../lib/homeSummary";
@@ -165,6 +166,7 @@ import type {
   EventStats,
   Extension,
   ExtensionCalendar,
+  ExtensionDomainOverview,
   ExtensionFeed,
   ExtensionOverview,
   ExtensionStats,
@@ -723,6 +725,17 @@ export function useExtensionFeed(
   return useQuery({
     queryKey: queryKeys.extensionFeed.feed(options),
     queryFn: () => api.getExtensionFeed(options),
+  });
+}
+
+/** Authoritative extension-fleet dashboard snapshot from `/extensions/overview`, optionally filtered (C521). */
+export function useExtensionDomainOverview(
+  options?: ExtensionDomainOverviewOptions,
+): UseQueryResult<ExtensionDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.extensionDomainOverview.overview(options),
+    queryFn: () => api.getExtensionDomainOverview(options),
   });
 }
 

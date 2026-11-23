@@ -100,6 +100,8 @@ export type {
   Extension,
   ExtensionCalendar,
   ExtensionCalendarDay,
+  ExtensionDomainOverview,
+  ExtensionDomainOverviewCounts,
   ExtensionFeed,
   ExtensionFeedItem,
   ExtensionOverview,
