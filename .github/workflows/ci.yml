@@ -15463,6 +15463,183 @@ jobs:
                     and bool(udovlbadbody.get("error", {}).get("request_id")),
                     udov_bad_res.text)
 
+          # Authoritative retry-domain overview (C552/C554) is the newest /api/v1
+          # URL the live client calls (getRetryDomainOverview):
+          # GET /retries/overview?project_id=&recent_limit= combines the whole-scope
+          # /retries/stats retry/job totals + zero-filled status/per-project
+          # breakdowns and newest-retry recency with a bounded newest-first
+          # /retries/feed page over the same authoritative JOB_RETRIES ledger (no
+          # second index; stats/feed/overview cannot drift). Reuse the on-demand job
+          # cancelled/retried by the retry-feed probe so the derived snapshot has
+          # real counts and a non-empty recent page. Only `recent_retries` is bounded
+          # by `recent_limit`; counts, breakdowns and recency stay whole-scope.
+          # Probe the full snapshot shape, stats/feed agreement, newest-first page
+          # order, the page-only limit bound, the project_id scope, the request-id
+          # header and the shared 404/422 envelopes, keeping CI aligned with the
+          # exact /api/v1 URLs the VITE_API_MODE=live client calls as the repo grows.
+          rdov_res = httpx.get(f"{base}/retries/overview", timeout=5)
+          rdov_body = rdov_res.json() if rdov_res.status_code == 200 else {}
+          check("retries/overview 200 snapshot shape",
+                rdov_res.status_code == 200 and all(
+                    k in rdov_body for k in ("counts", "by_status", "by_project",
+                                             "recent_retries", "newest_retry_at",
+                                             "generated_at")),
+                rdov_res.text)
+          check("retries/overview counts shape",
+                rdov_res.status_code == 200
+                and isinstance(rdov_body.get("counts"), dict)
+                and all(isinstance(rdov_body["counts"].get(k), int)
+                        for k in ("total_retries", "total_jobs"))
+                and rdov_body["counts"].get("total_retries", 0) >= 1
+                and rdov_body["counts"].get("total_jobs", 0) >= 1,
+                rdov_res.text)
+          check("retries/overview breakdown + page shapes",
+                rdov_res.status_code == 200
+                and isinstance(rdov_body.get("by_status"), list)
+                and all(isinstance(s, dict) and isinstance(s.get("status"), str)
+                        and isinstance(s.get("jobs"), int)
+                        for s in rdov_body["by_status"])
+                and {s.get("status") for s in rdov_body["by_status"]} >= {
+                    "queued", "running", "succeeded", "failed", "canceled"}
+                and isinstance(rdov_body.get("by_project"), list)
+                and all(isinstance(p, dict) and isinstance(p.get("project_id"), str)
+                        and isinstance(p.get("retries"), int)
+                        and isinstance(p.get("jobs"), int)
+                        for p in rdov_body["by_project"])
+                and isinstance(rdov_body.get("recent_retries"), list)
+                and all(all(k in i for k in (
+                    "job_id", "project_id", "project_name", "operation_id",
+                    "status", "attempt", "retries", "retried_at"))
+                    and isinstance(i.get("job_id"), str)
+                    and isinstance(i.get("retried_at"), str)
+                    and i.get("retries", 0) >= 1
+                    and i.get("attempt", 0) >= 1
+                    for i in rdov_body["recent_retries"]),
+                rdov_res.text)
+          rdov_stats = httpx.get(f"{base}/retries/stats", timeout=5)
+          rdov_stats_body = rdov_stats.json() if rdov_stats.status_code == 200 else {}
+          check("retries/overview stats agreement",
+                rdov_stats.status_code == 200
+                and rdov_body.get("counts") == {
+                    "total_retries": rdov_stats_body.get("total_retries"),
+                    "total_jobs": rdov_stats_body.get("total_jobs")}
+                and rdov_body.get("by_status") == rdov_stats_body.get("by_status")
+                and rdov_body.get("by_project") == rdov_stats_body.get("by_project")
+                and rdov_body.get("newest_retry_at")
+                    == rdov_stats_body.get("newest_retry_at"),
+                rdov_res.text + " | " + rdov_stats.text)
+          rdov_full = httpx.get(
+              f"{base}/retries/overview", params={"recent_limit": 50}, timeout=5)
+          rdov_full_body = rdov_full.json() if rdov_full.status_code == 200 else {}
+          rdov_feed = httpx.get(f"{base}/retries/feed", params={"limit": 50}, timeout=5)
+          rdov_feed_body = rdov_feed.json() if rdov_feed.status_code == 200 else {}
+          check("retries/overview feed agreement + shape",
+                rdov_full.status_code == 200 and rdov_feed.status_code == 200
+                and isinstance(rdov_full_body.get("recent_retries"), list)
+                and len(rdov_full_body.get("recent_retries", [])) >= 1
+                and rdov_full_body.get("recent_retries")
+                    == rdov_feed_body.get("items", [])
+                and rdov_feed_body.get("total", 0)
+                    == rdov_full_body.get("counts", {}).get("total_jobs"),
+                rdov_full.text + " | " + rdov_feed.text)
+          rdov_keys = [(i.get("retried_at"), i.get("job_id"))
+                       for i in rdov_full_body.get("recent_retries", [])]
+          check("retries/overview newest-first order",
+                rdov_full.status_code == 200 and len(rdov_keys) >= 1
+                and rdov_keys == sorted(rdov_keys, reverse=True),
+                rdov_full.text)
+          if retry_job_id:
+              rdov_item = next(
+                  (i for i in rdov_full_body.get("recent_retries", [])
+                   if i.get("job_id") == retry_job_id), None)
+              check("retries/overview derived retried job",
+                    rdov_full.status_code == 200 and rdov_item is not None
+                    and rdov_item.get("retries", 0) >= 1
+                    and rdov_item.get("operation_id") == "text-to-image"
+                    and rdov_item.get("project_id") == project_id,
+                    rdov_full.text)
+          else:
+              check("retries/overview derived setup", False,
+                    "could not create a retried job for the overview probe")
+          check("retries/overview request-id header",
+                "x-request-id" in {k.lower() for k in rdov_res.headers},
+                str(dict(rdov_res.headers)))
+          rdov_limited = httpx.get(
+              f"{base}/retries/overview", params={"recent_limit": 1}, timeout=5)
+          rdov_limited_body = (rdov_limited.json()
+                               if rdov_limited.status_code == 200 else {})
+          check("retries/overview recent_limit bounds page only",
+                rdov_limited.status_code == 200
+                and len(rdov_limited_body.get("recent_retries", [])) == 1
+                and rdov_limited_body.get("counts") == rdov_body.get("counts")
+                and rdov_limited_body.get("by_status") == rdov_body.get("by_status")
+                and rdov_limited_body.get("by_project") == rdov_body.get("by_project")
+                and rdov_limited_body.get("newest_retry_at")
+                    == rdov_body.get("newest_retry_at"),
+                rdov_limited.text)
+          if project_id:
+              rdov_scoped = httpx.get(
+                  f"{base}/retries/overview", params={"project_id": project_id}, timeout=5)
+              rdov_scoped_body = (rdov_scoped.json()
+                                  if rdov_scoped.status_code == 200 else {})
+              rdov_scoped_stats = httpx.get(
+                  f"{base}/retries/stats", params={"project_id": project_id}, timeout=5)
+              rdov_scoped_stats_body = (rdov_scoped_stats.json()
+                                        if rdov_scoped_stats.status_code == 200 else {})
+              rdov_scoped_feed = httpx.get(
+                  f"{base}/retries/feed",
+                  params={"project_id": project_id, "limit": 50}, timeout=5)
+              rdov_scoped_feed_body = (rdov_scoped_feed.json()
+                                       if rdov_scoped_feed.status_code == 200 else {})
+              check("retries/overview project scope 200",
+                    rdov_scoped.status_code == 200
+                    and rdov_scoped_stats.status_code == 200
+                    and rdov_scoped_feed.status_code == 200
+                    and rdov_scoped_body.get("counts", {}).get("total_retries")
+                        == rdov_scoped_stats_body.get("total_retries")
+                    and rdov_scoped_body.get("counts", {}).get("total_jobs")
+                        == rdov_scoped_stats_body.get("total_jobs")
+                    and rdov_scoped_body.get("by_status")
+                        == rdov_scoped_stats_body.get("by_status")
+                    and rdov_scoped_body.get("by_project")
+                        == rdov_scoped_stats_body.get("by_project")
+                    and all(i.get("project_id") == project_id
+                            for i in rdov_scoped_body.get("recent_retries", []))
+                    and rdov_scoped_body.get("recent_retries")
+                        == rdov_scoped_feed_body.get("items", []),
+                    rdov_scoped.text + " | " + rdov_scoped_stats.text
+                    + " | " + rdov_scoped_feed.text)
+          else:
+              check("retries/overview project scope setup", False,
+                    "could not obtain a project id")
+          rdov_missing = httpx.get(
+              f"{base}/retries/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          rdov404body = rdov_missing.json() if rdov_missing.status_code == 404 else {}
+          check("retries/overview 404 shared envelope",
+                rdov_missing.status_code == 404
+                and rdov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(rdov404body.get("error", {}).get("request_id")),
+                rdov_missing.text)
+          rdov_bad_id = httpx.get(
+              f"{base}/retries/overview", params={"project_id": "not-a-uuid"}, timeout=5)
+          rdovbidbody = rdov_bad_id.json() if rdov_bad_id.status_code == 422 else {}
+          check("retries/overview 422 malformed id envelope",
+                rdov_bad_id.status_code == 422
+                and rdovbidbody.get("error", {}).get("code") == "validation_error"
+                and bool(rdovbidbody.get("error", {}).get("request_id")),
+                rdov_bad_id.text)
+          for rdov_bad_limit in (0, 51):
+              rdov_bad_res = httpx.get(
+                  f"{base}/retries/overview",
+                  params={"recent_limit": rdov_bad_limit}, timeout=5)
+              rdovlbadbody = rdov_bad_res.json() if rdov_bad_res.status_code == 422 else {}
+              check(f"retries/overview 422 invalid recent_limit {rdov_bad_limit} envelope",
+                    rdov_bad_res.status_code == 422
+                    and rdovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(rdovlbadbody.get("error", {}).get("request_id")),
+                    rdov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
