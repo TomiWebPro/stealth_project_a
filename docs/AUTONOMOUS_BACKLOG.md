@@ -11295,3 +11295,36 @@ this file is the execution checklist.
   and every display value lives in tested `workspaceJobBoardHelpers` cases
   reusing the canonical job status/operation labels and tones. Resolves the C595
   screens follow-up; no new route was added. Lint clean, 4610 tests, build green.
+
+- [x] C598 (mocks) Wire the authoritative workspace conversation board API (C597
+  follow-up) end to end: expose `getWorkspaceConversationBoard` /
+  `useWorkspaceConversationBoard` atomically across mockApi (newest-first
+  `(updated_at, id)` derivation over the conversation/message/project seeds with
+  each row composed from the canonical single-conversation overview so it cannot
+  drift from `/conversations/{id}/overview`, last-message-role filtering and a
+  zero-filled canonical `by_role` bucket with no bucket for empty conversations,
+  whole-scope `total` before the `limit` page, router-style 422 for an invalid
+  role / malformed project id / out-of-range limit, unknown-project 404 and an
+  injectable `workspaceConversations` failure), the stable `ApiClient` facade,
+  live `httpApiClient` (`GET /workspace/conversations?role=&project_id=&limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/workspaceConversations`
+  derivation/validation helper and populated/empty/error tests; parity guard
+  extended to both transports and the mock failure guard covers the new domain.
+  My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C598 was added under the Never-empty well.
+  ✅ 2026-11-24 — `cf67e8c`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `cf67e8c` — C598 (mocks): wired the authoritative workspace
+  conversation board (`GET /api/v1/workspace/conversations?role=&project_id=&limit=`,
+  C597 backend follow-up) end to end. Added `lib/workspaceConversations` with
+  canonical last-message-role resolution and per-row composition from
+  `deriveConversationOverview` (`recentLimit: 0`), zero-filled `by_role` buckets
+  and router-style 422/404 validation; a `fetchWorkspaceConversationBoard` mock
+  with the `workspaceConversations` failure domain, joined "Unknown project"
+  fallback and deterministic newest-first ordering; and the `getWorkspaceConversationBoard`
+  method + `useWorkspaceConversationBoard` hook across mockApi, `ApiClient`,
+  `httpApiClient`, `queryKeys` and `useQueries`. Extended the live-vs-mock parity
+  guard (populated/filtered/paged/404/422 + query-surface check) and the injectable
+  failure test. All three checks green: lint clean, 4623 tests, build OK. Resolves
+  the C597 mocks-transport follow-up; screens/CI wiring remains for those agents.
