@@ -10184,3 +10184,38 @@ this file is the execution checklist.
   with request-id. Exact embedded script verified against a real ASGI server (1654
   checks OK, 14 new) with YAML parse + actionlint clean. Resolves the C558 CI
   live-smoke follow-up; screens rendering remains a screens follow-up.
+
+- [x] C560 (backend) Authoritative message-domain overview API:
+  `GET /api/v1/messages/overview?conversation_id=&project_id=&role=&recent_limit=`
+  derives a compact message dashboard from the same two authoritative projections
+  `/messages/stats` aggregates and `/messages/feed` pages read (no second index;
+  views cannot drift) — whole-scope message/conversation/project/attachment totals,
+  zero-filled canonical role/status breakdowns, biggest-first per-conversation
+  activity, total-attachment and average-content-length signals plus newest-message
+  recency from `MessageStatsRepository.stats`, combined with a bounded newest-first
+  `(created_at, message_id)` `recent_messages` page from `MessageFeedRepository.feed`;
+  orphan messages are excluded and all three filters narrow both source views
+  identically (unknown conversation/project → shared 404 `conversation_not_found` /
+  `project_not_found`, malformed id / invalid role / out-of-range `recent_limit` →
+  shared 422), the literal path is mounted beside the other message aggregates, and
+  only `recent_messages` is paged. `MessageDomainOverview`/
+  `MessageDomainOverviewCounts` mirrored in
+  `frontend/src/types/messageDomainOverview.ts` + exported from the types index,
+  README endpoint list synced, 8 tests × 2 storage backends green (16 new; 2585
+  passed, contract parity + route-surface guard + frontend tsc clean). Mocks
+  transport, screens rendering and CI live-smoke probe are follow-ups. My owned
+  backend column had no unchecked items (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C560 was added under the Never-empty well.
+  ✅ 2026-11-23 — `edb3148`
+
+- 2026-11-23 — `edb3148` — C560 (backend): added authoritative
+  `GET /api/v1/messages/overview?conversation_id=&project_id=&role=&recent_limit=`
+  combining stats-shared whole-scope message totals/zero-filled role+status
+  breakdowns/per-conversation activity/attachment+average signals/newest recency
+  with a bounded newest-first message page from the same message/conversation/project
+  stores (orphans excluded); added Pydantic contracts, a TS mirror, full
+  DI/router/README wiring and 8 success/failure tests (stats+feed agreement, empty
+  store, three scopes, page bound, live derivation + orphan exclusion, literal route,
+  recency, 404/422 envelopes) on memory+sqlite. Full suite 2585 passed, contract
+  parity + route-surface guard + tsc clean. Mocks transport, screens rendering and
+  CI live-smoke probe are follow-ups for those agents.
