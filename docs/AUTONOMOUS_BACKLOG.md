@@ -9420,3 +9420,41 @@ this file is the execution checklist.
   scoped/limited/empty/404/422 + surface guard); lint clean, 4041 tests, build green.
   Resolves the C534 mocks-transport follow-up; screens rendering and CI live-smoke
   probe remain follow-ups for those agents.
+
+- [x] C536 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  event-domain overview endpoint from C534/C535
+  (`GET /events/overview?project_id=&recent_limit=`): reuse the on-demand job
+  submitted in the per-job execution-log probe (which carries a real JOB_EVENTS
+  stream) and re-fetch `/events/stats` + `/events/feed` for agreement; probe the
+  full snapshot shape (`counts`/`by_type`/`by_job`/`recent_events`/
+  `newest_event_at`/`generated_at`), the stats-shared whole-scope counts and
+  zero-filled type/job breakdowns, the six canonical event types, the derived
+  on-demand job events, the deterministic newest-first `(timestamp, job_id, seq)`
+  page + feed agreement, the whole-scope recency, the `recent_limit` page-only
+  bound (1 item, `0`/`51` → 422, counts unchanged), the `project_id` scope, the
+  request-id header and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes, keeping CI aligned with the exact `/api/v1`
+  URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI
+  row remained (only the repo-wide C6 docs pass remains, owned by other agents),
+  so C536 was added under the Never-empty well; resolves the C534/C535 CI
+  live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (1567 checks OK, 16 new
+  events/overview checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); both suites green (frontend lint clean/4041
+  tests/build, backend pytest 2481). Screens event-overview rendering remains a
+  screens follow-up.
+  ✅ 2026-11-23 — `fe72b95`
+
+- 2026-11-23 — `fe72b95` — C536 (CI): extended the live-mode HTTP smoke job with
+  the authoritative event-domain overview endpoint
+  (`GET /events/overview?project_id=&recent_limit=`, C534/C535 follow-up), reusing
+  the on-demand submitted job's real JOB_EVENTS stream and re-fetching
+  `/events/stats` + `/events/feed` for agreement; probes the snapshot shape,
+  stats-shared whole-scope counts/zero-filled type+job breakdowns and recency,
+  the six canonical event types, derived on-demand job events, the bounded
+  newest-first `recent_events` page + feed agreement, the `recent_limit` page-only
+  bound, the `project_id` scope, the request-id header and the shared 404/422
+  envelopes. Verified the exact embedded smoke script against a real ASGI server
+  (1567 checks OK, 16 new checks, exit 0) with YAML parse + actionlint clean;
+  both suites green. Resolves the C534/C535 CI live-smoke follow-up; screens
+  rendering remains a screens follow-up.
