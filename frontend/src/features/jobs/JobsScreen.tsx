@@ -7,6 +7,7 @@ import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { EmptyState, Skeleton } from "../../ui/Feedback";
 import { EventCalendarPanel } from "./EventCalendarPanel";
+import { EventDomainOverviewPanel } from "./EventDomainOverviewPanel";
 import { EventFeedPanel } from "./EventFeedPanel";
 import { EventOverviewPanel } from "./EventOverviewPanel";
 import { EventStatsPanel } from "./EventStatsPanel";
@@ -154,6 +155,11 @@ export function JobsScreen() {
       <EventStatsPanel
         title="Global job event stats"
         description="Authoritative workspace-wide status, progress and result event metrics."
+      />
+
+      <EventDomainOverviewPanel
+        title="Global event overview dashboard"
+        description="Authoritative workspace-wide event counts, zero-filled breakdowns and newest events."
       />
 
       <EventCalendarPanel
