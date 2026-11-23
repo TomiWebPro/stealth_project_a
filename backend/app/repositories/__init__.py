@@ -150,6 +150,7 @@ from .version_overview import VersionOverviewRepository
 from .version_domain_overview import VersionDomainOverviewRepository
 from .timeline import TimelineRepository
 from .timeline_stats import TimelineStatsRepository
+from .timeline_domain_overview import TimelineDomainOverviewRepository
 from .timeline_overview import TimelineOverviewRepository
 from .timeline_calendar import TimelineCalendarRepository
 
@@ -299,6 +300,7 @@ class Repositories:
     version_domain_overview: VersionDomainOverviewRepository
     timeline: TimelineRepository
     timeline_stats: TimelineStatsRepository
+    timeline_domain_overview: TimelineDomainOverviewRepository
     timeline_overview: TimelineOverviewRepository
     timeline_calendar: TimelineCalendarRepository
 
@@ -517,6 +519,9 @@ class Repositories:
         )
         timeline = TimelineRepository(store, projects, clock=clock)
         timeline_stats = TimelineStatsRepository(timeline, clock=clock)
+        timeline_domain_overview = TimelineDomainOverviewRepository(
+            timeline_stats, timeline, clock=clock
+        )
         timeline_overview = TimelineOverviewRepository(store, timeline, clock=clock)
         timeline_calendar = TimelineCalendarRepository(timeline, clock=clock)
         return cls(
@@ -663,6 +668,7 @@ class Repositories:
             version_domain_overview=version_domain_overview,
             timeline=timeline,
             timeline_stats=timeline_stats,
+            timeline_domain_overview=timeline_domain_overview,
             timeline_calendar=timeline_calendar,
             timeline_overview=timeline_overview,
         )

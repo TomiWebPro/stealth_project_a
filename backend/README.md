@@ -93,7 +93,13 @@ All paths are prefixed with `/api/v1`.
   calendar (newest-first page of active UTC days, each with a zero-filled per-kind
   breakdown, whole-scope day/entry totals and newest-entry recency) derived from
   the same stream; optional project scope with shared 404 `project_not_found` /
-  422 `validation_error` envelopes and the request-id header
+  422 `validation_error` envelopes and the request-id header;
+  `GET /timeline/overview?project_id=&kind=&recent_limit=` — timeline dashboard
+  snapshot combining the stats-shared whole-scope counts, zero-filled kind/project
+  breakdowns and newest-entry recency with a bounded newest-first `recent_entries`
+  page from the feed (only the page is narrowed by `kind`/`recent_limit`);
+  optional project scope with shared 404 `project_not_found` / 422
+  `validation_error` envelopes and the request-id header
 - **Projects:** `GET|POST /projects`, `GET|PATCH|DELETE /projects/{id}`,
   `GET /projects/feed?org_id=&lifecycle=&limit=` — authoritative newest-first
   project feed (org-name join, lifecycle label, whole-scope total before the

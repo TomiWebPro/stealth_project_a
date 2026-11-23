@@ -700,6 +700,10 @@ from .timeline_stats import (
     TimelineProjectCount,
     TimelineStats,
 )
+from .timeline_domain_overview import (
+    TimelineDomainOverview,
+    TimelineDomainOverviewCounts,
+)
 from .timeline_overview import (
     TimelineOverview,
     TimelineOverviewCounts,
@@ -1263,6 +1267,9 @@ __all__ = [
     # unified timeline stats
     "TimelineProjectCount",
     "TimelineStats",
+    # timeline domain overview
+    "TimelineDomainOverview",
+    "TimelineDomainOverviewCounts",
     # single timeline entry overview
     "TimelineOverview",
     "TimelineOverviewCounts",

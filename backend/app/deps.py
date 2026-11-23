@@ -157,6 +157,7 @@ from .repositories.version_overview import VersionOverviewRepository
 from .repositories.version_domain_overview import VersionDomainOverviewRepository
 from .repositories.timeline import TimelineRepository
 from .repositories.timeline_stats import TimelineStatsRepository
+from .repositories.timeline_domain_overview import TimelineDomainOverviewRepository
 from .repositories.timeline_overview import TimelineOverviewRepository
 from .repositories.timeline_calendar import TimelineCalendarRepository
 from .storage.base import DocumentStore
@@ -1102,6 +1103,12 @@ def get_timeline_stats_repository(
     return repositories.timeline_stats
 
 
+def get_timeline_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> TimelineDomainOverviewRepository:
+    return repositories.timeline_domain_overview
+
+
 def get_timeline_overview_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> TimelineOverviewRepository:
@@ -1307,6 +1314,7 @@ __all__ = [
     "get_version_domain_overview_repository",
     "get_timeline_repository",
     "get_timeline_stats_repository",
+    "get_timeline_domain_overview_repository",
     "get_timeline_overview_repository",
     "get_timeline_calendar_repository",
 ]

@@ -151,6 +151,7 @@ from .routers import (
     tag_overview,
     timeline,
     timeline_stats,
+    timeline_domain_overview,
     timeline_overview,
     timeline_calendar,
     tree,
@@ -710,6 +711,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/timeline/stats" is a literal aggregate path; register it beside the
     # timeline feed so the snapshot stays explicit against the stream endpoint.
     app.include_router(timeline_stats.router, prefix=API_PREFIX)
+    # "/timeline/overview" is a literal dashboard snapshot reusing the stats/feed
+    # derivations; register it beside the other timeline aggregates so all three
+    # views cannot drift. Its single segment cannot be captured by "/timeline".
+    app.include_router(timeline_domain_overview.router, prefix=API_PREFIX)
     # "/timeline" is a literal top-level path with no templated sibling; mount
     # it directly to keep the unified cross-domain stream explicit.
     app.include_router(timeline.router, prefix=API_PREFIX)

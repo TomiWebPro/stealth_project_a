@@ -146,5 +146,6 @@ export * from "./versionCalendar";
 export * from "./versionOverview";
 export * from "./timeline";
 export * from "./timelineStats";
+export * from "./timelineDomainOverview";
 export * from "./timelineOverview";
 export * from "./timelineCalendar";
