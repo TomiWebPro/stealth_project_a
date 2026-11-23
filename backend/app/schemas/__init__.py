@@ -253,6 +253,10 @@ from .message_stats import (
     ConversationMessageCount,
     MessageStats,
 )
+from .message_domain_overview import (
+    MessageDomainOverview,
+    MessageDomainOverviewCounts,
+)
 from .message_calendar import (
     MessageCalendar,
     MessageCalendarDay,
@@ -966,6 +970,9 @@ __all__ = [
     "MessageFeedItem",
     "ConversationMessageCount",
     "MessageStats",
+    # message domain overview
+    "MessageDomainOverview",
+    "MessageDomainOverviewCounts",
     # message calendar
     "MessageCalendar",
     "MessageCalendarDay",

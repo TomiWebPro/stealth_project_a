@@ -166,7 +166,14 @@ All paths are prefixed with `/api/v1`.
   average content length and newest-message recency) derived fresh from the
   message/conversation stores (no second index; orphan messages skipped);
   unknown conversation/project → shared 404, malformed id / invalid `role`/`status`
-  → shared 422 envelope
+  → shared 422 envelope;
+  `GET /messages/overview?conversation_id=&project_id=&role=&recent_limit=` — authoritative
+  message-domain dashboard combining the stats-shared whole-scope totals, zero-filled
+  role/status breakdowns, per-conversation activity, attachment/average signals and
+  newest-message recency with a bounded newest-first `recent_messages` page from the
+  message feed (same filters narrowed identically in both source views; only the page
+  is bounded); unknown conversation/project → shared 404, malformed id / invalid
+  `role` / out-of-range `recent_limit` → shared 422 envelope
 - **Assets:** `GET /assets`, `POST /assets/register`,
   `GET|PATCH|DELETE /assets/{id}`,
   `GET|POST /assets/{id}/versions`, `GET /assets/{id}/relationships|lineage|download|content`,

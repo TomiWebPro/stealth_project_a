@@ -29,6 +29,7 @@ export * from "./messageOverview";
 export * from "./messageFeed";
 export * from "./messageCalendar";
 export * from "./messageStats";
+export * from "./messageDomainOverview";
 export * from "./collaborationStats";
 export * from "./collaborationFeed";
 export * from "./collaborationDomainOverview";

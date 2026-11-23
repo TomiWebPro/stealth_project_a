@@ -41,6 +41,7 @@ from .repositories.message_overview import MessageOverviewRepository
 from .repositories.message_feed import MessageFeedRepository
 from .repositories.message_calendar import MessageCalendarRepository
 from .repositories.message_stats import MessageStatsRepository
+from .repositories.message_domain_overview import MessageDomainOverviewRepository
 from .repositories.collaboration_stats import CollaborationStatsRepository
 from .repositories.collaboration_feed import CollaborationFeedRepository
 from .repositories.collaboration_domain_overview import CollaborationDomainOverviewRepository
@@ -372,6 +373,12 @@ def get_message_stats_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> MessageStatsRepository:
     return repositories.message_stats
+
+
+def get_message_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> MessageDomainOverviewRepository:
+    return repositories.message_domain_overview
 
 
 def get_collaboration_stats_repository(
@@ -1175,6 +1182,7 @@ __all__ = [
     "get_message_feed_repository",
     "get_message_calendar_repository",
     "get_message_stats_repository",
+    "get_message_domain_overview_repository",
     "get_dashboard_repository",
     "get_event_feed_repository",
     "get_event_calendar_repository",
