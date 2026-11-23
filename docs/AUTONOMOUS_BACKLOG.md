@@ -10984,3 +10984,37 @@ this file is the execution checklist.
   validation and an injectable `workspaceProjects` failure domain. Resolves the
   C585 mocks-transport follow-up; screens rendering and CI live-smoke probe
   remain follow-ups for those agents. Lint clean, 4507 tests, build green.
+
+- [x] C588 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace project board endpoint from C585/C587
+  (`GET /api/v1/workspace/projects?status=&limit=`): reuse the on-demand project
+  so the derived page has a real row, then probe the snapshot shape
+  (`projects`/`total`/`by_lifecycle`/`generated_at`), row shapes with the seven
+  cross-domain count buckets and the canonical active/archived lifecycle, the
+  zero-filled lifecycle breakdown + whole-scope counters (bucket sum == total),
+  cross-endpoint agreement with `/projects/{id}/overview` and
+  `/workspace/health?project_id=` (so each row cannot drift from the
+  single-project views), newest-first `(created_at, id)` ordering, the `status`
+  filter, the `limit` page bound (counters unchanged), the request-id header and
+  the shared 422 `validation_error` envelopes (invalid status + invalid limit),
+  keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live`
+  client calls as the repo grows. No unchecked CI row remained, so C588 was
+  added under the Never-empty well; resolves the C587 CI live-smoke follow-up.
+  Verified the exact embedded smoke script against a real ASGI server on a
+  dynamically chosen free port (1755 checks OK) with YAML parse + actionlint
+  v1.7.12 (`-shellcheck=`); frontend lint/4507 tests/build green and backend
+  pytest (2681) green.
+  ✅ 2026-11-23 — `814206e`
+  Screens workspace-project-board rendering remains a screens follow-up.
+
+- 2026-11-23 — `814206e` — C588 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace project board
+  (`GET /workspace/projects?status=&limit=`, C585 backend / C587 mocks
+  follow-up) — full snapshot + zero-filled lifecycle/counter shapes, row shape
+  with the seven count buckets, cross-endpoint agreement with
+  `/projects/{id}/overview` and `/workspace/health?project_id=`, newest-first
+  ordering, status filter, limit page bound, request-id and the shared 422
+  envelopes. Resolves the C587 CI live-smoke follow-up; screens rendering
+  remains a screens follow-up. Exact embedded smoke script verified against a
+  real ASGI server (1755 checks OK, dynamic free port) with YAML parse +
+  actionlint clean; both suites green.
