@@ -66,6 +66,7 @@ import { UserFeedPanel } from "../workspaces/UserFeedPanel";
 import { UserStatsPanel } from "../workspaces/UserStatsPanel";
 import { WorkspaceHealthPanel } from "../workspaces/WorkspaceHealthPanel";
 import { WorkspaceOverviewPanel } from "../workspaces/WorkspaceOverviewPanel";
+import { WorkspaceProjectBoardPanel } from "../workspaces/WorkspaceProjectBoardPanel";
 import { DashboardPanel } from "./DashboardPanel";
 import {
   assetTypeTone,
@@ -203,6 +204,10 @@ export function HomeScreen() {
         <WorkspaceOverviewPanel
           title="Workspace command center"
           description="Authoritative entity counts, readiness and recent activity from a single command-center snapshot."
+        />
+        <WorkspaceProjectBoardPanel
+          title="Workspace project board"
+          description="Newest-first projects with authoritative cross-domain counts and readiness signals."
         />
         <TimelinePanel
           title="Workspace timeline"

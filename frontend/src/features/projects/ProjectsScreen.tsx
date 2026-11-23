@@ -23,6 +23,7 @@ import { ProjectDetailScreen } from "./ProjectDetailScreen";
 import { ProjectDomainOverviewPanel } from "./ProjectDomainOverviewPanel";
 import { ProjectFeedPanel } from "./ProjectFeedPanel";
 import { ProjectStatsPanel } from "./ProjectStatsPanel";
+import { WorkspaceProjectBoardPanel } from "../workspaces/WorkspaceProjectBoardPanel";
 
 function ProjectRow({
   project,
@@ -96,6 +97,11 @@ export function ProjectsScreen() {
       <ProjectFeedPanel
         title="Global project feed"
         description="Newest-first projects from the authoritative project store, with lifecycle filters."
+      />
+
+      <WorkspaceProjectBoardPanel
+        title="Workspace project board"
+        description="Newest-first projects with authoritative cross-domain counts and readiness signals."
       />
 
       <ProjectCalendarPanel
