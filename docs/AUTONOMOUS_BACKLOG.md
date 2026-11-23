@@ -9514,3 +9514,40 @@ this file is the execution checklist.
   chips and project deep links, and all five UI states. Display values live in
   tested `eventDomainOverviewHelpers` bridging the canonical event stats/feed view
   models; lint clean, 4055 tests, build green. Resolves the C536 screens follow-up.
+
+- [x] C539 (mocks) Wire the authoritative operation-domain overview API (C537
+  follow-up) end to end: expose `getOperationDomainOverview` /
+  `useOperationDomainOverview` atomically across mockApi (seed-derived catalog
+  dashboard combining stats-shared whole-scope totals and deterministic
+  asset-type breakdowns with a bounded `(title, operation_id)` operations page,
+  both `streaming`/`provider_id` filters narrowing the whole snapshot,
+  router-style 422 for an invalid filter / out-of-range limit and an injectable
+  `operationDomainOverview` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /operations/overview?streaming=&provider_id=&limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/operationDomainOverview`
+  derivation/validation helper reusing `deriveOperationStats`/
+  `deriveOperationFeed` so the views cannot drift; backward-compatible optional
+  catalog filters added to `deriveOperationStats`; populated/empty/error tests,
+  failure-domain and wildcard coverage, and parity guard extended to both
+  transports (shape/filtered/limited/empty/422 cases + surface guard). Resolves
+  the C537 mocks-transport follow-up. My owned column had no unchecked rows (only
+  the repo-wide C6 docs pass remains, owned by other agents), so C539 was added
+  under the Never-empty well. Lint clean, 4077 tests, build green.
+  ✅ 2026-11-23 — `f97b208`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `f97b208` — C539 (mocks): wired the authoritative operation-domain
+  overview (C537 follow-up) end to end — new `lib/operationDomainOverview`
+  derivation/validation helper reusing `deriveOperationStats`/
+  `deriveOperationFeed` over the same catalog seeds (only `operations` is
+  bounded by `limit`, default 5, max 50; counts and breakdowns stay whole-scope;
+  both `streaming`/`provider_id` filters narrow every part identically);
+  backward-compatible optional filters on `deriveOperationStats`;
+  `fetchOperationDomainOverview` with 422 + injectable failure,
+  `getOperationDomainOverview` on the stable `ApiClient` facade and live
+  `httpApiClient` (`GET /operations/overview?streaming=&provider_id=&limit=`),
+  `queryKeys.operationDomainOverview` and `useOperationDomainOverview`. Added
+  derivation, stats-filter, mockApi, httpApiClient, queryKeys, mockFailures and
+  parity tests (incl. filtered/limited/empty/422 + surface guard); lint clean,
+  4077 tests, build green. Resolves the C537 mocks-transport follow-up; screens
+  rendering and CI live-smoke probe remain follow-ups for those agents.
