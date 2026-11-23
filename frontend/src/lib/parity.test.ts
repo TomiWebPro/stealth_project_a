@@ -349,6 +349,11 @@ import { deriveSearchResponse, validateSearchArgs } from "./search";
 import type { SearchOptions } from "./search";
 import { deriveSearchCalendar, validateSearchCalendarArgs } from "./searchCalendar";
 import type { SearchCalendarOptions } from "./searchCalendar";
+import {
+  deriveSearchDomainOverview,
+  validateSearchDomainOverviewArgs,
+} from "./searchDomainOverview";
+import type { SearchDomainOverviewOptions } from "./searchDomainOverview";
 import { deriveSearchFeed, validateSearchFeedArgs } from "./searchFeed";
 import type { SearchFeedOptions } from "./searchFeed";
 import { deriveSearchOverview, validateSearchOverviewArgs } from "./searchOverview";
@@ -766,6 +771,40 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveSearchStats(PROJECTS, ASSETS, CONVERSATIONS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative search-domain overview combines the stats-shared whole-scope
+  // count/breakdown/recency with a bounded newest-first document page, mirroring
+  // the literal `/search/overview` router branch. Reproduce its 422 validation,
+  // unknown-project 404 and repository derivation over the shared seeds so live
+  // and mock agree exactly (C555). This literal path precedes the dynamic
+  // /search/feed, /search/calendar, /search/stats and /search/{...} branches.
+  if (path === "/search/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: SearchDomainOverviewOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateSearchDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveSearchDomainOverview(
+      PROJECTS,
+      ASSETS,
+      CONVERSATIONS,
+      REFERENCE_NOW,
+      options,
+    );
   }
 
   // Authoritative search feed derives the same newest-first document view as
@@ -4954,6 +4993,19 @@ describe("live vs mock transport parity", () => {
       ],
       ["getSearchStats", (api) => api.getSearchStats()],
       ["getSearchStats scoped", (api) => api.getSearchStats({ projectId: filmId })],
+      ["getSearchDomainOverview", (api) => api.getSearchDomainOverview()],
+      [
+        "getSearchDomainOverview scoped",
+        (api) => api.getSearchDomainOverview({ projectId: filmId }),
+      ],
+      [
+        "getSearchDomainOverview limited",
+        (api) => api.getSearchDomainOverview({ recentLimit: 1 }),
+      ],
+      [
+        "getSearchDomainOverview scoped and limited",
+        (api) => api.getSearchDomainOverview({ projectId: filmId, recentLimit: 2 }),
+      ],
       ["getUploadStats", (api) => api.getUploadStats()],
       ["getUploadStats scoped", (api) => api.getUploadStats({ projectId: filmId })],
       ["getUploadFeed", (api) => api.getUploadFeed()],
@@ -5307,6 +5359,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getSearchStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getSearchStats({ projectId: emptyId }),
+    );
+    expect(await live.getSearchDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getSearchDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getUploadStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getUploadStats({ projectId: emptyId }),
@@ -6129,6 +6184,24 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockSearchStats422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveSearchStats422).toMatchObject({ status: 422, code: "validation_error" });
+
+    // Both transports 404 identically for an unknown search-domain-overview
+    // project scope and reject a malformed id / out-of-range recent limit with
+    // the same 422 envelope (C555).
+    const [mockSearchDomainOverview404, liveSearchDomainOverview404] = await Promise.all([
+      mockApiClient.getSearchDomainOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getSearchDomainOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockSearchDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveSearchDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockErr, liveErr] = await Promise.all([
+        mockApiClient.getSearchDomainOverview(bad).catch((cause) => cause),
+        live.getSearchDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockErr).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveErr).toMatchObject({ status: 422, code: "validation_error" });
+    }
 
     // Both transports 404 identically for an unknown upload-stats project scope
     // and reject a malformed project id with the same 422 envelope.
@@ -8339,6 +8412,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getSearchCalendar).toBe("function");
     expect(typeof typed.getSearchOverview).toBe("function");
     expect(typeof typed.getSearchStats).toBe("function");
+    expect(typeof typed.getSearchDomainOverview).toBe("function");
     expect(typeof typed.getUploadStats).toBe("function");
     expect(typeof typed.getUploadFeed).toBe("function");
     expect(typeof typed.getUploadCalendar).toBe("function");

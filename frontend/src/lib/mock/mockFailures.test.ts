@@ -150,6 +150,7 @@ import {
   fetchRetryStats,
   fetchSearchFeed,
   fetchSearchCalendar,
+  fetchSearchDomainOverview,
   fetchSearchOverview,
   fetchSearchStats,
   fetchSearchSuggest,
@@ -211,6 +212,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchSearchFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchOverview("project", PROJECTS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchSearchDomainOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchSuggest("moon")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchUploadStats()).rejects.toBeInstanceOf(ApiError);
@@ -1194,6 +1196,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchSearchStats()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the search-domain overview domain", async () => {
+    setMockFailure("searchDomainOverview");
+
+    await expect(fetchSearchDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchSearchDomainOverview()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the search suggest domain", async () => {

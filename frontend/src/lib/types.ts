@@ -282,6 +282,8 @@ export type {
   RunOverviewJobRef,
   SearchCalendar,
   SearchCalendarDay,
+  SearchDomainOverview,
+  SearchDomainOverviewCounts,
   SearchFeed,
   SearchFeedItem,
   SearchKindCount,

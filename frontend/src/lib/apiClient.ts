@@ -109,6 +109,7 @@ import type { RetryOverviewOptions } from "./retryOverview";
 import type { RetryStatsOptions } from "./retryStats";
 import type { SearchOptions } from "./search";
 import type { SearchCalendarOptions } from "./searchCalendar";
+import type { SearchDomainOverviewOptions } from "./searchDomainOverview";
 import type { SearchFeedOptions } from "./searchFeed";
 import type { SearchOverviewOptions } from "./searchOverview";
 import type { SearchStatsOptions } from "./searchStats";
@@ -248,6 +249,7 @@ import type {
   RetryStats,
   RunOverview,
   SearchCalendar,
+  SearchDomainOverview,
   SearchFeed,
   SearchOverview,
   SearchResponse,
@@ -917,6 +919,15 @@ export interface ApiClient {
   ): Promise<SearchOverview | undefined>;
   /** Authoritative search-index metrics derived by `/search/stats`, optionally project-scoped (C93). */
   getSearchStats(options?: SearchStatsOptions): Promise<SearchStats>;
+  /**
+   * Compact search-domain dashboard snapshot (whole-scope searchable-document
+   * total, zero-filled per-kind breakdown, newest-document recency and a bounded
+   * newest-first recent-document page) from `/search/overview`, optionally
+   * project-scoped (C555).
+   */
+  getSearchDomainOverview(
+    options?: SearchDomainOverviewOptions,
+  ): Promise<SearchDomainOverview>;
   /** Authoritative upload-ticket metrics derived by `/uploads/stats`, optionally project-scoped (C97). */
   getUploadStats(options?: UploadStatsOptions): Promise<UploadStats>;
   /** Newest-first authoritative upload-ticket feed derived by `/uploads/feed`, optionally project-scoped (C129). */
@@ -1198,6 +1209,7 @@ export const mockApiClient: ApiClient = {
   getSearchCalendar: mockApi.fetchSearchCalendar,
   getSearchOverview: mockApi.fetchSearchOverview,
   getSearchStats: mockApi.fetchSearchStats,
+  getSearchDomainOverview: mockApi.fetchSearchDomainOverview,
   getUploadStats: mockApi.fetchUploadStats,
   getUploadFeed: mockApi.fetchUploadFeed,
   getUploadCalendar: mockApi.fetchUploadCalendar,

@@ -376,6 +376,11 @@ import {
 import type { SearchSuggestOptions } from "../searchSuggest";
 import { deriveSearchCalendar, validateSearchCalendarArgs } from "../searchCalendar";
 import type { SearchCalendarOptions } from "../searchCalendar";
+import {
+  deriveSearchDomainOverview,
+  validateSearchDomainOverviewArgs,
+} from "../searchDomainOverview";
+import type { SearchDomainOverviewOptions } from "../searchDomainOverview";
 import { deriveSearchFeed, validateSearchFeedArgs } from "../searchFeed";
 import type { SearchFeedOptions } from "../searchFeed";
 import { deriveSearchOverview, validateSearchOverviewArgs } from "../searchOverview";
@@ -537,6 +542,7 @@ import type {
   RetryOverview,
   RetryStats,
   SearchCalendar,
+  SearchDomainOverview,
   SearchFeed,
   SearchOverview,
   SearchResponse,
@@ -619,7 +625,7 @@ function delay<T>(value: T): Promise<T> {
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
- * `searchOverview`,
+ * `searchOverview`, `searchDomainOverview`,
  * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `eventDomainOverview`, `retryStats`, `retryFeed`, `retryCalendar`, `retryDomainOverview`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationDomainOverview`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `capabilityDomainOverview`, `organizationStats`, `organizationDomainOverview`, `userStats`, `userDomainOverview`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationDomainOverview`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
@@ -3539,6 +3545,38 @@ export async function fetchSearchStats(options?: SearchStatsOptions): Promise<Se
   }
   return delay(
     deriveSearchStats(
+      PROJECTS,
+      ASSETS.map(withAssetOverrides),
+      CONVERSATIONS,
+      REFERENCE_NOW,
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative search-domain overview (C555 follow-up) derived from the same
+ * project/asset/conversation seeds as the live `/search/overview` endpoint. The
+ * whole-scope count, zero-filled by-kind breakdown and newest-document recency
+ * agree with `/search/stats`, while only `recent_documents` is bounded by
+ * `recent_limit` (matching `/search/feed`). Router-style 422 validation, a
+ * normalized 404 for an unknown project scope and the injectable
+ * `"searchDomainOverview"` failure keep error and empty states at parity.
+ */
+export async function fetchSearchDomainOverview(
+  options?: SearchDomainOverviewOptions,
+): Promise<SearchDomainOverview> {
+  failIfEnabled("searchDomainOverview");
+  validateSearchDomainOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveSearchDomainOverview(
       PROJECTS,
       ASSETS.map(withAssetOverrides),
       CONVERSATIONS,

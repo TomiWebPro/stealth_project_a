@@ -155,6 +155,7 @@ import {
   fetchRetryStats,
   fetchSearch,
   fetchSearchCalendar,
+  fetchSearchDomainOverview,
   fetchSearchFeed,
   fetchSearchOverview,
   fetchSearchStats,
@@ -5721,6 +5722,80 @@ describe("mock API retry-domain overview (C552 follow-up)", () => {
 
     setMockFailure("retryDomainOverview");
     await expect(fetchRetryDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API search-domain overview (C555 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchSearchDomainOverview();
+    const stats = await fetchSearchStats();
+    const feed = await fetchSearchFeed({ limit: 5 });
+
+    expect(overview.counts).toEqual({ total_documents: stats.total_documents });
+    expect(overview.by_kind).toEqual(stats.by_kind);
+    expect(overview.recent_documents).toEqual(feed.items);
+    expect((overview.recent_documents ?? []).length).toBeGreaterThan(0);
+    expect(overview.newest_document_at).toBe(stats.newest_document_at);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("scopes the whole snapshot to one project", async () => {
+    const scoped = await fetchSearchDomainOverview({ projectId: filmId });
+    expect(scoped.counts.total_documents).toBeGreaterThan(0);
+    expect(scoped.recent_documents?.every((item) => item.project_id === filmId)).toBe(true);
+
+    // The scoped document set always includes the project itself (plus any
+    // conversations), mirroring the backend's scoped-project selection — so an
+    // asset-less project still yields a non-empty overview. A truly empty scope
+    // only occurs for an unknown id, which the fetch layer normalizes to a 404.
+    const empty = await fetchSearchDomainOverview({ projectId: emptyId });
+    expect(empty.by_kind).toEqual([
+      { kind: "project", count: 1 },
+      { kind: "asset", count: 0 },
+      {
+        kind: "conversation",
+        count: CONVERSATIONS.filter((conversation) => conversation.project_id === emptyId).length,
+      },
+    ]);
+    expect(empty.counts.total_documents).toBe(
+      (empty.by_kind ?? []).reduce((sum, bucket) => sum + bucket.count, 0),
+    );
+    expect(empty.recent_documents?.every((item) => item.project_id === emptyId)).toBe(true);
+    expect(empty.newest_document_at).toBeTruthy();
+  });
+
+  it("bounds only the recent page and mirrors validation, 404 and injected failure", async () => {
+    const whole = await fetchSearchDomainOverview();
+    const limited = await fetchSearchDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_kind).toEqual(whole.by_kind);
+    expect(limited.newest_document_at).toBe(whole.newest_document_at);
+    expect(limited.recent_documents).toEqual(whole.recent_documents?.slice(0, 1));
+
+    await expect(fetchSearchDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    for (const recentLimit of [0, 51]) {
+      await expect(fetchSearchDomainOverview({ recentLimit })).rejects.toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+    await expect(fetchSearchDomainOverview({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    setMockFailure("searchDomainOverview");
+    await expect(fetchSearchDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

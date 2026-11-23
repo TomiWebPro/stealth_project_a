@@ -223,6 +223,8 @@ import { searchQueryParams } from "./search";
 import type { SearchOptions } from "./search";
 import { searchCalendarQueryParams } from "./searchCalendar";
 import type { SearchCalendarOptions } from "./searchCalendar";
+import { searchDomainOverviewQueryParams } from "./searchDomainOverview";
+import type { SearchDomainOverviewOptions } from "./searchDomainOverview";
 import { searchFeedQueryParams } from "./searchFeed";
 import type { SearchFeedOptions } from "./searchFeed";
 import { searchOverviewQueryParams } from "./searchOverview";
@@ -379,6 +381,7 @@ import type {
   RetryStats,
   RunOverview,
   SearchCalendar,
+  SearchDomainOverview,
   SearchFeed,
   SearchOverview,
   SearchResponse,
@@ -1798,6 +1801,16 @@ export function createHttpApiClient(
     /** Authoritative search-index metrics derived by the backend `/search/stats`. */
     getSearchStats(options?: SearchStatsOptions): Promise<SearchStats> {
       return request<SearchStats>("/search/stats", searchStatsQueryParams(options));
+    },
+
+    /** Authoritative search-domain dashboard snapshot derived by `/search/overview` (C555). */
+    getSearchDomainOverview(
+      options?: SearchDomainOverviewOptions,
+    ): Promise<SearchDomainOverview> {
+      return request<SearchDomainOverview>(
+        "/search/overview",
+        searchDomainOverviewQueryParams(options),
+      );
     },
 
     /** Authoritative upload-ticket metrics derived by the backend `/uploads/stats`. */

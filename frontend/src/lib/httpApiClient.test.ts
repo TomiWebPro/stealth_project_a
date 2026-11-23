@@ -4518,6 +4518,68 @@ describe("createHttpApiClient search index stats", () => {
   });
 });
 
+describe("createHttpApiClient search-domain overview", () => {
+  const project = "11111111-1111-4111-8111-111111111111";
+  const overview = {
+    counts: { total_documents: 6 },
+    by_kind: [
+      { kind: "project", count: 2 },
+      { kind: "asset", count: 3 },
+      { kind: "conversation", count: 1 },
+    ],
+    recent_documents: [
+      {
+        kind: "asset",
+        id: "0b5c1e2a-4000-4000-8000-000000000002",
+        title: "Concept frame",
+        subtitle: "image",
+        project_id: project,
+        project_name: "Moonshot — Short Film",
+        updated_at: "2026-01-06T00:00:00Z",
+      },
+    ],
+    newest_document_at: "2026-01-06T00:00:00Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /search/overview with scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/search/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getSearchDomainOverview({ projectId: project, recentLimit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/search/overview`);
+    expect(url.searchParams.get("project_id")).toBe(project);
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/search/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getSearchDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad recent limit" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getSearchDomainOverview({ recentLimit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad recent limit",
+    });
+  });
+});
+
 describe("createHttpApiClient upload statistics", () => {
   const stats = {
     total_tickets: 4,

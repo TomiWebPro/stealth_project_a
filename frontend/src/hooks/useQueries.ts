@@ -115,6 +115,7 @@ import type { RetryOverviewOptions } from "../lib/retryOverview";
 import type { RetryStatsOptions } from "../lib/retryStats";
 import type { SearchOptions } from "../lib/search";
 import type { SearchCalendarOptions } from "../lib/searchCalendar";
+import type { SearchDomainOverviewOptions } from "../lib/searchDomainOverview";
 import type { SearchFeedOptions } from "../lib/searchFeed";
 import type { SearchOverviewOptions } from "../lib/searchOverview";
 import type { SearchStatsOptions } from "../lib/searchStats";
@@ -253,6 +254,7 @@ import type {
   RetryOverview,
   RetryStats,
   SearchCalendar,
+  SearchDomainOverview,
   SearchFeed,
   SearchOverview,
   SearchResponse,
@@ -1784,6 +1786,17 @@ export function useSearchStats(
   return useQuery({
     queryKey: queryKeys.searchStats.summary(options),
     queryFn: () => api.getSearchStats(options),
+  });
+}
+
+/** Authoritative search-domain dashboard snapshot from `/search/overview`, optionally project-scoped (C555). */
+export function useSearchDomainOverview(
+  options?: SearchDomainOverviewOptions,
+): UseQueryResult<SearchDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.searchDomainOverview.overview(options),
+    queryFn: () => api.getSearchDomainOverview(options),
   });
 }
 

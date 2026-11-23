@@ -107,6 +107,7 @@ import type { RetryOverviewOptions } from "./retryOverview";
 import type { RetryStatsOptions } from "./retryStats";
 import type { SearchOptions } from "./search";
 import type { SearchCalendarOptions } from "./searchCalendar";
+import type { SearchDomainOverviewOptions } from "./searchDomainOverview";
 import type { SearchFeedOptions } from "./searchFeed";
 import type { SearchOverviewOptions } from "./searchOverview";
 import type { SearchStatsOptions } from "./searchStats";
@@ -871,6 +872,15 @@ export const queryKeys = {
         options.projectId ?? "all",
         options.kind ?? "all",
         options.limit ?? "all",
+      ] as const,
+  },
+  searchDomainOverview: {
+    overview: (options: SearchDomainOverviewOptions = {}) =>
+      [
+        "search-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
       ] as const,
   },
   searchOverview: {

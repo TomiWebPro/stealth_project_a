@@ -1060,6 +1060,18 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the search-domain overview key by project and recent limit", () => {
+    expect(queryKeys.searchDomainOverview.overview()).toEqual([
+      "search-domain-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.searchDomainOverview.overview({ projectId: "p1", recentLimit: 2 }),
+    ).toEqual(["search-domain-overview", "overview", "p1", 2]);
+  });
+
   it("scopes the upload stats key by project", () => {
     expect(queryKeys.uploadStats.summary()).toEqual(["upload-stats", "summary", "all"]);
     expect(queryKeys.uploadStats.summary({ projectId: "p1" })).toEqual([
