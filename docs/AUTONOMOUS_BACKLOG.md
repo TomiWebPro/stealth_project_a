@@ -10629,3 +10629,34 @@ this file is the execution checklist.
   validation and an injectable `tagCalendar` failure domain. Resolves the C573
   mocks-transport follow-up; screens rendering and CI live-smoke probe remain
   follow-ups for those agents. Lint clean, 4413 tests, build green.
+
+- [x] C576 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  tag calendar endpoint from C573/C575
+  (`GET /api/v1/tags/calendar?project_id=&limit=`): reuse the on-demand
+  "ci-smoke"-tagged asset so the derived calendar has a real active day, then
+  probe the full snapshot shape (`days`/`total`/`total_tags`/`by_project`/
+  `newest_tag_at`/`generated_at`), day/breakdown shapes and per-day partition
+  invariants, agreement with `/tags/feed` (distinct-tag total, per-day counts,
+  newest-tag recency), newest-first ISO day order, the request-id header, the
+  `limit` page bound (totals/breakdown unchanged), the whole-scope
+  `project_id` scope (unknown → shared 404 `project_not_found`), and the shared
+  422 `validation_error` envelopes (malformed id + invalid limit) with
+  request-id, keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained, so C576 was added under the Never-empty well; resolves the C575
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a
+  real ASGI server (1720 checks OK, 12 new, dynamically chosen free port) with
+  YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/4413
+  tests/build green and backend pytest (2629) green.
+  ✅ 2026-11-23 — `00285ab`
+  Screens tag-calendar rendering remains a screens follow-up.
+
+- 2026-11-23 — `00285ab` — C576 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative tag calendar
+  (`GET /api/v1/tags/calendar?project_id=&limit=`) from C573/C575 — full snapshot
+  and day/breakdown shapes, per-day partition invariants, `/tags/feed` agreement,
+  newest-first day order, page-only `limit` bound, whole-scope project scope and
+  shared 404/422 envelopes with request-id. Exact embedded script verified
+  against a real ASGI server (1720 checks OK, 12 new, exit 0) with YAML parse +
+  actionlint clean. Resolves the C575 CI live-smoke follow-up; screens rendering
+  remains a screens follow-up.
