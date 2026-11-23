@@ -11233,3 +11233,29 @@ this file is the execution checklist.
   remains a screens follow-up. Exact embedded smoke script verified against a
   real ASGI server (1785 checks OK, dynamic free port) with YAML parse +
   actionlint clean; both suites green.
+
+- [x] C596 (screens) Render the authoritative workspace job board (C593/C594/
+  C595 follow-up) via `useWorkspaceJobBoard`: a reusable `WorkspaceJobBoardPanel`
+  on the Jobs screen (workspace-wide) and project detail (project-scoped) with
+  status/page-size filter chips driving the query, a zero-filled whole-scope
+  status breakdown and newest-first rows carrying canonical job-overview
+  identity, lifecycle progress/attempt and event/retry counts, with error
+  excerpts and deep links to project detail, plus loading/error/missing/empty/
+  populated states — every display value derived in tested
+  `workspaceJobBoardHelpers`. Resolves the C595 screens follow-up. My owned
+  column had no unchecked rows (only the repo-wide C6 docs pass remains, owned
+  by other agents), so C596 was added under the Never-empty well. Lint clean,
+  4610 tests, build green.
+  ✅ 2026-11-24 — `5d1fea9`
+
+- 2026-11-24 — `5d1fea9` — C596 (screens): rendered the authoritative workspace
+  job board (`GET /workspace/jobs?status=&project_id=&limit=`, C593 backend /
+  C594 mocks / C595 CI follow-up) via `useWorkspaceJobBoard` in a reusable
+  `WorkspaceJobBoardPanel`, wired workspace-wide on the Jobs screen and
+  project-scoped on project detail. Status/page-size chips drive the query; the
+  panel shows a zero-filled whole-scope status breakdown and newest-first rows
+  with canonical job-overview identity, progress/attempt and event/retry counts,
+  error excerpts and project-detail deep links. All five UI states are explicit
+  and every display value lives in tested `workspaceJobBoardHelpers` cases
+  reusing the canonical job status/operation labels and tones. Resolves the C595
+  screens follow-up; no new route was added. Lint clean, 4610 tests, build green.
