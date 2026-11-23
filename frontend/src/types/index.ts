@@ -153,3 +153,4 @@ export * from "./timelineCalendar";
 export * from "./workspaceHealth";
 export * from "./workspaceOverview";
 export * from "./workspaceProjects";
+export * from "./workspaceAssets";

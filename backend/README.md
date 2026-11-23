@@ -99,6 +99,15 @@ All paths are prefixed with `/api/v1`.
   (`active`/`archived`) filter, with the shared 422 `validation_error` envelope
   for an invalid status or out-of-range limit and the request-id header on
   every response
+- **Workspace asset board:** `GET /workspace/assets?type=&status=&project_id=&limit=`
+  — authoritative newest-first page of per-asset snapshots, each reusing the
+  `/assets/{id}/overview` identity/counts/published derivation (no second index;
+  the board cannot drift from that view); soft-deleted assets are excluded,
+  `total` and the zero-filled `by_type`/`by_status` breakdowns describe the whole
+  filtered scope before the bounded `limit` page, and optional `type`/`status`/
+  `project_id` filters narrow it (unknown project → shared 404 `project_not_found`,
+  invalid filter or out-of-range limit → shared 422 `validation_error`) with the
+  request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the
