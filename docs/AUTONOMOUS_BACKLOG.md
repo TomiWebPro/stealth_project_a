@@ -11084,3 +11084,37 @@ this file is the execution checklist.
   mirrored 422/404 envelopes and an injectable `workspaceAssets` failure domain.
   Resolves the C588 mocks-transport follow-up; screens rendering and CI live-smoke
   probe remain follow-ups for those agents. Lint clean, 4549 tests, build green.
+
+- [x] C591 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace asset board endpoint from C588/C590
+  (`GET /api/v1/workspace/assets?type=&status=&project_id=&limit=`): reuse the
+  on-demand tagged asset so the derived page has a real row, then probe the
+  snapshot shape (`assets`/`total`/`by_type`/`by_status`/`generated_at`), row
+  shapes with identity + canonical overview count buckets, the zero-filled
+  type/status breakdowns and whole-scope counters (both bucket sums == total,
+  deleted bucket == 0), cross-endpoint agreement with `/assets/{id}/overview`
+  (so each row cannot drift from the single-asset view), newest-first
+  `(created_at, asset_id)` ordering, the `type`/`status`/`project_id` filters,
+  the `limit` page bound (counters unchanged), the request-id header and the
+  shared 404 `project_not_found` / 422 `validation_error` envelopes, keeping CI
+  aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as
+  the repo grows. No unchecked CI row remained, so C591 was added under the
+  Never-empty well; resolves the C590 CI live-smoke follow-up. Verified the
+  exact embedded smoke script against a real ASGI server on a dynamically
+  chosen free port (1771 checks OK) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`); frontend lint/4549 tests/build green and backend pytest
+  (2697) green.
+  ✅ 2026-11-23 — `2994d24`
+  Screens workspace-asset-board rendering remains a screens follow-up.
+
+- 2026-11-23 — `2994d24` — C591 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace asset board
+  (`GET /workspace/assets?type=&status=&project_id=&limit=`, C588 backend / C590
+  mocks follow-up) — full snapshot + zero-filled type/status/counter shapes, row
+  shape with the canonical asset-overview count buckets, cross-endpoint
+  agreement with `/assets/{id}/overview`, newest-first ordering, type/status/
+  project filters, limit page bound, request-id and the shared 404/422
+  envelopes. Resolves the C590 CI live-smoke follow-up; screens rendering
+  remains a screens follow-up. Exact embedded smoke script verified against a
+  real ASGI server (1771 checks OK, dynamic free port) with YAML parse +
+  actionlint clean; both suites green.
