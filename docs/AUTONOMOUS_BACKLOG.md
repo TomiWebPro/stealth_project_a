@@ -8997,3 +8997,36 @@ this file is the execution checklist.
   ✅ 2026-11-23 — `811cb92`
 
 - 2026-11-23 — `811cb92` — C520 (CI): extended the live-mode HTTP smoke job with the authoritative provider-domain overview (`GET /api/v1/providers/overview?location=&status=&limit=`, C517/C519 follow-up), reusing the seeded provider fleet and re-fetching `/providers/stats` + `/providers/feed` for agreement; probes the full snapshot/count/breakdown shapes, exact stats agreement, the zero-filled three statuses/locations, the deterministic ascending `(name, provider_id)` feed page and its `limit` page-only bound, both filters with filtered-stats agreement, the request-id header and shared 422 envelopes (invalid location/status + invalid limit 0/51). Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1488 checks OK, 15 new checks, exit 0) with YAML parse + actionlint v1.7.12 clean; both suites green (frontend lint clean/3890 tests/build, backend pytest 2429). Resolves the C519 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
+- [x] C521 (backend) Authoritative extension-domain overview API:
+  `GET /api/v1/extensions/overview?type=&status=&limit=` — an extension-fleet
+  dashboard snapshot combining the `/extensions/stats` whole-scope totals
+  (total_registered/total_installed/enabled/signed/verified/total_permissions/
+  unique_permissions/total_capabilities) and zero-filled type/status/permission
+  breakdowns with a bounded deterministic `/extensions/feed` `extensions` page from
+  the same authoritative `EXTENSIONS`/`EXTENSION_REGISTRY` stores (no second index,
+  views cannot drift); only the page is bounded by `limit` (1–200, default 50),
+  `type`/`status` narrow the whole snapshot identically to stats/feed, invalid
+  filters/`limit` use the shared 422 envelope, and the literal path is registered
+  before `/extensions/{extension_id}`.
+  `ExtensionDomainOverview`/`ExtensionDomainOverviewCounts` mirrored in
+  `frontend/src/types/extensionDomainOverview.ts` + exported from the types index,
+  README endpoint list synced, 8 tests × 2 storage backends green (16 new; 2445
+  passed, contract parity + route-surface guard). Mocks/screens/CI wiring of the
+  snapshot is a follow-up. My owned backend column had no unchecked items (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C521 was added under
+  the Never-empty well.
+  ✅ 2026-11-23 — `395a640`
+
+- 2026-11-23 — `395a640` — C521 (backend): added authoritative
+  `GET /api/v1/extensions/overview?type=&status=&limit=` — an extension-fleet dashboard
+  combining `/extensions/stats` whole-scope totals + zero-filled type/status/permission
+  breakdowns with a bounded deterministic `/extensions/feed` page over the same
+  authoritative extension stores (no second index; views cannot drift); only the page is
+  bounded by `limit` (1–200/default 50), both filters narrow the whole snapshot, shared
+  422 envelopes for invalid filters/limit, literal path mounted before
+  `/extensions/{extension_id}`. New Pydantic contracts + TS mirror, repository combining
+  the stats/feed repositories, full DI/repos/README wiring and 8 success/failure tests
+  (empty/agreement/page-shape/filters/limit/live-derivation/literal-route/422) on
+  memory+sqlite. Full suite 2445 passed, contract parity + route-surface guard clean.
+  Mocks transport, screens rendering and CI live-smoke probe are follow-ups for those agents.
