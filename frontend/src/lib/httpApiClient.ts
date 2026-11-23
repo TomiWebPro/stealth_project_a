@@ -205,6 +205,8 @@ import { publishStatsQueryParams } from "./publishStats";
 import type { PublishStatsOptions } from "./publishStats";
 import { retryCalendarQueryParams } from "./retryCalendar";
 import type { RetryCalendarOptions } from "./retryCalendar";
+import { retryDomainOverviewQueryParams } from "./retryDomainOverview";
+import type { RetryDomainOverviewOptions } from "./retryDomainOverview";
 import { retryFeedQueryParams } from "./retryFeed";
 import type { RetryFeedOptions } from "./retryFeed";
 import { retryOverviewQueryParams } from "./retryOverview";
@@ -371,6 +373,7 @@ import type {
   PublishOverview,
   PublishStats,
   RetryCalendar,
+  RetryDomainOverview,
   RetryFeed,
   RetryOverview,
   RetryStats,
@@ -1876,6 +1879,16 @@ export function createHttpApiClient(
     /** Authoritative retry calendar derived by `/retries/calendar` (C426). */
     getRetryCalendar(options?: RetryCalendarOptions): Promise<RetryCalendar> {
       return request<RetryCalendar>("/retries/calendar", retryCalendarQueryParams(options));
+    },
+
+    /** Authoritative retry-domain dashboard snapshot derived by `/retries/overview` (C552). */
+    getRetryDomainOverview(
+      options?: RetryDomainOverviewOptions,
+    ): Promise<RetryDomainOverview> {
+      return request<RetryDomainOverview>(
+        "/retries/overview",
+        retryDomainOverviewQueryParams(options),
+      );
     },
 
     /**

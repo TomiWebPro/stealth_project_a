@@ -144,6 +144,7 @@ import {
   fetchPublishStats,
   fetchRecentAssets,
   fetchRetryCalendar,
+  fetchRetryDomainOverview,
   fetchRetryFeed,
   fetchRetryOverview,
   fetchRetryStats,
@@ -219,6 +220,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchRetryStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchRetryFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchRetryCalendar()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchRetryDomainOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchVersionStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchVersionFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchVersionCalendar()).rejects.toBeInstanceOf(ApiError);
@@ -1413,6 +1415,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchRetryCalendar()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the retry-domain overview domain", async () => {
+    setMockFailure("retryDomainOverview");
+
+    await expect(fetchRetryDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchRetryDomainOverview()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the version stats domain", async () => {
     setMockFailure("versionStats");
 
@@ -1831,6 +1845,7 @@ describe("mock error-state fakes", () => {
         ["versionOverview", () => fetchVersionOverview(ASSETS[0]?.id ?? "", ASSETS[0]?.version ?? 1)],
         ["publishOverview", () => fetchPublishOverview(assetId)],
         ["retryOverview", () => fetchRetryOverview(retriedJobId)],
+        ["retryDomainOverview", () => fetchRetryDomainOverview()],
         ["activityOverview", () => fetchActivityOverview(`asset-${assetId}`)],
         [
           "collaborationOverview",

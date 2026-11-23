@@ -307,6 +307,11 @@ import {
 import { derivePublishStats, validatePublishStatsArgs } from "./publishStats";
 import { deriveRetryCalendar, validateRetryCalendarArgs } from "./retryCalendar";
 import type { RetryCalendarOptions } from "./retryCalendar";
+import {
+  deriveRetryDomainOverview,
+  validateRetryDomainOverviewArgs,
+} from "./retryDomainOverview";
+import type { RetryDomainOverviewOptions } from "./retryDomainOverview";
 import { deriveRetryFeed, validateRetryFeedArgs } from "./retryFeed";
 import type { RetryFeedOptions } from "./retryFeed";
 import { deriveRetryOverview, validateRetryOverviewArgs } from "./retryOverview";
@@ -1106,6 +1111,34 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
       throw cause;
     }
+  }
+
+  // Authoritative retry-domain overview combines the same stats/feed projections
+  // as the live `/retries/overview` endpoint from the shared ledger/job/project
+  // seeds; mirror its 422 validation, unknown-project 404 and repository
+  // derivation so live and mock agree exactly (C552). This literal path must
+  // precede the /retries/calendar, /retries/feed, /retries/stats and dynamic
+  // /retries/{...} branches below.
+  if (path === "/retries/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: RetryDomainOverviewOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateRetryDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveRetryDomainOverview(JOB_RETRIES, JOBS, PROJECTS, REFERENCE_NOW, options);
   }
 
   // Authoritative retry calendar buckets the same retry-feed projection by UTC
@@ -4994,6 +5027,19 @@ describe("live vs mock transport parity", () => {
         "getRetryCalendar scoped and limited",
         (api) => api.getRetryCalendar({ projectId: filmId, limit: 1 }),
       ],
+      ["getRetryDomainOverview", (api) => api.getRetryDomainOverview()],
+      [
+        "getRetryDomainOverview scoped",
+        (api) => api.getRetryDomainOverview({ projectId: filmId }),
+      ],
+      [
+        "getRetryDomainOverview limited",
+        (api) => api.getRetryDomainOverview({ recentLimit: 1 }),
+      ],
+      [
+        "getRetryDomainOverview scoped and limited",
+        (api) => api.getRetryDomainOverview({ projectId: filmId, recentLimit: 2 }),
+      ],
       ["getRetryOverview", (api) => api.getRetryOverview(retryOverviewJobId)],
       [
         "getRetryOverview limited",
@@ -5285,6 +5331,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getRetryStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getRetryStats({ projectId: emptyId }),
+    );
+    expect(await live.getRetryDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getRetryDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getRetryFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getRetryFeed({ projectId: emptyId }),
@@ -6338,6 +6387,24 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockRetryStats422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveRetryStats422).toMatchObject({ status: 422, code: "validation_error" });
+
+    // Both transports 404 identically for an unknown retry-domain-overview
+    // project scope and reject a malformed id / out-of-range recent limit with
+    // the same 422 envelope (C552).
+    const [mockRetryDomainOverview404, liveRetryDomainOverview404] = await Promise.all([
+      mockApiClient.getRetryDomainOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getRetryDomainOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockRetryDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveRetryDomainOverview404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockErr, liveErr] = await Promise.all([
+        mockApiClient.getRetryDomainOverview(bad).catch((cause) => cause),
+        live.getRetryDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockErr).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveErr).toMatchObject({ status: 422, code: "validation_error" });
+    }
 
     // Both transports 404 identically for an unknown retry-feed project scope
     // and reject a malformed project id / invalid limit with the same 422 envelope.
@@ -8285,6 +8352,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getRetryStats).toBe("function");
     expect(typeof typed.getRetryFeed).toBe("function");
     expect(typeof typed.getRetryCalendar).toBe("function");
+    expect(typeof typed.getRetryDomainOverview).toBe("function");
     expect(typeof typed.getVersionStats).toBe("function");
     expect(typeof typed.getVersionFeed).toBe("function");
     expect(typeof typed.getVersionCalendar).toBe("function");

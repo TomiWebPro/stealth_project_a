@@ -149,6 +149,7 @@ import {
   fetchPublishStats,
   fetchRecentAssets,
   fetchRetryCalendar,
+  fetchRetryDomainOverview,
   fetchRetryFeed,
   fetchRetryOverview,
   fetchRetryStats,
@@ -5655,6 +5656,71 @@ describe("mock API job retry calendar (C426 follow-up)", () => {
 
     setMockFailure("retryCalendar");
     await expect(fetchRetryCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API retry-domain overview (C552 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchRetryDomainOverview();
+    const stats = await fetchRetryStats();
+    const feed = await fetchRetryFeed({ limit: 5 });
+
+    expect(overview.counts).toEqual({
+      total_retries: stats.total_retries,
+      total_jobs: stats.total_jobs,
+    });
+    expect(overview.by_status).toEqual(stats.by_status);
+    expect(overview.by_project).toEqual(stats.by_project);
+    expect(overview.recent_retries).toEqual(feed.items);
+    expect((overview.recent_retries ?? []).length).toBeGreaterThan(0);
+    expect(overview.newest_retry_at).toBe(stats.newest_retry_at);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("scopes the whole snapshot to one project", async () => {
+    const scoped = await fetchRetryDomainOverview({ projectId: filmId });
+    expect(scoped.counts.total_jobs).toBeGreaterThan(0);
+    expect(scoped.recent_retries?.every((item) => item.project_id === filmId)).toBe(true);
+
+    const empty = await fetchRetryDomainOverview({ projectId: emptyId });
+    expect(empty.counts).toEqual({ total_retries: 0, total_jobs: 0 });
+    expect(empty.recent_retries).toEqual([]);
+    expect(empty.newest_retry_at).toBeNull();
+  });
+
+  it("bounds only the recent page and mirrors validation, 404 and injected failure", async () => {
+    const whole = await fetchRetryDomainOverview();
+    const limited = await fetchRetryDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_status).toEqual(whole.by_status);
+    expect(limited.by_project).toEqual(whole.by_project);
+    expect(limited.newest_retry_at).toBe(whole.newest_retry_at);
+    expect(limited.recent_retries).toEqual(whole.recent_retries?.slice(0, 1));
+
+    await expect(fetchRetryDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    for (const recentLimit of [0, 51]) {
+      await expect(fetchRetryDomainOverview({ recentLimit })).rejects.toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+    await expect(fetchRetryDomainOverview({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    setMockFailure("retryDomainOverview");
+    await expect(fetchRetryDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

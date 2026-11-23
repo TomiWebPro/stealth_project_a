@@ -103,6 +103,7 @@ import type { PublishFeedOptions } from "./publishFeed";
 import type { PublishOverviewOptions } from "./publishOverview";
 import type { PublishStatsOptions } from "./publishStats";
 import type { RetryCalendarOptions } from "./retryCalendar";
+import type { RetryDomainOverviewOptions } from "./retryDomainOverview";
 import type { RetryFeedOptions } from "./retryFeed";
 import type { RetryOverviewOptions } from "./retryOverview";
 import type { RetryStatsOptions } from "./retryStats";
@@ -241,6 +242,7 @@ import type {
   PublishOverview,
   PublishStats,
   RetryCalendar,
+  RetryDomainOverview,
   RetryFeed,
   RetryOverview,
   RetryStats,
@@ -969,6 +971,15 @@ export interface ApiClient {
    */
   getRetryCalendar(options?: RetryCalendarOptions): Promise<RetryCalendar>;
   /**
+   * Authoritative retry-domain dashboard snapshot (whole-scope retry/job totals,
+   * zero-filled by-status/per-project breakdowns, newest-retry recency and a
+   * bounded newest-first recent-retry page) from `/retries/overview`, optionally
+   * project-scoped (C552).
+   */
+  getRetryDomainOverview(
+    options?: RetryDomainOverviewOptions,
+  ): Promise<RetryDomainOverview>;
+  /**
    * Authoritative single-retried-job snapshot (identity, joined project, whole-scope
    * retry counts and same-project siblings) from `/retries/{id}/overview`; unknown
    * jobs and jobs without accepted retries resolve to `undefined` (C286).
@@ -1199,6 +1210,7 @@ export const mockApiClient: ApiClient = {
   getRetryStats: mockApi.fetchRetryStats,
   getRetryFeed: mockApi.fetchRetryFeed,
   getRetryCalendar: mockApi.fetchRetryCalendar,
+  getRetryDomainOverview: mockApi.fetchRetryDomainOverview,
   getRetryOverview: mockApi.fetchRetryOverview,
   getVersionStats: mockApi.fetchVersionStats,
   getVersionFeed: mockApi.fetchVersionFeed,

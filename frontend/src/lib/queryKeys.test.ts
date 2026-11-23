@@ -1200,6 +1200,18 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the retry-domain overview key by project and recent limit", () => {
+    expect(queryKeys.retryDomainOverview.overview()).toEqual([
+      "retry-domain-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.retryDomainOverview.overview({ projectId: "p1", recentLimit: 2 }),
+    ).toEqual(["retry-domain-overview", "overview", "p1", 2]);
+  });
+
   it("scopes the retry overview key by job and recent limit", () => {
     expect(queryKeys.retryOverview.detail("j1")).toEqual([
       "retry-overview",

@@ -353,6 +353,11 @@ import { derivePublishStats, validatePublishStatsArgs } from "../publishStats";
 import type { PublishStatsOptions } from "../publishStats";
 import { deriveRetryCalendar, validateRetryCalendarArgs } from "../retryCalendar";
 import type { RetryCalendarOptions } from "../retryCalendar";
+import {
+  deriveRetryDomainOverview,
+  validateRetryDomainOverviewArgs,
+} from "../retryDomainOverview";
+import type { RetryDomainOverviewOptions } from "../retryDomainOverview";
 import { deriveRetryFeed, validateRetryFeedArgs } from "../retryFeed";
 import type { RetryFeedOptions } from "../retryFeed";
 import {
@@ -527,6 +532,7 @@ import type {
   PublishOverview,
   PublishStats,
   RetryCalendar,
+  RetryDomainOverview,
   RetryFeed,
   RetryOverview,
   RetryStats,
@@ -614,7 +620,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `eventDomainOverview`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationDomainOverview`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `capabilityDomainOverview`, `organizationStats`, `organizationDomainOverview`, `userStats`, `userDomainOverview`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `eventDomainOverview`, `retryStats`, `retryFeed`, `retryCalendar`, `retryDomainOverview`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationDomainOverview`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `capabilityDomainOverview`, `organizationStats`, `organizationDomainOverview`, `userStats`, `userDomainOverview`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationDomainOverview`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -3790,6 +3796,32 @@ export async function fetchRetryCalendar(
     });
   }
   return delay(deriveRetryCalendar(JOB_RETRIES, JOBS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative retry-domain overview (C552 follow-up) derived from the same
+ * retry ledger/job/project seeds as the live `/retries/overview` endpoint. The
+ * whole-scope counts, zero-filled by-status/per-project breakdowns and recency
+ * agree with `/retries/stats`, while only `recent_retries` is bounded by
+ * `recent_limit` (matching `/retries/feed`). Router-style 422 validation, a
+ * normalized 404 for an unknown project scope and the injectable
+ * `"retryDomainOverview"` failure keep error and empty states at parity.
+ */
+export async function fetchRetryDomainOverview(
+  options?: RetryDomainOverviewOptions,
+): Promise<RetryDomainOverview> {
+  failIfEnabled("retryDomainOverview");
+  validateRetryDomainOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveRetryDomainOverview(JOB_RETRIES, JOBS, PROJECTS, REFERENCE_NOW, options),
+  );
 }
 
 /**

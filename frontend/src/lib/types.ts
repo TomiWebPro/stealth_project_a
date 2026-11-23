@@ -267,6 +267,8 @@ export type {
   RelationshipType,
   RetryCalendar,
   RetryCalendarDay,
+  RetryDomainOverview,
+  RetryDomainOverviewCounts,
   RetryFeed,
   RetryFeedItem,
   RetryOverview,

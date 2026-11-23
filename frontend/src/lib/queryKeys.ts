@@ -101,6 +101,7 @@ import type { PublishFeedOptions } from "./publishFeed";
 import type { PublishOverviewOptions } from "./publishOverview";
 import type { PublishStatsOptions } from "./publishStats";
 import type { RetryCalendarOptions } from "./retryCalendar";
+import type { RetryDomainOverviewOptions } from "./retryDomainOverview";
 import type { RetryFeedOptions } from "./retryFeed";
 import type { RetryOverviewOptions } from "./retryOverview";
 import type { RetryStatsOptions } from "./retryStats";
@@ -956,6 +957,15 @@ export const queryKeys = {
   retryFeed: {
     feed: (options: RetryFeedOptions = {}) =>
       ["retry-feed", "feed", options.projectId ?? "all", options.limit ?? "all"] as const,
+  },
+  retryDomainOverview: {
+    overview: (options: RetryDomainOverviewOptions = {}) =>
+      [
+        "retry-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
+      ] as const,
   },
   retryOverview: {
     detail: (jobId: string, options: RetryOverviewOptions = {}) =>
