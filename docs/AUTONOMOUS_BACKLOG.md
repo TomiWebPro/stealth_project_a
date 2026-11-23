@@ -11234,7 +11234,7 @@ this file is the execution checklist.
   real ASGI server (1785 checks OK, dynamic free port) with YAML parse +
   actionlint clean; both suites green.
 
-- [x] C596 (backend) Authoritative workspace conversation board API:
+- [x] C597 (backend) Authoritative workspace conversation board API:
   `GET /api/v1/workspace/conversations?role=&project_id=&limit=` derives a
   bounded, newest-first page of per-conversation snapshots from the authoritative
   `CONVERSATIONS`/`MESSAGES` stores (no second index; the same stores
@@ -11254,11 +11254,11 @@ this file is the execution checklist.
   backends green (16 new; 2729 passed, contract parity + route-surface guard +
   frontend tsc clean). Mocks/screens/CI wiring of the board is a follow-up. My
   owned backend column had no unchecked items (only the repo-wide C6 docs pass
-  remains, owned by other agents), so C596 was added under the Never-empty well.
+  remains, owned by other agents), so C597 was added under the Never-empty well.
   ✅ 2026-11-24 — `084aeb8`
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
-- 2026-11-24 — `084aeb8` — C596 (backend): added authoritative
+- 2026-11-24 — `084aeb8` — C597 (backend): added authoritative
   `GET /api/v1/workspace/conversations?role=&project_id=&limit=` — a newest-first
   workspace conversation board that reuses the canonical single-conversation
   overview derivation for every row (so it cannot drift from
