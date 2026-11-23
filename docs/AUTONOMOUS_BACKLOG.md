@@ -9844,6 +9844,40 @@ this file is the execution checklist.
   backend pytest 2525). Resolves the C547 CI live-smoke follow-up; screens
   rendering remains a screens follow-up.
 
+- [x] C549 (backend) Authoritative user-domain overview API:
+  `GET /api/v1/users/overview?org_id=&recent_limit=` derives a compact
+  community/accounts dashboard from the same two authoritative projections
+  `/users/stats` aggregates and `/users/feed` pages read (no second index; views
+  cannot drift) — whole-scope user/avatar/membership totals, a zero-filled
+  canonical role + per-organization membership breakdown, the 3-decimal average
+  and newest-account recency from `UserStatsRepository.stats` combined with a
+  bounded newest-first `(created_at, user_id)` account page from
+  `UserFeedRepository.feed`; an optional `org_id` narrows the membership
+  breakdowns and joined counts identically in both source views while user
+  identity totals stay global, `recent_limit` is page-only (1..50, default 5)
+  with the shared 422 envelope, and the literal path is mounted before the
+  nested `/users/{user_id}/overview` route. `UserDomainOverview`/
+  `UserDomainOverviewCounts` mirrored in
+  `frontend/src/types/userDomainOverview.ts` + exported from the types index,
+  README endpoint list synced, 7 tests × 2 storage backends green (14 new;
+  2539 passed, contract parity + route-surface guard + frontend tsc clean).
+  Mocks transport, screens rendering and CI live-smoke probe are follow-ups.
+  My owned backend column had no unchecked items (only the repo-wide C6 docs
+  pass remains, owned by other agents), so C549 was added under the Never-empty
+  well.
+  ✅ 2026-11-23 — `c64429f`
+
+- 2026-11-23 — `c64429f` — C549 (backend): added authoritative
+  `GET /api/v1/users/overview?org_id=&recent_limit=`, combining stats-shared
+  community totals/role+per-org membership breakdowns/recency with a bounded
+  newest-first account page from the same authoritative auth store; added
+  Pydantic contracts, a TS mirror, full DI/router/README wiring and 7
+  success/failure tests (stats+feed agreement, empty store, org scope, page
+  bound, live derivation, literal route, 422 envelopes) on memory+sqlite. Full
+  suite 2539 passed, contract parity + route-surface guard + tsc clean. Mocks
+  transport, screens rendering and CI live-smoke probe are follow-ups for those
+  agents.
+
 - [x] C549 (screens) Render the authoritative capability-domain overview (C545/
   C547/C548 follow-up) via `useCapabilityDomainOverview`: a reusable
   `CapabilityDomainOverviewPanel` on the Providers screen wired to that screen's
