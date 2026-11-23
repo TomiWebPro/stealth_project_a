@@ -10443,3 +10443,34 @@ this file is the execution checklist.
   18 tested `membershipDomainOverviewHelpers` cases bridging the canonical
   membership-stats/feed view models; rows are read-only (no membership-detail
   route) and no new route was added. Lint clean, 4364 tests, build green.
+
+- [x] C570 (backend) Authoritative timeline-domain overview API:
+  `GET /api/v1/timeline/overview?project_id=&kind=&recent_limit=` derives a
+  timeline dashboard snapshot from the same cross-domain stream `/timeline` reads
+  and `/timeline/stats` aggregates (no second index; soft-deleted assets and
+  orphan messages excluded, so the three views cannot drift) — whole-scope
+  entry/project totals, zero-filled kind/project breakdowns and newest-entry
+  recency shared with `/timeline/stats`, plus a bounded newest-first
+  `recent_entries` page from `/timeline` (only the page is narrowed by `kind` and
+  `recent_limit`). Optional `project_id` scopes the whole snapshot (unknown →
+  shared 404 `project_not_found`, malformed → shared 422), with a shared 422 for
+  an invalid `kind` or out-of-range `recent_limit`; `TimelineDomainOverview`/
+  `TimelineDomainOverviewCounts` mirrored in
+  `frontend/src/types/timelineDomainOverview.ts`, README endpoint list synced,
+  8 tests × 2 storage backends green (2617 passed, contract parity + route-surface
+  guard + frontend tsc/lint clean). Mocks/screens/CI wiring is a follow-up. My
+  owned backend column had no unchecked items (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C570 was added under the Never-empty well.
+  ✅ 2026-11-23 — `d49a43b`
+
+- 2026-11-23 — `d49a43b` — C570 (backend): added the authoritative timeline-domain
+  overview (`GET /api/v1/timeline/overview?project_id=&kind=&recent_limit=`),
+  combining `/timeline/stats`-shared whole-scope counts, zero-filled kind/project
+  breakdowns and newest-entry recency with a bounded newest-first `recent_entries`
+  page from `/timeline` via a new `TimelineDomainOverviewRepository` — `project_id`
+  scopes the whole snapshot (shared 404/422), `kind`/`recent_limit` narrow only the
+  page, and the contracts are mirrored in `frontend/src/types/timelineDomainOverview.ts`
+  with the endpoint documented in `backend/README.md`. Full backend pytest green
+  (2617 passed, +16 new), contract parity + route-surface guard + frontend tsc/lint
+  clean. Mocks transport, screens rendering and CI live-smoke probe remain
+  follow-ups for those agents.
