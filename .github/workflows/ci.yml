@@ -16425,6 +16425,143 @@ jobs:
                     and bool(tdovlbadbody.get("error", {}).get("request_id")),
                     tdov_bad_res.text)
 
+          # Authoritative tag calendar (C573/C575) is the newest /api/v1 URL
+          # the live client calls (getTagCalendar):
+          # GET /tags/calendar?project_id=&limit= buckets each distinct tag by
+          # the UTC day its newest live asset was tagged, with whole-scope
+          # active-day/tag totals, per-project attribution and recency derived
+          # fresh from the same authoritative tag-feed projection (no second
+          # index; the index, stats, feed and calendar cannot drift). Reuse the
+          # on-demand asset registered above with the "ci-smoke" tag so the
+          # calendar has a real active day. Probe the full snapshot shape,
+          # day/breakdown shapes, feed agreement, newest-first day order, the
+          # page-only limit bound, the whole-scope project scope, the request-id
+          # header and the shared 404/422 envelopes, keeping CI aligned with the
+          # exact /api/v1 URLs the VITE_API_MODE=live client calls as the repo
+          # grows.
+          tcal_res = httpx.get(
+              f"{base}/tags/calendar", params={"limit": 365}, timeout=5)
+          tcal_body = tcal_res.json() if tcal_res.status_code == 200 else {}
+          check("tags/calendar 200 snapshot shape",
+                tcal_res.status_code == 200
+                and set(tcal_body) == {"days", "total", "total_tags",
+                                       "by_project", "newest_tag_at", "generated_at"}
+                and isinstance(tcal_body.get("days"), list)
+                and isinstance(tcal_body.get("total"), int)
+                and isinstance(tcal_body.get("total_tags"), int)
+                and isinstance(tcal_body.get("by_project"), list),
+                tcal_res.text)
+          tcal_days = tcal_body.get("days", [])
+          check("tags/calendar day + breakdown shapes",
+                tcal_res.status_code == 200
+                and len(tcal_days) >= 1
+                and all(isinstance(d, dict)
+                        and set(d) == {"date", "count", "by_project"}
+                        and isinstance(d.get("date"), str) and len(d["date"]) == 10
+                        and isinstance(d.get("count"), int) and d["count"] >= 1
+                        and isinstance(d.get("by_project"), list)
+                        and all(isinstance(p, dict)
+                                and set(p) == {"project_id", "tags"}
+                                and isinstance(p.get("tags"), int) and p["tags"] >= 0
+                                for p in d["by_project"])
+                        for d in tcal_days),
+                tcal_res.text)
+          check("tags/calendar day counts partition whole-scope totals",
+                tcal_res.status_code == 200
+                and all(sum(p.get("tags", 0) for p in d.get("by_project", []))
+                        == d.get("count") for d in tcal_days)
+                and sum(d.get("count", 0) for d in tcal_days)
+                    == tcal_body.get("total_tags")
+                and tcal_body.get("total") == len(tcal_days)
+                and all(isinstance(p, dict) and set(p) == {"project_id", "tags"}
+                        for p in tcal_body.get("by_project", []))
+                and sum(p.get("tags", 0) for p in tcal_body.get("by_project", []))
+                    == tcal_body.get("total_tags"),
+                tcal_res.text)
+          tcal_dates = [d.get("date") for d in tcal_days]
+          check("tags/calendar newest-first day order",
+                tcal_res.status_code == 200
+                and tcal_dates == sorted(tcal_dates, reverse=True),
+                tcal_res.text)
+          # Re-fetch the feed so agreement checks see the same store state; the
+          # calendar derives its tag set, per-day counts and recency from it.
+          tcal_feed = httpx.get(
+              f"{base}/tags/feed", params={"limit": 200}, timeout=5)
+          tcfbody = tcal_feed.json() if tcal_feed.status_code == 200 else {}
+          tcal_items = tcfbody.get("items", [])
+          tcal_feed_days = {}
+          for item in tcal_items:
+              day = str(item.get("newest_asset_at", ""))[:10]
+              tcal_feed_days[day] = tcal_feed_days.get(day, 0) + 1
+          check("tags/calendar agrees with /tags/feed",
+                tcal_feed.status_code == 200
+                and tcfbody.get("total") == tcal_body.get("total_tags")
+                and {d.get("date"): d.get("count") for d in tcal_days}
+                    == tcal_feed_days
+                and tcal_body.get("newest_tag_at")
+                    == max((i.get("newest_asset_at") for i in tcal_items),
+                           default=None),
+                tcal_res.text + " | " + tcal_feed.text)
+          check("tags/calendar request-id header",
+                "x-request-id" in {k.lower() for k in tcal_res.headers},
+                str(dict(tcal_res.headers)))
+          tcal_limited = httpx.get(
+              f"{base}/tags/calendar", params={"limit": 1}, timeout=5)
+          tclbody = tcal_limited.json() if tcal_limited.status_code == 200 else {}
+          check("tags/calendar limit bounds page only",
+                tcal_limited.status_code == 200
+                and len(tclbody.get("days", [])) == 1
+                and tclbody.get("total") == tcal_body.get("total")
+                and tclbody.get("total_tags") == tcal_body.get("total_tags")
+                and tclbody.get("by_project") == tcal_body.get("by_project")
+                and tclbody.get("newest_tag_at") == tcal_body.get("newest_tag_at"),
+                tcal_limited.text)
+          if project_id:
+              tcal_scoped = httpx.get(
+                  f"{base}/tags/calendar",
+                  params={"project_id": project_id, "limit": 365}, timeout=5)
+              tcsbody = tcal_scoped.json() if tcal_scoped.status_code == 200 else {}
+              tcs_days = tcsbody.get("days", [])
+              check("tags/calendar project scope 200",
+                    tcal_scoped.status_code == 200
+                    and tcsbody.get("total_tags", 0) >= 1
+                    and tcsbody.get("total") == len(tcs_days)
+                    and all(p.get("project_id") == project_id
+                            for p in tcsbody.get("by_project", []))
+                    and all(p.get("project_id") == project_id
+                            for d in tcs_days for p in d.get("by_project", [])),
+                    tcal_scoped.text)
+          else:
+              check("tags/calendar project scope setup", False,
+                    "no project id available")
+          tcal_missing = httpx.get(
+              f"{base}/tags/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          tc404body = tcal_missing.json() if tcal_missing.status_code == 404 else {}
+          check("tags/calendar 404 project_not_found envelope",
+                tcal_missing.status_code == 404
+                and tc404body.get("error", {}).get("code") == "project_not_found"
+                and bool(tc404body.get("error", {}).get("request_id")),
+                tcal_missing.text)
+          tcal_bad_project = httpx.get(
+              f"{base}/tags/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          tcbpbody = tcal_bad_project.json() if tcal_bad_project.status_code == 422 else {}
+          check("tags/calendar 422 malformed project id envelope",
+                tcal_bad_project.status_code == 422
+                and tcbpbody.get("error", {}).get("code") == "validation_error"
+                and bool(tcbpbody.get("error", {}).get("request_id")),
+                tcal_bad_project.text)
+          for tcal_bad_limit in (0, 366):
+              tcal_bad_res = httpx.get(
+                  f"{base}/tags/calendar", params={"limit": tcal_bad_limit}, timeout=5)
+              tcblbody = (tcal_bad_res.json()
+                          if tcal_bad_res.status_code == 422 else {})
+              check(f"tags/calendar 422 invalid limit {tcal_bad_limit} envelope",
+                    tcal_bad_res.status_code == 422
+                    and tcblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(tcblbody.get("error", {}).get("request_id")),
+                    tcal_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
