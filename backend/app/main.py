@@ -147,6 +147,7 @@ from .routers import (
     tags,
     tag_stats,
     tag_feed,
+    tag_calendar,
     tag_domain_overview,
     tag_overview,
     timeline,
@@ -729,6 +730,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Register the literal "/tags/feed" before the nested single-tag overview so
     # its path stays explicit against the other tag views.
     app.include_router(tag_feed.router, prefix=API_PREFIX)
+    # "/tags/calendar" is a literal daily-tag path derived from the same feed;
+    # register it beside the other tag literals so "calendar" is never parsed as
+    # a tag value. The calendar reuses the feed derivation, so it cannot drift.
+    app.include_router(tag_calendar.router, prefix=API_PREFIX)
     # "/tags/overview" is a literal dashboard snapshot reusing the stats/feed
     # derivations; register it beside the other tag aggregates so all three
     # views cannot drift. Its single segment cannot be captured by "/tags".

@@ -737,6 +737,11 @@ All paths are prefixed with `/api/v1`.
   newest-tagged-asset recency, with a case-insensitive tie-break); whole-scope
   `total` before the page, unknown project uses the shared 404 envelope, bad
   id/limit the shared 422
+  `GET /tags/calendar?project_id=&limit=` — newest-first page of active UTC days
+  derived from the same tag feed (each tag bucketed by the day its newest live
+  asset was tagged, with a deterministic per-project breakdown); whole-scope
+  `total` (active days)/`total_tags`/`by_project` before the bounded page,
+  unknown project → shared 404 `project_not_found`, bad id/limit → shared 422
   `GET /tags/overview?project_id=&recent_limit=` — authoritative tag-domain
   dashboard snapshot derived from the same asset store as the index/stats/feed
   (no second index) — whole-scope tag/asset/assignment/most-used counts and a

@@ -125,6 +125,7 @@ from .search_overview import SearchOverviewRepository
 from .tags import TagRepository
 from .tag_stats import TagStatsRepository
 from .tag_feed import TagFeedRepository
+from .tag_calendar import TagCalendarRepository
 from .tag_domain_overview import TagDomainOverviewRepository
 from .tag_overview import TagOverviewRepository
 from .uploads import UploadRepository
@@ -290,6 +291,7 @@ class Repositories:
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
+    tag_calendar: TagCalendarRepository
     tag_domain_overview: TagDomainOverviewRepository
     tag_overview: TagOverviewRepository
     impact: ImpactRepository
@@ -505,6 +507,7 @@ class Repositories:
         tags = TagRepository(store, projects, clock=clock)
         tag_stats = TagStatsRepository(store, projects, clock=clock)
         tag_feed = TagFeedRepository(store, projects, clock=clock)
+        tag_calendar = TagCalendarRepository(tag_feed, clock=clock)
         tag_domain_overview = TagDomainOverviewRepository(
             tag_stats, tag_feed, clock=clock
         )
@@ -658,6 +661,7 @@ class Repositories:
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,
+            tag_calendar=tag_calendar,
             tag_domain_overview=tag_domain_overview,
             tag_overview=tag_overview,
             impact=impact,

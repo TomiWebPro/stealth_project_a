@@ -593,6 +593,11 @@ from .tag_feed import (
     TagFeed,
     TagFeedItem,
 )
+from .tag_calendar import (
+    TagCalendar,
+    TagCalendarDay,
+    TagCalendarProjectCount,
+)
 from .activity_domain_overview import (
     ActivityDomainOverview,
     ActivityDomainOverviewCounts,
@@ -1188,6 +1193,10 @@ __all__ = [
     # tag feed
     "TagFeed",
     "TagFeedItem",
+    # tag calendar
+    "TagCalendar",
+    "TagCalendarDay",
+    "TagCalendarProjectCount",
     # tag domain overview
     "TagDomainOverview",
     "TagDomainOverviewCounts",
