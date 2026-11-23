@@ -9990,3 +9990,25 @@ this file is the execution checklist.
   route, 404/422 envelopes) on memory+sqlite. Full suite 2553 passed, contract
   parity + route-surface guard + tsc + build clean. Mocks transport, screens
   rendering and CI live-smoke probe are follow-ups for those agents.
+
+- [x] C553 (screens) Render the authoritative user-domain overview (C549/C550/C551
+  follow-up) via `useUserDomainOverview`: a reusable `UserDomainOverviewPanel` on the
+  Workspaces screen with workspace-wide and org-scoped variants, a recent-account
+  page-size chip, five whole-scope community stat cards, zero-filled role and
+  per-organization membership breakdowns with share bars, a bounded newest-first
+  account page and an average/recency footer — with explicit loading/error/missing/
+  empty/populated states — every display value derived in tested
+  `userDomainOverviewHelpers` that reuse the canonical user stats/feed view models
+  so the overview cannot drift from those panels. Resolves the C549/C550/C551 screens
+  follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C553 was added under the Never-empty well.
+  Lint clean, 4212 tests, build green.
+  ✅ 2026-11-23 — `1e01fa8`
+
+- 2026-11-23 — `1e01fa8` — C553 (screens): rendered the authoritative user-domain
+  overview on Workspaces (global + org-scoped) via `useUserDomainOverview`, using a
+  reusable `UserDomainOverviewPanel` with a recent-page chip, whole-scope community
+  cards, zero-filled role/per-org membership distributions and a bounded newest-first
+  account page across all five UI states. Display values live in tested
+  `userDomainOverviewHelpers` bridging the canonical user stats/feed view models; lint
+  clean, 4212 tests, build green. Resolves the C549/C550/C551 screens follow-up.
