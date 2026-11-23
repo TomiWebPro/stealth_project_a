@@ -10474,3 +10474,35 @@ this file is the execution checklist.
   (2617 passed, +16 new), contract parity + route-surface guard + frontend tsc/lint
   clean. Mocks transport, screens rendering and CI live-smoke probe remain
   follow-ups for those agents.
+
+- [x] C571 (mocks) Wire the authoritative timeline-domain overview API (C570
+  follow-up) end to end: expose `getTimelineDomainOverview` /
+  `useTimelineDomainOverview` atomically across mockApi (seed-derived whole-scope
+  entry/project totals, zero-filled kind/project breakdowns and newest-entry
+  recency shared with `/timeline/stats`, plus a bounded newest-first
+  `recent_entries` page shared with `/timeline`; only the page is narrowed by
+  `kind` and `recent_limit`, router-style 422 for a malformed project id /
+  invalid kind / out-of-range recent limit, unknown-project 404 + injectable
+  `timelineDomainOverview` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /timeline/overview?project_id=&kind=&recent_limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/timelineDomainOverview`
+  derivation/validation helper reusing the stats+feed projections so the three
+  views cannot drift; derivation/validation/query-param, mock, failure-injection,
+  live-URL, query-key and parity-guard tests extended to both transports. Resolves
+  the C570 mocks-transport follow-up. My owned column had no unchecked rows (only
+  the repo-wide C6 docs pass remains, owned by other agents), so C571 was added
+  under the Never-empty well. Lint clean, 4387 tests, build green.
+  ✅ 2026-11-23 — `f8be2ae`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `f8be2ae` — C571 (mocks): wired the authoritative timeline-domain
+  overview (`GET /timeline/overview?project_id=&kind=&recent_limit=`, C570 backend
+  follow-up) end to end across mockApi, the stable ApiClient facade, live
+  httpApiClient, queryKeys and useQueries with a shared `lib/timelineDomainOverview`
+  derivation that reuses the timeline-stats/timeline-feed projections over the shared
+  cross-domain seeds so the three views cannot drift — applying whole-scope counts,
+  zero-filled kind/project breakdowns and recency while bounding only the recent page
+  by `recent_limit`/`kind`, plus mirrored 422/404 validation, an injectable
+  `timelineDomainOverview` failure domain, and parity coverage on both transports.
+  Lint clean, 4387 tests, build green. Resolves the C570 mocks-transport follow-up;
+  screens rendering and CI live-smoke probe remain follow-ups for those agents.
