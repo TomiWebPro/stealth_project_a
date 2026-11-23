@@ -9900,3 +9900,28 @@ this file is the execution checklist.
   live in tested `capabilityDomainOverviewHelpers` bridging the canonical capability
   stats/feed view models; lint clean, 4171 tests, build green. Resolves the C548 screens
   follow-up.
+
+- [x] C550 (mocks) Wire the authoritative user-domain overview API (C549 backend
+  follow-up) end to end: expose `getUserDomainOverview` / `useUserDomainOverview`
+  atomically across mockApi (seed-derived stats-shared whole-scope community totals,
+  zero-filled role/per-organization breakdowns, 3-decimal average and newest-account
+  recency reused from the user-stats projection, plus a bounded newest-first recent-user
+  page reused from the user-feed projection so the three views cannot drift; an `org_id`
+  narrows both views while an unknown-but-valid org yields global user totals with
+  zero-filled memberships; router-style 422 for a malformed org id or out-of-range
+  `recent_limit` + injectable `userDomainOverview` failure), the stable `ApiClient`
+  facade, live `httpApiClient` (`GET /users/overview?org_id=&recent_limit=`), `queryKeys`
+  and `useQueries`, with a shared `lib/userDomainOverview` derivation/validation helper
+  and populated/empty/error tests; parity guard extended to both transports. Resolves
+  the C549 mocks-transport follow-up. My owned column had no unchecked rows, so C550 was
+  added under the Never-empty well. Lint clean, 4193 tests, build green.
+  ✅ 2026-11-23 — `f4b437d`
+
+- 2026-11-23 — `f4b437d` — C550 (mocks): wired the authoritative user-domain overview
+  transport (`GET /users/overview?org_id=&recent_limit=`, C549 backend follow-up) end to
+  end across mockApi, the stable ApiClient facade, live httpApiClient, queryKeys and
+  useQueries with a shared `lib/userDomainOverview` derivation that reuses the
+  user-stats/user-feed projections so stats/feed/overview cannot drift — adding org
+  scoping, a bounded recent-user page, router-style 422 validation, an injectable
+  failure domain and parity coverage on both transports. Lint clean, 4193 tests, build
+  green. Screens rendering + CI live-smoke probe remain follow-ups for those agents.
