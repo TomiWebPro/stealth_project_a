@@ -10038,3 +10038,35 @@ this file is the execution checklist.
   with a shared `lib/retryDomainOverview` helper and derivation/mock/live/parity/query-key/
   failure tests; parity guard extended to both transports. Lint clean, 4232 tests,
   build green. Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- [x] C556 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  retry-domain overview endpoint from C552/C554
+  (`GET /api/v1/retries/overview?project_id=&recent_limit=`): reuse the on-demand
+  job cancelled/retried by the retry-feed probe so the derived snapshot has real
+  counts and a non-empty recent page, then probe the full snapshot shape
+  (`counts`/`by_status`/`by_project`/`recent_retries`/`newest_retry_at`/
+  `generated_at`), count/breakdown/page shapes and the five canonical job-status
+  buckets, stats-shared whole-scope totals/breakdowns/recency (agreement with
+  `/retries/stats`), the newest-first `(retried_at, job_id)` `recent_retries` page
+  (agreement with `/retries/feed`), the page-only `recent_limit` bound (1, `0`/`51`
+  → 422), the optional `project_id` scope (stats/feed agreement, unknown → shared
+  404 `project_not_found`) and the shared 422 `validation_error` envelopes
+  (malformed id + invalid limit) with request-id, keeping CI aligned with the
+  exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows.
+  No unchecked CI row remained, so C556 was added under the Never-empty well;
+  resolves the C554 CI live-smoke follow-up. Verified the exact embedded smoke
+  script against a real ASGI server (1640 checks OK, dynamically chosen free
+  port) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); both suites green
+  (frontend lint clean/4232 tests/build, backend pytest 2553). Number C555 was
+  left for the sibling backend agent's in-flight search-domain overview row.
+  ✅ 2026-11-23 — `ed765f3`
+
+- 2026-11-23 — `ed765f3` — C556 (CI): extended the live-mode HTTP smoke job with
+  the authoritative retry-domain overview endpoint
+  (`GET /api/v1/retries/overview?project_id=&recent_limit=`, C552/C554 follow-up)
+  — full snapshot/count/breakdown/page shapes, five canonical status buckets,
+  stats + feed agreement, newest-first recency, page-only `recent_limit` bound,
+  `project_id` scope plus unknown-project 404, request-id header and shared 422
+  envelopes. Verified the exact embedded smoke script against a real ASGI server
+  (1640 checks OK) with YAML parse + actionlint; both suites green. Resolves the
+  C554 CI live-smoke follow-up; screens rendering remains a screens follow-up.
