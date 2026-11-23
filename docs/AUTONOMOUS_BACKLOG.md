@@ -10418,3 +10418,28 @@ this file is the execution checklist.
   Exact embedded script verified against a real ASGI server (all checks OK, 16 new)
   with YAML parse + actionlint clean. Resolves the C566 CI live-smoke follow-up;
   screens rendering remains a screens follow-up.
+
+- [x] C569 (screens) Render the authoritative membership-domain overview (C564/C566/
+  C567 follow-up) via `useMembershipDomainOverview`: a reusable
+  `MembershipDomainOverviewPanel` on Workspaces with workspace-wide and
+  org-scoped variants, role and recent-page filter chips, five zero-filled stat
+  cards, an average badge, canonical role/per-organization breakdowns and a
+  bounded newest-first membership page, plus loading/error/missing/empty/
+  populated states — every display value derived in tested
+  `membershipDomainOverviewHelpers` that reuse the canonical membership stats/feed
+  view models so the overview cannot drift from those panels. Rows stay read-only
+  (no membership-detail route); no new route was added. My owned column had no
+  unchecked rows, so C569 was added under the Never-empty well. Lint clean, 4364
+  tests, build green.
+  ✅ 2026-11-23 — `9b0b373`
+
+- 2026-11-23 — `9b0b373` — C569 (screens): rendered the authoritative
+  membership-domain overview (`GET /memberships/overview`, C564 backend / C566
+  mocks / C567 CI follow-up) on Workspaces in workspace-wide and org-scoped
+  variants via `useMembershipDomainOverview`, using a reusable
+  `MembershipDomainOverviewPanel` with role/recent chips, five whole-scope stat
+  cards, an average badge, zero-filled role/per-organization breakdowns and a
+  newest-first membership page across all five UI states. Display values live in
+  18 tested `membershipDomainOverviewHelpers` cases bridging the canonical
+  membership-stats/feed view models; rows are read-only (no membership-detail
+  route) and no new route was added. Lint clean, 4364 tests, build green.
