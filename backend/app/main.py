@@ -65,6 +65,7 @@ from .routers import (
     workspace_projects,
     workspace_assets,
     workspace_jobs,
+    workspace_conversations,
     events,
     event_feed,
     event_calendar,
@@ -729,6 +730,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/workspace/jobs" is a literal per-job board reusing the canonical
     # single-job overview view; mount it beside the other workspace snapshots.
     app.include_router(workspace_jobs.router, prefix=API_PREFIX)
+    # "/workspace/conversations" is a literal per-conversation board reusing the
+    # canonical single-conversation overview view; mount it beside the others.
+    app.include_router(workspace_conversations.router, prefix=API_PREFIX)
     # "/timeline/stats" is a literal aggregate path; register it beside the
     # timeline feed so the snapshot stays explicit against the stream endpoint.
     app.include_router(timeline_stats.router, prefix=API_PREFIX)
