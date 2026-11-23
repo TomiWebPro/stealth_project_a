@@ -16926,6 +16926,180 @@ jobs:
                 and bool(wpbsbody.get("error", {}).get("request_id")),
                 wpb_bad_status.text)
 
+          # Authoritative workspace asset board (C588/C590) is the newest
+          # /api/v1 URL the live client calls (getWorkspaceAssetBoard):
+          # GET /workspace/assets?type=&status=&project_id=&limit= pages over the
+          # authoritative asset store, composing each row from the canonical
+          # /assets/{id}/overview (identity + counts + published) derivation so
+          # the board cannot drift from the single-asset view (no second index).
+          # Reuse the on-demand tagged asset so a real row is present. Probe the
+          # full snapshot shape, zero-filled type/status breakdowns + whole-scope
+          # total, row shapes, cross-endpoint agreement with /assets/{id}/overview,
+          # newest-first ordering, the type/status/project/limit filters, the
+          # request-id header and the shared 404/422 envelopes, keeping CI aligned
+          # with the exact /api/v1 URLs the VITE_API_MODE=live client calls.
+          wab_types = ("image", "video", "audio", "model3d", "splat", "texture",
+                       "dataset", "lora", "scene", "resource")
+          wab_statuses = ("pending", "processing", "ready", "failed", "deleted")
+          wab_res = httpx.get(f"{base}/workspace/assets", timeout=5)
+          wab_body = wab_res.json() if wab_res.status_code == 200 else {}
+          check("workspace/assets 200 snapshot shape",
+                wab_res.status_code == 200
+                and all(k in wab_body for k in ("assets", "total", "by_type",
+                        "by_status", "generated_at"))
+                and isinstance(wab_body.get("assets"), list)
+                and isinstance(wab_body.get("total"), int)
+                and isinstance(wab_body.get("by_type"), list)
+                and isinstance(wab_body.get("by_status"), list)
+                and isinstance(wab_body.get("generated_at"), str),
+                wab_res.text)
+          wab_rows = wab_body.get("assets", [])
+          wab_row_keys = {"asset_id", "asset_name", "asset_type", "status",
+                          "version", "project_id", "project_name", "created_at",
+                          "published", "counts"}
+          wab_count_keys = {"versions", "upstream", "downstream", "comments", "tags"}
+          check("workspace/assets row shape",
+                wab_res.status_code == 200 and len(wab_rows) >= 1
+                and all(set(r) == wab_row_keys
+                        and isinstance(r.get("asset_id"), str)
+                        and isinstance(r.get("asset_name"), str)
+                        and r.get("asset_type") in wab_types
+                        and r.get("status") in wab_statuses[:-1]
+                        and isinstance(r.get("version"), int) and r["version"] >= 1
+                        and isinstance(r.get("project_id"), str)
+                        and isinstance(r.get("project_name"), str)
+                        and isinstance(r.get("created_at"), str)
+                        and isinstance(r.get("published"), bool)
+                        and set(r.get("counts", {})) == wab_count_keys
+                        and all(isinstance(v, int) and v >= 0
+                                for v in r["counts"].values())
+                        for r in wab_rows),
+                wab_res.text)
+          check("workspace/assets whole-scope counters",
+                wab_res.status_code == 200
+                and wab_body.get("total", 0) >= 1
+                and [tc.get("type") for tc in wab_body.get("by_type", [])]
+                    == list(wab_types)
+                and [sc.get("status") for sc in wab_body.get("by_status", [])]
+                    == list(wab_statuses)
+                and all(isinstance(tc.get("count"), int) and tc["count"] >= 0
+                        for tc in wab_body["by_type"])
+                and all(isinstance(sc.get("count"), int) and sc["count"] >= 0
+                        for sc in wab_body["by_status"])
+                and sum(tc["count"] for tc in wab_body["by_type"])
+                    == wab_body["total"]
+                and sum(sc["count"] for sc in wab_body["by_status"])
+                    == wab_body["total"]
+                and next(sc["count"] for sc in wab_body["by_status"]
+                         if sc["status"] == "deleted") == 0,
+                wab_res.text)
+          wab_times = [(r.get("created_at"), str(r.get("asset_id")))
+                       for r in wab_rows]
+          check("workspace/assets newest-first order",
+                wab_res.status_code == 200 and len(wab_times) >= 1
+                and wab_times == sorted(wab_times, reverse=True),
+                wab_res.text)
+          check("workspace/assets request-id header",
+                "x-request-id" in {k.lower() for k in wab_res.headers},
+                str(dict(wab_res.headers)))
+          # Each row reuses the canonical single-asset overview, so the tagged
+          # asset's board row agrees with /assets/{id}/overview (which carries
+          # extra recent-version + generated_at fields).
+          if asset_id:
+              wab_row = next((r for r in wab_rows
+                              if r.get("asset_id") == asset_id), None)
+              wab_ov = httpx.get(f"{base}/assets/{asset_id}/overview", timeout=5)
+              wab_ov_body = wab_ov.json() if wab_ov.status_code == 200 else {}
+              check("workspace/assets row agrees with /assets/{id}/overview",
+                    wab_res.status_code == 200 and wab_ov.status_code == 200
+                    and wab_row is not None
+                    and all(wab_row.get(k) == wab_ov_body.get(k)
+                            for k in wab_row_keys),
+                    wab_res.text + " | " + wab_ov.text)
+          else:
+              check("workspace/assets row agreement setup", False,
+                    "no asset id available")
+          wab_image = httpx.get(f"{base}/workspace/assets",
+                                params={"type": "image"}, timeout=5)
+          wabibody = wab_image.json() if wab_image.status_code == 200 else {}
+          check("workspace/assets type=image filter",
+                wab_image.status_code == 200
+                and len(wabibody.get("assets", [])) >= 1
+                and all(r.get("asset_type") == "image"
+                        for r in wabibody.get("assets", []))
+                and sum(tc["count"] for tc in wabibody.get("by_type", [])
+                        if tc["type"] == "image") == wabibody.get("total")
+                and sum(tc["count"] for tc in wabibody.get("by_type", [])
+                        if tc["type"] != "image") == 0,
+                wab_image.text)
+          wab_ready = httpx.get(f"{base}/workspace/assets",
+                                params={"status": "ready"}, timeout=5)
+          wabrbody = wab_ready.json() if wab_ready.status_code == 200 else {}
+          check("workspace/assets status=ready filter",
+                wab_ready.status_code == 200
+                and len(wabrbody.get("assets", [])) >= 1
+                and all(r.get("status") == "ready"
+                        for r in wabrbody.get("assets", []))
+                and sum(sc["count"] for sc in wabrbody.get("by_status", [])
+                        if sc["status"] == "ready") == wabrbody.get("total"),
+                wab_ready.text)
+          if project_id:
+              wab_scoped = httpx.get(f"{base}/workspace/assets",
+                                     params={"project_id": project_id}, timeout=5)
+              wabsbody = wab_scoped.json() if wab_scoped.status_code == 200 else {}
+              check("workspace/assets project_id filter",
+                    wab_scoped.status_code == 200
+                    and len(wabsbody.get("assets", [])) >= 1
+                    and all(r.get("project_id") == project_id
+                            for r in wabsbody.get("assets", []))
+                    and (asset_id is None
+                         or any(r.get("asset_id") == asset_id
+                                for r in wabsbody.get("assets", []))),
+                    wab_scoped.text)
+          else:
+              check("workspace/assets project scope setup", False,
+                    "no project id available")
+          wab_unknown = httpx.get(
+              f"{base}/workspace/assets",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wabu404body = wab_unknown.json() if wab_unknown.status_code == 404 else {}
+          check("workspace/assets 404 unknown project envelope",
+                wab_unknown.status_code == 404
+                and wabu404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wabu404body.get("error", {}).get("request_id")),
+                wab_unknown.text)
+          wab_limited = httpx.get(f"{base}/workspace/assets",
+                                  params={"limit": 1}, timeout=5)
+          wablbody = wab_limited.json() if wab_limited.status_code == 200 else {}
+          check("workspace/assets limit bounds page only",
+                wab_limited.status_code == 200
+                and len(wablbody.get("assets", [])) <= 1
+                and wablbody.get("total") == wab_body.get("total")
+                and wablbody.get("by_type") == wab_body.get("by_type")
+                and wablbody.get("by_status") == wab_body.get("by_status"),
+                wab_limited.text)
+          for wab_bad_limit in (0, 101):
+              wab_bad = httpx.get(f"{base}/workspace/assets",
+                                  params={"limit": wab_bad_limit}, timeout=5)
+              wablbbody = wab_bad.json() if wab_bad.status_code == 422 else {}
+              check(f"workspace/assets 422 invalid limit {wab_bad_limit}",
+                    wab_bad.status_code == 422
+                    and wablbbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wablbbody.get("error", {}).get("request_id")),
+                    wab_bad.text)
+          for wab_bad_filter in (("type", "bogus"), ("status", "bogus"),
+                                 ("project_id", "not-a-uuid")):
+              wab_bad = httpx.get(
+                  f"{base}/workspace/assets",
+                  params={wab_bad_filter[0]: wab_bad_filter[1]}, timeout=5)
+              wabbbbody = wab_bad.json() if wab_bad.status_code == 422 else {}
+              check(f"workspace/assets 422 invalid {wab_bad_filter[0]} envelope",
+                    wab_bad.status_code == 422
+                    and wabbbbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wabbbbody.get("error", {}).get("request_id")),
+                    wab_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
