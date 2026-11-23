@@ -9047,3 +9047,22 @@ this file is the execution checklist.
   ✅ 2026-11-23 — `2d758b8`
 
 - 2026-11-23 — `2d758b8` — C522 (screens): rendered the authoritative provider-domain overview (C517/C519/C520 follow-up) on the Providers screen via `useProviderDomainOverview` — new `ProviderDomainOverviewPanel` with limit chips, five fleet stat cards, zero-filled status/location/operation breakdowns and a bounded provider snapshot page, plus all five UI states; every display value derived in 17 tested `providerDomainOverviewHelpers` cases reusing the canonical stats/feed view models so the overview cannot drift from those panels. Lint clean/3907 tests/build green. Resolves the C519/C520 screens follow-up.
+
+- [x] C523 (mocks) Wire the authoritative extension-domain overview API (C521
+  follow-up) end to end: expose `getExtensionDomainOverview` /
+  `useExtensionDomainOverview` atomically across mockApi (stats/feed-shared
+  derivation reusing `deriveExtensionStats` + `deriveExtensionFeed` over the
+  shared extension seeds, both `type`/`status` filters narrowing the whole
+  snapshot with only `extensions` paged by `limit` using the router's
+  1–200/default-50 bound, router-style 422 + injectable
+  `extensionDomainOverview` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /extensions/overview?type=&status=&limit=`), `queryKeys`
+  and `useQueries`, with a shared `lib/extensionDomainOverview`
+  derivation/validation helper and derivation/mock/live/query-key/parity/failure
+  tests; parity guard extended to both transports. Resolves the C521
+  mocks-transport follow-up. My owned column had no unchecked rows, so C523 was
+  added under the Never-empty well. Lint clean, 3927 tests, build green.
+  ✅ 2026-11-23 — `79e86c9`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `79e86c9` — C523 (mocks): wired the authoritative extension-domain overview (C521 follow-up) end to end — `getExtensionDomainOverview`/`useExtensionDomainOverview` across mockApi (stats/feed-shared derivation reusing `deriveExtensionStats` + `deriveExtensionFeed` over the shared extension seeds, both filters narrowing the whole snapshot, only `extensions` paged by `limit` with the router's 1–200/default-50 bound, router-style 422 + injectable `extensionDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /extensions/overview?type=&status=&limit=`), `queryKeys` and `useQueries`, with a shared `lib/extensionDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean/3927 tests/build green. Resolves the C521 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
