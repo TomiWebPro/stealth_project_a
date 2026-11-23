@@ -17100,6 +17100,173 @@ jobs:
                     and bool(wabbbbody.get("error", {}).get("request_id")),
                     wab_bad.text)
 
+          # Authoritative workspace job board (C593/C594) is the newest /api/v1
+          # URL the live client calls (getWorkspaceJobBoard):
+          # GET /workspace/jobs?status=&project_id=&limit= pages over the
+          # authoritative job store, composing each row from the canonical
+          # /jobs/{id}/overview (identity + lifecycle + event/retry counts)
+          # derivation so the board cannot drift from the single-job view (no
+          # second index). Reuse the on-demand job submitted for the log probe so
+          # a real row is present. Probe the full snapshot shape, zero-filled
+          # status breakdown + whole-scope total, row shapes, cross-endpoint
+          # agreement with /jobs/{id}/overview, newest-first ordering, the
+          # status/project/limit filters, the request-id header and the shared
+          # 404/422 envelopes, keeping CI aligned with the exact /api/v1 URLs
+          # the VITE_API_MODE=live client calls.
+          wj_statuses = ("queued", "running", "succeeded", "failed", "canceled")
+          wj_event_types = ("status", "progress", "intermediate", "result",
+                            "error", "log")
+          wj_res = httpx.get(f"{base}/workspace/jobs", timeout=5)
+          wj_body = wj_res.json() if wj_res.status_code == 200 else {}
+          check("workspace/jobs 200 snapshot shape",
+                wj_res.status_code == 200
+                and all(k in wj_body for k in ("jobs", "total", "by_status",
+                        "generated_at"))
+                and isinstance(wj_body.get("jobs"), list)
+                and isinstance(wj_body.get("total"), int)
+                and isinstance(wj_body.get("by_status"), list)
+                and isinstance(wj_body.get("generated_at"), str),
+                wj_res.text)
+          wj_rows = wj_body.get("jobs", [])
+          wj_row_keys = {"job_id", "project_id", "project_name", "operation_id",
+                         "status", "progress", "attempt", "created_by",
+                         "created_at", "started_at", "finished_at", "result",
+                         "error", "counts"}
+          wj_count_keys = {"events", "retries", "by_event_type"}
+          check("workspace/jobs row shape",
+                wj_res.status_code == 200 and len(wj_rows) >= 1
+                and all(set(r) == wj_row_keys
+                        and isinstance(r.get("job_id"), str)
+                        and isinstance(r.get("project_id"), str)
+                        and isinstance(r.get("project_name"), str)
+                        and isinstance(r.get("operation_id"), str)
+                        and r.get("status") in wj_statuses
+                        and isinstance(r.get("progress"), (int, float))
+                        and 0.0 <= r["progress"] <= 1.0
+                        and isinstance(r.get("attempt"), int) and r["attempt"] >= 1
+                        and isinstance(r.get("created_by"), str)
+                        and isinstance(r.get("created_at"), str)
+                        and (r.get("started_at") is None
+                             or isinstance(r.get("started_at"), str))
+                        and (r.get("finished_at") is None
+                             or isinstance(r.get("finished_at"), str))
+                        and (r.get("result") is None or isinstance(r.get("result"), dict))
+                        and (r.get("error") is None or isinstance(r.get("error"), dict))
+                        and set(r.get("counts", {})) == wj_count_keys
+                        and isinstance(r["counts"].get("events"), int)
+                        and r["counts"]["events"] >= 0
+                        and isinstance(r["counts"].get("retries"), int)
+                        and r["counts"]["retries"] >= 0
+                        and [bt.get("type") for bt in r["counts"]["by_event_type"]]
+                            == list(wj_event_types)
+                        and all(isinstance(bt.get("count"), int) and bt["count"] >= 0
+                                for bt in r["counts"]["by_event_type"])
+                        for r in wj_rows),
+                wj_res.text)
+          check("workspace/jobs whole-scope counters",
+                wj_res.status_code == 200
+                and wj_body.get("total", 0) >= 1
+                and [sc.get("status") for sc in wj_body.get("by_status", [])]
+                    == list(wj_statuses)
+                and all(isinstance(sc.get("count"), int) and sc["count"] >= 0
+                        for sc in wj_body["by_status"])
+                and sum(sc["count"] for sc in wj_body["by_status"])
+                    == wj_body["total"],
+                wj_res.text)
+          wj_times = [(r.get("created_at"), str(r.get("job_id")))
+                      for r in wj_rows]
+          check("workspace/jobs newest-first order",
+                wj_res.status_code == 200 and len(wj_times) >= 1
+                and wj_times == sorted(wj_times, reverse=True),
+                wj_res.text)
+          check("workspace/jobs request-id header",
+                "x-request-id" in {k.lower() for k in wj_res.headers},
+                str(dict(wj_res.headers)))
+          # Each row reuses the canonical single-job overview, so the submitted
+          # job's board row agrees with /jobs/{id}/overview on every shared key.
+          if job_id:
+              wj_row = next((r for r in wj_rows
+                             if r.get("job_id") == job_id), None)
+              wj_ov = httpx.get(f"{base}/jobs/{job_id}/overview", timeout=5)
+              wj_ov_body = wj_ov.json() if wj_ov.status_code == 200 else {}
+              check("workspace/jobs row agrees with /jobs/{id}/overview",
+                    wj_res.status_code == 200 and wj_ov.status_code == 200
+                    and wj_row is not None
+                    and all(wj_row.get(k) == wj_ov_body.get(k)
+                            for k in wj_row_keys),
+                    wj_res.text + " | " + wj_ov.text)
+          else:
+              check("workspace/jobs row agreement setup", False,
+                    "no job id available")
+          wj_queued = httpx.get(f"{base}/workspace/jobs",
+                                params={"status": "queued"}, timeout=5)
+          wjqbody = wj_queued.json() if wj_queued.status_code == 200 else {}
+          check("workspace/jobs status=queued filter",
+                wj_queued.status_code == 200
+                and len(wjqbody.get("jobs", [])) >= 1
+                and all(r.get("status") == "queued"
+                        for r in wjqbody.get("jobs", []))
+                and sum(sc["count"] for sc in wjqbody.get("by_status", [])
+                        if sc["status"] == "queued") == wjqbody.get("total")
+                and sum(sc["count"] for sc in wjqbody.get("by_status", [])
+                        if sc["status"] != "queued") == 0,
+                wj_queued.text)
+          if project_id:
+              wj_scoped = httpx.get(f"{base}/workspace/jobs",
+                                    params={"project_id": project_id}, timeout=5)
+              wjsbody = wj_scoped.json() if wj_scoped.status_code == 200 else {}
+              check("workspace/jobs project_id filter",
+                    wj_scoped.status_code == 200
+                    and len(wjsbody.get("jobs", [])) >= 1
+                    and all(r.get("project_id") == project_id
+                            for r in wjsbody.get("jobs", []))
+                    and (job_id is None
+                         or any(r.get("job_id") == job_id
+                                for r in wjsbody.get("jobs", []))),
+                    wj_scoped.text)
+          else:
+              check("workspace/jobs project scope setup", False,
+                    "no project id available")
+          wj_unknown = httpx.get(
+              f"{base}/workspace/jobs",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wju404body = wj_unknown.json() if wj_unknown.status_code == 404 else {}
+          check("workspace/jobs 404 unknown project envelope",
+                wj_unknown.status_code == 404
+                and wju404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wju404body.get("error", {}).get("request_id")),
+                wj_unknown.text)
+          wj_limited = httpx.get(f"{base}/workspace/jobs",
+                                 params={"limit": 1}, timeout=5)
+          wjlbody = wj_limited.json() if wj_limited.status_code == 200 else {}
+          check("workspace/jobs limit bounds page only",
+                wj_limited.status_code == 200
+                and len(wjlbody.get("jobs", [])) <= 1
+                and wjlbody.get("total") == wj_body.get("total")
+                and wjlbody.get("by_status") == wj_body.get("by_status"),
+                wj_limited.text)
+          for wj_bad_limit in (0, 101):
+              wj_bad = httpx.get(f"{base}/workspace/jobs",
+                                 params={"limit": wj_bad_limit}, timeout=5)
+              wjlbody = wj_bad.json() if wj_bad.status_code == 422 else {}
+              check(f"workspace/jobs 422 invalid limit {wj_bad_limit}",
+                    wj_bad.status_code == 422
+                    and wjlbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wjlbody.get("error", {}).get("request_id")),
+                    wj_bad.text)
+          for wj_bad_filter in (("status", "bogus"),
+                                ("project_id", "not-a-uuid")):
+              wj_bad = httpx.get(
+                  f"{base}/workspace/jobs",
+                  params={wj_bad_filter[0]: wj_bad_filter[1]}, timeout=5)
+              wjbbbody = wj_bad.json() if wj_bad.status_code == 422 else {}
+              check(f"workspace/jobs 422 invalid {wj_bad_filter[0]} envelope",
+                    wj_bad.status_code == 422
+                    and wjbbbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wjbbbody.get("error", {}).get("request_id")),
+                    wj_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
