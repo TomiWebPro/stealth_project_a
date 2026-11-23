@@ -10387,3 +10387,34 @@ this file is the execution checklist.
   domain and parity coverage on both transports. Lint clean, 4346 tests, build green.
   Resolves the C564 mocks-transport follow-up; screens rendering and CI live-smoke probe
   remain follow-ups for those agents.
+
+- [x] C567 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  membership-domain overview endpoint from C564/C566
+  (`GET /api/v1/memberships/overview?org_id=&role=&recent_limit=`): reuse the dev
+  user's seeded owner membership + the on-demand org so the derived snapshot has
+  real counts and a non-empty recent page, then probe the full snapshot shape
+  (`counts`, `by_role`, `by_organization`, `recent_memberships`,
+  `newest_membership_at`, `generated_at`), whole-scope count/breakdown/recency
+  agreement with `/memberships/stats` and a bounded newest-first
+  `recent_memberships` page matching `/memberships/feed`, the page-only
+  `recent_limit` bound, the `org_id`/`role` scopes and an unknown-org zero-filled
+  200, plus the shared 422 `validation_error` envelopes (malformed org id, invalid
+  role, out-of-range recent limit) with request-id, keeping CI aligned with the
+  exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows.
+  No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C567 was added under the Never-empty well; resolves the C566
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (all checks OK, 16 new) with YAML
+  parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/4346 tests/build
+  green and backend pytest (2601) green.
+  ✅ 2026-11-23 — `50a6be4`
+  Screens membership-domain overview rendering remains a screens follow-up.
+
+- 2026-11-23 — `50a6be4` — C567 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative membership-domain overview
+  (`GET /api/v1/memberships/overview`) from C564/C566 — snapshot shape, stats/feed
+  agreement, newest-first bounded page, `recent_limit` page-only bound, the org/
+  role scopes + unknown-org zero-fill and the shared 422 envelopes with request-id.
+  Exact embedded script verified against a real ASGI server (all checks OK, 16 new)
+  with YAML parse + actionlint clean. Resolves the C566 CI live-smoke follow-up;
+  screens rendering remains a screens follow-up.
