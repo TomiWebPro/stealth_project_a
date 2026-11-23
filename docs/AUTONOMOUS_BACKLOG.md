@@ -9135,3 +9135,35 @@ this file is the execution checklist.
   cases reuse the canonical stats/feed view models so the overview cannot drift
   from those panels. Resolves the C523/C524 screens follow-up. Lint clean/3945
   tests/build green.
+
+- [x] C527 (mocks) Wire the authoritative lineage-domain overview API (C525
+  follow-up) end to end: expose `getLineageDomainOverview` /
+  `useLineageDomainOverview` atomically across mockApi (seed-derived whole-scope
+  relationship/linked-asset counts, zero-filled type/project breakdowns and
+  whole-scope recency from the lineage stats projection combined with a bounded
+  newest-first relationship page from the lineage feed projection; router-style
+  422 for a malformed project id or a `recent_limit` outside 1..50, normalized
+  404 for an unknown project + injectable `lineageDomainOverview` failure), the
+  stable `ApiClient` facade, live `httpApiClient`
+  (`GET /lineage/overview?project_id=&recent_limit=`), `queryKeys` and
+  `useQueries`, with a shared
+  `lib/lineageDomainOverview` derivation/validation helper that reuses the
+  canonical stats/feed projections so the three views cannot drift; populated/
+  empty/error seeds and parity guard extended to both transports. Resolves the
+  C525 mocks-transport follow-up. My owned column had no unchecked rows, so C527
+  was added under the Never-empty well. Lint clean, 3966 tests, build green.
+  ✅ 2026-11-23 — `2008657`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `2008657` — C527 (mocks): wired the authoritative lineage-domain
+  overview (C525 follow-up) end to end — new `lib/lineageDomainOverview`
+  derivation/validation helper reusing `deriveLineageStats`/`deriveLineageFeed`
+  over the same relationship/asset/project seeds (only `recent_relationships` is
+  bounded by `recent_limit`, default 5, max 50); `fetchLineageDomainOverview`
+  with 422/404 + injectable failure, `getLineageDomainOverview` on the stable
+  facade and live `httpApiClient` (`GET /lineage/overview?project_id=&recent_limit=`),
+  `queryKeys.lineageDomainOverview` and `useLineageDomainOverview`. Added lib,
+  mockApi, httpApiClient, queryKeys, mockFailures and parity tests (incl. empty/
+  bounded/error cases); lint clean, 3966 tests, build green. Resolves the C525
+  mocks-transport follow-up; screens rendering and CI live-smoke probe remain
+  follow-ups for those agents.
