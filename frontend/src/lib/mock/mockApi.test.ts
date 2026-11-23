@@ -51,6 +51,7 @@ import {
   fetchCapabilityStats,
   fetchChainOverview,
   fetchCollaborationCalendar,
+  fetchCollaborationDomainOverview,
   fetchCollaborationFeed,
   fetchCollaborationOverview,
   fetchCollaborationStats,
@@ -2009,6 +2010,74 @@ describe("mock API collaboration stats (C81 follow-up)", () => {
 
     setMockFailure("collaborationStats");
     await expect(fetchCollaborationStats()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API collaboration domain overview (C529 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+
+  it("combines whole-scope stats with a bounded newest-first signal page", async () => {
+    const overview = await fetchCollaborationDomainOverview();
+    const stats = await fetchCollaborationStats();
+    const feed = await fetchCollaborationFeed();
+
+    expect(overview.counts).toEqual({
+      total_presence: stats.total_presence,
+      total_comments: stats.total_comments,
+      total_participants: stats.total_participants,
+    });
+    expect(overview.by_state).toEqual(stats.by_state);
+    expect(overview.by_project).toEqual(stats.by_project);
+    expect(overview.newest_presence_at).toBe(stats.newest_presence_at);
+    expect(overview.newest_comment_at).toBe(stats.newest_comment_at);
+    expect(overview.recent_signals).toEqual((feed.items ?? []).slice(0, 5));
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+    expect(overview.counts.total_presence).toBe(PRESENCE.length);
+    expect(overview.counts.total_comments).toBe(COMMENTS.length);
+  });
+
+  it("bounds only the recent page and scopes the whole snapshot by project", async () => {
+    const whole = await fetchCollaborationDomainOverview();
+    const limited = await fetchCollaborationDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_state).toEqual(whole.by_state);
+    expect(limited.by_project).toEqual(whole.by_project);
+    expect(limited.newest_presence_at).toBe(whole.newest_presence_at);
+    expect(limited.newest_comment_at).toBe(whole.newest_comment_at);
+    expect(limited.recent_signals).toEqual(whole.recent_signals?.slice(0, 1));
+
+    const scoped = await fetchCollaborationDomainOverview({ projectId: filmId });
+    expect(scoped.recent_signals?.every((item) => item.project_id === filmId)).toBe(true);
+
+    const empty = await fetchCollaborationDomainOverview({ projectId: emptyId });
+    expect(empty.counts.total_presence).toBe(0);
+    expect(empty.counts.total_comments).toBe(0);
+    expect(empty.recent_signals).toEqual([]);
+    expect(empty.newest_presence_at).toBeNull();
+    expect(empty.newest_comment_at).toBeNull();
+    expect(empty.by_state?.every((entry) => entry.count === 0)).toBe(true);
+  });
+
+  it("mirrors router validation, the unknown-project 404 and the injected failure", async () => {
+    await expect(fetchCollaborationDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchCollaborationDomainOverview({ recentLimit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      details: [{ field: "recent_limit" }],
+    });
+    await expect(
+      fetchCollaborationDomainOverview({ projectId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    setMockFailure("collaborationDomainOverview");
+    await expect(fetchCollaborationDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

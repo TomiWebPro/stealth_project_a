@@ -784,6 +784,26 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the collaboration domain overview key by project and recent limit", () => {
+    expect(queryKeys.collaborationDomainOverview.overview()).toEqual([
+      "collaboration-domain-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.collaborationDomainOverview.overview({
+        projectId: "22222222-2222-4222-8222-222222222222",
+        recentLimit: 3,
+      }),
+    ).toEqual([
+      "collaboration-domain-overview",
+      "overview",
+      "22222222-2222-4222-8222-222222222222",
+      3,
+    ]);
+  });
+
   it("scopes the activity calendar key by project and limit", () => {
     expect(queryKeys.activityCalendar.calendar()).toEqual([
       "activity-calendar",

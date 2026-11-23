@@ -18,6 +18,7 @@ import type { AuditQuery } from "./audit";
 import type { CapabilityFeedOptions } from "./capabilityFeed";
 import type { ChainOverviewOptions } from "./chainOverview";
 import type { CollaborationCalendarOptions } from "./collaborationCalendar";
+import type { CollaborationDomainOverviewOptions } from "./collaborationDomainOverview";
 import type { CollaborationFeedOptions } from "./collaborationFeed";
 import type { CollaborationStatsOptions } from "./collaborationStats";
 import type { CommentCalendarOptions } from "./commentCalendar";
@@ -613,6 +614,15 @@ export const queryKeys = {
   collaborationStats: {
     summary: (options: CollaborationStatsOptions = {}) =>
       ["collaboration-stats", "summary", options.projectId ?? "all"] as const,
+  },
+  collaborationDomainOverview: {
+    overview: (options: CollaborationDomainOverviewOptions = {}) =>
+      [
+        "collaboration-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
+      ] as const,
   },
   collaborationFeed: {
     feed: (options: CollaborationFeedOptions = {}) =>

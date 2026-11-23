@@ -24,6 +24,7 @@ import type { CapabilityFeedOptions } from "../lib/capabilityFeed";
 import type { CapabilityMatch } from "../lib/catalog";
 import type { ChainOverviewOptions } from "../lib/chainOverview";
 import type { CollaborationCalendarOptions } from "../lib/collaborationCalendar";
+import type { CollaborationDomainOverviewOptions } from "../lib/collaborationDomainOverview";
 import type { CollaborationFeedOptions } from "../lib/collaborationFeed";
 import type { CollaborationOverviewOptions } from "../lib/collaborationOverview";
 import type { CollaborationStatsOptions } from "../lib/collaborationStats";
@@ -145,6 +146,7 @@ import type {
   CapabilityStats,
   ChainOverview,
   CollaborationCalendar,
+  CollaborationDomainOverview,
   CollaborationFeed,
   CollaborationOverview,
   CollaborationStats,
@@ -1050,6 +1052,17 @@ export function useCollaborationFeed(
   return useQuery({
     queryKey: queryKeys.collaborationFeed.feed(options),
     queryFn: () => api.getCollaborationFeed(options),
+  });
+}
+
+/** Authoritative collaboration-domain dashboard snapshot from `/collaboration/overview`, optionally project-scoped (C529). */
+export function useCollaborationDomainOverview(
+  options?: CollaborationDomainOverviewOptions,
+): UseQueryResult<CollaborationDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.collaborationDomainOverview.overview(options),
+    queryFn: () => api.getCollaborationDomainOverview(options),
   });
 }
 

@@ -154,6 +154,11 @@ import {
 } from "./lineageDomainOverview";
 import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
 import {
+  deriveCollaborationDomainOverview,
+  validateCollaborationDomainOverviewArgs,
+} from "./collaborationDomainOverview";
+import type { CollaborationDomainOverviewOptions } from "./collaborationDomainOverview";
+import {
   deriveLineageOverview,
   validateLineageOverviewArgs,
 } from "./lineageOverview";
@@ -3572,6 +3577,40 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveCollaborationStats(PRESENCE, COMMENTS, REFERENCE_NOW, options);
   }
 
+  // Authoritative collaboration-domain overview combines the stats + feed
+  // projections over the same presence/comment/project stores; reproduce the
+  // router's 422 validation (project id / recent_limit 1..50), unknown-project
+  // 404 and repository derivation so live and mock agree exactly (C529). The
+  // single-segment path does not match the /collaboration/{signal}/overview
+  // branch above.
+  if (path === "/collaboration/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: CollaborationDomainOverviewOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateCollaborationDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveCollaborationDomainOverview(
+      PRESENCE,
+      COMMENTS,
+      PROJECTS,
+      REFERENCE_NOW,
+      options,
+    );
+  }
+
   // Authoritative orchestration stats are derived from the plan + run stores
   // on every call; runs join back to their plan for project attribution. Mirror
   // the router's 422 validation, unknown-project 404 and repository derivation
@@ -4503,6 +4542,15 @@ describe("live vs mock transport parity", () => {
       ["getCollaborationFeed scoped", (api) => api.getCollaborationFeed({ projectId: filmId })],
       ["getCollaborationFeed filtered", (api) => api.getCollaborationFeed({ signal: "comment" })],
       ["getCollaborationFeed limited", (api) => api.getCollaborationFeed({ limit: 2 })],
+      ["getCollaborationDomainOverview", (api) => api.getCollaborationDomainOverview()],
+      [
+        "getCollaborationDomainOverview scoped",
+        (api) => api.getCollaborationDomainOverview({ projectId: filmId }),
+      ],
+      [
+        "getCollaborationDomainOverview limited",
+        (api) => api.getCollaborationDomainOverview({ recentLimit: 2 }),
+      ],
       [
         "getCollaborationFeed scoped, filtered and limited",
         (api) => api.getCollaborationFeed({ projectId: filmId, signal: "presence", limit: 1 }),
@@ -4927,6 +4975,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getCollaborationFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getCollaborationFeed({ projectId: emptyId }),
+    );
+    expect(await live.getCollaborationDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getCollaborationDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getCollaborationCalendar({ projectId: emptyId })).toEqual(
       await mockApiClient.getCollaborationCalendar({ projectId: emptyId }),
@@ -6684,6 +6735,24 @@ describe("live vs mock transport parity", () => {
       expect(liveCause).toMatchObject({ status: 422, code: "validation_error" });
     }
 
+    // Both transports 404 identically for an unknown collaboration-domain-overview
+    // project scope and reject a malformed project id / out-of-range recent limit
+    // with the same 422 envelope (C529). Only the recent page is bounded.
+    const [mockCollabDomain404, liveCollabDomain404] = await Promise.all([
+      mockApiClient.getCollaborationDomainOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getCollaborationDomainOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockCollabDomain404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveCollabDomain404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockCollabDomain422, liveCollabDomain422] = await Promise.all([
+        mockApiClient.getCollaborationDomainOverview(bad).catch((cause) => cause),
+        live.getCollaborationDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockCollabDomain422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveCollabDomain422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
     // Both transports 404 identically for an unknown collaboration-calendar
     // project scope and reject a malformed id, signal or out-of-range limit with
     // the same 422 envelope.
@@ -7946,6 +8015,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getLineageOverview).toBe("function");
     expect(typeof typed.getCollaborationStats).toBe("function");
     expect(typeof typed.getCollaborationFeed).toBe("function");
+    expect(typeof typed.getCollaborationDomainOverview).toBe("function");
     expect(typeof typed.getCollaborationCalendar).toBe("function");
     expect(typeof typed.getCollaborationOverview).toBe("function");
     expect(typeof typed.getOrchestrationStats).toBe("function");

@@ -54,6 +54,8 @@ export type {
   CollaborationCalendar,
   CollaborationCalendarDay,
   CollaborationCalendarKindCount,
+  CollaborationDomainOverview,
+  CollaborationDomainOverviewCounts,
   CollaborationFeed,
   CollaborationFeedItem,
   CollaborationOverview,

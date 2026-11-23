@@ -53,6 +53,11 @@ import {
 } from "../collaborationCalendar";
 import type { CollaborationCalendarOptions } from "../collaborationCalendar";
 import {
+  deriveCollaborationDomainOverview,
+  validateCollaborationDomainOverviewArgs,
+} from "../collaborationDomainOverview";
+import type { CollaborationDomainOverviewOptions } from "../collaborationDomainOverview";
+import {
   deriveCollaborationFeed,
   validateCollaborationFeedArgs,
 } from "../collaborationFeed";
@@ -404,6 +409,7 @@ import type {
   CapabilityStats,
   ChainOverview,
   CollaborationCalendar,
+  CollaborationDomainOverview,
   CollaborationFeed,
   CollaborationOverview,
   CollaborationStats,
@@ -579,7 +585,7 @@ function delay<T>(value: T): Promise<T> {
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
  * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
- * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
+ * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationDomainOverview`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
@@ -1832,6 +1838,39 @@ export async function fetchCollaborationFeed(
     });
   }
   return delay(deriveCollaborationFeed(PRESENCE, COMMENTS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative collaboration-domain overview (C529) derived from the same
+ * presence/comment/project seeds as the live `/collaboration/overview` endpoint.
+ * Whole-scope totals, zero-filled breakdowns and recency agree with
+ * `/collaboration/stats`, while only `recent_signals` is bounded by
+ * `recent_limit` (matching `/collaboration/feed`). Router-style 422 validation, a
+ * normalized 404 for an unknown project scope and the injectable
+ * `"collaborationDomainOverview"` failure domain keep error and empty states at
+ * parity.
+ */
+export async function fetchCollaborationDomainOverview(
+  options?: CollaborationDomainOverviewOptions,
+): Promise<CollaborationDomainOverview> {
+  failIfEnabled("collaborationDomainOverview");
+  validateCollaborationDomainOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveCollaborationDomainOverview(
+      PRESENCE,
+      COMMENTS,
+      PROJECTS,
+      REFERENCE_NOW,
+      options,
+    ),
+  );
 }
 
 /**

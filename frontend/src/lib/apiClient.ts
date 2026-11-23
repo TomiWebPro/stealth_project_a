@@ -14,6 +14,7 @@ import type { CapabilityFeedOptions } from "./capabilityFeed";
 import type { CapabilityMatch } from "./catalog";
 import type { ChainOverviewOptions } from "./chainOverview";
 import type { CollaborationCalendarOptions } from "./collaborationCalendar";
+import type { CollaborationDomainOverviewOptions } from "./collaborationDomainOverview";
 import type { CollaborationFeedOptions } from "./collaborationFeed";
 import type { CollaborationOverviewOptions } from "./collaborationOverview";
 import type { CollaborationStatsOptions } from "./collaborationStats";
@@ -143,6 +144,7 @@ import type {
   CapabilityStats,
   ChainOverview,
   CollaborationCalendar,
+  CollaborationDomainOverview,
   CollaborationFeed,
   CollaborationOverview,
   CollaborationStats,
@@ -595,6 +597,14 @@ export interface ApiClient {
   getCollaborationStats(options?: CollaborationStatsOptions): Promise<CollaborationStats>;
   /** Newest-first authoritative collaboration feed derived by `/collaboration/feed`, optionally project/signal-scoped (C197). */
   getCollaborationFeed(options?: CollaborationFeedOptions): Promise<CollaborationFeed>;
+  /**
+   * Authoritative collaboration-domain dashboard snapshot from
+   * `/collaboration/overview`: whole-scope stats-shared totals/breakdowns/recency
+   * plus a bounded newest-first signal page, optionally project-scoped (C529).
+   */
+  getCollaborationDomainOverview(
+    options?: CollaborationDomainOverviewOptions,
+  ): Promise<CollaborationDomainOverview>;
   /**
    * Authoritative collaboration calendar from `/collaboration/calendar`, a newest-first
    * page of active UTC days optionally scoped by project/signal (C454).
@@ -1056,6 +1066,7 @@ export const mockApiClient: ApiClient = {
   getLineageOverview: mockApi.fetchLineageOverview,
   getCollaborationStats: mockApi.fetchCollaborationStats,
   getCollaborationFeed: mockApi.fetchCollaborationFeed,
+  getCollaborationDomainOverview: mockApi.fetchCollaborationDomainOverview,
   getCollaborationCalendar: mockApi.fetchCollaborationCalendar,
   getCollaborationOverview: mockApi.fetchCollaborationOverview,
   getOrchestrationStats: mockApi.fetchOrchestrationStats,

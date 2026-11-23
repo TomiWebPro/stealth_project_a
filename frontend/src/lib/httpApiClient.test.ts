@@ -5027,6 +5027,60 @@ describe("createHttpApiClient collaboration feed", () => {
   });
 });
 
+describe("createHttpApiClient collaboration-domain overview (C529)", () => {
+  const project = "22222222-2222-4222-8222-222222222222";
+  const overview = {
+    counts: { total_presence: 3, total_comments: 2, total_participants: 3 },
+    by_state: [
+      { state: "online", count: 2 },
+      { state: "away", count: 1 },
+      { state: "offline", count: 0 },
+    ],
+    by_project: [{ project_id: project, comments: 2, presence: 3 }],
+    recent_signals: [],
+    newest_presence_at: "2026-03-18T10:30:00.000Z",
+    newest_comment_at: "2026-03-18T10:29:00.000Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /collaboration/overview with scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/collaboration/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getCollaborationDomainOverview({ projectId: project, recentLimit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/collaboration/overview`);
+    expect(url.searchParams.get("project_id")).toBe(project);
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/collaboration/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getCollaborationDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid recent limit." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getCollaborationDomainOverview({ recentLimit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid recent limit.",
+    });
+  });
+});
+
 describe("createHttpApiClient collaboration calendar (C454)", () => {
   const calendar = {
     days: [

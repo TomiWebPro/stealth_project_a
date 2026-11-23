@@ -39,6 +39,8 @@ import { chainOverviewQueryParams } from "./chainOverview";
 import type { ChainOverviewOptions } from "./chainOverview";
 import { collaborationCalendarQueryParams } from "./collaborationCalendar";
 import type { CollaborationCalendarOptions } from "./collaborationCalendar";
+import { collaborationDomainOverviewQueryParams } from "./collaborationDomainOverview";
+import type { CollaborationDomainOverviewOptions } from "./collaborationDomainOverview";
 import { collaborationFeedQueryParams } from "./collaborationFeed";
 import type { CollaborationFeedOptions } from "./collaborationFeed";
 import { collaborationOverviewQueryParams } from "./collaborationOverview";
@@ -267,6 +269,7 @@ import type {
   CapabilityStats,
   ChainOverview,
   CollaborationCalendar,
+  CollaborationDomainOverview,
   CollaborationFeed,
   CollaborationOverview,
   CollaborationStats,
@@ -1115,6 +1118,16 @@ export function createHttpApiClient(
       return request<CollaborationFeed>(
         "/collaboration/feed",
         collaborationFeedQueryParams(options),
+      );
+    },
+
+    /** Authoritative collaboration-domain dashboard snapshot from GET /collaboration/overview (C529). */
+    getCollaborationDomainOverview(
+      options?: CollaborationDomainOverviewOptions,
+    ): Promise<CollaborationDomainOverview> {
+      return request<CollaborationDomainOverview>(
+        "/collaboration/overview",
+        collaborationDomainOverviewQueryParams(options),
       );
     },
 
