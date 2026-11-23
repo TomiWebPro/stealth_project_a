@@ -9806,3 +9806,40 @@ this file is the execution checklist.
   wildcard coverage, HTTP query-forwarding/query-key tests and parity-guard cases
   for both transports. Lint clean, 4153 tests, build green. Resolves the C545
   mocks-transport follow-up; screens rendering and CI live-smoke probe remain follow-ups.
+
+- [x] C548 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  capability-domain overview endpoint from C545/C547
+  (`GET /api/v1/capabilities/overview?location=&status=&limit=`): probe the full
+  snapshot shape (`counts`/`by_status`/`by_location`/`capabilities`/
+  `generated_at`), the whole-scope stats-shared catalog totals and zero-filled
+  provider health/location breakdowns with the seven count fields and their
+  partition invariants, exact stats agreement, the bounded ascending-operation-id
+  capabilities page with derived item shapes and feed agreement, the `limit`
+  page-only bound, both filters (catalog capabilities survive at provider_count 0
+  while provider advertisements narrow identically across stats/feed/overview),
+  the request-id header and the shared 422 `validation_error` envelopes (invalid
+  location/status + invalid limit 0/51), keeping CI aligned with the exact
+  `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No
+  unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C548 was added under the Never-empty well; resolves the C547
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (1612 checks OK, 15 new
+  capabilities/overview checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); frontend lint clean/4153 tests/build green and
+  backend pytest (2525 passed) green.
+  ✅ 2026-11-23 — `7c14955`
+  Screens capability-domain overview rendering remains a screens follow-up.
+
+- 2026-11-23 — `7c14955` — C548 (CI): extended the live-mode HTTP smoke job with
+  the authoritative capability-domain overview endpoint
+  (`GET /api/v1/capabilities/overview?location=&status=&limit=`, C545/C547
+  follow-up), probing the full snapshot shape, stats-shared catalog totals and
+  zero-filled health/location breakdowns with count partitions, exact stats
+  agreement, the bounded ascending-operation-id capabilities page with feed
+  agreement and a page-only `limit` bound, both filters (catalog survives at
+  provider_count 0), the request-id header and the shared 422 envelope. Verified
+  the exact embedded smoke script against a real ASGI server on a dynamically
+  chosen free port (1612 checks OK, 15 new checks, exit 0) with YAML parse +
+  actionlint clean; both suites green (frontend lint clean/4153 tests/build,
+  backend pytest 2525). Resolves the C547 CI live-smoke follow-up; screens
+  rendering remains a screens follow-up.
