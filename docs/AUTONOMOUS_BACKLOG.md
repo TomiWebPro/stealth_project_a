@@ -11234,6 +11234,42 @@ this file is the execution checklist.
   real ASGI server (1785 checks OK, dynamic free port) with YAML parse +
   actionlint clean; both suites green.
 
+- [x] C596 (backend) Authoritative workspace conversation board API:
+  `GET /api/v1/workspace/conversations?role=&project_id=&limit=` derives a
+  bounded, newest-first page of per-conversation snapshots from the authoritative
+  `CONVERSATIONS`/`MESSAGES` stores (no second index; the same stores
+  `/conversations/feed` and `/conversations/{id}/overview` read) — each row reuses
+  the canonical single-conversation overview derivation (identity, joined project
+  name, message count, last-message role/excerpt and per-conversation role/status
+  counts) so the board cannot drift from the single-conversation view; a zero-filled
+  `by_role` breakdown over the canonical `MessageRole` order buckets conversations
+  by their most recent message role (empty conversations carry no bucket), and a
+  whole-scope `total` are counted before the bounded `limit` page. Optional `role`
+  and `project_id` filters narrow the same derivation with shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header; ordering is a deterministic `(updated_at, conversation_id)` newest-first
+  tie-break across both storage adapters. `WorkspaceConversationBoard`/
+  `WorkspaceConversationRow` mirrored in `frontend/src/types/workspaceConversations.ts`
+  + exported from the types index, README endpoint list synced, 8 tests × 2 storage
+  backends green (16 new; 2729 passed, contract parity + route-surface guard +
+  frontend tsc clean). Mocks/screens/CI wiring of the board is a follow-up. My
+  owned backend column had no unchecked items (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C596 was added under the Never-empty well.
+  ✅ 2026-11-24 — `084aeb8`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `084aeb8` — C596 (backend): added authoritative
+  `GET /api/v1/workspace/conversations?role=&project_id=&limit=` — a newest-first
+  workspace conversation board that reuses the canonical single-conversation
+  overview derivation for every row (so it cannot drift from
+  `/conversations/{id}/overview`), with a zero-filled canonical `by_role` bucket
+  (conversations by last-message role), whole-scope `total` before the bounded
+  page, `role`/`project_id` filters, deterministic `(updated_at, id)` ordering and
+  shared 404/422 envelopes. Contracts mirrored in TS + README synced; 16 new tests
+  green on memory+sqlite (2729 passed), contract parity + route-surface guard +
+  tsc clean. Completes the workspace project/asset/job/conversation board family.
+  Mocks/screens/CI wiring is a follow-up for those agents.
+
 - [x] C596 (screens) Render the authoritative workspace job board (C593/C594/
   C595 follow-up) via `useWorkspaceJobBoard`: a reusable `WorkspaceJobBoardPanel`
   on the Jobs screen (workspace-wide) and project detail (project-scoped) with
