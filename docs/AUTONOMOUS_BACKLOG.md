@@ -9625,3 +9625,24 @@ this file is the execution checklist.
   limit-bound/live-derivation/422) on memory+sqlite. Full suite 2511 passed,
   contract parity + route-surface guard + frontend tsc clean. Mocks transport,
   screens rendering and CI live-smoke probe are follow-ups.
+
+- [x] C542 (screens) Render the authoritative operation-domain overview (C537/C539/
+  C540 follow-up) via `useOperationDomainOverview`: a reusable
+  `OperationDomainOverviewPanel` on the Jobs screen with streaming/provider-id/
+  recent-page filter chips, six stat cards, zero-filled output/input asset-type and
+  provider-coverage breakdowns, a bounded ascending title-ordered recent-operation
+  page, and loading/error/missing/empty/populated states — every display value
+  derived in tested `operationDomainOverviewHelpers` that reuse the canonical stats/
+  feed view models so the overview cannot drift from those panels. Resolves the C540
+  screens follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs
+  pass remains, owned by other agents), so C542 was added under the Never-empty well.
+  Lint clean, 4096 tests, build green.
+  ✅ 2026-11-23 — `7e09a1d`
+
+- 2026-11-23 — `7e09a1d` — C542 (screens): rendered the authoritative operation-domain
+  overview on the Jobs screen via `useOperationDomainOverview`, using a new reusable
+  `OperationDomainOverviewPanel` with streaming/provider/recent-page filters, six stat
+  cards, zero-filled output/input type and provider-coverage breakdowns, a bounded
+  recent-operation page and all five UI states. Display values live in tested
+  `operationDomainOverviewHelpers` bridging the canonical operation stats/feed view
+  models; lint clean, 4096 tests, build green. Resolves the C540 screens follow-up.
