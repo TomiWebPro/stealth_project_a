@@ -11172,3 +11172,31 @@ this file is the execution checklist.
   `WorkspaceJobBoard`/`WorkspaceJobRow` mirrored in TS with contract parity and
   route-surface guards green; README endpoint list synced. Mocks/screens/CI wiring
   of the board is a follow-up for those agents. Backend pytest 2713 green.
+
+- [x] C594 (mocks) Wire the authoritative workspace job board API (C593
+  follow-up) end to end: expose `getWorkspaceJobBoard` / `useWorkspaceJobBoard`
+  atomically across mockApi (newest-first `(created_at, id)` page reusing the
+  canonical `deriveJobOverview` projection so each row cannot drift from
+  `/jobs/{id}/overview`, whole-scope `total` and zero-filled `by_status` never
+  bounded by `limit`, `status`/`project_id` filters, router-style 422 for an
+  invalid status, malformed project id or out-of-range limit, unknown-project
+  404 + injectable `workspaceJobs` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /workspace/jobs?status=&project_id=&limit=`), `queryKeys`
+  and `useQueries`, with a shared `lib/workspaceJobs` derivation/validation
+  helper and populated/filtered/limited/empty/error tests; parity guard extended
+  to both transports. My owned column had no unchecked rows (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C594 was added under the
+  Never-empty well. Lint clean, 4589 tests, build green.
+  ✅ 2026-11-23 — `a94c54d`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `a94c54d` — C594 (mocks): wired the authoritative workspace job
+  board (`GET /workspace/jobs?status=&project_id=&limit=`, C593 backend follow-up)
+  end to end across mockApi, the stable ApiClient facade, live httpApiClient,
+  queryKeys and useQueries with a shared `lib/workspaceJobs` derivation reusing
+  the canonical job-overview helper and the `JOB_STATUSES` literal over the seed
+  stores — deterministic newest-first `(created_at, job_id)` page, whole-scope
+  total/zero-filled breakdown before the bounded page, mirrored 422/404 envelopes
+  and an injectable `workspaceJobs` failure domain. Resolves the C593 mocks
+  transport follow-up; screens rendering and CI live-smoke probe remain
+  follow-ups for those agents. Lint clean, 4589 tests, build green.
