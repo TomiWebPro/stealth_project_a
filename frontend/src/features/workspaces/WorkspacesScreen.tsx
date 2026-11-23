@@ -20,6 +20,7 @@ import { MembershipFeedPanel } from "./MembershipFeedPanel";
 import { MembershipOverviewPanel } from "./MembershipOverviewPanel";
 import { MembershipStatsPanel } from "./MembershipStatsPanel";
 import { OrganizationCalendarPanel } from "./OrganizationCalendarPanel";
+import { OrganizationDomainOverviewPanel } from "./OrganizationDomainOverviewPanel";
 import { OrganizationFeedPanel } from "./OrganizationFeedPanel";
 import { OrganizationOverviewPanel } from "./OrganizationOverviewPanel";
 import { OrganizationStatsPanel } from "./OrganizationStatsPanel";
@@ -65,6 +66,11 @@ export function WorkspacesScreen() {
         description="Authoritative organization days derived from the workspace organization feed, shown as a UTC heatmap with adoption composition."
       />
 
+      <OrganizationDomainOverviewPanel
+        title="Global organization dashboard"
+        description="Authoritative workspace-wide membership counts, zero-filled breakdowns and the newest organizations."
+      />
+
       <OrganizationOverviewPanel organizations={organizations} />
 
       <ProjectStatsPanel
@@ -89,6 +95,12 @@ export function WorkspacesScreen() {
         orgId={orgId}
         title="Organization membership stats"
         description="Authoritative membership metrics scoped to this organization."
+      />
+
+      <OrganizationDomainOverviewPanel
+        orgId={orgId}
+        title="Organization overview"
+        description="Authoritative membership counts, zero-filled breakdowns and the newest organizations scoped to this organization."
       />
 
       <UserStatsPanel
