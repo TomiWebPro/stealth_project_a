@@ -16804,6 +16804,128 @@ jobs:
                 and bool(wobadbody.get("error", {}).get("request_id")),
                 wo_bad.text)
 
+          # Authoritative workspace project board (C585/C587) is the newest
+          # /api/v1 URL the live client calls (getWorkspaceProjectBoard):
+          # GET /workspace/projects?status=&limit= pages over the authoritative
+          # project store, composing each row from the canonical
+          # /projects/{id}/overview (lifecycle + counts) and /workspace/health
+          # (readiness) projections so the board cannot drift from the
+          # single-project views (no second index). Reuse the on-demand project
+          # so a real row is present. Probe the full snapshot shape, zero-filled
+          # lifecycle breakdown + whole-scope counters, row shapes with the
+          # seven count buckets, cross-endpoint agreement with the canonical
+          # project-overview/health derivations, newest-first ordering, the
+          # status filter, the limit page bound (counters unchanged), the
+          # request-id header and the shared 422 envelopes, keeping CI aligned
+          # with the exact /api/v1 URLs the VITE_API_MODE=live client calls.
+          wpb_res = httpx.get(f"{base}/workspace/projects", timeout=5)
+          wpb_body = wpb_res.json() if wpb_res.status_code == 200 else {}
+          check("workspace/projects 200 snapshot shape",
+                wpb_res.status_code == 200
+                and all(k in wpb_body for k in ("projects", "total",
+                        "by_lifecycle", "generated_at"))
+                and isinstance(wpb_body.get("projects"), list)
+                and isinstance(wpb_body.get("total"), int)
+                and isinstance(wpb_body.get("by_lifecycle"), list),
+                wpb_res.text)
+          wpb_rows = wpb_body.get("projects", [])
+          wpb_row_keys = {"project_id", "project_name", "lifecycle", "created_at",
+                          "counts", "ready", "issues"}
+          wpb_count_keys = {"assets", "conversations", "jobs", "comments",
+                            "publishes", "versions", "collaborators"}
+          check("workspace/projects row shape",
+                wpb_res.status_code == 200 and len(wpb_rows) >= 1
+                and all(set(r) == wpb_row_keys
+                        and r.get("lifecycle") in ("active", "archived")
+                        and isinstance(r.get("project_name"), str)
+                        and isinstance(r.get("created_at"), str)
+                        and set(r.get("counts", {})) == wpb_count_keys
+                        and all(isinstance(v, int) and v >= 0
+                                for v in r["counts"].values())
+                        and isinstance(r.get("ready"), bool)
+                        and isinstance(r.get("issues"), list)
+                        for r in wpb_rows),
+                wpb_res.text)
+          check("workspace/projects whole-scope counters",
+                wpb_res.status_code == 200
+                and wpb_body.get("total", 0) >= 1
+                and [lc.get("lifecycle") for lc in wpb_body.get("by_lifecycle", [])]
+                    == ["active", "archived"]
+                and all(isinstance(lc.get("count"), int) and lc["count"] >= 0
+                        for lc in wpb_body["by_lifecycle"])
+                and sum(lc["count"] for lc in wpb_body["by_lifecycle"])
+                    == wpb_body["total"],
+                wpb_res.text)
+          wpb_times = [(r.get("created_at"), str(r.get("project_id")))
+                       for r in wpb_rows]
+          check("workspace/projects newest-first order",
+                wpb_res.status_code == 200 and len(wpb_times) >= 1
+                and wpb_times == sorted(wpb_times, reverse=True),
+                wpb_res.text)
+          check("workspace/projects request-id header",
+                "x-request-id" in {k.lower() for k in wpb_res.headers},
+                str(dict(wpb_res.headers)))
+          # Each row reuses the canonical single-project overview + health, so
+          # it agrees with those endpoints (generated_at is never part of a row).
+          if project_id:
+              wpb_row = next((r for r in wpb_rows
+                              if r.get("project_id") == project_id), None)
+              wpb_ov = httpx.get(
+                  f"{base}/projects/{project_id}/overview", timeout=5)
+              wpb_ov_body = wpb_ov.json() if wpb_ov.status_code == 200 else {}
+              wpb_h = httpx.get(
+                  f"{base}/workspace/health", params={"project_id": project_id}, timeout=5)
+              wpb_h_body = wpb_h.json() if wpb_h.status_code == 200 else {}
+              check("workspace/projects row agrees with canonical endpoints",
+                    wpb_res.status_code == 200 and wpb_ov.status_code == 200
+                    and wpb_h.status_code == 200 and wpb_row is not None
+                    and wpb_row.get("lifecycle") == wpb_ov_body.get("lifecycle")
+                    and wpb_row.get("counts") == wpb_ov_body.get("counts")
+                    and wpb_row.get("ready") == wpb_h_body.get("ready")
+                    and wpb_row.get("issues") == wpb_h_body.get("issues"),
+                    wpb_res.text + " | " + wpb_ov.text + " | " + wpb_h.text)
+          else:
+              check("workspace/projects row agreement setup", False,
+                    "no project id available")
+          # status narrows the board; the lifecycle breakdown then describes
+          # only that filtered slice (active count == total for status=active).
+          wpb_active = httpx.get(
+              f"{base}/workspace/projects", params={"status": "active"}, timeout=5)
+          wpabody = wpb_active.json() if wpb_active.status_code == 200 else {}
+          check("workspace/projects status=active filter",
+                wpb_active.status_code == 200
+                and all(r.get("lifecycle") == "active"
+                        for r in wpabody.get("projects", []))
+                and wpabody.get("by_lifecycle", [{}])[0].get("count")
+                    == wpabody.get("total"),
+                wpb_active.text)
+          wpb_limited = httpx.get(
+              f"{base}/workspace/projects", params={"limit": 1}, timeout=5)
+          wpblbody = wpb_limited.json() if wpb_limited.status_code == 200 else {}
+          check("workspace/projects limit bounds page only",
+                wpb_limited.status_code == 200
+                and len(wpblbody.get("projects", [])) <= 1
+                and wpblbody.get("total") == wpb_body.get("total")
+                and wpblbody.get("by_lifecycle") == wpb_body.get("by_lifecycle"),
+                wpb_limited.text)
+          for wpb_bad_limit in (0, 101):
+              wpb_bad = httpx.get(
+                  f"{base}/workspace/projects", params={"limit": wpb_bad_limit}, timeout=5)
+              wpblbbody = wpb_bad.json() if wpb_bad.status_code == 422 else {}
+              check(f"workspace/projects 422 invalid limit {wpb_bad_limit}",
+                    wpb_bad.status_code == 422
+                    and wpblbbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wpblbbody.get("error", {}).get("request_id")),
+                    wpb_bad.text)
+          wpb_bad_status = httpx.get(
+              f"{base}/workspace/projects", params={"status": "paused"}, timeout=5)
+          wpbsbody = wpb_bad_status.json() if wpb_bad_status.status_code == 422 else {}
+          check("workspace/projects 422 invalid status envelope",
+                wpb_bad_status.status_code == 422
+                and wpbsbody.get("error", {}).get("code") == "validation_error"
+                and bool(wpbsbody.get("error", {}).get("request_id")),
+                wpb_bad_status.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
