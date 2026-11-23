@@ -26,6 +26,7 @@ import { PublishStatsPanel } from "./PublishStatsPanel";
 import { VersionStatsPanel } from "./VersionStatsPanel";
 import { VersionDomainOverviewPanel } from "./VersionDomainOverviewPanel";
 import { VersionPanel } from "./VersionPanel";
+import { TagCalendarPanel } from "../tags/TagCalendarPanel";
 import { TagFacetPanel } from "../tags/TagFacetPanel";
 import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
@@ -192,6 +193,12 @@ function AssetsContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project tag feed"
         description="Newest-first distinct tags derived from this project's live assets."
+      />
+
+      <TagCalendarPanel
+        projectId={projectId}
+        title="Project tag calendar"
+        description="Authoritative tag-application days for this project, shown as a UTC heatmap with per-project composition."
       />
 
       <TagOverviewPanel

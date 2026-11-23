@@ -21,6 +21,7 @@ import { CommentStatsPanel } from "../comments/CommentStatsPanel";
 import { AssetCalendarPanel } from "../assets/AssetCalendarPanel";
 import { AssetDomainOverviewPanel } from "../assets/AssetDomainOverviewPanel";
 import { AssetFeedPanel } from "../assets/AssetFeedPanel";
+import { TagCalendarPanel } from "../tags/TagCalendarPanel";
 import { TagDomainOverviewPanel } from "../tags/TagDomainOverviewPanel";
 import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
@@ -317,6 +318,10 @@ export function HomeScreen() {
         <TagFeedPanel
           title="Workspace tag feed"
           description="Newest-first distinct tags across every project in the workspace."
+        />
+        <TagCalendarPanel
+          title="Workspace tag calendar"
+          description="Authoritative tag-application days across every project in the workspace, shown as a UTC heatmap."
         />
         <TagOverviewPanel
           title="Workspace tag overview"
