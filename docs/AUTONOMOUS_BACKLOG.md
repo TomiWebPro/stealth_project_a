@@ -9112,3 +9112,26 @@ this file is the execution checklist.
   ✅ 2026-11-23 — `76a94d4`
 
 - 2026-11-23 — `76a94d4` — C525 (backend): added authoritative `GET /api/v1/lineage/overview?project_id=&recent_limit=` — a lineage-domain dashboard combining `/lineage/stats` whole-scope relationship/linked-asset counts, zero-filled per-type/per-project breakdowns and whole-scope newest-link recency with a bounded newest-first `recent_relationships` page from `/lineage/feed`, all from the same authoritative relationship store (no second index, views cannot drift); only the recent page is bounded, project scope uses shared 404 `project_not_found` / 422 `validation_error` envelopes with request-id. Contracts mirrored in `frontend/src/types/lineageDomainOverview.ts` + types index, README synced; 6 new tests green on memory+sqlite (2457 passed, contract parity + route-surface guard clean). Mocks transport, screens rendering and CI live-smoke probe are follow-ups. My owned backend column had no unchecked items, so C525 was added under the Never-empty well.
+
+- [x] C526 (screens) Render the authoritative extension-domain overview (C521/C523/
+  C524 follow-up) via `useExtensionDomainOverview`: a reusable
+  `ExtensionDomainOverviewPanel` on the Extensions screen wired to the active
+  type/status selects and limit chips, five fleet stat cards, zero-filled type/
+  status/permission/trust breakdowns and a bounded newest-first extension page,
+  plus loading/error/missing/empty/populated states — every display value derived
+  in tested `extensionDomainOverviewHelpers` that bridge to the canonical
+  `extensionStatsHelpers`/`extensionFeedHelpers` view models so the overview
+  cannot drift from the stats/feed panels. Resolves the C523/C524 screens
+  follow-up. No new route was added. My owned column had no unchecked rows, so
+  C526 was added under the Never-empty well. Lint clean, 3945 tests, build green.
+  ✅ 2026-11-23 — `7f817fd`
+
+- 2026-11-23 — `7f817fd` — C526 (screens): rendered the authoritative
+  extension-domain overview (C521/C523/C524 follow-up) on the Extensions screen
+  via `useExtensionDomainOverview` — new `ExtensionDomainOverviewPanel` with
+  type/status filter wiring, limit chips, five fleet stat cards, zero-filled
+  type/status/permission/trust breakdowns and a bounded newest-first extension
+  page, plus all five UI states; 18 tested `extensionDomainOverviewHelpers`
+  cases reuse the canonical stats/feed view models so the overview cannot drift
+  from those panels. Resolves the C523/C524 screens follow-up. Lint clean/3945
+  tests/build green.
