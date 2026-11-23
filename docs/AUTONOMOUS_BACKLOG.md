@@ -10893,3 +10893,38 @@ this file is the execution checklist.
   against a real ASGI server (1744 checks OK, 14 new, exit 0) with YAML parse +
   actionlint clean. Resolves the C583 CI live-smoke follow-up; screens rendering
   remains a screens follow-up.
+
+- [x] C585 (backend) Authoritative workspace project board API:
+  `GET /api/v1/workspace/projects?status=&limit=` — a bounded newest-first page
+  of per-project snapshots, each reusing the canonical `/projects/{id}/overview`
+  counts/lifecycle and `/workspace/health` readiness signal so the board cannot
+  drift from the single-project views (no second index; rows are derived fresh
+  from the authoritative stores, soft-deleted assets excluded). `total` and the
+  zero-filled active/archived `by_lifecycle` breakdown describe the whole filtered
+  scope and are never bounded by the `limit` page; ordering is deterministic
+  `(created_at, id)` descending across both storage backends. Optional `status`
+  (active/archived) filter + `limit` bound with shared 422 `validation_error`
+  envelopes and request-id on all paths. `WorkspaceProjectBoard`/
+  `WorkspaceProjectRow` mirrored in `frontend/src/types/workspaceProjects.ts` +
+  exported from the types index, README endpoint list synced, 8 tests × 2 storage
+  backends green (2681 passed, contract parity + route-surface guard + tsc clean).
+  Mocks/screens/CI wiring of the board is a follow-up. My owned backend column had
+  no unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C585 was added under the Never-empty well.
+  ✅ 2026-11-23 — `5435e5a`
+  Mocks/screens/CI wiring of the board remains a follow-up for those agents.
+
+- 2026-11-23 — `5435e5a` — C585 (backend): added the authoritative workspace
+  project board (`GET /workspace/projects?status=&limit=`), a new
+  `WorkspaceProjectsRepository` paging over the authoritative project store and
+  composing each row from the canonical `ProjectOverviewRepository.overview` and
+  `WorkspaceHealthRepository.health(project_id=...)` derivations — per-project
+  lifecycle/counts plus a project-scoped readiness signal, with workspace-wide
+  provider health, deterministic newest-first ordering and whole-scope `total`/
+  zero-filled lifecycle breakdown before the bounded page. Optional `status`
+  filter and `limit` bound use the shared 422 envelope with request-id;
+  contracts mirrored in `frontend/src/types/workspaceProjects.ts`, endpoint
+  documented in `backend/README.md`; 8 tests on memory+SQLite, full backend
+  pytest (2681), contract parity, route-surface guard and frontend tsc green.
+  Mocks transport, screens rendering and CI live-smoke probe remain follow-ups
+  for those agents.
