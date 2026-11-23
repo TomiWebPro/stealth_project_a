@@ -13894,6 +13894,163 @@ jobs:
                     and bool(adovlbadbody.get("error", {}).get("request_id")),
                     adov_bad_res.text)
 
+          # Authoritative provider-domain overview (C517/C519) is the newest /api/v1
+          # URL the live client calls (getProviderDomainOverview):
+          # GET /providers/overview?location=&status=&limit= combines the
+          # /providers/stats whole-scope fleet totals and zero-filled
+          # status/location/operation breakdowns with a bounded deterministic
+          # /providers/feed page over the same authoritative provider store (no
+          # second index; the three views cannot drift). Re-fetch /providers/stats
+          # and /providers/feed so the agreement checks see the same store state.
+          # Only `providers` is paged; counts and breakdowns stay whole-scope.
+          # Probe the full snapshot shape, stats/feed agreement, the three canonical
+          # statuses and locations, the deterministic (name, provider_id) page order,
+          # the limit page-only bound, both filters, the request-id header and the
+          # shared 422 envelopes (invalid filter/limit), keeping CI aligned with the
+          # exact /api/v1 URLs the VITE_API_MODE=live client calls as the repo grows.
+          pdov_res = httpx.get(f"{base}/providers/overview", timeout=5)
+          pdov_body = pdov_res.json() if pdov_res.status_code == 200 else {}
+          check("providers/overview 200 snapshot shape",
+                pdov_res.status_code == 200 and all(
+                    k in pdov_body for k in ("counts", "by_status", "by_location",
+                                             "by_operation", "providers", "generated_at")),
+                pdov_res.text)
+          check("providers/overview counts shape",
+                pdov_res.status_code == 200
+                and isinstance(pdov_body.get("counts"), dict)
+                and all(isinstance(pdov_body["counts"].get(k), int) for k in (
+                    "total_providers", "available", "degraded", "unavailable",
+                    "total_capabilities", "unique_operations"))
+                and pdov_body["counts"].get("total_providers", 0) >= 1,
+                pdov_res.text)
+          check("providers/overview breakdown shapes",
+                pdov_res.status_code == 200
+                and isinstance(pdov_body.get("by_status"), list)
+                and all(isinstance(s, dict) and all(
+                    k in s for k in ("status", "count"))
+                    for s in pdov_body["by_status"])
+                and isinstance(pdov_body.get("by_location"), list)
+                and all(isinstance(l, dict) and all(
+                    k in l for k in ("location", "count"))
+                    for l in pdov_body["by_location"])
+                and isinstance(pdov_body.get("by_operation"), list)
+                and all(isinstance(o, dict) and all(
+                    k in o for k in ("operation_id", "providers", "available"))
+                    for o in pdov_body["by_operation"])
+                and isinstance(pdov_body.get("providers"), list)
+                and all(isinstance(p, dict) and all(
+                    k in p for k in ("provider_id", "name", "location", "status",
+                                     "operation_ids", "capability_count"))
+                    for p in pdov_body["providers"]),
+                pdov_res.text)
+          check("providers/overview zero-filled statuses + locations",
+                pdov_res.status_code == 200
+                and {s.get("status") for s in pdov_body["by_status"]} >= {
+                    "available", "unavailable", "degraded"}
+                and {l.get("location") for l in pdov_body["by_location"]} >= {
+                    "local", "studio", "cloud"},
+                pdov_res.text)
+          pdov_stats = httpx.get(f"{base}/providers/stats", timeout=5)
+          pdov_stats_body = pdov_stats.json() if pdov_stats.status_code == 200 else {}
+          check("providers/overview stats agreement",
+                pdov_stats.status_code == 200
+                and pdov_body.get("counts") == {
+                    "total_providers": pdov_stats_body.get("total"),
+                    "available": pdov_stats_body.get("available"),
+                    "degraded": pdov_stats_body.get("degraded"),
+                    "unavailable": pdov_stats_body.get("unavailable"),
+                    "total_capabilities": pdov_stats_body.get("total_capabilities"),
+                    "unique_operations": pdov_stats_body.get("unique_operations")}
+                and pdov_body.get("by_status") == pdov_stats_body.get("by_status")
+                and pdov_body.get("by_location") == pdov_stats_body.get("by_location")
+                and pdov_body.get("by_operation") == pdov_stats_body.get("by_operation"),
+                pdov_res.text + " | " + pdov_stats.text)
+          pdov_full = httpx.get(
+              f"{base}/providers/overview", params={"limit": 50}, timeout=5)
+          pdov_full_body = pdov_full.json() if pdov_full.status_code == 200 else {}
+          pdov_feed = httpx.get(f"{base}/providers/feed", params={"limit": 50}, timeout=5)
+          pdov_feed_body = pdov_feed.json() if pdov_feed.status_code == 200 else {}
+          pdov_items = pdov_full_body.get("providers", [])
+          check("providers/overview feed agreement + shape",
+                pdov_full.status_code == 200 and pdov_feed.status_code == 200
+                and isinstance(pdov_items, list)
+                and len(pdov_items) >= 1
+                and pdov_items == pdov_feed_body.get("items", [])
+                and pdov_full_body.get("counts", {}).get("total_providers")
+                    == pdov_feed_body.get("total"),
+                pdov_full.text + " | " + pdov_feed.text)
+          pdov_order = [(p.get("name"), p.get("provider_id")) for p in pdov_items]
+          check("providers/overview deterministic (name, provider_id) order",
+                pdov_full.status_code == 200
+                and pdov_order == sorted(pdov_order),
+                pdov_full.text)
+          check("providers/overview request-id header",
+                "x-request-id" in {k.lower() for k in pdov_res.headers},
+                str(dict(pdov_res.headers)))
+          pdov_limited = httpx.get(
+              f"{base}/providers/overview", params={"limit": 1}, timeout=5)
+          pdov_limited_body = (pdov_limited.json()
+                               if pdov_limited.status_code == 200 else {})
+          check("providers/overview limit bounds page only",
+                pdov_limited.status_code == 200
+                and len(pdov_limited_body.get("providers", [])) == 1
+                and pdov_limited_body.get("counts") == pdov_body.get("counts")
+                and pdov_limited_body.get("by_status") == pdov_body.get("by_status")
+                and pdov_limited_body.get("by_location") == pdov_body.get("by_location")
+                and pdov_limited_body.get("by_operation") == pdov_body.get("by_operation"),
+                pdov_limited.text)
+          pdov_location = httpx.get(
+              f"{base}/providers/overview", params={"location": "local"}, timeout=5)
+          pdov_location_body = (pdov_location.json()
+                                if pdov_location.status_code == 200 else {})
+          pdov_location_stats = httpx.get(
+              f"{base}/providers/stats", params={"location": "local"}, timeout=5)
+          pdov_location_stats_body = (pdov_location_stats.json()
+                                      if pdov_location_stats.status_code == 200 else {})
+          check("providers/overview location filter 200",
+                pdov_location.status_code == 200 and pdov_location_stats.status_code == 200
+                and pdov_location_body.get("counts", {}).get("total_providers")
+                    == pdov_location_stats_body.get("total")
+                and all(p.get("location") == "local"
+                        for p in pdov_location_body.get("providers", []))
+                and pdov_location_body.get("by_location")
+                    == pdov_location_stats_body.get("by_location"),
+                pdov_location.text + " | " + pdov_location_stats.text)
+          pdov_status = httpx.get(
+              f"{base}/providers/overview", params={"status": "available"}, timeout=5)
+          pdov_status_body = pdov_status.json() if pdov_status.status_code == 200 else {}
+          pdov_status_stats = httpx.get(
+              f"{base}/providers/stats", params={"status": "available"}, timeout=5)
+          pdov_status_stats_body = (pdov_status_stats.json()
+                                    if pdov_status_stats.status_code == 200 else {})
+          check("providers/overview status filter 200",
+                pdov_status.status_code == 200 and pdov_status_stats.status_code == 200
+                and pdov_status_body.get("counts", {}).get("total_providers")
+                    == pdov_status_stats_body.get("total")
+                and all(p.get("status") == "available"
+                        for p in pdov_status_body.get("providers", []))
+                and pdov_status_body.get("by_status")
+                    == pdov_status_stats_body.get("by_status"),
+                pdov_status.text + " | " + pdov_status_stats.text)
+          for pdov_bad_filter in ({"location": "mars"}, {"status": "mystery"}):
+              pdov_bad = httpx.get(
+                  f"{base}/providers/overview", params=pdov_bad_filter, timeout=5)
+              pdovbadbody = pdov_bad.json() if pdov_bad.status_code == 422 else {}
+              check(f"providers/overview 422 invalid {list(pdov_bad_filter)[0]} envelope",
+                    pdov_bad.status_code == 422
+                    and pdovbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(pdovbadbody.get("error", {}).get("request_id")),
+                    pdov_bad.text)
+          for pdov_bad_limit in (0, 51):
+              pdov_bad_res = httpx.get(
+                  f"{base}/providers/overview", params={"limit": pdov_bad_limit}, timeout=5)
+              pdovlbadbody = pdov_bad_res.json() if pdov_bad_res.status_code == 422 else {}
+              check(f"providers/overview 422 invalid limit {pdov_bad_limit} envelope",
+                    pdov_bad_res.status_code == 422
+                    and pdovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(pdovlbadbody.get("error", {}).get("request_id")),
+                    pdov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
