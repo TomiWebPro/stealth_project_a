@@ -10745,3 +10745,33 @@ this file is the execution checklist.
   blocking ready gate, a 10 GiB quota default, 422/404 parity on both transports and
   an injectable `workspaceHealth` failure domain; lint clean/4439 tests/build green.
   Screens rendering + CI live-smoke probe remain follow-ups for those agents.
+
+- [x] C580 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace operational-health endpoint from C577/C579
+  (`GET /api/v1/workspace/health?project_id=`): reuse the on-demand project so the
+  scoped probe has a real target, then probe the full snapshot shape
+  (`providers`/`jobs`/`storage`/`extensions`/`issues`/`ready`/`generated_at`) and
+  all four section shapes, the canonical provider total and job active partitions,
+  the storage utilization/quota and sorted-issues/ready-gate invariants, agreement
+  with `/providers/stats` (the provider fleet stays workspace-wide), the request-id
+  header, the optional `project_id` scope (jobs and storage narrow, providers and
+  extensions stay workspace-wide) and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes with request-id, keeping CI aligned with the exact
+  `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No
+  unchecked CI row remained, so C580 was added under the Never-empty well; resolves
+  the C579 CI live-smoke follow-up. Verified the exact embedded smoke script against
+  a real ASGI server (1730 checks OK, 10 new, dynamically chosen free port) with
+  YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/4439
+  tests/build green and backend pytest (2647) green.
+  ✅ 2026-11-23 — `34570fb`
+  Screens workspace-health rendering remains a screens follow-up.
+
+- 2026-11-23 — `34570fb` — C580 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace operational-health
+  snapshot (`GET /api/v1/workspace/health?project_id=`) from C577/C579 — full
+  snapshot and section shapes, provider/job partition + storage/quota + ready-gate
+  invariants, agreement with `/providers/stats`, request-id header, project scope
+  (jobs/storage narrow, providers/extensions stay workspace-wide) and shared 404/422
+  envelopes. Exact embedded script verified against a real ASGI server (1730 checks
+  OK, 10 new, exit 0) with YAML parse + actionlint clean. Resolves the C579 CI
+  live-smoke follow-up; screens rendering remains a screens follow-up.
