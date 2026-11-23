@@ -736,6 +736,10 @@ from .workspace_assets import (
     WorkspaceAssetBoard,
     WorkspaceAssetRow,
 )
+from .workspace_jobs import (
+    WorkspaceJobBoard,
+    WorkspaceJobRow,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1319,4 +1323,7 @@ __all__ = [
     # workspace asset board
     "WorkspaceAssetBoard",
     "WorkspaceAssetRow",
+    # workspace job board
+    "WorkspaceJobBoard",
+    "WorkspaceJobRow",
 ]

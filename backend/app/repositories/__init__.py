@@ -46,6 +46,7 @@ from .workspace_health import WorkspaceHealthRepository
 from .workspace_overview import WorkspaceOverviewRepository
 from .workspace_projects import WorkspaceProjectsRepository
 from .workspace_assets import WorkspaceAssetsRepository
+from .workspace_jobs import WorkspaceJobsRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -296,6 +297,7 @@ class Repositories:
     workspace_overview: WorkspaceOverviewRepository
     workspace_projects: WorkspaceProjectsRepository
     workspace_assets: WorkspaceAssetsRepository
+    workspace_jobs: WorkspaceJobsRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -519,6 +521,9 @@ class Repositories:
         workspace_assets = WorkspaceAssetsRepository(
             store, projects, asset_overview, clock=clock
         )
+        workspace_jobs = WorkspaceJobsRepository(
+            store, projects, job_overview, clock=clock
+        )
         activity_stats = ActivityStatsRepository(activity, clock=clock)
         activity_calendar = ActivityCalendarRepository(activity, clock=clock)
         activity_domain_overview = ActivityDomainOverviewRepository(
@@ -685,6 +690,7 @@ class Repositories:
             workspace_overview=workspace_overview,
             workspace_projects=workspace_projects,
             workspace_assets=workspace_assets,
+            workspace_jobs=workspace_jobs,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,
