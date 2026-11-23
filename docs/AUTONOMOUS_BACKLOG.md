@@ -10985,6 +10985,37 @@ this file is the execution checklist.
   C585 mocks-transport follow-up; screens rendering and CI live-smoke probe
   remain follow-ups for those agents. Lint clean, 4507 tests, build green.
 
+- [x] C588 (backend) Authoritative workspace asset-board API:
+  `GET /api/v1/workspace/assets?type=&status=&project_id=&limit=` — a bounded,
+  newest-first page of per-asset snapshots, each reusing the canonical
+  `/assets/{id}/overview` identity/counts/published derivation so the board
+  cannot drift from the single-asset view (no second index). Soft-deleted assets
+  are excluded; `total` and the zero-filled `by_type`/`by_status` breakdowns
+  describe the whole filtered scope (agreeing with `/assets/stats` for the
+  unfiltered scope) and are never bounded by the `limit` page, with a
+  deterministic `(created_at, asset_id)` newest-first tie-break across both
+  storage backends. Optional `type`/`status`/`project_id` filters use shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. `WorkspaceAssetBoard`/`WorkspaceAssetRow` mirrored in
+  `frontend/src/types/workspaceAssets.ts` + exported from the types index,
+  README endpoint list synced, 8 tests × 2 storage backends green, contract
+  parity + route-surface guard clean. Mocks/screens/CI wiring of the board is a
+  follow-up. My owned backend column had no unchecked items (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C588 was added under the
+  Never-empty well. ✅ 2026-11-23 — `4a0880e`
+
+- 2026-11-23 — `4a0880e` — C588 (backend): added the authoritative
+  workspace asset board (`GET /workspace/assets?type=&status=&project_id=&limit=`),
+  a new `WorkspaceAssetsRepository` paging over live assets and composing each
+  row from the canonical `AssetOverviewRepository.overview` derivation with
+  zero-filled type/status breakdowns from the canonical asset literals — so the
+  board cannot drift from `/assets/{id}/overview` or `/assets/stats`. Optional
+  filters narrow the same derivation with shared 404/422 envelopes; contracts
+  mirrored in `frontend/src/types/workspaceAssets.ts`, endpoint documented in
+  `backend/README.md`; 8 tests on memory+SQLite, full backend pytest, contract
+  parity and route-surface guard. Mocks transport, screens rendering and CI
+  live-smoke probe remain follow-ups for those agents.
+
 - [x] C588 (CI) Extend the live-mode HTTP smoke job with the authoritative
   workspace project board endpoint from C585/C587
   (`GET /api/v1/workspace/projects?status=&limit=`): reuse the on-demand project
