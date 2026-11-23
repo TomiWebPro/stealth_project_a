@@ -7432,6 +7432,53 @@ describe("createHttpApiClient tag feed (C325 follow-up)", () => {
   });
 });
 
+describe("createHttpApiClient tag calendar (C573 follow-up)", () => {
+  const calendar = {
+    days: [
+      {
+        date: "2026-03-18",
+        count: 2,
+        by_project: [{ project_id: "0b5c1e2a-1000-4000-8000-000000000001", tags: 2 }],
+      },
+    ],
+    total: 1,
+    total_tags: 2,
+    by_project: [{ project_id: "0b5c1e2a-1000-4000-8000-000000000001", tags: 2 }],
+    newest_tag_at: "2026-03-18T10:30:00.000Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /tags/calendar with the optional project scope and limit", async () => {
+    const { fetchImpl, calls } = router({ "/tags/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+    const projectId = "0b5c1e2a-1000-4000-8000-000000000001";
+
+    await expect(api.getTagCalendar()).resolves.toEqual(calendar);
+    await expect(api.getTagCalendar({ projectId, limit: 5 })).resolves.toEqual(calendar);
+
+    const first = new URL(calls[0] ?? "");
+    expect(first.pathname).toBe(`${API_PREFIX}/tags/calendar`);
+    expect(first.searchParams.get("project_id")).toBeNull();
+    expect(first.searchParams.get("limit")).toBeNull();
+    const second = new URL(calls[1] ?? "");
+    expect(second.searchParams.get("project_id")).toBe(projectId);
+    expect(second.searchParams.get("limit")).toBe("5");
+  });
+
+  it("surfaces 404 and 422 envelopes instead of swallowing them", async () => {
+    for (const [status, code] of [
+      [404, "project_not_found"],
+      [422, "validation_error"],
+    ] as const) {
+      const failing = createHttpApiClient("http://localhost:8000", {
+        fetchImpl: (async () =>
+          jsonResponse({ error: { code, message: "failed" } }, { status })) as typeof fetch,
+      });
+      await expect(failing.getTagCalendar()).rejects.toMatchObject({ status, code });
+    }
+  });
+});
+
 describe("createHttpApiClient message feed (C329 follow-up)", () => {
   const feed = {
     items: [

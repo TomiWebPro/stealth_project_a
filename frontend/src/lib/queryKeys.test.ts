@@ -1444,6 +1444,16 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the tag-calendar key by project and limit", () => {
+    expect(queryKeys.tagCalendar.calendar()).toEqual(["tag-calendar", "calendar", "all", "all"]);
+    expect(queryKeys.tagCalendar.calendar({ projectId: "p1", limit: 5 })).toEqual([
+      "tag-calendar",
+      "calendar",
+      "p1",
+      5,
+    ]);
+  });
+
   it("scopes the tag-feed key by project and limit", () => {
     expect(queryKeys.tagFeed.feed()).toEqual(["tag-feed", "feed", "all", "all"]);
     expect(queryKeys.tagFeed.feed({ projectId: "p1", limit: 5 })).toEqual([

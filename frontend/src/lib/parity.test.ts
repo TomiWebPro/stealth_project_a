@@ -371,6 +371,8 @@ import type { SearchOverviewOptions } from "./searchOverview";
 import { deriveSearchStats, validateSearchStatsArgs } from "./searchStats";
 import { deriveSearchSuggest, validateSearchSuggestArgs } from "./searchSuggest";
 import type { SearchSuggestOptions } from "./searchSuggest";
+import { deriveTagCalendar, validateTagCalendarArgs } from "./tagCalendar";
+import type { TagCalendarOptions } from "./tagCalendar";
 import {
   deriveTagDomainOverview,
   validateTagDomainOverviewArgs,
@@ -1621,6 +1623,36 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       },
       options,
     );
+  }
+
+  // Authoritative tag calendar buckets the same distinct-tag feed derivation
+  // by UTC day; reproduce the router's 422 validation and unknown-project 404
+  // over the shared seeds so live and mock agree exactly (C573). This literal
+  // must precede the `/tags` index branch below.
+  if (path === "/tags/calendar") {
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: TagCalendarOptions = {
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateTagCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    try {
+      return deriveTagCalendar({ assets: ASSETS, projects: PROJECTS, now: REFERENCE_NOW }, options);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
+      throw cause;
+    }
   }
 
   // Authoritative tag feed derives the same newest-first distinct-tag view as
@@ -5335,6 +5367,10 @@ describe("live vs mock transport parity", () => {
       ["getTags", (api) => api.getTags()],
       ["getTags scoped", (api) => api.getTags({ projectId: filmId })],
       ["getTags filtered", (api) => api.getTags({ projectId: filmId, prefix: "lora", limit: 3 })],
+      ["getTagCalendar", (api) => api.getTagCalendar()],
+      ["getTagCalendar scoped", (api) => api.getTagCalendar({ projectId: filmId })],
+      ["getTagCalendar limited", (api) => api.getTagCalendar({ limit: 1 })],
+      ["getTagCalendar scoped and limited", (api) => api.getTagCalendar({ projectId: filmId, limit: 2 })],
       ["getTagFeed", (api) => api.getTagFeed()],
       ["getTagFeed scoped", (api) => api.getTagFeed({ projectId: filmId })],
       ["getTagFeed limited", (api) => api.getTagFeed({ limit: 2 })],
@@ -5820,6 +5856,23 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getTagOverview("no-such-tag-seed")).toBeUndefined();
     expect(await mockApiClient.getTagOverview("no-such-tag-seed")).toBeUndefined();
+    // The tag calendar agrees across transports, including scoped/limited
+    // variants and the 404 for an unknown project (C573).
+    const seededTagCalendar = await mockApiClient.getTagCalendar();
+    expect(await live.getTagCalendar()).toEqual(seededTagCalendar);
+    expect(seededTagCalendar.total_tags).toBeGreaterThan(0);
+    expect((seededTagCalendar.days ?? []).length).toBeGreaterThan(0);
+    expect(await live.getTagCalendar({ projectId: filmId, limit: 1 })).toEqual(
+      await mockApiClient.getTagCalendar({ projectId: filmId, limit: 1 }),
+    );
+    await expect(live.getTagCalendar({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+    await expect(mockApiClient.getTagCalendar({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
     // The tag feed agrees across transports, including scoped/limited variants
     // and the 404 for an unknown project (C325).
     const seededTagFeed = await mockApiClient.getTagFeed();
@@ -8188,6 +8241,26 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockTagStatsErr).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveTagStatsErr).toMatchObject({ status: 422, code: "validation_error" });
+    // Both reject a malformed tag-calendar project id / out-of-range limit with
+    // the same 422 envelope, and an unknown project with the same 404 (C573).
+    for (const bad of [
+      { projectId: "not-a-uuid" },
+      { limit: 0 },
+      { limit: 366 },
+    ]) {
+      const [mockTagCalendarErr, liveTagCalendarErr] = await Promise.all([
+        mockApiClient.getTagCalendar(bad).catch((cause) => cause),
+        live.getTagCalendar(bad).catch((cause) => cause),
+      ]);
+      expect(mockTagCalendarErr).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveTagCalendarErr).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    const [mockTagCalendar404, liveTagCalendar404] = await Promise.all([
+      mockApiClient.getTagCalendar({ projectId: "00000000-0000-4000-8000-000000000000" }).catch((cause) => cause),
+      live.getTagCalendar({ projectId: "00000000-0000-4000-8000-000000000000" }).catch((cause) => cause),
+    ]);
+    expect(mockTagCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveTagCalendar404).toMatchObject({ status: 404, code: "not_found" });
     // Both reject a malformed tag-feed project id / out-of-range limit with the
     // same 422 envelope, and an unknown project with the same 404 (C325).
     for (const bad of [
@@ -8722,6 +8795,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getPublishCalendar).toBe("function");
     expect(typeof typed.getPublishOverview).toBe("function");
     expect(typeof typed.getTags).toBe("function");
+    expect(typeof typed.getTagCalendar).toBe("function");
     expect(typeof typed.getTagDomainOverview).toBe("function");
     expect(typeof typed.getTagFeed).toBe("function");
     expect(typeof typed.getMessageCalendar).toBe("function");

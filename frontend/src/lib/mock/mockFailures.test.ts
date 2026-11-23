@@ -157,6 +157,7 @@ import {
   fetchSearchStats,
   fetchSearchSuggest,
   fetchStorageStats,
+  fetchTagCalendar,
   fetchTagDomainOverview,
   fetchTagFeed,
   fetchTags,
@@ -238,6 +239,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchPublishCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchPublishOverview(ASSETS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTagOverview("lora")).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchTagCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTagDomainOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTagFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchTagStats()).rejects.toBeInstanceOf(ApiError);
@@ -378,6 +380,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchCapabilityDomainOverview()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the tag calendar domain", async () => {
+    setMockFailure("tagCalendar");
+
+    await expect(fetchTagCalendar()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchTagCalendar()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the tag feed domain", async () => {
@@ -1915,6 +1929,7 @@ describe("mock error-state fakes", () => {
             ),
         ],
         ["tagOverview", () => fetchTagOverview("lora")],
+        ["tagCalendar", () => fetchTagCalendar()],
         ["tagDomainOverview", () => fetchTagDomainOverview()],
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],

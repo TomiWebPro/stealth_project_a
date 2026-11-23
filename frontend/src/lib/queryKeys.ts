@@ -116,6 +116,7 @@ import type { SearchOverviewOptions } from "./searchOverview";
 import type { SearchStatsOptions } from "./searchStats";
 import type { SearchSuggestOptions } from "./searchSuggest";
 import type { TagOptions } from "./tags";
+import type { TagCalendarOptions } from "./tagCalendar";
 import type { TagDomainOverviewOptions } from "./tagDomainOverview";
 import type { TagOverviewOptions } from "./tagOverview";
 import type { TagStatsOptions } from "./tagStats";
@@ -1083,6 +1084,10 @@ export const queryKeys = {
   tagOverview: {
     detail: (tag: string, options: TagOverviewOptions = {}) =>
       ["tag-overview", "detail", tag, options.projectId ?? "all", options.recentLimit ?? "all"] as const,
+  },
+  tagCalendar: {
+    calendar: (options: TagCalendarOptions = {}) =>
+      ["tag-calendar", "calendar", options.projectId ?? "all", options.limit ?? "all"] as const,
   },
   tagFeed: {
     feed: (options: TagFeedOptions = {}) =>

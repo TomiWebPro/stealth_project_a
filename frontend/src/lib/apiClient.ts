@@ -116,6 +116,7 @@ import type { SearchFeedOptions } from "./searchFeed";
 import type { SearchOverviewOptions } from "./searchOverview";
 import type { SearchStatsOptions } from "./searchStats";
 import type { SearchSuggestOptions } from "./searchSuggest";
+import type { TagCalendarOptions } from "./tagCalendar";
 import type { TagDomainOverviewOptions } from "./tagDomainOverview";
 import type { TagFeedOptions } from "./tagFeed";
 import type { TagOptions } from "./tags";
@@ -262,6 +263,7 @@ import type {
   SearchStats,
   SearchSuggestResponse,
   StorageStats,
+  TagCalendar,
   TagDomainOverview,
   TagFeed,
   TagIndex,
@@ -1084,6 +1086,12 @@ export interface ApiClient {
   /** Most-used-first asset tag facets, optionally scoped/filtered (C33). */
   getTags(options?: TagOptions): Promise<TagIndex>;
   /**
+   * Authoritative tag calendar from `/tags/calendar`, a newest-first page of
+   * active UTC days optionally scoped by project. An unknown `projectId` scope
+   * surfaces a normalized 404 `ApiError` on both transports (C573).
+   */
+  getTagCalendar(options?: TagCalendarOptions): Promise<TagCalendar>;
+  /**
    * Authoritative tag-domain dashboard snapshot (whole-scope tag-index totals,
    * per-project breakdown, most-used tag/recency and a bounded newest-first
    * recent-tag page) from `/tags/overview`, optionally project-scoped (C509).
@@ -1272,6 +1280,7 @@ export const mockApiClient: ApiClient = {
   getPublishCalendar: mockApi.fetchPublishCalendar,
   getPublishOverview: mockApi.fetchPublishOverview,
   getTags: mockApi.fetchTags,
+  getTagCalendar: mockApi.fetchTagCalendar,
   getTagDomainOverview: mockApi.fetchTagDomainOverview,
   getTagFeed: mockApi.fetchTagFeed,
   getTagOverview: mockApi.fetchTagOverview,

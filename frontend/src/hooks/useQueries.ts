@@ -123,6 +123,7 @@ import type { SearchFeedOptions } from "../lib/searchFeed";
 import type { SearchOverviewOptions } from "../lib/searchOverview";
 import type { SearchStatsOptions } from "../lib/searchStats";
 import type { SearchSuggestOptions } from "../lib/searchSuggest";
+import type { TagCalendarOptions } from "../lib/tagCalendar";
 import type { TagDomainOverviewOptions } from "../lib/tagDomainOverview";
 import type { TagFeedOptions } from "../lib/tagFeed";
 import type { TagOptions } from "../lib/tags";
@@ -268,6 +269,7 @@ import type {
   SearchSuggestResponse,
   StorageStats,
   StreamEvent,
+  TagCalendar,
   TagDomainOverview,
   TagFeed,
   TagIndex,
@@ -2121,6 +2123,15 @@ export function useTagOverview(
   return useQuery({
     queryKey: queryKeys.tagOverview.detail(tag, options),
     queryFn: () => api.getTagOverview(tag, options),
+  });
+}
+
+/** Authoritative tag calendar from `/tags/calendar`, optionally project-scoped (C573). */
+export function useTagCalendar(options?: TagCalendarOptions): UseQueryResult<TagCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.tagCalendar.calendar(options),
+    queryFn: () => api.getTagCalendar(options),
   });
 }
 

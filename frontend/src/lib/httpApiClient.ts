@@ -241,6 +241,8 @@ import { searchSuggestQueryParams } from "./searchSuggest";
 import type { SearchSuggestOptions } from "./searchSuggest";
 import { tagDomainOverviewQueryParams } from "./tagDomainOverview";
 import type { TagDomainOverviewOptions } from "./tagDomainOverview";
+import { tagCalendarQueryParams } from "./tagCalendar";
+import type { TagCalendarOptions } from "./tagCalendar";
 import { tagFeedQueryParams } from "./tagFeed";
 import type { TagFeedOptions } from "./tagFeed";
 import { tagQueryParams } from "./tags";
@@ -398,6 +400,7 @@ import type {
   SearchSuggestResponse,
   StorageStats,
   TagDomainOverview,
+  TagCalendar,
   TagFeed,
   TagIndex,
   TagOverview,
@@ -2055,6 +2058,11 @@ export function createHttpApiClient(
         if (cause instanceof ApiError && cause.status === 404) return undefined;
         throw cause;
       }
+    },
+
+    /** The backend derives the daily tag calendar; the live transport forwards it (unknown project 404s surface to the hook). */
+    getTagCalendar(options?: TagCalendarOptions): Promise<TagCalendar> {
+      return request<TagCalendar>("/tags/calendar", tagCalendarQueryParams(options));
     },
 
     /** Authoritative tag-domain dashboard snapshot from GET /tags/overview (unknown project 404s surface to the hook). */
