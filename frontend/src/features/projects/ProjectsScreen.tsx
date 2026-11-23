@@ -14,6 +14,7 @@ import { PipelineFeedPanel } from "./PipelineFeedPanel";
 import { PipelineOverviewPanel } from "./PipelineOverviewPanel";
 import { PipelineStatsPanel } from "./PipelineStatsPanel";
 import { LineageCalendarPanel } from "../lineage/LineageCalendarPanel";
+import { LineageDomainOverviewPanel } from "../lineage/LineageDomainOverviewPanel";
 import { LineageFeedPanel } from "../lineage/LineageFeedPanel";
 import { LineageOverviewPanel } from "../lineage/LineageOverviewPanel";
 import { LineageStatsPanel } from "../lineage/LineageStatsPanel";
@@ -145,6 +146,11 @@ export function ProjectsScreen() {
       <LineageOverviewPanel
         title="Workspace relationship overview"
         description="Select any asset relationship to inspect both endpoints and whole-source-asset lineage activity."
+      />
+
+      <LineageDomainOverviewPanel
+        title="Workspace lineage overview"
+        description="Authoritative relationship counts, type/project breakdowns and newest links across the workspace."
       />
 
       {isPending ? <ProjectsSkeleton /> : null}

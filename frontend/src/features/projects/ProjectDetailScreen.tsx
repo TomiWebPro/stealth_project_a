@@ -49,6 +49,7 @@ import { AuditFeedPanel } from "../lineage/AuditFeedPanel";
 import { OperationExecutionStatsPanel } from "../operations/OperationExecutionStatsPanel";
 import { OperationJobFeedPanel } from "../operations/OperationJobFeedPanel";
 import { LineageCalendarPanel } from "../lineage/LineageCalendarPanel";
+import { LineageDomainOverviewPanel } from "../lineage/LineageDomainOverviewPanel";
 import { LineageFeedPanel } from "../lineage/LineageFeedPanel";
 import { LineageGraph } from "../lineage/LineageGraph";
 import { LineageOverviewPanel } from "../lineage/LineageOverviewPanel";
@@ -439,6 +440,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project relationship overview"
         description="Select any relationship in this project to inspect both endpoints and whole-source-asset lineage activity."
+      />
+      <LineageDomainOverviewPanel
+        projectId={projectId}
+        title="Project lineage overview"
+        description="Authoritative relationship counts, type/project breakdowns and newest links scoped to this project."
       />
       <JobStatsPanel
         projectId={projectId}
