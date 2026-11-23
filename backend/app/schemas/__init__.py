@@ -627,6 +627,10 @@ from .user_overview import (
 from .user_stats import (
     UserStats,
 )
+from .user_domain_overview import (
+    UserDomainOverview,
+    UserDomainOverviewCounts,
+)
 from .user_calendar import (
     UserAvatar,
     UserAvatarCount,
@@ -1203,6 +1207,9 @@ __all__ = [
     "UserFeedItem",
     # user stats
     "UserStats",
+    # user domain overview
+    "UserDomainOverview",
+    "UserDomainOverviewCounts",
     # user calendar
     "UserAvatar",
     "UserAvatarCount",

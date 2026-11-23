@@ -134,6 +134,7 @@ from .user_feed import UserFeedRepository
 from .user_calendar import UserCalendarRepository
 from .user_overview import UserOverviewRepository
 from .user_stats import UserStatsRepository
+from .user_domain_overview import UserDomainOverviewRepository
 from .membership_feed import MembershipFeedRepository
 from .membership_stats import MembershipStatsRepository
 from .membership_calendar import MembershipCalendarRepository
@@ -198,6 +199,7 @@ class Repositories:
     user_calendar: UserCalendarRepository
     user_overview: UserOverviewRepository
     user_stats: UserStatsRepository
+    user_domain_overview: UserDomainOverviewRepository
     membership_feed: MembershipFeedRepository
     membership_stats: MembershipStatsRepository
     membership_calendar: MembershipCalendarRepository
@@ -357,6 +359,9 @@ class Repositories:
         )
         user_feed = UserFeedRepository(store, clock=clock)
         user_stats = UserStatsRepository(store, clock=clock)
+        user_domain_overview = UserDomainOverviewRepository(
+            user_stats, user_feed, clock=clock
+        )
         user_calendar = UserCalendarRepository(user_feed, user_stats, clock=clock)
         user_overview = UserOverviewRepository(store, clock=clock)
         membership_feed = MembershipFeedRepository(store, clock=clock)
@@ -542,6 +547,7 @@ class Repositories:
             user_calendar=user_calendar,
             user_overview=user_overview,
             user_stats=user_stats,
+            user_domain_overview=user_domain_overview,
             membership_feed=membership_feed,
             membership_stats=membership_stats,
             membership_calendar=membership_calendar,

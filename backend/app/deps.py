@@ -141,6 +141,7 @@ from .repositories.user_feed import UserFeedRepository
 from .repositories.user_calendar import UserCalendarRepository
 from .repositories.user_overview import UserOverviewRepository
 from .repositories.user_stats import UserStatsRepository
+from .repositories.user_domain_overview import UserDomainOverviewRepository
 from .repositories.membership_feed import MembershipFeedRepository
 from .repositories.membership_stats import MembershipStatsRepository
 from .repositories.membership_calendar import MembershipCalendarRepository
@@ -489,6 +490,12 @@ def get_user_stats_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> UserStatsRepository:
     return repositories.user_stats
+
+
+def get_user_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> UserDomainOverviewRepository:
+    return repositories.user_domain_overview
 
 
 def get_membership_feed_repository(
@@ -1256,6 +1263,7 @@ __all__ = [
     "get_user_calendar_repository",
     "get_user_overview_repository",
     "get_user_stats_repository",
+    "get_user_domain_overview_repository",
     "get_membership_feed_repository",
     "get_membership_stats_repository",
     "get_membership_calendar_repository",

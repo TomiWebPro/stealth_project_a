@@ -115,6 +115,7 @@ export * from "./uploadOverview";
 export * from "./userOverview";
 export * from "./userFeed";
 export * from "./userStats";
+export * from "./userDomainOverview";
 export * from "./userCalendar";
 export * from "./membershipFeed";
 export * from "./membershipStats";

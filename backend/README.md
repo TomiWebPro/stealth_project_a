@@ -563,6 +563,12 @@ All paths are prefixed with `/api/v1`.
   organization/project/conversation/comment/presence counts and bounded
   newest-first projects/comments) derived fresh from the authoritative stores;
   shared 404 `user_not_found` / 422 envelopes
+  `GET /users/overview?org_id=&recent_limit=` — authoritative user-domain
+  dashboard snapshot combining the whole-scope `/users/stats` community
+  totals/role+per-org membership breakdowns/recency with a bounded newest-first
+  `/users/feed` account page; `org_id` scopes membership breakdowns and joined
+  counts while user identity totals stay global, invalid id/limit use the shared
+  422 envelope
   `GET /users/stats?org_id=` — authoritative user/community metrics (global
   account/avatar totals, zero-filled role and per-organization membership
   breakdowns, 3-decimal average and newest-account recency) derived from the
