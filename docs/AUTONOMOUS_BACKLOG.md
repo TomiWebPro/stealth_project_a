@@ -9770,3 +9770,39 @@ this file is the execution checklist.
   `useOrganizationDomainOverview`, with all five UI states and display values
   derived in tested helpers reusing the canonical organization stats/feed models;
   lint clean, 4132 tests, build green. Resolves the C544 screens follow-up.
+
+- [x] C547 (mocks) Wire the authoritative capability-domain overview API (C545
+  follow-up) end to end: expose `getCapabilityDomainOverview` /
+  `useCapabilityDomainOverview` atomically across mockApi (stats-shared whole-scope
+  catalog totals and zero-filled health/location breakdowns combined with a bounded
+  ascending-operation-id `/capabilities/feed` page over the same catalog/provider
+  seeds; `location`/`status` filters narrow both source views identically with
+  catalog capabilities surviving at `provider_count` 0, only `capabilities` bounded
+  by `limit`; router-style 422 for invalid filters and the tighter 1..50 page bound
+  + injectable `capabilityDomainOverview` failure), the stable `ApiClient` facade,
+  live `httpApiClient` (`GET /capabilities/overview?location=&status=&limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/capabilityDomainOverview`
+  derivation/validation helper reusing `deriveCapabilityStats`/`deriveCapabilityFeed`
+  so the three views cannot drift; `deriveCapabilityStats` gained backward-compatible
+  optional `location`/`status` filters. Populated/filtered/limited/zero-filled/error
+  seeds, failure-domain and wildcard coverage, and parity guard extended to both
+  transports (shape/scoped/limited/422 cases + surface guard). Resolves the C545
+  mocks-transport follow-up. My owned column had no unchecked rows (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C547 was added under the
+  Never-empty well. Lint clean, 4153 tests, build green.
+  ✅ 2026-11-23 — `f99be1d`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `f99be1d` — C547 (mocks): wired the authoritative capability-domain
+  overview (`GET /api/v1/capabilities/overview?location=&status=&limit=`, C545 follow-up)
+  end to end. Added `lib/capabilityDomainOverview` (reuses `deriveCapabilityStats` /
+  `deriveCapabilityFeed` so stats/feed/overview cannot drift; shared feed filter
+  validation plus the router's 1..50 `limit` bound), extended `deriveCapabilityStats`
+  with backward-compatible location/status filters, added the injectable
+  `"capabilityDomainOverview"` mock failure domain, the stable `ApiClient` method +
+  facade mapping, the live `httpApiClient` request, query keys and
+  `useCapabilityDomainOverview`. Tests: new derivation/validation/query-param unit
+  tests, mock API populated/filtered/limited/422/failure tests, failure-domain +
+  wildcard coverage, HTTP query-forwarding/query-key tests and parity-guard cases
+  for both transports. Lint clean, 4153 tests, build green. Resolves the C545
+  mocks-transport follow-up; screens rendering and CI live-smoke probe remain follow-ups.
