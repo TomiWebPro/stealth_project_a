@@ -25,6 +25,7 @@ import { OrganizationFeedPanel } from "./OrganizationFeedPanel";
 import { OrganizationOverviewPanel } from "./OrganizationOverviewPanel";
 import { OrganizationStatsPanel } from "./OrganizationStatsPanel";
 import { UserCalendarPanel } from "./UserCalendarPanel";
+import { UserDomainOverviewPanel } from "./UserDomainOverviewPanel";
 import { UserFeedPanel } from "./UserFeedPanel";
 import { UserOverviewPanel } from "./UserOverviewPanel";
 import { UserStatsPanel } from "./UserStatsPanel";
@@ -50,6 +51,11 @@ export function WorkspacesScreen() {
       <CollaborationPanel />
 
       <UserOverviewPanel />
+
+      <UserDomainOverviewPanel
+        title="Global user dashboard"
+        description="Authoritative workspace-wide community counts, zero-filled breakdowns and the newest accounts."
+      />
 
       <MembershipOverviewPanel />
 
@@ -107,6 +113,12 @@ export function WorkspacesScreen() {
         orgId={orgId}
         title="Organization user stats"
         description="Authoritative community metrics; membership breakdowns scoped to this organization."
+      />
+
+      <UserDomainOverviewPanel
+        orgId={orgId}
+        title="Organization user overview"
+        description="Authoritative community counts, zero-filled breakdowns and the newest accounts scoped to this organization."
       />
 
       <MembershipStatsPanel
