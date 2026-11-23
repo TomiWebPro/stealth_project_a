@@ -8974,3 +8974,26 @@ this file is the execution checklist.
   ✅ 2026-11-23 — `8b3c8ae`
 
 - 2026-11-23 — `8b3c8ae` — C519 (mocks): wired the authoritative provider-domain overview (C517 follow-up) end to end — `getProviderDomainOverview`/`useProviderDomainOverview` across mockApi (stats/feed-shared derivation reusing `deriveProviderStats` + `deriveProviderFeed` over the shared provider seeds, both filters narrowing the whole snapshot, only `providers` paged by `limit` with the router's 1–50/default-5 bound, router-style 422 + injectable `providerDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /providers/overview?location=&status=&limit=`), `queryKeys` and `useQueries`, with a shared `lib/providerDomainOverview` helper and derivation/mock/live/query-key/parity/failure-domain tests; parity guard extended to both transports. Lint clean/3890 tests/build green. Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- [x] C520 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  provider-domain overview endpoint from C517/C519
+  (`GET /api/v1/providers/overview?location=&status=&limit=`): probe the combined
+  snapshot shape (`counts`/`by_status`/`by_location`/`by_operation`/`providers`/
+  `generated_at`), the counts shape with a seeded non-zero `total_providers`, the
+  zero-filled three status and three location buckets, exact `/providers/stats`
+  agreement (counts remapped + all three breakdowns), exact `/providers/feed`
+  agreement with the deterministic ascending `(name, provider_id)` page, the
+  `limit` page-only bound (counts/breakdowns unchanged), both `location`/`status`
+  filters with filtered-stats agreement, the request-id header and the shared
+  422 `validation_error` envelopes (invalid filter + invalid limit 0/51), keeping
+  CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls
+  as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs
+  pass remains, owned by other agents), so C520 was added under the Never-empty
+  well; resolves the C519 CI live-smoke follow-up. Verified the exact embedded
+  smoke script against a real ASGI server (1488 checks OK, 15 new checks, exit 0)
+  with YAML parse + actionlint v1.7.12 clean; frontend lint clean/3890 tests/build
+  green and backend pytest (2429) green. Screens provider-domain overview
+  rendering remains a screens follow-up.
+  ✅ 2026-11-23 — `811cb92`
+
+- 2026-11-23 — `811cb92` — C520 (CI): extended the live-mode HTTP smoke job with the authoritative provider-domain overview (`GET /api/v1/providers/overview?location=&status=&limit=`, C517/C519 follow-up), reusing the seeded provider fleet and re-fetching `/providers/stats` + `/providers/feed` for agreement; probes the full snapshot/count/breakdown shapes, exact stats agreement, the zero-filled three statuses/locations, the deterministic ascending `(name, provider_id)` feed page and its `limit` page-only bound, both filters with filtered-stats agreement, the request-id header and shared 422 envelopes (invalid location/status + invalid limit 0/51). Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1488 checks OK, 15 new checks, exit 0) with YAML parse + actionlint v1.7.12 clean; both suites green (frontend lint clean/3890 tests/build, backend pytest 2429). Resolves the C519 CI live-smoke follow-up; screens rendering remains a screens follow-up.
