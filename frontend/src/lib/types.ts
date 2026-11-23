@@ -41,6 +41,8 @@ export type {
   AuditEventKind,
   AuditTone,
   AuditTrail,
+  CapabilityDomainOverview,
+  CapabilityDomainOverviewCounts,
   CapabilityFeed,
   CapabilityFeedItem,
   CapabilityOverview,

@@ -1500,6 +1500,19 @@ describe("queryKeys", () => {
     ).toEqual(["capability-feed", "feed", "cloud", "degraded", 5]);
   });
 
+  it("scopes the capability-domain overview key by location, status and limit", () => {
+    expect(queryKeys.capabilityDomainOverview.overview()).toEqual([
+      "capability-domain-overview",
+      "overview",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.capabilityDomainOverview.overview({ location: "cloud", status: "degraded", limit: 5 }),
+    ).toEqual(["capability-domain-overview", "overview", "cloud", "degraded", 5]);
+  });
+
   it("scopes the new catalog, conversation and message keys", () => {
     expect(queryKeys.operations.catalog()).toEqual(["operations", "catalog"]);
     expect(queryKeys.operationStats.summary()).toEqual(["operation-stats", "summary"]);

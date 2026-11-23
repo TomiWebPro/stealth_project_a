@@ -6348,6 +6348,70 @@ describe("createHttpApiClient capability feed", () => {
   });
 });
 
+describe("createHttpApiClient capability-domain overview", () => {
+  const overview = {
+    counts: {
+      total: 2,
+      in_catalog: 2,
+      provider_only: 0,
+      advertised: 1,
+      unadvertised: 1,
+      schema_aligned: 1,
+      schema_drifted: 0,
+    },
+    by_status: [
+      { status: "available", count: 1 },
+      { status: "unavailable", count: 0 },
+      { status: "degraded", count: 0 },
+    ],
+    by_location: [
+      { location: "local", count: 1 },
+      { location: "studio", count: 0 },
+      { location: "cloud", count: 0 },
+    ],
+    capabilities: [],
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /capabilities/overview with filters and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/capabilities/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getCapabilityDomainOverview({ location: "local", status: "available", limit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/capabilities/overview`);
+    expect(url.searchParams.get("location")).toBe("local");
+    expect(url.searchParams.get("status")).toBe("available");
+    expect(url.searchParams.get("limit")).toBe("2");
+  });
+
+  it("omits the query string when no filters or page are supplied", async () => {
+    const { fetchImpl, calls } = router({ "/capabilities/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getCapabilityDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid provider status." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getCapabilityDomainOverview({ status: "busy" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid provider status.",
+    });
+  });
+});
+
 describe("createHttpApiClient operation-domain overview", () => {
   const overview = {
     counts: {

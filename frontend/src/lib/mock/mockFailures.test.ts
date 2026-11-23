@@ -39,6 +39,7 @@ import {
   fetchCapabilityOverview,
   fetchCapabilityFeed,
   fetchCapabilityStats,
+  fetchCapabilityDomainOverview,
   fetchChainOverview,
   fetchCollaborationCalendar,
   fetchCollaborationDomainOverview,
@@ -354,6 +355,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchCapabilityFeed()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the capability-domain overview domain", async () => {
+    setMockFailure("capabilityDomainOverview");
+
+    await expect(fetchCapabilityDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchCapabilityDomainOverview()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the tag feed domain", async () => {
@@ -1790,6 +1803,7 @@ describe("mock error-state fakes", () => {
         ["capabilityOverview", () => fetchCapabilityOverview("text-to-image")],
         ["capabilityStats", () => fetchCapabilityStats()],
         ["capabilityFeed", () => fetchCapabilityFeed()],
+        ["capabilityDomainOverview", () => fetchCapabilityDomainOverview()],
         ["operationOverview", () => fetchOperationOverview("text-to-image")],
         ["operationExecutionStats", () => fetchOperationExecutionStats("text-to-image")],
         ["operationJobFeed", () => fetchOperationJobFeed("lora-train")],

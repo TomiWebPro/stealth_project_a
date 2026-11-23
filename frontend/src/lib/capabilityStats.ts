@@ -25,16 +25,30 @@ import { PROVIDER_LOCATIONS, PROVIDER_STATUSES } from "./providerStats";
 import type { ProviderLocation, ProviderStatus } from "./types";
 
 /**
+ * Optional provider-advertisement filters, added for `/capabilities/overview`
+ * (C545) so the stats and feed repositories narrow the same source views
+ * identically. Absent filters keep the unfiltered `/capabilities/stats`
+ * behaviour; this is intentionally backward-compatible with existing callers.
+ */
+export interface CapabilityStatsOptions {
+  readonly location?: ProviderLocation;
+  readonly status?: ProviderStatus;
+}
+
+/**
  * Derive capability-catalog metrics exactly as the backend repository does:
  * zero-filled status/location advertisement breakdowns, a catalog/provider-only
  * partition of the known-capability union and catalog schema-alignment counts.
  * An empty catalog and empty provider set yields zero counts and zero-filled
- * breakdown arrays (never an error).
+ * breakdown arrays (never an error). Optional location/status filters narrow
+ * only the provider advertisements that contribute; catalog capabilities stay
+ * counted when no provider matches.
  */
 export function deriveCapabilityStats(
   providers: readonly Provider[],
   catalog: OperationCatalog,
   now: string,
+  options: CapabilityStatsOptions = {},
 ): CapabilityStats {
   const catalogVersions = new Map<string, string>();
   for (const operation of catalog.operations ?? []) {
@@ -47,6 +61,8 @@ export function deriveCapabilityStats(
   const locationCounts = new Map<ProviderLocation, number>();
 
   for (const provider of providers) {
+    if (options.location !== undefined && provider.location !== options.location) continue;
+    if (options.status !== undefined && provider.status !== options.status) continue;
     for (const capability of provider.capabilities ?? []) {
       const operation = capability.operation_id;
       let versions = advertisedVersions.get(operation);

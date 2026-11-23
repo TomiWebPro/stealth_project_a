@@ -274,6 +274,11 @@ import { deriveProviderOverview } from "./providerOverview";
 import { deriveCapabilityOverview, isKnownCapability } from "./capabilityOverview";
 import { deriveCapabilityFeed, validateCapabilityFeedArgs } from "./capabilityFeed";
 import type { CapabilityFeedOptions } from "./capabilityFeed";
+import {
+  deriveCapabilityDomainOverview,
+  validateCapabilityDomainOverviewArgs,
+} from "./capabilityDomainOverview";
+import type { CapabilityDomainOverviewOptions } from "./capabilityDomainOverview";
 import { deriveCapabilityStats } from "./capabilityStats";
 import { deriveProviderStats, validateProviderStatsArgs } from "./providerStats";
 import {
@@ -2367,6 +2372,39 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
 
   if (path === "/providers") return PROVIDERS;
   if (path.startsWith("/providers/")) return PROVIDERS.find((p) => p.id === id) ?? NOT_FOUND;
+
+  // Authoritative capability-domain overview combines the whole-scope stats
+  // totals/breakdowns with a bounded /capabilities/feed page over the same
+  // catalog/provider stores. Mirror the router's 422 validation (shared filter
+  // validation plus the tighter 1..50 page bound) so both transports agree
+  // (C545). The literal path precedes the nested /capabilities/{id}/overview
+  // branch below (which needs an extra path segment and cannot match this).
+  if (path === "/capabilities/overview") {
+    const locationRaw = params.get("location");
+    const statusRaw = params.get("status");
+    const limitRaw = params.get("limit");
+    const options: CapabilityDomainOverviewOptions = {
+      ...(locationRaw !== null
+        ? { location: locationRaw as CapabilityDomainOverviewOptions["location"] }
+        : {}),
+      ...(statusRaw !== null
+        ? { status: statusRaw as CapabilityDomainOverviewOptions["status"] }
+        : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateCapabilityDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveCapabilityDomainOverview(PROVIDERS, OPERATION_CATALOG, REFERENCE_NOW, options);
+  }
 
   // Authoritative single-capability overview derives a compact snapshot from the
   // same provider/catalog stores on every call; mirror the router's unknown
@@ -4486,6 +4524,15 @@ describe("live vs mock transport parity", () => {
         (api) => api.getCapabilityFeed({ location: "cloud", status: "degraded" }),
       ],
       ["getCapabilityFeed limited", (api) => api.getCapabilityFeed({ limit: 2 })],
+      ["getCapabilityDomainOverview", (api) => api.getCapabilityDomainOverview()],
+      [
+        "getCapabilityDomainOverview scoped",
+        (api) => api.getCapabilityDomainOverview({ location: "cloud", status: "degraded" }),
+      ],
+      [
+        "getCapabilityDomainOverview limited",
+        (api) => api.getCapabilityDomainOverview({ limit: 2 }),
+      ],
       ["getProviderStats", (api) => api.getProviderStats()],
       ["getProviderStats scoped", (api) => api.getProviderStats({ location: "cloud" })],
       ["getProviderStats filtered", (api) => api.getProviderStats({ location: "cloud", status: "degraded" })],
@@ -7600,6 +7647,32 @@ describe("live vs mock transport parity", () => {
     expect(mockCapabilityFeed422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveCapabilityFeed422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // The capability-domain overview narrows its whole snapshot identically on
+    // both transports and rejects invalid scopes/page bounds with the same 422.
+    expect(
+      await live.getCapabilityDomainOverview({ location: "cloud", status: "degraded", limit: 2 }),
+    ).toEqual(
+      await mockApiClient.getCapabilityDomainOverview({
+        location: "cloud",
+        status: "degraded",
+        limit: 2,
+      }),
+    );
+    const [mockCapabilityDomain422, liveCapabilityDomain422] = await Promise.all([
+      mockApiClient
+        .getCapabilityDomainOverview({ location: "moon" as never })
+        .catch((cause) => cause),
+      live.getCapabilityDomainOverview({ location: "moon" as never }).catch((cause) => cause),
+    ]);
+    expect(mockCapabilityDomain422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveCapabilityDomain422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockCapabilityDomainLimit422, liveCapabilityDomainLimit422] = await Promise.all([
+      mockApiClient.getCapabilityDomainOverview({ limit: 51 }).catch((cause) => cause),
+      live.getCapabilityDomainOverview({ limit: 51 }).catch((cause) => cause),
+    ]);
+    expect(mockCapabilityDomainLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveCapabilityDomainLimit422).toMatchObject({ status: 422, code: "validation_error" });
+
     // Both narrow the operation feed and reject invalid streaming filters and
     // page bounds with the same 422 envelope (empty provider scopes stay empty).
     expect(await live.getOperationFeed({ streaming: true })).toEqual(
@@ -8179,6 +8252,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getCapabilityOverview).toBe("function");
     expect(typeof typed.getCapabilityStats).toBe("function");
     expect(typeof typed.getCapabilityFeed).toBe("function");
+    expect(typeof typed.getCapabilityDomainOverview).toBe("function");
     expect(typeof typed.getProviderStats).toBe("function");
     expect(typeof typed.getProviderFeed).toBe("function");
     expect(typeof typed.getProviderDomainOverview).toBe("function");

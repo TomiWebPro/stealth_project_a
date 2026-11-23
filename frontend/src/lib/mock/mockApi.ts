@@ -324,6 +324,11 @@ import { deriveProviderOverview } from "../providerOverview";
 import { deriveCapabilityOverview, isKnownCapability } from "../capabilityOverview";
 import { deriveCapabilityFeed, validateCapabilityFeedArgs } from "../capabilityFeed";
 import type { CapabilityFeedOptions } from "../capabilityFeed";
+import {
+  deriveCapabilityDomainOverview,
+  validateCapabilityDomainOverviewArgs,
+} from "../capabilityDomainOverview";
+import type { CapabilityDomainOverviewOptions } from "../capabilityDomainOverview";
 import { deriveCapabilityStats } from "../capabilityStats";
 import { derivePublishCalendar, validatePublishCalendarArgs } from "../publishCalendar";
 import type { PublishCalendarOptions } from "../publishCalendar";
@@ -419,6 +424,7 @@ import type {
   ActivityOverview,
   ActivityStats,
   AuditTrail,
+  CapabilityDomainOverview,
   CapabilityFeed,
   CapabilityOverview,
   CapabilityStats,
@@ -602,7 +608,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `eventDomainOverview`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationDomainOverview`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `organizationDomainOverview`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `eventDomainOverview`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationDomainOverview`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `capabilityDomainOverview`, `organizationStats`, `organizationDomainOverview`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationDomainOverview`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -3134,6 +3140,26 @@ export async function fetchCapabilityFeed(
   failIfEnabled("capabilityFeed");
   validateCapabilityFeedArgs(options);
   return delay(deriveCapabilityFeed(PROVIDERS, OPERATION_CATALOG, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative capability-domain dashboard snapshot (C545 follow-up) derived
+ * from the same catalog/provider seeds as the live `/capabilities/overview`
+ * endpoint. Whole-scope totals and zero-filled health/location breakdowns agree
+ * with `/capabilities/stats`, while only `capabilities` is bounded by `limit`
+ * (matching `/capabilities/feed`). Both filters narrow the source views
+ * identically. Router-style 422 validation (including the tighter 1..50 page
+ * bound) and the injectable `"capabilityDomainOverview"` failure domain keep
+ * error and empty states at parity with live mode.
+ */
+export async function fetchCapabilityDomainOverview(
+  options?: CapabilityDomainOverviewOptions,
+): Promise<CapabilityDomainOverview> {
+  failIfEnabled("capabilityDomainOverview");
+  validateCapabilityDomainOverviewArgs(options);
+  return delay(
+    deriveCapabilityDomainOverview(PROVIDERS, OPERATION_CATALOG, REFERENCE_NOW, options),
+  );
 }
 
 /** Flattened capability rows, optionally filtered to one operation id. */

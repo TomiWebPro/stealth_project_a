@@ -11,6 +11,7 @@ import type { VersionOverviewOptions } from "./versionOverview";
 import type { AssetStatsOptions } from "./assetStats";
 import type { AuditQuery } from "./audit";
 import type { CapabilityFeedOptions } from "./capabilityFeed";
+import type { CapabilityDomainOverviewOptions } from "./capabilityDomainOverview";
 import type { CapabilityMatch } from "./catalog";
 import type { ChainOverviewOptions } from "./chainOverview";
 import type { CollaborationCalendarOptions } from "./collaborationCalendar";
@@ -142,6 +143,7 @@ import type {
   AssetStats,
   AssetUpdate,
   AuditTrail,
+  CapabilityDomainOverview,
   CapabilityFeed,
   CapabilityOverview,
   CapabilityStats,
@@ -852,6 +854,14 @@ export interface ApiClient {
   getCapabilityStats(): Promise<CapabilityStats>;
   /** Deterministic authoritative capability feed derived by `/capabilities/feed`, optionally filtered/limited (C315). */
   getCapabilityFeed(options?: CapabilityFeedOptions): Promise<CapabilityFeed>;
+  /**
+   * Authoritative capability-domain dashboard snapshot from `/capabilities/overview`:
+   * stats-shared whole-scope totals/health/location breakdowns plus a bounded
+   * deterministic capabilities page, optionally filtered by location/status (C545).
+   */
+  getCapabilityDomainOverview(
+    options?: CapabilityDomainOverviewOptions,
+  ): Promise<CapabilityDomainOverview>;
   /** Flattened provider capability rows, optionally filtered by operation id. */
   listCapabilities(operationId?: string): Promise<readonly CapabilityMatch[]>;
   listConversations(projectId: string): Promise<readonly Conversation[]>;
@@ -1145,6 +1155,7 @@ export const mockApiClient: ApiClient = {
   getCapabilityOverview: mockApi.fetchCapabilityOverview,
   getCapabilityStats: mockApi.fetchCapabilityStats,
   getCapabilityFeed: mockApi.fetchCapabilityFeed,
+  getCapabilityDomainOverview: mockApi.fetchCapabilityDomainOverview,
   listCapabilities: mockApi.fetchCapabilities,
   listConversations: mockApi.fetchConversations,
   getConversation: mockApi.fetchConversation,

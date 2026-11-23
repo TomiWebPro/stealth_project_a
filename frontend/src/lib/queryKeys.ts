@@ -16,6 +16,7 @@ import type { VersionOverviewOptions } from "./versionOverview";
 import type { AssetStatsOptions } from "./assetStats";
 import type { AuditQuery } from "./audit";
 import type { CapabilityFeedOptions } from "./capabilityFeed";
+import type { CapabilityDomainOverviewOptions } from "./capabilityDomainOverview";
 import type { ChainOverviewOptions } from "./chainOverview";
 import type { CollaborationCalendarOptions } from "./collaborationCalendar";
 import type { CollaborationDomainOverviewOptions } from "./collaborationDomainOverview";
@@ -421,6 +422,16 @@ export const queryKeys = {
       [
         "capability-feed",
         "feed",
+        options.location ?? "all",
+        options.status ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  capabilityDomainOverview: {
+    overview: (options: CapabilityDomainOverviewOptions = {}) =>
+      [
+        "capability-domain-overview",
+        "overview",
         options.location ?? "all",
         options.status ?? "all",
         options.limit ?? "all",

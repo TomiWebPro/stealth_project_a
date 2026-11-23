@@ -34,6 +34,8 @@ import { API_PREFIX } from "../types/common";
 import type { ApiClient } from "./apiClient";
 import { capabilityFeedQueryParams } from "./capabilityFeed";
 import type { CapabilityFeedOptions } from "./capabilityFeed";
+import { capabilityDomainOverviewQueryParams } from "./capabilityDomainOverview";
+import type { CapabilityDomainOverviewOptions } from "./capabilityDomainOverview";
 import type { CapabilityMatch } from "./catalog";
 import { chainOverviewQueryParams } from "./chainOverview";
 import type { ChainOverviewOptions } from "./chainOverview";
@@ -270,6 +272,7 @@ import type {
   AssetStats,
   AssetUpdate,
   AuditTrail,
+  CapabilityDomainOverview,
   CapabilityFeed,
   CapabilityOverview,
   CapabilityStats,
@@ -1590,6 +1593,16 @@ export function createHttpApiClient(
     /** Deterministic authoritative capability feed derived by `/capabilities/feed`, optionally filtered/limited (C315). */
     getCapabilityFeed(options?: CapabilityFeedOptions): Promise<CapabilityFeed> {
       return request<CapabilityFeed>("/capabilities/feed", capabilityFeedQueryParams(options));
+    },
+
+    /** Authoritative capability-domain dashboard snapshot derived by `/capabilities/overview` (C545). */
+    getCapabilityDomainOverview(
+      options?: CapabilityDomainOverviewOptions,
+    ): Promise<CapabilityDomainOverview> {
+      return request<CapabilityDomainOverview>(
+        "/capabilities/overview",
+        capabilityDomainOverviewQueryParams(options),
+      );
     },
 
     /**

@@ -21,6 +21,7 @@ import type { VersionOverviewOptions } from "../lib/versionOverview";
 import type { AssetStatsOptions } from "../lib/assetStats";
 import type { AuditQuery } from "../lib/audit";
 import type { CapabilityFeedOptions } from "../lib/capabilityFeed";
+import type { CapabilityDomainOverviewOptions } from "../lib/capabilityDomainOverview";
 import type { CapabilityMatch } from "../lib/catalog";
 import type { ChainOverviewOptions } from "../lib/chainOverview";
 import type { CollaborationCalendarOptions } from "../lib/collaborationCalendar";
@@ -144,6 +145,7 @@ import type {
   AssetStats,
   AssetUpdate,
   AuditTrail,
+  CapabilityDomainOverview,
   CapabilityFeed,
   CapabilityOverview,
   CapabilityStats,
@@ -713,6 +715,20 @@ export function useCapabilityFeed(
   return useQuery({
     queryKey: queryKeys.capabilityFeed.feed(options),
     queryFn: () => api.getCapabilityFeed(options),
+  });
+}
+
+/**
+ * Authoritative capability-domain dashboard snapshot from `/capabilities/overview`,
+ * optionally filtered by location/status and page-bounded (C545).
+ */
+export function useCapabilityDomainOverview(
+  options?: CapabilityDomainOverviewOptions,
+): UseQueryResult<CapabilityDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.capabilityDomainOverview.overview(options),
+    queryFn: () => api.getCapabilityDomainOverview(options),
   });
 }
 

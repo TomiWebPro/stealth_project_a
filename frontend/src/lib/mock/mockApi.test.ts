@@ -49,6 +49,7 @@ import {
   fetchCapabilityOverview,
   fetchCapabilityFeed,
   fetchCapabilityStats,
+  fetchCapabilityDomainOverview,
   fetchChainOverview,
   fetchCollaborationCalendar,
   fetchCollaborationDomainOverview,
@@ -4392,6 +4393,63 @@ describe("mock API capability feed (C315 follow-up)", () => {
     });
     clearMockFailures();
     await expect(fetchCapabilityFeed()).resolves.toBeDefined();
+  });
+});
+
+describe("mock API capability-domain overview (C545 follow-up)", () => {
+  it("derives a populated snapshot agreeing with the capability stats/feed", async () => {
+    const overview = await fetchCapabilityDomainOverview();
+    const stats = await fetchCapabilityStats();
+    const feed = await fetchCapabilityFeed({ limit: 5 });
+
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+    expect(overview.counts).toEqual({
+      total: stats.total,
+      in_catalog: stats.in_catalog,
+      provider_only: stats.provider_only,
+      advertised: stats.advertised,
+      unadvertised: stats.unadvertised,
+      schema_aligned: stats.schema_aligned,
+      schema_drifted: stats.schema_drifted,
+    });
+    expect(overview.by_status).toEqual(stats.by_status);
+    expect(overview.by_location).toEqual(stats.by_location);
+    expect(overview.capabilities).toEqual(feed.items);
+  });
+
+  it("narrows the whole snapshot by location/status and bounds only the capabilities page", async () => {
+    const whole = await fetchCapabilityDomainOverview();
+    const scoped = await fetchCapabilityDomainOverview({ location: "cloud", status: "degraded" });
+    const scopedFeed = await fetchCapabilityFeed({ location: "cloud", status: "degraded", limit: 5 });
+    const limited = await fetchCapabilityDomainOverview({ limit: 2 });
+
+    expect(scoped.counts.in_catalog).toBe(whole.counts.in_catalog);
+    // Catalog capabilities stay in the page with provider_count 0 when no
+    // provider matches; every row still agrees with the filtered feed.
+    expect(scoped.capabilities).toEqual(scopedFeed.items);
+    expect(scoped.counts.advertised).toBeLessThanOrEqual(whole.counts.advertised);
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_status).toEqual(whole.by_status);
+    expect(limited.capabilities).toEqual(whole.capabilities?.slice(0, 2));
+  });
+
+  it("mirrors router-style 422 validation and injects a failure", async () => {
+    await expect(fetchCapabilityDomainOverview({ status: "busy" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchCapabilityDomainOverview({ limit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+
+    setMockFailure("capabilityDomainOverview");
+    await expect(fetchCapabilityDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+    await expect(fetchCapabilityDomainOverview()).resolves.toBeDefined();
   });
 });
 
