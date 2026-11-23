@@ -10695,3 +10695,29 @@ this file is the execution checklist.
   `backend/README.md`; 9 tests on memory+SQLite, contract parity, route-surface
   guard and frontend tsc green. Mocks transport, screens rendering and CI
   live-smoke probe remain follow-ups for those agents.
+
+- [x] C578 (screens) Render the authoritative tag calendar (C573/C575/C576
+  follow-up) via `useTagCalendar`: a reusable `TagCalendarPanel` with active-day
+  page-size chips (7/30/90) wired to the endpoint's `limit` param, four
+  zero-filled headline cards (active days, tags applied, busiest day, newest tag),
+  a UTC Sunday-first 12-week heatmap with intensity legend, a zero-filled
+  per-project attribution legend with share percentages and newest-first active-day
+  rows with stacked per-project composition bars, plus explicit loading/error/
+  missing/empty/populated states — every display value derived in 15 tested
+  `tagCalendarHelpers` cases that reuse the shared heatmap palette/day labels and
+  date/time helpers from `activityCalendarHelpers` so the view cannot drift from
+  the other calendar panels. Wired workspace-wide on Home and the Assets browser
+  and project-scoped on project detail; read-only (no calendar-day detail route)
+  and no new route was added. Resolves the C576 screens follow-up. My owned column
+  had no unchecked rows, so C578 was added under the Never-empty well. Lint clean,
+  4428 tests, build green.
+  ✅ 2026-11-23 — `e1e4619`
+
+- 2026-11-23 — `e1e4619` — C578 (screens): rendered the authoritative tag calendar
+  (`GET /tags/calendar`, C573 backend / C575 mocks / C576 CI follow-up) on Home,
+  Assets browser (workspace-wide) and project detail (scoped) via `useTagCalendar`,
+  using a reusable `TagCalendarPanel` with day-page chips, four stat cards, a 12-week
+  UTC heatmap, a per-project attribution legend and newest-first active-day rows
+  across all five UI states. Display values live in 15 tested `tagCalendarHelpers`
+  cases bridging the canonical shared calendar helpers; rows are read-only and no
+  new route was added. Resolves the C576 screens follow-up.
