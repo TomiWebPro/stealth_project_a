@@ -6,12 +6,21 @@
  * reproduces that derivation exactly so mock mode stays at feature parity with
  * live mode and the parity guard can drive both transports over the same seeds.
  *
- * The `/operations/stats` endpoint takes no query parameters, so unlike the
- * other stats helpers there is no options/validation layer here — only the
- * deterministic derivation and a stable query-key-free transport contract.
+ * The `/operations/stats` endpoint takes no query parameters, so the default
+ * derivation counts the whole catalog. Optional `streaming`/`provider_id`
+ * filters (added for the operation-domain overview, C537) narrow the same
+ * derivation identically to `/operations/feed`; they are backward-compatible so
+ * the unfiltered snapshot cannot drift. Runtime validation stays at the feed /
+ * overview helpers.
  */
 
 import type { OperationSpec, OperationStats, OperationTypeCount } from "./types";
+
+/** Optional catalog filters shared with the operation feed/overview derivations. */
+export interface OperationStatsOptions {
+  readonly streaming?: boolean;
+  readonly provider_id?: string;
+}
 
 /** Python-compatible lexicographic ordering for the deterministic type-count sort. */
 function compareNames(a: string, b: string): number {
@@ -27,14 +36,23 @@ function compareNames(a: string, b: string): number {
 export function deriveOperationStats(
   operations: readonly OperationSpec[],
   now: string,
+  options: OperationStatsOptions = {},
 ): OperationStats {
+  const scoped = operations.filter((spec) => {
+    if (options.streaming !== undefined && (spec.streaming ?? false) !== options.streaming) {
+      return false;
+    }
+    const providers = [...new Set(spec.provider_ids ?? [])].sort();
+    return options.provider_id === undefined || providers.includes(options.provider_id);
+  });
+
   const outputCounts = new Map<string, number>();
   const inputCounts = new Map<string, number>();
   let streaming = 0;
   let withProvider = 0;
   let totalSettings = 0;
 
-  for (const spec of operations) {
+  for (const spec of scoped) {
     for (const assetType of spec.output?.asset_types ?? []) {
       outputCounts.set(assetType, (outputCounts.get(assetType) ?? 0) + 1);
     }
@@ -52,10 +70,10 @@ export function deriveOperationStats(
       .map(([asset_type, operations]) => ({ asset_type, operations }));
 
   return {
-    total: operations.length,
+    total: scoped.length,
     streaming,
     with_provider: withProvider,
-    without_provider: operations.length - withProvider,
+    without_provider: scoped.length - withProvider,
     total_settings: totalSettings,
     unique_output_types: outputCounts.size,
     by_output_type: toCounts(outputCounts),

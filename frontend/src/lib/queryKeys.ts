@@ -54,6 +54,7 @@ import type { LineageCalendarOptions } from "./lineageCalendar";
 import type { LineageFeedOptions } from "./lineageFeed";
 import type { LineageOverviewOptions } from "./lineageOverview";
 import type { LineageStatsOptions } from "./lineageStats";
+import type { OperationDomainOverviewOptions } from "./operationDomainOverview";
 import type { OperationFeedOptions } from "./operationFeed";
 import type { OperationJobFeedOptions } from "./operationJobFeed";
 import type { OperationExecutionStatsOptions } from "./operationExecutionStats";
@@ -748,6 +749,16 @@ export const queryKeys = {
   },
   operationStats: {
     summary: () => ["operation-stats", "summary"] as const,
+  },
+  operationDomainOverview: {
+    overview: (options: OperationDomainOverviewOptions = {}) =>
+      [
+        "operation-domain-overview",
+        "overview",
+        options.streaming ?? "all",
+        options.provider_id ?? "all",
+        options.limit ?? "all",
+      ] as const,
   },
   operationExecutionStats: {
     detail: (operationId: string, options: OperationExecutionStatsOptions = {}) =>

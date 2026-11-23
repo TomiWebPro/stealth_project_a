@@ -149,6 +149,8 @@ import { orchestrationCalendarQueryParams } from "./orchestrationCalendar";
 import type { OrchestrationCalendarOptions } from "./orchestrationCalendar";
 import { pipelineCalendarQueryParams } from "./pipelineCalendar";
 import type { PipelineCalendarOptions } from "./pipelineCalendar";
+import { operationDomainOverviewQueryParams } from "./operationDomainOverview";
+import type { OperationDomainOverviewOptions } from "./operationDomainOverview";
 import { operationFeedQueryParams } from "./operationFeed";
 import type { OperationFeedOptions } from "./operationFeed";
 import { operationJobFeedQueryParams } from "./operationJobFeed";
@@ -322,6 +324,7 @@ import type {
   MessageOverview,
   MessageStats,
   OperationCatalog,
+  OperationDomainOverview,
   OperationExecutionStats,
   OperationFeed,
   OperationJobFeed,
@@ -1515,6 +1518,16 @@ export function createHttpApiClient(
 
     /** Authoritative catalog metrics derived by the backend `/operations/stats`. */
     getOperationStats: () => request<OperationStats>("/operations/stats"),
+
+    /** Authoritative operation-catalog dashboard snapshot derived by `/operations/overview` (C537). */
+    getOperationDomainOverview(
+      options?: OperationDomainOverviewOptions,
+    ): Promise<OperationDomainOverview> {
+      return request<OperationDomainOverview>(
+        "/operations/overview",
+        operationDomainOverviewQueryParams(options),
+      );
+    },
 
     /** Authoritative per-operation execution metrics derived by the backend `/operations/{id}/stats` (C345). */
     getOperationExecutionStats(

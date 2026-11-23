@@ -1546,6 +1546,16 @@ describe("queryKeys", () => {
     expect(
       queryKeys.operationFeed.feed({ streaming: true, provider_id: "prov-a", limit: 5 }),
     ).toEqual(["operation-feed", "feed", true, "prov-a", 5]);
+    expect(queryKeys.operationDomainOverview.overview()).toEqual([
+      "operation-domain-overview",
+      "overview",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.operationDomainOverview.overview({ streaming: true, provider_id: "prov-a", limit: 5 }),
+    ).toEqual(["operation-domain-overview", "overview", true, "prov-a", 5]);
     expect(queryKeys.capabilities.list()).toEqual(["capabilities", "list", "all"]);
     expect(queryKeys.capabilities.list("lora-train")).toEqual([
       "capabilities",

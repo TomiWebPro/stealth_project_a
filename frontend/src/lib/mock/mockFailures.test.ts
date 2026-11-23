@@ -94,6 +94,7 @@ import {
   fetchLineageOverview,
   fetchLineageStats,
   fetchOperations,
+  fetchOperationDomainOverview,
   fetchOperationExecutionStats,
   fetchOperationJobFeed,
   fetchOperationFeed,
@@ -593,6 +594,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchOperationFeed()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the operation-domain overview domain", async () => {
+    setMockFailure("operationDomainOverview");
+
+    await expect(fetchOperationDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchOperationDomainOverview()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the operation stats domain", async () => {
@@ -1835,6 +1848,7 @@ describe("mock error-state fakes", () => {
         ["collaborationDomainOverview", () => fetchCollaborationDomainOverview()],
         ["eventDomainOverview", () => fetchEventDomainOverview()],
         ["operations", () => fetchOperations()],
+        ["operationDomainOverview", () => fetchOperationDomainOverview()],
         ["capabilities", () => fetchCapabilities()],
         ["searchSuggest", () => fetchSearchSuggest("moon")],
         ["conversations", () => fetchConversation(conversationId)],

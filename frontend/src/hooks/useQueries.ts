@@ -41,6 +41,7 @@ import type { ConversationStatsOptions } from "../lib/conversationStats";
 import type { DashboardOptions } from "../lib/dashboard";
 import type { EventCalendarOptions } from "../lib/eventCalendar";
 import type { EventDomainOverviewOptions } from "../lib/eventDomainOverview";
+import type { OperationDomainOverviewOptions } from "../lib/operationDomainOverview";
 import type { EventFeedOptions } from "../lib/eventFeed";
 import type { EventOverviewOptions } from "../lib/eventOverview";
 import type { EventStatsOptions } from "../lib/eventStats";
@@ -195,6 +196,7 @@ import type {
   MessageOverview,
   MessageStats,
   OperationCatalog,
+  OperationDomainOverview,
   OperationExecutionStats,
   OperationFeed,
   OperationJobFeed,
@@ -1471,6 +1473,20 @@ export function useOperationStats(): UseQueryResult<OperationStats> {
   return useQuery({
     queryKey: queryKeys.operationStats.summary(),
     queryFn: () => api.getOperationStats(),
+  });
+}
+
+/**
+ * Authoritative operation-catalog dashboard snapshot from `/operations/overview`,
+ * optionally filtered by streaming/provider and page-bounded (C537).
+ */
+export function useOperationDomainOverview(
+  options?: OperationDomainOverviewOptions,
+): UseQueryResult<OperationDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.operationDomainOverview.overview(options),
+    queryFn: () => api.getOperationDomainOverview(options),
   });
 }
 

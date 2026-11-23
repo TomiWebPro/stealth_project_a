@@ -167,6 +167,8 @@ export type {
   MessageStatus,
   Metadata,
   OperationCatalog,
+  OperationDomainOverview,
+  OperationDomainOverviewCounts,
   OperationFeed,
   OperationFeedItem,
   OperationJobFeed,

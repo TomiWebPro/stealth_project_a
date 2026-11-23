@@ -202,6 +202,11 @@ import { deriveJobQueue, validateJobQueueArgs } from "../jobQueue";
 import type { JobQueueOptions } from "../jobQueue";
 import { deriveJobStats, validateJobStatsArgs } from "../jobStats";
 import type { JobStatsOptions } from "../jobStats";
+import {
+  deriveOperationDomainOverview,
+  validateOperationDomainOverviewArgs,
+} from "../operationDomainOverview";
+import type { OperationDomainOverviewOptions } from "../operationDomainOverview";
 import { deriveOperationFeed, validateOperationFeedArgs } from "../operationFeed";
 import type { OperationFeedOptions } from "../operationFeed";
 import { deriveOperationJobFeed, validateOperationJobFeedArgs } from "../operationJobFeed";
@@ -461,6 +466,7 @@ import type {
   MessageOverview,
   MessageStats,
   OperationCatalog,
+  OperationDomainOverview,
   OperationExecutionStats,
   OperationFeed,
   OperationJobFeed,
@@ -590,7 +596,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `eventDomainOverview`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `eventDomainOverview`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationDomainOverview`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationDomainOverview`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -2955,6 +2961,25 @@ export async function fetchOperationFeed(options?: OperationFeedOptions): Promis
 export async function fetchOperationStats(): Promise<OperationStats> {
   failIfEnabled("operationStats");
   return delay(deriveOperationStats(OPERATION_CATALOG.operations ?? [], REFERENCE_NOW));
+}
+
+/**
+ * Authoritative operation-catalog dashboard snapshot (C537 follow-up) derived
+ * from the same catalog seeds as the live `/operations/overview` endpoint.
+ * Whole-scope totals and deterministic asset-type breakdowns agree with
+ * `/operations/stats`, while only `operations` is bounded by `limit` (matching
+ * `/operations/feed`). Router-style 422 validation (streaming / provider_id /
+ * limit) and the injectable `"operationDomainOverview"` failure domain keep
+ * error and empty states at parity with live mode.
+ */
+export async function fetchOperationDomainOverview(
+  options?: OperationDomainOverviewOptions,
+): Promise<OperationDomainOverview> {
+  failIfEnabled("operationDomainOverview");
+  validateOperationDomainOverviewArgs(options);
+  return delay(
+    deriveOperationDomainOverview(OPERATION_CATALOG.operations ?? [], REFERENCE_NOW, options),
+  );
 }
 
 /**

@@ -6348,6 +6348,74 @@ describe("createHttpApiClient capability feed", () => {
   });
 });
 
+describe("createHttpApiClient operation-domain overview", () => {
+  const overview = {
+    counts: {
+      total: 2,
+      streaming: 1,
+      with_provider: 1,
+      without_provider: 1,
+      total_settings: 3,
+      unique_output_types: 2,
+    },
+    by_output_type: [{ asset_type: "image", operations: 2 }],
+    by_input_type: [{ asset_type: "image", operations: 1 }],
+    operations: [
+      {
+        operation_id: "image-to-video",
+        title: "Image to video",
+        description: "Animate a first frame.",
+        schema_version: "v1",
+        input_types: ["image"],
+        output_types: ["video"],
+        settings_count: 2,
+        streaming: true,
+        provider_ids: ["prov-a"],
+        provider_count: 1,
+      },
+    ],
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /operations/overview with filters and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/operations/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getOperationDomainOverview({ streaming: true, provider_id: "prov-a", limit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/operations/overview`);
+    expect(url.searchParams.get("streaming")).toBe("true");
+    expect(url.searchParams.get("provider_id")).toBe("prov-a");
+    expect(url.searchParams.get("limit")).toBe("2");
+  });
+
+  it("omits the query string when no filters or page are supplied", async () => {
+    const { fetchImpl, calls } = router({ "/operations/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getOperationDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Operation overview limit must be between 1 and 50." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getOperationDomainOverview({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Operation overview limit must be between 1 and 50.",
+    });
+  });
+});
+
 describe("createHttpApiClient operation feed", () => {
   const feed = {
     items: [

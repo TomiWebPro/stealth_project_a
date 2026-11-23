@@ -98,6 +98,8 @@ import {
   fetchLineageOverview,
   fetchMessages,
   fetchOperations,
+  fetchOperationStats,
+  fetchOperationDomainOverview,
   fetchOperationExecutionStats,
   fetchOperationJobFeed,
   fetchOperationOverview,
@@ -4363,6 +4365,57 @@ describe("mock API operation overview (C230 follow-up)", () => {
 
     setMockFailure("operationOverview");
     await expect(fetchOperationOverview(operationId)).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API operation-domain overview (C537 follow-up)", () => {
+  it("derives a populated snapshot agreeing with the catalog stats/feed", async () => {
+    const overview = await fetchOperationDomainOverview();
+    const stats = await fetchOperationStats();
+
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+    expect((overview.operations ?? []).length).toBeGreaterThan(0);
+    expect(overview.counts.total).toBe(stats.total);
+    expect(overview.counts.streaming).toBe(stats.streaming);
+    expect(overview.counts.with_provider).toBe(stats.with_provider);
+    expect(overview.counts.unique_output_types).toBe(stats.unique_output_types);
+    expect(overview.by_output_type).toEqual(stats.by_output_type);
+    expect(overview.by_input_type).toEqual(stats.by_input_type);
+  });
+
+  it("narrows the whole snapshot by streaming and bounds only the operations page", async () => {
+    const whole = await fetchOperationDomainOverview();
+    const streaming = await fetchOperationDomainOverview({ streaming: true });
+    const limited = await fetchOperationDomainOverview({ limit: 1 });
+
+    expect(streaming.counts.total).toBeLessThan(whole.counts.total);
+    expect(streaming.counts.streaming).toBe(streaming.counts.total);
+    expect(streaming.operations?.every((operation) => operation.streaming)).toBe(true);
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_output_type).toEqual(whole.by_output_type);
+    expect(limited.operations).toEqual(whole.operations?.slice(0, 1));
+  });
+
+  it("zero-fills an empty provider scope and mirrors router-style 422 validation", async () => {
+    const empty = await fetchOperationDomainOverview({ provider_id: "missing-provider" });
+    expect(empty.counts.total).toBe(0);
+    expect(empty.operations).toEqual([]);
+
+    await expect(
+      fetchOperationDomainOverview({ streaming: "yes" as never }),
+    ).rejects.toMatchObject({ status: 422, code: "validation_error" });
+    await expect(fetchOperationDomainOverview({ limit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+  });
+
+  it("injects a failure for the operation-domain overview domain", async () => {
+    setMockFailure("operationDomainOverview");
+    await expect(fetchOperationDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

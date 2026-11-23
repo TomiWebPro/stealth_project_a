@@ -168,6 +168,11 @@ import {
   validateLineageOverviewArgs,
 } from "./lineageOverview";
 import { deriveLineageStats, validateLineageStatsArgs } from "./lineageStats";
+import {
+  deriveOperationDomainOverview,
+  validateOperationDomainOverviewArgs,
+} from "./operationDomainOverview";
+import type { OperationDomainOverviewOptions } from "./operationDomainOverview";
 import { deriveOperationFeed, validateOperationFeedArgs } from "./operationFeed";
 import type { OperationFeedOptions } from "./operationFeed";
 import { deriveOperationJobFeed, validateOperationJobFeedArgs } from "./operationJobFeed";
@@ -2461,6 +2466,39 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveOperationStats(OPERATION_CATALOG.operations ?? [], REFERENCE_NOW);
   }
 
+  // Authoritative operation-domain overview combines the stats whole-scope
+  // totals/breakdowns with a bounded /operations/feed page over the same catalog;
+  // mirror the router's 422 validation so both transports agree (C537). This
+  // literal path precedes the dynamic /operations/{operation_id} branches below.
+  if (path === "/operations/overview") {
+    const streamingRaw = params.get("streaming");
+    const providerIdRaw = params.get("provider_id");
+    const limitRaw = params.get("limit");
+    const options: OperationDomainOverviewOptions = {
+      ...(streamingRaw !== null
+        ? { streaming: (streamingRaw === "true"
+            ? true
+            : streamingRaw === "false"
+              ? false
+              : streamingRaw) as boolean }
+        : {}),
+      ...(providerIdRaw !== null ? { provider_id: providerIdRaw } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateOperationDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveOperationDomainOverview(OPERATION_CATALOG.operations ?? [], REFERENCE_NOW, options);
+  }
+
   // Authoritative per-operation execution stats are derived from the job store
   // on every call; mirror the router's catalog 404, the 422/404 project-scope
   // envelopes and the repository derivation over the shared seeds. This must
@@ -4675,6 +4713,15 @@ describe("live vs mock transport parity", () => {
       ["getOperationFeed non-streaming", (api) => api.getOperationFeed({ streaming: false })],
       ["getOperationFeed limited", (api) => api.getOperationFeed({ limit: 2 })],
       ["getOperationStats", (api) => api.getOperationStats()],
+      ["getOperationDomainOverview", (api) => api.getOperationDomainOverview()],
+      [
+        "getOperationDomainOverview filtered",
+        (api) => api.getOperationDomainOverview({ streaming: true, provider_id: "prov-a" }),
+      ],
+      [
+        "getOperationDomainOverview limited",
+        (api) => api.getOperationDomainOverview({ limit: 2 }),
+      ],
       ["getOperationExecutionStats", (api) => api.getOperationExecutionStats("text-to-image")],
       [
         "getOperationExecutionStats scoped",
@@ -7497,6 +7544,21 @@ describe("live vs mock transport parity", () => {
     expect(mockOperationFeed422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveOperationFeed422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // The operation-domain overview narrows the whole snapshot identically on
+    // both transports and rejects invalid filters/page bounds with the same 422.
+    expect(await live.getOperationDomainOverview({ streaming: true })).toEqual(
+      await mockApiClient.getOperationDomainOverview({ streaming: true }),
+    );
+    expect(await live.getOperationDomainOverview({ provider_id: "missing" })).toEqual(
+      await mockApiClient.getOperationDomainOverview({ provider_id: "missing" }),
+    );
+    const [mockOperationOverview422, liveOperationOverview422] = await Promise.all([
+      mockApiClient.getOperationDomainOverview({ streaming: "yes" as never }).catch((cause) => cause),
+      live.getOperationDomainOverview({ streaming: "yes" as never }).catch((cause) => cause),
+    ]);
+    expect(mockOperationOverview422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveOperationOverview422).toMatchObject({ status: 422, code: "validation_error" });
+
     // Both zero-fill an empty extension-stats filter and reject invalid filters
     // with the same 422 envelope.
     expect(await live.getExtensionStats({ type: "bundle" })).toEqual(
@@ -8006,6 +8068,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getUploadCalendar).toBe("function");
     expect(typeof typed.getUploadDomainOverview).toBe("function");
     expect(typeof typed.getUploadOverview).toBe("function");
+    expect(typeof typed.getOperationDomainOverview).toBe("function");
     expect(typeof typed.getEventDomainOverview).toBe("function");
     expect(typeof typed.getEventStats).toBe("function");
     expect(typeof typed.getEventFeed).toBe("function");

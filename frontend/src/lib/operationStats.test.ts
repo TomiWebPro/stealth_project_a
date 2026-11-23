@@ -90,6 +90,20 @@ describe("deriveOperationStats", () => {
     ]);
   });
 
+  it("narrows the derivation with optional filters without mutating the unfiltered snapshot", () => {
+    const whole = deriveOperationStats(OPERATIONS, REFERENCE_NOW);
+    const streaming = deriveOperationStats(OPERATIONS, REFERENCE_NOW, { streaming: true });
+    const byProvider = deriveOperationStats(OPERATIONS, REFERENCE_NOW, {
+      provider_id: "prov_local",
+    });
+
+    expect(streaming.total).toBe(1);
+    expect(streaming.streaming).toBe(1);
+    expect(byProvider.total).toBe(1);
+    expect(byProvider.with_provider).toBe(1);
+    expect(deriveOperationStats(OPERATIONS, REFERENCE_NOW)).toEqual(whole);
+  });
+
   it("derives the shipped catalog snapshot used by both transports", () => {
     const stats = deriveOperationStats(OPERATION_CATALOG.operations ?? [], REFERENCE_NOW);
 
