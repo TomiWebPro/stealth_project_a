@@ -15805,6 +15805,251 @@ jobs:
                     and bool(sdovlbadbody.get("error", {}).get("request_id")),
                     sdov_bad_res.text)
 
+          # Authoritative message-domain overview (C560/C562) is the newest /api/v1
+          # URL the live client calls (getMessageDomainOverview):
+          # GET /messages/overview?conversation_id=&project_id=&role=&recent_limit=
+          # combines the whole-scope /messages/stats totals, zero-filled role/status
+          # breakdowns, per-conversation activity, attachment/average signals and
+          # newest-message recency with a bounded newest-first /messages/feed page
+          # over the same authoritative stores (no second index; stats/feed/overview
+          # cannot drift). Reuse the seeded conversation (seed user message +
+          # appended assistant reply) so the snapshot has real counts and a non-empty
+          # recent page. Only `recent_messages` is bounded by `recent_limit`; counts
+          # and breakdowns stay whole-scope. Probe the full snapshot shape, stats/feed
+          # agreement, newest-first page order, the page-only limit bound, the
+          # conversation/project/role scopes, the request-id header and the shared
+          # 404/422 envelopes, keeping CI aligned with the exact /api/v1 URLs the
+          # VITE_API_MODE=live client calls as the repo grows.
+          mdov_res = httpx.get(f"{base}/messages/overview", timeout=5)
+          mdov_body = mdov_res.json() if mdov_res.status_code == 200 else {}
+          check("messages/overview 200 snapshot shape",
+                mdov_res.status_code == 200 and all(
+                    k in mdov_body for k in ("counts", "by_role", "by_status",
+                                             "by_conversation", "recent_messages",
+                                             "newest_message_at",
+                                             "average_content_length", "generated_at")),
+                mdov_res.text)
+          mdov_counts = mdov_body.get("counts", {})
+          check("messages/overview counts shape",
+                mdov_res.status_code == 200
+                and isinstance(mdov_counts, dict)
+                and all(isinstance(mdov_counts.get(k), int) for k in (
+                    "total", "total_conversations", "total_projects",
+                    "total_attachments"))
+                and mdov_counts.get("total", 0) >= 2
+                and mdov_counts.get("total_conversations", 0) >= 1
+                and mdov_counts.get("total_projects", 0) >= 1,
+                mdov_res.text)
+          mdov_roles = {
+              r.get("role"): r.get("count")
+              for r in mdov_body.get("by_role", []) if isinstance(r, dict)}
+          mdov_statuses = {
+              s.get("status"): s.get("count")
+              for s in mdov_body.get("by_status", []) if isinstance(s, dict)}
+          check("messages/overview breakdown + page shapes",
+                mdov_res.status_code == 200
+                and set(mdov_roles) == {"system", "user", "assistant", "tool"}
+                and set(mdov_statuses) == {"pending", "streaming", "complete", "error"}
+                and all(isinstance(c, int) and c >= 0 for c in mdov_roles.values())
+                and all(isinstance(c, int) and c >= 0 for c in mdov_statuses.values())
+                and sum(mdov_roles.values()) == mdov_counts.get("total")
+                and sum(mdov_statuses.values()) == mdov_counts.get("total")
+                and isinstance(mdov_body.get("by_conversation"), list)
+                and all(isinstance(c, dict) and all(
+                    k in c for k in ("conversation_id", "conversation_title", "count"))
+                    for c in mdov_body["by_conversation"])
+                and isinstance(mdov_body.get("recent_messages"), list)
+                and all(all(k in i for k in (
+                    "message_id", "conversation_id", "conversation_title",
+                    "project_id", "project_name", "role", "status",
+                    "content_preview", "attachment_count", "operation_id",
+                    "created_at"))
+                    and isinstance(i.get("attachment_count"), int)
+                    and isinstance(i.get("content_preview"), str)
+                    for i in mdov_body["recent_messages"]),
+                mdov_res.text)
+          mdov_stats = httpx.get(f"{base}/messages/stats", timeout=5)
+          mdov_stats_body = mdov_stats.json() if mdov_stats.status_code == 200 else {}
+          check("messages/overview stats agreement",
+                mdov_stats.status_code == 200
+                and mdov_counts == {k: mdov_stats_body.get(k) for k in (
+                    "total", "total_conversations", "total_projects",
+                    "total_attachments")}
+                and mdov_body.get("by_role") == mdov_stats_body.get("by_role")
+                and mdov_body.get("by_status") == mdov_stats_body.get("by_status")
+                and mdov_body.get("by_conversation")
+                    == mdov_stats_body.get("by_conversation")
+                and mdov_body.get("newest_message_at")
+                    == mdov_stats_body.get("newest_message_at")
+                and mdov_body.get("average_content_length")
+                    == mdov_stats_body.get("average_content_length"),
+                mdov_res.text + " | " + mdov_stats.text)
+          mdov_full = httpx.get(
+              f"{base}/messages/overview", params={"recent_limit": 50}, timeout=5)
+          mdov_full_body = (mdov_full.json() if mdov_full.status_code == 200 else {})
+          mdov_feed = httpx.get(f"{base}/messages/feed", params={"limit": 50}, timeout=5)
+          mdov_feed_body = mdov_feed.json() if mdov_feed.status_code == 200 else {}
+          check("messages/overview feed agreement + shape",
+                mdov_full.status_code == 200 and mdov_feed.status_code == 200
+                and len(mdov_full_body.get("recent_messages", [])) >= 2
+                and mdov_full_body.get("recent_messages")
+                    == mdov_feed_body.get("items", [])
+                and mdov_feed_body.get("total", 0)
+                    == mdov_full_body.get("counts", {}).get("total"),
+                mdov_full.text + " | " + mdov_feed.text)
+          mdov_times = [i.get("created_at")
+                        for i in mdov_full_body.get("recent_messages", [])]
+          check("messages/overview newest-first order",
+                mdov_full.status_code == 200 and len(mdov_times) >= 2
+                and mdov_times == sorted(mdov_times, reverse=True),
+                mdov_full.text)
+          if conversation_id:
+              mdov_smoke = [i for i in mdov_full_body.get("recent_messages", [])
+                            if i.get("conversation_id") == conversation_id]
+              check("messages/overview derived seeded messages",
+                    mdov_full.status_code == 200 and len(mdov_smoke) >= 2
+                    and {i.get("role") for i in mdov_smoke} >= {"user", "assistant"}
+                    and any(i.get("conversation_title") == "CI smoke conversation"
+                            and i.get("project_id") == project_id
+                            for i in mdov_smoke),
+                    mdov_full.text)
+          else:
+              check("messages/overview derived setup", False,
+                    "could not obtain a conversation id")
+          check("messages/overview request-id header",
+                "x-request-id" in {k.lower() for k in mdov_res.headers},
+                str(dict(mdov_res.headers)))
+          mdov_limited = httpx.get(
+              f"{base}/messages/overview", params={"recent_limit": 1}, timeout=5)
+          mdov_limited_body = (mdov_limited.json()
+                               if mdov_limited.status_code == 200 else {})
+          check("messages/overview recent_limit bounds page only",
+                mdov_limited.status_code == 200
+                and len(mdov_limited_body.get("recent_messages", [])) == 1
+                and mdov_limited_body.get("counts") == mdov_body.get("counts")
+                and mdov_limited_body.get("by_role") == mdov_body.get("by_role")
+                and mdov_limited_body.get("by_status") == mdov_body.get("by_status")
+                and mdov_limited_body.get("by_conversation")
+                    == mdov_body.get("by_conversation")
+                and mdov_limited_body.get("newest_message_at")
+                    == mdov_body.get("newest_message_at"),
+                mdov_limited.text)
+          if conversation_id:
+              mdov_conv = httpx.get(
+                  f"{base}/messages/overview",
+                  params={"conversation_id": conversation_id, "recent_limit": 50},
+                  timeout=5)
+              mdovc_body = mdov_conv.json() if mdov_conv.status_code == 200 else {}
+              mdovc_stats = httpx.get(
+                  f"{base}/messages/stats",
+                  params={"conversation_id": conversation_id}, timeout=5)
+              mdovc_stats_body = (mdovc_stats.json()
+                                  if mdovc_stats.status_code == 200 else {})
+              mdovc_feed = httpx.get(
+                  f"{base}/messages/feed",
+                  params={"conversation_id": conversation_id, "limit": 50}, timeout=5)
+              mdovc_feed_body = (mdovc_feed.json()
+                                 if mdovc_feed.status_code == 200 else {})
+              check("messages/overview conversation scope 200",
+                    mdov_conv.status_code == 200
+                    and mdovc_stats.status_code == 200
+                    and mdovc_feed.status_code == 200
+                    and mdovc_body.get("counts", {}).get("total", 0) >= 2
+                    and mdovc_body.get("counts", {}).get("total_conversations") == 1
+                    and mdovc_body.get("counts", {}).get("total_projects") == 1
+                    and all(i.get("conversation_id") == conversation_id
+                            for i in mdovc_body.get("recent_messages", []))
+                    and mdovc_body.get("recent_messages")
+                        == mdovc_feed_body.get("items", [])
+                    and mdovc_body.get("counts", {}).get("total")
+                        == mdovc_stats_body.get("total"),
+                    mdov_conv.text + " | " + mdovc_stats.text
+                    + " | " + mdovc_feed.text)
+          else:
+              check("messages/overview conversation scope setup", False,
+                    "could not obtain a conversation id")
+          if project_id:
+              mdov_proj = httpx.get(
+                  f"{base}/messages/overview",
+                  params={"project_id": project_id, "recent_limit": 50}, timeout=5)
+              mdovp_body = mdov_proj.json() if mdov_proj.status_code == 200 else {}
+              check("messages/overview project scope 200",
+                    mdov_proj.status_code == 200
+                    and all(i.get("project_id") == project_id
+                            for i in mdovp_body.get("recent_messages", [])),
+                    mdov_proj.text)
+          else:
+              check("messages/overview project scope setup", False,
+                    "could not obtain a project id")
+          for mdov_role in ("user", "assistant"):
+              mdov_role_res = httpx.get(
+                  f"{base}/messages/overview",
+                  params={"role": mdov_role, "recent_limit": 50}, timeout=5)
+              mdovr_body = mdov_role_res.json() if mdov_role_res.status_code == 200 else {}
+              check(f"messages/overview role filter {mdov_role}",
+                    mdov_role_res.status_code == 200
+                    and mdovr_body.get("counts", {}).get("total", 0) >= 1
+                    and all(i.get("role") == mdov_role
+                            for i in mdovr_body.get("recent_messages", [])),
+                    mdov_role_res.text)
+          mdov_missing_conv = httpx.get(
+              f"{base}/messages/overview",
+              params={"conversation_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          mdovmcbody = (mdov_missing_conv.json()
+                        if mdov_missing_conv.status_code == 404 else {})
+          check("messages/overview 404 conversation_not_found envelope",
+                mdov_missing_conv.status_code == 404
+                and mdovmcbody.get("error", {}).get("code") == "conversation_not_found"
+                and bool(mdovmcbody.get("error", {}).get("request_id")),
+                mdov_missing_conv.text)
+          mdov_missing_proj = httpx.get(
+              f"{base}/messages/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          mdovmpbody = (mdov_missing_proj.json()
+                        if mdov_missing_proj.status_code == 404 else {})
+          check("messages/overview 404 project_not_found envelope",
+                mdov_missing_proj.status_code == 404
+                and mdovmpbody.get("error", {}).get("code") == "project_not_found"
+                and bool(mdovmpbody.get("error", {}).get("request_id")),
+                mdov_missing_proj.text)
+          mdov_bad_conv = httpx.get(
+              f"{base}/messages/overview", params={"conversation_id": "not-a-uuid"},
+              timeout=5)
+          mdovbcbody = mdov_bad_conv.json() if mdov_bad_conv.status_code == 422 else {}
+          check("messages/overview 422 malformed conversation id envelope",
+                mdov_bad_conv.status_code == 422
+                and mdovbcbody.get("error", {}).get("code") == "validation_error"
+                and bool(mdovbcbody.get("error", {}).get("request_id")),
+                mdov_bad_conv.text)
+          mdov_bad_proj = httpx.get(
+              f"{base}/messages/overview", params={"project_id": "not-a-uuid"}, timeout=5)
+          mdovbpbody = mdov_bad_proj.json() if mdov_bad_proj.status_code == 422 else {}
+          check("messages/overview 422 malformed project id envelope",
+                mdov_bad_proj.status_code == 422
+                and mdovbpbody.get("error", {}).get("code") == "validation_error"
+                and bool(mdovbpbody.get("error", {}).get("request_id")),
+                mdov_bad_proj.text)
+          mdov_bad_role = httpx.get(
+              f"{base}/messages/overview", params={"role": "not-a-role"}, timeout=5)
+          mdovbrbody = mdov_bad_role.json() if mdov_bad_role.status_code == 422 else {}
+          check("messages/overview 422 invalid role envelope",
+                mdov_bad_role.status_code == 422
+                and mdovbrbody.get("error", {}).get("code") == "validation_error"
+                and bool(mdovbrbody.get("error", {}).get("request_id")),
+                mdov_bad_role.text)
+          for mdov_bad_limit in (0, 51):
+              mdov_bad_res = httpx.get(
+                  f"{base}/messages/overview",
+                  params={"recent_limit": mdov_bad_limit}, timeout=5)
+              mdovlbadbody = (mdov_bad_res.json()
+                              if mdov_bad_res.status_code == 422 else {})
+              check(f"messages/overview 422 invalid recent_limit {mdov_bad_limit} envelope",
+                    mdov_bad_res.status_code == 422
+                    and mdovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(mdovlbadbody.get("error", {}).get("request_id")),
+                    mdov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
