@@ -7679,6 +7679,78 @@ describe("createHttpApiClient workspace asset board (C588 follow-up)", () => {
   });
 });
 
+describe("createHttpApiClient workspace job board (C588 follow-up)", () => {
+  const board = {
+    jobs: [
+      {
+        job_id: "2b5c1e2a-3000-4000-8000-000000000001",
+        project_id: "0b5c1e2a-1000-4000-8000-000000000001",
+        project_name: "Film",
+        operation_id: "image-to-video",
+        status: "running",
+        progress: 0.5,
+        attempt: 1,
+        created_by: "0b5c1e2a-0000-4000-8000-000000000001",
+        created_at: "2026-01-06T00:00:00Z",
+        started_at: null,
+        finished_at: null,
+        result: null,
+        error: null,
+        counts: { events: 0, retries: 0, by_event_type: [] },
+      },
+    ],
+    total: 1,
+    by_status: [
+      { status: "queued", count: 0 },
+      { status: "running", count: 1 },
+      { status: "succeeded", count: 0 },
+      { status: "failed", count: 0 },
+      { status: "canceled", count: 0 },
+    ],
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /workspace/jobs with the optional status, project and limit", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/jobs": board });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getWorkspaceJobBoard()).resolves.toEqual(board);
+    await expect(
+      api.getWorkspaceJobBoard({
+        status: "running",
+        projectId: "0b5c1e2a-1000-4000-8000-000000000001",
+        limit: 5,
+      }),
+    ).resolves.toEqual(board);
+
+    const first = new URL(calls[0] ?? "");
+    expect(first.pathname).toBe(`${API_PREFIX}/workspace/jobs`);
+    expect(first.searchParams.get("status")).toBeNull();
+    expect(first.searchParams.get("project_id")).toBeNull();
+    expect(first.searchParams.get("limit")).toBeNull();
+    const second = new URL(calls[1] ?? "");
+    expect(second.searchParams.get("status")).toBe("running");
+    expect(second.searchParams.get("project_id")).toBe(
+      "0b5c1e2a-1000-4000-8000-000000000001",
+    );
+    expect(second.searchParams.get("limit")).toBe("5");
+  });
+
+  it("surfaces 422 validation envelopes instead of swallowing them", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "failed" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getWorkspaceJobBoard({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+  });
+});
+
 describe("createHttpApiClient tag calendar (C573 follow-up)", () => {
   const calendar = {
     days: [

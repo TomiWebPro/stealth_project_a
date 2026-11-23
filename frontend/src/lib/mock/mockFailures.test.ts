@@ -186,6 +186,7 @@ import {
   fetchWorkspaceOverview,
   fetchWorkspaceProjectBoard,
   fetchWorkspaceAssetBoard,
+  fetchWorkspaceJobBoard,
   fetchWorkflowTemplates,
   setMockFailure,
 } from "./mockApi";
@@ -1938,6 +1939,7 @@ describe("mock error-state fakes", () => {
         ["workspaceOverview", () => fetchWorkspaceOverview()],
         ["workspaceProjects", () => fetchWorkspaceProjectBoard()],
         ["workspaceAssets", () => fetchWorkspaceAssetBoard()],
+        ["workspaceJobs", () => fetchWorkspaceJobBoard()],
         ["tagDomainOverview", () => fetchTagDomainOverview()],
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],

@@ -453,6 +453,8 @@ import {
 import type { WorkspaceProjectBoardOptions } from "../workspaceProjects";
 import { deriveWorkspaceAssetBoard, validateWorkspaceAssetBoardArgs } from "../workspaceAssets";
 import type { WorkspaceAssetBoardOptions } from "../workspaceAssets";
+import { deriveWorkspaceJobBoard, validateWorkspaceJobBoardArgs } from "../workspaceJobs";
+import type { WorkspaceJobBoardOptions } from "../workspaceJobs";
 import type {
   Asset,
   AssetCalendar,
@@ -606,6 +608,7 @@ import type {
   WorkspaceHealth,
   WorkspaceOverview,
   WorkspaceAssetBoard,
+  WorkspaceJobBoard,
   WorkspaceProjectBoard,
 } from "../types";
 import {
@@ -889,6 +892,41 @@ export async function fetchWorkspaceAssetBoard(
         assetVersions: ASSET_VERSIONS,
         relationships: ASSET_RELATIONSHIPS,
         comments: COMMENTS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace job board (C588 follow-up) derived from the same job,
+ * event, retry and project stores as the live `/workspace/jobs` endpoint. Each
+ * row reuses the canonical single-job overview derivation so it cannot drift
+ * from `/jobs/{id}/overview`. Router-style 422 validation for an invalid
+ * status, malformed project id or out-of-range limit, a normalized 404 for an
+ * unknown project and the injectable `"workspaceJobs"` failure domain keep
+ * error and empty states at parity with live mode.
+ */
+export async function fetchWorkspaceJobBoard(
+  options?: WorkspaceJobBoardOptions,
+): Promise<WorkspaceJobBoard> {
+  failIfEnabled("workspaceJobs");
+  validateWorkspaceJobBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveWorkspaceJobBoard(
+      {
+        jobs: JOBS,
+        events: JOB_EVENTS,
+        retries: JOB_RETRIES,
+        projects: PROJECTS,
         now: REFERENCE_NOW,
       },
       options,
