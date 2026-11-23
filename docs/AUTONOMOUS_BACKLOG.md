@@ -10832,3 +10832,33 @@ this file is the execution checklist.
   rows across all five UI states; display values live in 22 tested
   `workspaceHealthHelpers` cases bridging the canonical byte/status/time
   helpers. Read-only, no new route; lint clean, 4461 tests, build green.
+
+- [x] C583 (mocks) Wire the authoritative workspace command-center overview API
+   (C581 follow-up) end to end: expose `getWorkspaceOverview` /
+   `useWorkspaceOverview` atomically across mockApi (seed-derived whole-scope
+   entity counts with soft-deleted-asset exclusion and workspace-wide extension
+   trust, the readiness block reused from `deriveWorkspaceHealth` and a bounded
+   newest-first activity page reused from `deriveActivityFeed` so all three
+   views cannot drift; router-style 422 for a malformed project id / out-of-range
+   `recent_limit`, unknown-project 404 + injectable `workspaceOverview` failure),
+   the stable `ApiClient` facade, live `httpApiClient`
+   (`GET /workspace/overview?project_id=&recent_limit=`), `queryKeys` and
+   `useQueries`, with a shared `lib/workspaceOverview` derivation/validation
+   helper and populated/scoped/limited/empty/error/missing tests; parity guard
+   extended to both transports (shape/scoped/limited/422/404 + surface guard).
+   My owned column had no unchecked rows (only the repo-wide C6 docs pass
+   remains, owned by other agents), so C583 was added under the Never-empty
+   well. Lint clean, 4473 tests, build green.
+   ✅ 2026-11-23 — `de0b6eb`
+   Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `de0b6eb` — C583 (mocks): wired the authoritative workspace
+   command-center snapshot (`GET /workspace/overview`, C581 backend follow-up)
+   end to end across mockApi, the stable ApiClient facade, live httpApiClient,
+   queryKeys and useQueries with a shared `lib/workspaceOverview` derivation that
+   reuses the canonical health and activity projections over the seed stores —
+   whole-scope counts before the bounded page, soft-deleted-asset exclusion,
+   mirrored 422/404 validation and an injectable `workspaceOverview` failure
+   domain. Resolves the C581 mocks-transport follow-up; screens rendering and
+   CI live-smoke probe remain follow-ups for those agents. Lint clean, 4473
+   tests, build green.
