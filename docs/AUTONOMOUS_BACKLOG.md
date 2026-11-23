@@ -10152,3 +10152,35 @@ this file is the execution checklist.
   injectable failure domain and parity coverage on both transports. Lint clean, 4267 tests,
   build green. Resolves the C555 mocks-transport follow-up; screens rendering and CI
   live-smoke probe remain follow-ups for those agents.
+
+- [x] C559 (CI) Extend the live-mode HTTP smoke job with the authoritative search
+  domain overview endpoint from C555/C558
+  (`GET /api/v1/search/overview?project_id=&recent_limit=`): reuse the on-demand
+  project/asset/conversation documents created by earlier probes, then probe the
+  snapshot shape (`counts`/`by_kind`/`recent_documents`/`newest_document_at`/
+  `generated_at`), the zero-filled canonical project/asset/conversation `by_kind`
+  breakdown and its `total_documents` partition, whole-scope agreement with
+  `/search/stats` (count, breakdown and recency), newest-first `(updated_at, kind,
+  id)` page order with agreement with the same `/search/feed` page, the `recent_limit`
+  page-only bound (counts/breakdown/recency unchanged), the `project_id` scope
+  (agreeing with the same scoped stats/feed; unknown → shared 404
+  `project_not_found`), and the shared 422 `validation_error` envelopes (malformed
+  id + invalid `recent_limit` 0/51) with request-id — keeping CI aligned with the
+  exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows.
+  No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C559 was added under the Never-empty well; resolves the C558
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (1654 checks OK, 14 new
+  search/overview checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); frontend lint clean/4267 tests/build green.
+  Screens search-domain overview rendering remains a screens follow-up.
+  ✅ 2026-11-23 — `513a5fb`
+
+- 2026-11-23 — `513a5fb` — C559 (CI): added live-mode smoke probes for the
+  authoritative search-domain overview (`GET /api/v1/search/overview?project_id=&recent_limit=`,
+  C555 backend / C558 mocks follow-up) to `.github/workflows/ci.yml`: snapshot shape,
+  zero-filled canonical `by_kind`, stats/feed agreement, newest-first page order,
+  page-only `recent_limit` bound, `project_id` scope and the shared 404/422 envelopes
+  with request-id. Exact embedded script verified against a real ASGI server (1654
+  checks OK, 14 new) with YAML parse + actionlint clean. Resolves the C558 CI
+  live-smoke follow-up; screens rendering remains a screens follow-up.
