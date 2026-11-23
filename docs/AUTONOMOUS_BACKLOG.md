@@ -11118,3 +11118,30 @@ this file is the execution checklist.
   remains a screens follow-up. Exact embedded smoke script verified against a
   real ASGI server (1771 checks OK, dynamic free port) with YAML parse +
   actionlint clean; both suites green.
+
+- [x] C592 (screens) Render the authoritative workspace asset board (C588/C590/
+  C591 follow-up) via `useWorkspaceAssetBoard`: a reusable `WorkspaceAssetBoardPanel`
+  on Home (workspace-wide) and the Assets browser (project-scoped) with type/status/
+  page-size filter chips driving the query, zero-filled whole-scope type/status
+  breakdowns and newest-first rows carrying canonical overview counts, identity,
+  published flags and created recency, with asset deep links that scope the assets
+  browser to the row's project first, plus loading/error/missing/empty/populated
+  states — every display value derived in tested `workspaceAssetBoardHelpers`.
+  Resolves the C591 screens follow-up. My owned column had no unchecked rows (only
+  the repo-wide C6 docs pass remains, owned by other agents), so C592 was added
+  under the Never-empty well. Lint clean, 4570 tests, build green.
+  ✅ 2026-11-23 — `20e4aca`
+
+- 2026-11-23 — `20e4aca` — C592 (screens): rendered the authoritative workspace
+  asset board (`GET /workspace/assets?type=&status=&project_id=&limit=`, C588
+  backend / C590 mocks / C591 CI follow-up) via `useWorkspaceAssetBoard` in a
+  reusable `WorkspaceAssetBoardPanel`, wired workspace-wide on Home and
+  project-scoped on the Assets browser. Type/status/page-size chips drive the
+  query; the panel shows zero-filled whole-scope type/status breakdowns and
+  newest-first rows with canonical overview counts, identity, published flags
+  and created recency, deep-linking to the asset detail panel after scoping the
+  assets browser to the row's project. All five UI states are explicit and every
+  display value lives in 21 tested `workspaceAssetBoardHelpers` cases reusing
+  the canonical asset helper labels/tones and the endpoint's type/status
+  literals. Resolves the C591 screens follow-up; no new route was added. Lint
+  clean, 4570 tests, build green.
