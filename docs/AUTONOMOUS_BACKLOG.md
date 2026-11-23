@@ -10928,3 +10928,31 @@ this file is the execution checklist.
   pytest (2681), contract parity, route-surface guard and frontend tsc green.
   Mocks transport, screens rendering and CI live-smoke probe remain follow-ups
   for those agents.
+
+- [x] C586 (screens) Render the authoritative workspace command-center overview
+  (C581/C583/C584 follow-up) via `useWorkspaceOverview`: a reusable
+  `WorkspaceOverviewPanel` on Home (workspace-wide) and project detail
+  (project-scoped) with a scope/readiness banner, six zero-filled whole-scope
+  entity count cards (projects, live assets, conversations, jobs, comments,
+  enabled extensions), a canonical health summary + storage-versus-quota bar
+  and a bounded newest-first recent-activity list with page-size chips and
+  project-detail deep links — with explicit loading/error/missing/empty/
+  populated states — every display value derived in tested
+  `workspaceOverviewHelpers` that reuse the canonical activity-feed and
+  workspace-health view models so the overview cannot drift from those panels.
+  Resolves the C584 screens follow-up. Rows stay read-only (no separate
+  event-detail route); no new route was added. My owned column had no unchecked
+  rows (only the repo-wide C6 docs pass remains, owned by other agents), so C586
+  was added under the Never-empty well. Lint clean, 4494 tests, build green.
+  ✅ 2026-11-23 — `1e71d22`
+
+- 2026-11-23 — `1e71d22` — C586 (screens): rendered the authoritative workspace
+  command-center snapshot (`GET /workspace/overview`, C581 backend / C583 mocks
+  / C584 CI follow-up) via `useWorkspaceOverview` in a reusable
+  `WorkspaceOverviewPanel`, wired workspace-wide on Home and project-scoped on
+  project detail. The panel shows a scope/readiness banner, six whole-scope
+  count cards, a health summary + storage bar and a bounded recent-activity page
+  with page-size chips across all five UI states; display values live in 21
+  tested `workspaceOverviewHelpers` cases bridging the canonical activity/health
+  helpers. Rows deep-link to project detail; read-only, no new route. Lint clean,
+  4494 tests, build green. Resolves the C584 screens follow-up.
