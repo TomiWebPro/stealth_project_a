@@ -14051,6 +14051,176 @@ jobs:
                     and bool(pdovlbadbody.get("error", {}).get("request_id")),
                     pdov_bad_res.text)
 
+          # Authoritative extension-domain overview (C521/C523) is the newest /api/v1
+          # URL the live client calls (getExtensionDomainOverview):
+          # GET /extensions/overview?type=&status=&limit= combines the
+          # /extensions/stats whole-scope fleet totals and zero-filled
+          # type/status/permission breakdowns with a bounded deterministic
+          # /extensions/feed page over the same authoritative extension stores (no
+          # second index; the three views cannot drift). Re-fetch /extensions/stats
+          # and /extensions/feed so the agreement checks see the same store state.
+          # Only `extensions` is paged; counts and breakdowns stay whole-scope.
+          # Probe the full snapshot shape, stats/feed agreement, the canonical
+          # types/statuses, the derived on-demand extension, the deterministic
+          # (installed_at, extension_id) page order, the limit page-only bound,
+          # both filters, the request-id header and the shared 422 envelopes
+          # (invalid filter/limit), keeping CI aligned with the exact /api/v1 URLs
+          # the VITE_API_MODE=live client calls as the repo grows.
+          exdov_res = httpx.get(f"{base}/extensions/overview", timeout=5)
+          exdov_body = exdov_res.json() if exdov_res.status_code == 200 else {}
+          check("extensions/overview 200 snapshot shape",
+                exdov_res.status_code == 200 and all(
+                    k in exdov_body for k in ("counts", "by_type", "by_status",
+                                             "by_permission", "extensions", "generated_at")),
+                exdov_res.text)
+          check("extensions/overview counts shape",
+                exdov_res.status_code == 200
+                and isinstance(exdov_body.get("counts"), dict)
+                and all(isinstance(exdov_body["counts"].get(k), int) for k in (
+                    "total_registered", "total_installed", "enabled", "signed",
+                    "verified", "total_permissions", "unique_permissions",
+                    "total_capabilities"))
+                and exdov_body["counts"].get("total_installed", 0) >= 1,
+                exdov_res.text)
+          check("extensions/overview breakdown shapes",
+                exdov_res.status_code == 200
+                and isinstance(exdov_body.get("by_type"), list)
+                and all(isinstance(t, dict) and all(k in t for k in ("type", "count"))
+                        for t in exdov_body["by_type"])
+                and isinstance(exdov_body.get("by_status"), list)
+                and all(isinstance(s, dict) and all(k in s for k in ("status", "count"))
+                        for s in exdov_body["by_status"])
+                and isinstance(exdov_body.get("by_permission"), list)
+                and all(isinstance(p, dict) and all(k in p for k in ("permission", "extensions"))
+                        for p in exdov_body["by_permission"])
+                and isinstance(exdov_body.get("extensions"), list)
+                and all(isinstance(x, dict) and all(
+                    k in x for k in ("extension_id", "manifest_id", "name", "version",
+                                     "publisher", "type", "status", "signed",
+                                     "verified", "installed_at"))
+                    for x in exdov_body["extensions"]),
+                exdov_res.text)
+          exdov_types = {"capability", "ui", "provider", "runtime", "bundle"}
+          exdov_statuses = {"installed", "enabled", "disabled", "update_available"}
+          check("extensions/overview zero-filled types + statuses",
+                exdov_res.status_code == 200
+                and {t.get("type") for t in exdov_body["by_type"]} >= exdov_types
+                and {s.get("status") for s in exdov_body["by_status"]} >= exdov_statuses,
+                exdov_res.text)
+          exdov_stats = httpx.get(f"{base}/extensions/stats", timeout=5)
+          exdov_stats_body = exdov_stats.json() if exdov_stats.status_code == 200 else {}
+          check("extensions/overview stats agreement",
+                exdov_stats.status_code == 200
+                and exdov_body.get("counts") == {
+                    "total_registered": exdov_stats_body.get("total_registered"),
+                    "total_installed": exdov_stats_body.get("total_installed"),
+                    "enabled": exdov_stats_body.get("enabled"),
+                    "signed": exdov_stats_body.get("signed"),
+                    "verified": exdov_stats_body.get("verified"),
+                    "total_permissions": exdov_stats_body.get("total_permissions"),
+                    "unique_permissions": exdov_stats_body.get("unique_permissions"),
+                    "total_capabilities": exdov_stats_body.get("total_capabilities")}
+                and exdov_body.get("by_type") == exdov_stats_body.get("by_type")
+                and exdov_body.get("by_status") == exdov_stats_body.get("by_status")
+                and exdov_body.get("by_permission") == exdov_stats_body.get("by_permission"),
+                exdov_res.text + " | " + exdov_stats.text)
+          exdov_full = httpx.get(
+              f"{base}/extensions/overview", params={"limit": 200}, timeout=5)
+          exdov_full_body = exdov_full.json() if exdov_full.status_code == 200 else {}
+          exdov_feed = httpx.get(f"{base}/extensions/feed", params={"limit": 200}, timeout=5)
+          exdov_feed_body = exdov_feed.json() if exdov_feed.status_code == 200 else {}
+          exdov_items = exdov_full_body.get("extensions", [])
+          check("extensions/overview feed agreement + shape",
+                exdov_full.status_code == 200 and exdov_feed.status_code == 200
+                and isinstance(exdov_items, list)
+                and len(exdov_items) >= 1
+                and exdov_items == exdov_feed_body.get("items", [])
+                and exdov_full_body.get("counts", {}).get("total_installed")
+                    == exdov_feed_body.get("total"),
+                exdov_full.text + " | " + exdov_feed.text)
+          exdov_derived = next(
+              (x for x in exdov_items
+               if x.get("manifest_id") == "com.studio.comfyui-bridge"), None)
+          check("extensions/overview derived installed extension",
+                exdov_full.status_code == 200 and exdov_derived is not None
+                and exdov_derived.get("name") == "ComfyUI Bridge"
+                and exdov_derived.get("type") == "provider"
+                and exdov_derived.get("status") == "installed"
+                and exdov_derived.get("signed") is True
+                and exdov_derived.get("verified") is True
+                and exdov_derived.get("extension_id") == (
+                    derived_ext.get("extension_id") if derived_ext else None),
+                exdov_full.text)
+          exdov_order = [(x.get("installed_at"), x.get("extension_id")) for x in exdov_items]
+          check("extensions/overview deterministic (installed_at, extension_id) order",
+                exdov_full.status_code == 200
+                and exdov_order == sorted(exdov_order, reverse=True),
+                exdov_full.text)
+          check("extensions/overview request-id header",
+                "x-request-id" in {k.lower() for k in exdov_res.headers},
+                str(dict(exdov_res.headers)))
+          exdov_limited = httpx.get(
+              f"{base}/extensions/overview", params={"limit": 1}, timeout=5)
+          exdov_limited_body = (exdov_limited.json()
+                                if exdov_limited.status_code == 200 else {})
+          check("extensions/overview limit bounds page only",
+                exdov_limited.status_code == 200
+                and len(exdov_limited_body.get("extensions", [])) <= 1
+                and exdov_limited_body.get("counts") == exdov_body.get("counts")
+                and exdov_limited_body.get("by_type") == exdov_body.get("by_type")
+                and exdov_limited_body.get("by_status") == exdov_body.get("by_status")
+                and exdov_limited_body.get("by_permission") == exdov_body.get("by_permission"),
+                exdov_limited.text)
+          exdov_type = httpx.get(
+              f"{base}/extensions/overview", params={"type": "provider"}, timeout=5)
+          exdov_type_body = exdov_type.json() if exdov_type.status_code == 200 else {}
+          exdov_type_stats = httpx.get(
+              f"{base}/extensions/stats", params={"type": "provider"}, timeout=5)
+          exdov_type_stats_body = (exdov_type_stats.json()
+                                   if exdov_type_stats.status_code == 200 else {})
+          check("extensions/overview type filter 200",
+                exdov_type.status_code == 200 and exdov_type_stats.status_code == 200
+                and exdov_type_body.get("counts", {}).get("total_registered")
+                    == exdov_type_stats_body.get("total_registered")
+                and all(x.get("type") == "provider"
+                        for x in exdov_type_body.get("extensions", []))
+                and exdov_type_body.get("by_type") == exdov_type_stats_body.get("by_type"),
+                exdov_type.text + " | " + exdov_type_stats.text)
+          exdov_status = httpx.get(
+              f"{base}/extensions/overview", params={"status": "installed"}, timeout=5)
+          exdov_status_body = exdov_status.json() if exdov_status.status_code == 200 else {}
+          exdov_status_stats = httpx.get(
+              f"{base}/extensions/stats", params={"status": "installed"}, timeout=5)
+          exdov_status_stats_body = (exdov_status_stats.json()
+                                     if exdov_status_stats.status_code == 200 else {})
+          check("extensions/overview status filter 200",
+                exdov_status.status_code == 200 and exdov_status_stats.status_code == 200
+                and exdov_status_body.get("counts", {}).get("total_installed")
+                    == exdov_status_stats_body.get("total_installed")
+                and all(x.get("status") == "installed"
+                        for x in exdov_status_body.get("extensions", []))
+                and exdov_status_body.get("by_status")
+                    == exdov_status_stats_body.get("by_status"),
+                exdov_status.text + " | " + exdov_status_stats.text)
+          for exdov_bad_filter in ({"type": "mystery"}, {"status": "mystery"}):
+              exdov_bad = httpx.get(
+                  f"{base}/extensions/overview", params=exdov_bad_filter, timeout=5)
+              exdovbadbody = exdov_bad.json() if exdov_bad.status_code == 422 else {}
+              check(f"extensions/overview 422 invalid {list(exdov_bad_filter)[0]} envelope",
+                    exdov_bad.status_code == 422
+                    and exdovbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(exdovbadbody.get("error", {}).get("request_id")),
+                    exdov_bad.text)
+          for exdov_bad_limit in (0, 201):
+              exdov_bad_res = httpx.get(
+                  f"{base}/extensions/overview", params={"limit": exdov_bad_limit}, timeout=5)
+              exdovlbadbody = exdov_bad_res.json() if exdov_bad_res.status_code == 422 else {}
+              check(f"extensions/overview 422 invalid limit {exdov_bad_limit} envelope",
+                    exdov_bad_res.status_code == 422
+                    and exdovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(exdovlbadbody.get("error", {}).get("request_id")),
+                    exdov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
