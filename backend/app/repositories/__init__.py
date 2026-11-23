@@ -52,6 +52,7 @@ from .extension_stats import ExtensionStatsRepository
 from .extension_domain_overview import ExtensionDomainOverviewRepository
 from .impact import ImpactRepository
 from .lineage_feed import LineageFeedRepository
+from .lineage_domain_overview import LineageDomainOverviewRepository
 from .lineage_stats import LineageStatsRepository
 from .lineage_calendar import LineageCalendarRepository
 from .lineage_overview import LineageOverviewRepository
@@ -204,6 +205,7 @@ class Repositories:
     job_logs: JobLogsRepository
     job_queue: JobQueueRepository
     lineage_feed: LineageFeedRepository
+    lineage_domain_overview: LineageDomainOverviewRepository
     lineage_stats: LineageStatsRepository
     lineage_calendar: LineageCalendarRepository
     lineage_overview: LineageOverviewRepository
@@ -358,6 +360,9 @@ class Repositories:
         job_queue = JobQueueRepository(store, projects, clock=clock)
         lineage_feed = LineageFeedRepository(store, projects, clock=clock)
         lineage_stats = LineageStatsRepository(store, projects, clock=clock)
+        lineage_domain_overview = LineageDomainOverviewRepository(
+            lineage_stats, lineage_feed, clock=clock
+        )
         lineage_calendar = LineageCalendarRepository(lineage_feed, clock=clock)
         lineage_overview = LineageOverviewRepository(store, projects, clock=clock)
         operation_feed = OperationFeedRepository(store, clock=clock)
@@ -524,6 +529,7 @@ class Repositories:
             job_logs=job_logs,
             job_queue=job_queue,
             lineage_feed=lineage_feed,
+            lineage_domain_overview=lineage_domain_overview,
             lineage_stats=lineage_stats,
             lineage_calendar=lineage_calendar,
             lineage_overview=lineage_overview,

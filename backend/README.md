@@ -207,6 +207,12 @@ All paths are prefixed with `/api/v1`.
   derived from the same typed-relationship feed (newest-first active UTC days, each
   with a zero-filled relationship-type breakdown, whole-scope day/link totals and
   newest-link recency; bounded 1..365 page) with shared 404/422 envelopes
+  `GET /lineage/overview?project_id=&recent_limit=` — authoritative lineage-domain
+  dashboard combining the `/lineage/stats` whole-scope counts and zero-filled
+  relationship-type/per-project breakdowns and newest-link recency with a bounded
+  newest-first `recent_relationships` page from `/lineage/feed` (all from the same
+  authoritative relationship store, so the views cannot drift; counts/breakdowns/
+  recency never bounded by the page) with shared 404/422 envelopes
   `GET /lineage/{relationship_id}/overview?recent_limit=` — compact single-relationship
   snapshot (both endpoint assets' identity/type with joined names, project context,
   whole-source-asset upstream/downstream/type/project counts reusing the canonical

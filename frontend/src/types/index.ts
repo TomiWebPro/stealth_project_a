@@ -74,6 +74,7 @@ export * from "./tagFeed";
 export * from "./tagDomainOverview";
 export * from "./tagOverview";
 export * from "./impact";
+export * from "./lineageDomainOverview";
 export * from "./lineageFeed";
 export * from "./lineageCalendar";
 export * from "./lineageOverview";

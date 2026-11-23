@@ -135,6 +135,10 @@ from .impact import (
     AssetImpact,
     ImpactNode,
 )
+from .lineage_domain_overview import (
+    LineageDomainOverview,
+    LineageDomainOverviewCounts,
+)
 from .lineage_feed import (
     LineageFeed,
     LineageFeedItem,
@@ -729,6 +733,9 @@ __all__ = [
     "LineageProjectCount",
     "LineageStats",
     "LineageTypeCount",
+    # lineage domain overview
+    "LineageDomainOverview",
+    "LineageDomainOverviewCounts",
     # lineage calendar
     "LineageCalendar",
     "LineageCalendarDay",

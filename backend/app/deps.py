@@ -62,6 +62,7 @@ from .repositories.extension_stats import ExtensionStatsRepository
 from .repositories.extension_domain_overview import ExtensionDomainOverviewRepository
 from .repositories.impact import ImpactRepository
 from .repositories.lineage_feed import LineageFeedRepository
+from .repositories.lineage_domain_overview import LineageDomainOverviewRepository
 from .repositories.lineage_stats import LineageStatsRepository
 from .repositories.lineage_calendar import LineageCalendarRepository
 from .repositories.lineage_overview import LineageOverviewRepository
@@ -555,6 +556,12 @@ def get_lineage_feed_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> LineageFeedRepository:
     return repositories.lineage_feed
+
+
+def get_lineage_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> LineageDomainOverviewRepository:
+    return repositories.lineage_domain_overview
 
 
 def get_lineage_stats_repository(
@@ -1134,6 +1141,7 @@ __all__ = [
     "get_job_logs_repository",
     "get_job_queue_repository",
     "get_lineage_feed_repository",
+    "get_lineage_domain_overview_repository",
     "get_lineage_stats_repository",
     "get_lineage_calendar_repository",
     "get_lineage_overview_repository",

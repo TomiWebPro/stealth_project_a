@@ -80,6 +80,7 @@ from .routers import (
     job_stats,
     jobs,
     lineage_feed,
+    lineage_domain_overview,
     lineage_stats,
     lineage_calendar,
     lineage_overview,
@@ -692,6 +693,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(lineage_feed.router, prefix=API_PREFIX)
     app.include_router(lineage_stats.router, prefix=API_PREFIX)
     app.include_router(lineage_calendar.router, prefix=API_PREFIX)
+    # "/lineage/overview" is a literal domain dashboard snapshot; register it
+    # beside the other lineage literals so "overview" stays unambiguous against
+    # the "/lineage" feed, "/lineage/stats" and nested single-relationship routes.
+    app.include_router(lineage_domain_overview.router, prefix=API_PREFIX)
     # "/lineage/{relationship_id}/overview" is a nested single-relationship view;
     # mount it beside the other lineage routers so its literal suffix stays explicit.
     app.include_router(lineage_overview.router, prefix=API_PREFIX)
