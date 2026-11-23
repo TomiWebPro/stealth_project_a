@@ -165,6 +165,7 @@ import {
   fetchTagOverview,
   fetchTimeline,
   fetchTimelineCalendar,
+  fetchTimelineDomainOverview,
   fetchTimelineOverview,
   fetchTimelineStats,
   fetchUploadCalendar,
@@ -382,6 +383,67 @@ describe("mock API timeline statistics (C369 follow-up)", () => {
 
     setMockFailure("timelineStats");
     await expect(fetchTimelineStats()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    clearMockFailures();
+  });
+});
+
+describe("mock API timeline-domain overview (C570 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a snapshot that agrees with the authoritative stats and feed views", async () => {
+    const overview = await fetchTimelineDomainOverview();
+    const stats = await fetchTimelineStats();
+    const feed = await fetchTimeline();
+
+    expect(overview.counts).toEqual({
+      total_entries: stats.total_entries,
+      total_projects: stats.total_projects,
+    });
+    expect(overview.by_kind).toEqual(stats.by_kind);
+    expect(overview.by_project).toEqual(stats.by_project);
+    expect(overview.newest_entry_at).toBe(stats.newest_entry_at);
+    expect(overview.recent_entries).toEqual((feed.items ?? []).slice(0, 5));
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("bounds only the recent page and narrows it by kind", async () => {
+    const whole = await fetchTimelineDomainOverview();
+    const limited = await fetchTimelineDomainOverview({ recentLimit: 1 });
+    const filtered = await fetchTimelineDomainOverview({ kind: "asset" });
+
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_kind).toEqual(whole.by_kind);
+    expect(limited.recent_entries).toEqual(whole.recent_entries?.slice(0, 1));
+    expect(filtered.counts).toEqual(whole.counts);
+    expect(filtered.recent_entries?.every((entry) => entry.kind === "asset")).toBe(true);
+  });
+
+  it("applies the project scope to both projections", async () => {
+    const scoped = await fetchTimelineDomainOverview({ projectId: filmId });
+    expect(scoped.counts.total_projects).toBe(1);
+    expect(scoped.recent_entries?.every((entry) => entry.project_id === filmId)).toBe(true);
+  });
+
+  it("mirrors router validation, unknown-project 404 and the injected failure", async () => {
+    await expect(fetchTimelineDomainOverview({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+    await expect(fetchTimelineDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchTimelineDomainOverview({ kind: "bogus" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+
+    setMockFailure("timelineDomainOverview");
+    await expect(fetchTimelineDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

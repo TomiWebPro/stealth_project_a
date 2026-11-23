@@ -2314,6 +2314,67 @@ describe("createHttpApiClient timeline statistics (C369)", () => {
   });
 });
 
+describe("createHttpApiClient timeline domain overview (C570)", () => {
+  const overview = {
+    counts: { total_entries: 2, total_projects: 1 },
+    by_kind: [
+      { kind: "project", count: 1 },
+      { kind: "asset", count: 0 },
+      { kind: "job", count: 0 },
+      { kind: "conversation", count: 0 },
+      { kind: "message", count: 0 },
+      { kind: "comment", count: 0 },
+      { kind: "upload", count: 1 },
+    ],
+    by_project: [{ project_id: project.id, entries: 2 }],
+    recent_entries: [],
+    newest_entry_at: "2026-01-07T00:00:00Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /timeline/overview with scopes and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/timeline/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getTimelineDomainOverview({ projectId: project.id, kind: "asset", recentLimit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/timeline/overview`);
+    expect(url.searchParams.get("project_id")).toBe(project.id);
+    expect(url.searchParams.get("kind")).toBe("asset");
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("surfaces normalized 404 and 422 failures", async () => {
+    const missing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "not_found", message: "missing" } },
+          { status: 404 },
+        )) as typeof fetch,
+    });
+    await expect(missing.getTimelineDomainOverview({ projectId: project.id })).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad filter" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getTimelineDomainOverview({ kind: "bogus" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad filter",
+    });
+  });
+});
+
 describe("createHttpApiClient job calendar (C386)", () => {
   const calendar = {
     days: [

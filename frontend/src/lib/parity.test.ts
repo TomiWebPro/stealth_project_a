@@ -16,6 +16,11 @@ import { deriveTimeline, validateTimelineArgs } from "./timeline";
 import type { TimelineOptions } from "./timeline";
 import { deriveTimelineCalendar, validateTimelineCalendarArgs } from "./timelineCalendar";
 import { deriveTimelineStats, validateTimelineStatsArgs } from "./timelineStats";
+import {
+  deriveTimelineDomainOverview,
+  validateTimelineDomainOverviewArgs,
+} from "./timelineDomainOverview";
+import type { TimelineDomainOverviewOptions } from "./timelineDomainOverview";
 import { deriveTimelineOverview, validateTimelineOverviewArgs } from "./timelineOverview";
 import {
   deriveActivityOverview,
@@ -707,6 +712,45 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveTimelineStats(
+      {
+        projects: PROJECTS,
+        assets: ASSETS,
+        jobs: JOBS,
+        conversations: CONVERSATIONS,
+        messages: MESSAGES,
+        comments: COMMENTS,
+        uploads: UPLOADS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    );
+  }
+
+  // Compact authoritative timeline-domain overview combines the stats and feed
+  // projections; mirror the router's 422 validation and unknown-project 404 over
+  // the shared seeds so live and mock agree exactly (C570).
+  if (path === "/timeline/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const kindRaw = params.get("kind");
+    const recentLimitRaw = params.get("recent_limit");
+    const options: TimelineDomainOverviewOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(kindRaw ? { kind: kindRaw as TimelineDomainOverviewOptions["kind"] } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateTimelineDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveTimelineDomainOverview(
       {
         projects: PROJECTS,
         assets: ASSETS,
@@ -4540,6 +4584,19 @@ describe("live vs mock transport parity", () => {
       ["getTimelineCalendar limited", (api) => api.getTimelineCalendar({ limit: 2 })],
       ["getTimelineStats", (api) => api.getTimelineStats()],
       ["getTimelineStats scoped", (api) => api.getTimelineStats({ projectId: filmId })],
+      ["getTimelineDomainOverview", (api) => api.getTimelineDomainOverview()],
+      [
+        "getTimelineDomainOverview scoped",
+        (api) => api.getTimelineDomainOverview({ projectId: filmId }),
+      ],
+      [
+        "getTimelineDomainOverview filtered",
+        (api) => api.getTimelineDomainOverview({ kind: "asset" }),
+      ],
+      [
+        "getTimelineDomainOverview limited",
+        (api) => api.getTimelineDomainOverview({ recentLimit: 2 }),
+      ],
       ["getTimelineOverview", (api) => api.getTimelineOverview(timelineOverviewKey)],
       [
         "getTimelineOverview limited",
@@ -5469,6 +5526,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getTimelineStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getTimelineStats({ projectId: emptyId }),
+    );
+    expect(await live.getTimelineDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getTimelineDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getTimelineCalendar({ projectId: emptyId })).toEqual(
       await mockApiClient.getTimelineCalendar({ projectId: emptyId }),
@@ -8295,6 +8355,28 @@ describe("live vs mock transport parity", () => {
     expect(await live.getMembershipDomainOverview({ orgId: missingId })).toEqual(
       await mockApiClient.getMembershipDomainOverview({ orgId: missingId }),
     );
+    // Both reject a malformed timeline-domain-overview project id / invalid kind
+    // / out-of-range recent limit with the same 422 envelope, and an unknown
+    // project with the shared 404 (C570).
+    for (const bad of [
+      { projectId: "not-a-uuid" },
+      { kind: "bogus" as never },
+      { recentLimit: 0 },
+      { recentLimit: 51 },
+    ]) {
+      const [mockTimelineOverviewErr, liveTimelineOverviewErr] = await Promise.all([
+        mockApiClient.getTimelineDomainOverview(bad).catch((cause) => cause),
+        live.getTimelineDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockTimelineOverviewErr).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveTimelineOverviewErr).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    const [mockTimelineOverview404, liveTimelineOverview404] = await Promise.all([
+      mockApiClient.getTimelineDomainOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getTimelineDomainOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockTimelineOverview404).toMatchObject({ status: 404 });
+    expect(liveTimelineOverview404).toMatchObject({ status: 404 });
     // Both reject a malformed tag-overview project id / out-of-range recent
     // limit with the same 422 envelope, and normalize both 404s to undefined.
     for (const bad of [
@@ -8581,6 +8663,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getTimeline).toBe("function");
     expect(typeof typed.getTimelineCalendar).toBe("function");
     expect(typeof typed.getTimelineStats).toBe("function");
+    expect(typeof typed.getTimelineDomainOverview).toBe("function");
     expect(typeof typed.getTimelineOverview).toBe("function");
     expect(typeof typed.getActivityStats).toBe("function");
     expect(typeof typed.getActivityOverview).toBe("function");

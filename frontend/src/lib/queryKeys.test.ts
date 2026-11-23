@@ -59,6 +59,23 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the timeline domain overview key by project, kind and recent_limit", () => {
+    expect(queryKeys.timelineDomainOverview.overview()).toEqual([
+      "timeline-domain-overview",
+      "overview",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.timelineDomainOverview.overview({
+        projectId: "p1",
+        kind: "asset",
+        recentLimit: 3,
+      }),
+    ).toEqual(["timeline-domain-overview", "overview", "p1", "asset", 3]);
+  });
+
   it("scopes the timeline overview key by composite entry key and recent_limit", () => {
     expect(queryKeys.timelineOverview.detail("project:11111111-1111-4111-8111-111111111111")).toEqual([
       "timeline-overview",

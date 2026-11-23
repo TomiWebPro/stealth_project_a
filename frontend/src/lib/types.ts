@@ -315,6 +315,8 @@ export type {
   TagProjectCount,
   TagStats,
   Timeline,
+  TimelineDomainOverview,
+  TimelineDomainOverviewCounts,
   TimelineCalendar,
   TimelineCalendarDay,
   TimelineEntry,

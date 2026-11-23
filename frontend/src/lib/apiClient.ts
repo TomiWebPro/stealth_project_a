@@ -123,6 +123,7 @@ import type { TagOverviewOptions } from "./tagOverview";
 import type { TagStatsOptions } from "./tagStats";
 import type { TimelineOptions } from "./timeline";
 import type { TimelineCalendarOptions } from "./timelineCalendar";
+import type { TimelineDomainOverviewOptions } from "./timelineDomainOverview";
 import type { TimelineOverviewOptions } from "./timelineOverview";
 import type { TimelineStatsOptions } from "./timelineStats";
 import type { UploadCalendarOptions } from "./uploadCalendar";
@@ -268,6 +269,7 @@ import type {
   TagStats,
   Timeline,
   TimelineCalendar,
+  TimelineDomainOverview,
   TimelineOverview,
   TimelineStats,
   UploadCalendar,
@@ -338,6 +340,16 @@ export interface ApiClient {
    * `ApiError` on both transports (C369).
    */
   getTimelineStats(options?: TimelineStatsOptions): Promise<TimelineStats>;
+  /**
+   * Compact timeline-domain dashboard snapshot (whole-scope entry/project totals,
+   * zero-filled kind/project breakdowns, newest-entry recency and a bounded
+   * newest-first recent-entry page) from `/timeline/overview`, optionally
+   * project/kind scoped (C570). Stats-shared counts stay whole-scope; only the
+   * recent page is narrowed by `kind`.
+   */
+  getTimelineDomainOverview(
+    options?: TimelineDomainOverviewOptions,
+  ): Promise<TimelineDomainOverview>;
   /**
    * Authoritative single timeline-entry snapshot (identity, joined project,
    * project-scoped counts and same-project siblings) from
@@ -1103,6 +1115,7 @@ export const mockApiClient: ApiClient = {
   getTimeline: mockApi.fetchTimeline,
   getTimelineCalendar: mockApi.fetchTimelineCalendar,
   getTimelineStats: mockApi.fetchTimelineStats,
+  getTimelineDomainOverview: mockApi.fetchTimelineDomainOverview,
   getTimelineOverview: mockApi.fetchTimelineOverview,
   getActivityStats: mockApi.fetchActivityStats,
   getActivityOverview: mockApi.fetchActivityOverview,

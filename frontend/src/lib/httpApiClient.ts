@@ -8,6 +8,8 @@ import { timelineQueryParams } from "./timeline";
 import type { TimelineOptions } from "./timeline";
 import { timelineCalendarQueryParams } from "./timelineCalendar";
 import type { TimelineCalendarOptions } from "./timelineCalendar";
+import { timelineDomainOverviewQueryParams } from "./timelineDomainOverview";
+import type { TimelineDomainOverviewOptions } from "./timelineDomainOverview";
 import { timelineStatsQueryParams } from "./timelineStats";
 import type { TimelineStatsOptions } from "./timelineStats";
 import { timelineOverviewQueryParams } from "./timelineOverview";
@@ -402,6 +404,7 @@ import type {
   TagStats,
   Timeline,
   TimelineCalendar,
+  TimelineDomainOverview,
   TimelineOverview,
   TimelineStats,
   UploadCalendar,
@@ -627,6 +630,16 @@ export function createHttpApiClient(
     /** The backend derives the timeline snapshot; the live transport forwards it. */
     getTimelineStats(options?: TimelineStatsOptions): Promise<TimelineStats> {
       return request<TimelineStats>("/timeline/stats", timelineStatsQueryParams(options));
+    },
+
+    /** Compact authoritative timeline-domain dashboard snapshot from `/timeline/overview` (C570). */
+    getTimelineDomainOverview(
+      options?: TimelineDomainOverviewOptions,
+    ): Promise<TimelineDomainOverview> {
+      return request<TimelineDomainOverview>(
+        "/timeline/overview",
+        timelineDomainOverviewQueryParams(options),
+      );
     },
 
     /**

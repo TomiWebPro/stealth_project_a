@@ -7,6 +7,11 @@ import { deriveActivityCalendar, validateActivityCalendarArgs } from "../activit
 import type { ActivityCalendarOptions } from "../activityCalendar";
 import { deriveTimeline, validateTimelineArgs } from "../timeline";
 import type { TimelineOptions } from "../timeline";
+import {
+  deriveTimelineDomainOverview,
+  validateTimelineDomainOverviewArgs,
+} from "../timelineDomainOverview";
+import type { TimelineDomainOverviewOptions } from "../timelineDomainOverview";
 import { deriveTimelineCalendar, validateTimelineCalendarArgs } from "../timelineCalendar";
 import type { TimelineCalendarOptions } from "../timelineCalendar";
 import { deriveTimelineStats, validateTimelineStatsArgs } from "../timelineStats";
@@ -569,6 +574,7 @@ import type {
   TagOverview,
   TagStats,
   TimelineCalendar,
+  TimelineDomainOverview,
   TimelineOverview,
   TimelineStats,
   UploadCalendar,
@@ -644,7 +650,7 @@ function delay<T>(value: T): Promise<T> {
  * `eventOverview`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
- * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats` and `timelineOverview`.
+ * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
  * Always reset with {@link clearMockFailures} afterwards.
  */
 const activeFailures = new Set<string>();
@@ -2386,6 +2392,46 @@ export async function fetchTimelineStats(
   }
   return delay(
     deriveTimelineStats(
+      {
+        projects: PROJECTS,
+        assets: ASSETS.map(withAssetOverrides),
+        jobs: JOBS,
+        conversations: CONVERSATIONS,
+        messages: MESSAGES,
+        comments: COMMENTS,
+        uploads: UPLOADS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Compact authoritative timeline-domain overview (C570 follow-up) derived from
+ * the same cross-domain stores as the live `/timeline/overview` endpoint, reusing
+ * the `/timeline/stats` and `/timeline` projections so the three views cannot
+ * drift. Whole-scope totals, zero-filled kind/project breakdowns and recency are
+ * never bounded by `recent_limit` and ignore `kind`; only `recent_entries` is a
+ * bounded newest-first page narrowed by `kind`. Router-style 422 validation, a
+ * normalized 404 for an unknown project scope and the injectable
+ * `"timelineDomainOverview"` failure domain keep error and empty states at
+ * parity.
+ */
+export async function fetchTimelineDomainOverview(
+  options?: TimelineDomainOverviewOptions,
+): Promise<TimelineDomainOverview> {
+  failIfEnabled("timelineDomainOverview");
+  validateTimelineDomainOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveTimelineDomainOverview(
       {
         projects: PROJECTS,
         assets: ASSETS.map(withAssetOverrides),

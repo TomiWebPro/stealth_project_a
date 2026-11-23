@@ -7,6 +7,7 @@ import type { ActivityCalendarOptions } from "../lib/activityCalendar";
 import type { JobCalendarOptions } from "../lib/jobCalendar";
 import type { TimelineOptions } from "../lib/timeline";
 import type { TimelineCalendarOptions } from "../lib/timelineCalendar";
+import type { TimelineDomainOverviewOptions } from "../lib/timelineDomainOverview";
 import type { TimelineOverviewOptions } from "../lib/timelineOverview";
 import type { TimelineStatsOptions } from "../lib/timelineStats";
 import type { ActivityOverviewOptions } from "../lib/activityOverview";
@@ -274,6 +275,7 @@ import type {
   TagStats,
   Timeline,
   TimelineCalendar,
+  TimelineDomainOverview,
   TimelineOverview,
   TimelineStats,
   UploadCalendar,
@@ -357,6 +359,17 @@ export function useTimelineStats(
   return useQuery({
     queryKey: queryKeys.timelineStats.summary(options),
     queryFn: () => api.getTimelineStats(options),
+  });
+}
+
+/** Compact authoritative timeline-domain dashboard snapshot from `/timeline/overview`, optionally project/kind scoped (C570). */
+export function useTimelineDomainOverview(
+  options?: TimelineDomainOverviewOptions,
+): UseQueryResult<TimelineDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.timelineDomainOverview.overview(options),
+    queryFn: () => api.getTimelineDomainOverview(options),
   });
 }
 

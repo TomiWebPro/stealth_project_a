@@ -3,6 +3,7 @@ import type { ActivityCalendarOptions } from "./activityCalendar";
 import type { ActivityDomainOverviewOptions } from "./activityDomainOverview";
 import type { TimelineOptions } from "./timeline";
 import type { TimelineCalendarOptions } from "./timelineCalendar";
+import type { TimelineDomainOverviewOptions } from "./timelineDomainOverview";
 import type { TimelineOverviewOptions } from "./timelineOverview";
 import type { TimelineStatsOptions } from "./timelineStats";
 import type { ActivityOverviewOptions } from "./activityOverview";
@@ -189,6 +190,16 @@ export const queryKeys = {
   timelineStats: {
     summary: (options: TimelineStatsOptions = {}) =>
       ["timeline-stats", "summary", options.projectId ?? "all"] as const,
+  },
+  timelineDomainOverview: {
+    overview: (options: TimelineDomainOverviewOptions = {}) =>
+      [
+        "timeline-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.kind ?? "all",
+        options.recentLimit ?? "all",
+      ] as const,
   },
   timelineOverview: {
     detail: (entryKey: string, options: TimelineOverviewOptions = {}) =>
