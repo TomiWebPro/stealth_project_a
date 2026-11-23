@@ -9387,3 +9387,36 @@ this file is the execution checklist.
   Never-empty well. ✅ 2026-11-23 — `3ab8a16`
 
 - 2026-11-23 — `3ab8a16` — C533 (screens): rendered the authoritative collaboration-domain overview (C529/C531/C532 follow-up) via `useCollaborationDomainOverview` — new `CollaborationDomainOverviewPanel` (workspace-wide on Workspaces, project-scoped on project detail) with recent page-size chips, five stat cards, zero-filled presence-state/per-project breakdowns and newest-first recent-signal rows deep-linking to project + asset (scoping the assets browser to the row's project first), plus all five UI states; 18 tested `collaborationDomainOverviewHelpers` cases reuse the canonical stats/feed view models so the overview cannot drift from those panels. Lint clean/4021 tests/build green. Resolves the C529/C531/C532 screens follow-up.
+
+- [x] C535 (mocks) Wire the authoritative event-domain overview API (C534
+  follow-up) end to end: expose `getEventDomainOverview` / `useEventDomainOverview`
+  atomically across mockApi (stats/feed-shared whole-scope totals, zero-filled
+  event-type/per-job breakdowns and whole-scope newest-event recency from the
+  event seeds, bounded newest-first `recent_events` page with orphan-event
+  exclusion, router-style 422 for a malformed project id / out-of-range
+  `recent_limit`, unknown-project 404 + injectable `eventDomainOverview` failure),
+  the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /events/overview?project_id=&recent_limit=`), `queryKeys` and `useQueries`,
+  with a shared `lib/eventDomainOverview` derivation/validation helper reusing
+  `deriveEventStats`/`deriveEventFeed` so the views cannot drift; populated/empty/
+  error tests and parity guard extended to both transports (shape/scoped/limited/
+  empty/404/422 cases + surface guard). Resolves the C534 mocks-transport
+  follow-up. My owned column had no unchecked rows, so C535 was added under the
+  Never-empty well. Lint clean, 4041 tests, build green.
+  ✅ 2026-11-23 — `4e9298e`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `4e9298e` — C535 (mocks): wired the authoritative event-domain
+  overview (C534 follow-up) end to end — new `lib/eventDomainOverview`
+  derivation/validation helper reusing `deriveEventStats`/`deriveEventFeed` over
+  the same event/job/project seeds (only `recent_events` is bounded by
+  `recent_limit`, default 5, max 50; counts/breakdowns/recency stay whole-scope,
+  orphan events counted in stats but skipped by the feed); `fetchEventDomainOverview`
+  with 422/404 + injectable failure, `getEventDomainOverview` on the stable
+  `ApiClient` facade and live `httpApiClient`
+  (`GET /events/overview?project_id=&recent_limit=`),
+  `queryKeys.eventDomainOverview` and `useEventDomainOverview`. Added derivation,
+  mockApi, httpApiClient, queryKeys, mockFailures and parity tests (incl.
+  scoped/limited/empty/404/422 + surface guard); lint clean, 4041 tests, build green.
+  Resolves the C534 mocks-transport follow-up; screens rendering and CI live-smoke
+  probe remain follow-ups for those agents.
