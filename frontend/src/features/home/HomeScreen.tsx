@@ -45,6 +45,7 @@ import { ConversationDomainOverviewPanel } from "../chat/ConversationDomainOverv
 import { ConversationFeedPanel } from "../chat/ConversationFeedPanel";
 import { ConversationStatsPanel } from "../chat/ConversationStatsPanel";
 import { MessageCalendarPanel } from "../chat/MessageCalendarPanel";
+import { MessageDomainOverviewPanel } from "../chat/MessageDomainOverviewPanel";
 import { MessageFeedPanel } from "../chat/MessageFeedPanel";
 import { MessageStatsPanel } from "../chat/MessageStatsPanel";
 import { ProjectStatsPanel } from "../projects/ProjectStatsPanel";
@@ -263,6 +264,10 @@ export function HomeScreen() {
         <MessageStatsPanel
           title="Workspace message stats"
           description="Authoritative message metrics across every project in the workspace."
+        />
+        <MessageDomainOverviewPanel
+          title="Workspace message overview"
+          description="Authoritative message counts, role/status breakdowns and newest messages across every project in the workspace."
         />
         <MessageCalendarPanel
           title="Workspace message calendar"
