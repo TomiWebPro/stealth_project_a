@@ -9066,3 +9066,27 @@ this file is the execution checklist.
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
 - 2026-11-23 — `79e86c9` — C523 (mocks): wired the authoritative extension-domain overview (C521 follow-up) end to end — `getExtensionDomainOverview`/`useExtensionDomainOverview` across mockApi (stats/feed-shared derivation reusing `deriveExtensionStats` + `deriveExtensionFeed` over the shared extension seeds, both filters narrowing the whole snapshot, only `extensions` paged by `limit` with the router's 1–200/default-50 bound, router-style 422 + injectable `extensionDomainOverview` failure), the stable `ApiClient` facade, live `httpApiClient` (`GET /extensions/overview?type=&status=&limit=`), `queryKeys` and `useQueries`, with a shared `lib/extensionDomainOverview` helper and derivation/mock/live/query-key/parity/failure tests; parity guard extended to both transports. Lint clean/3927 tests/build green. Resolves the C521 mocks-transport follow-up; screens rendering + CI live-smoke probe are follow-ups.
+
+- [x] C524 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  extension-domain overview endpoint from C521/C523
+  (`GET /api/v1/extensions/overview?type=&status=&limit=`): probe the combined
+  snapshot shape (`counts`/`by_type`/`by_status`/`by_permission`/`extensions`/
+  `generated_at`), the counts shape with all eight whole-scope totals and a seeded
+  non-zero `total_installed`, the zero-filled five extension types and four
+  lifecycle statuses, exact `/extensions/stats` agreement (counts remapped + all
+  three breakdowns), exact `/extensions/feed` agreement with the deterministic
+  newest-first `(installed_at, extension_id)` page and the derived on-demand
+  ComfyUI Bridge extension, the `limit` page-only bound (counts/breakdowns
+  unchanged), both `type`/`status` filters with filtered-stats agreement, the
+  request-id header and the shared 422 `validation_error` envelopes (invalid
+  filter + invalid limit 0/201), keeping CI aligned with the exact `/api/v1`
+  URLs the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI
+  row remained, so C524 was added under the Never-empty well; resolves the C523
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a
+  real ASGI server (1518 checks OK, 16 new checks, exit 0) with YAML parse +
+  actionlint v1.7.12 clean; both suites green (frontend lint clean/3927 tests/
+  build, backend pytest 2445). Screens extension-domain overview rendering
+  remains a screens follow-up.
+  ✅ 2026-11-23 — `a501ce7`
+
+- 2026-11-23 — `a501ce7` — C524 (CI): extended the live-mode HTTP smoke job with the authoritative extension-domain overview (`GET /api/v1/extensions/overview?type=&status=&limit=`, C521/C523 follow-up), reusing the on-demand installed ComfyUI Bridge extension and re-fetching `/extensions/stats` + `/extensions/feed` for agreement; probes the full snapshot/count/breakdown shapes, exact stats agreement, the zero-filled five types/four statuses, the deterministic newest-first feed page and its `limit` page-only bound, the derived on-demand extension, both filters with filtered-stats agreement, the request-id header and shared 422 envelopes (invalid type/status + invalid limit 0/201). Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1518 checks OK, 16 new checks, exit 0) with YAML parse + actionlint v1.7.12 clean; both suites green (frontend lint clean/3927 tests/build, backend pytest 2445). Resolves the C523 CI live-smoke follow-up; screens rendering remains a screens follow-up.
