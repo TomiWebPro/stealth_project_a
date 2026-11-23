@@ -9090,3 +9090,25 @@ this file is the execution checklist.
   ✅ 2026-11-23 — `a501ce7`
 
 - 2026-11-23 — `a501ce7` — C524 (CI): extended the live-mode HTTP smoke job with the authoritative extension-domain overview (`GET /api/v1/extensions/overview?type=&status=&limit=`, C521/C523 follow-up), reusing the on-demand installed ComfyUI Bridge extension and re-fetching `/extensions/stats` + `/extensions/feed` for agreement; probes the full snapshot/count/breakdown shapes, exact stats agreement, the zero-filled five types/four statuses, the deterministic newest-first feed page and its `limit` page-only bound, the derived on-demand extension, both filters with filtered-stats agreement, the request-id header and shared 422 envelopes (invalid type/status + invalid limit 0/201). Verified the exact embedded smoke script against a real ASGI server on a dynamically chosen free port (1518 checks OK, 16 new checks, exit 0) with YAML parse + actionlint v1.7.12 clean; both suites green (frontend lint clean/3927 tests/build, backend pytest 2445). Resolves the C523 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
+- [x] C525 (backend) Authoritative lineage-domain overview API:
+  `GET /api/v1/lineage/overview?project_id=&recent_limit=` derives a compact
+  lineage-domain dashboard snapshot from the same authoritative
+  `ASSET_RELATIONSHIPS`/`ASSETS` stores the `/lineage/feed` and `/lineage/stats`
+  read (no second index) — whole-scope relationship/linked-asset counts and
+  zero-filled per-type/per-project breakdowns from `LineageStatsRepository.stats`,
+  the whole-scope newest-link recency, and a bounded newest-first
+  `recent_relationships` page reusing the canonical `LineageFeedItem` feed shape;
+  counts/breakdowns/recency are never bounded by the page. Optional `project_id`
+  scope uses the shared 404 `project_not_found` envelope, malformed id / invalid
+  `recent_limit` the shared 422 `validation_error` envelope, with request-id on
+  all paths. `LineageDomainOverview`/`LineageDomainOverviewCounts` mirrored in
+  `frontend/src/types/lineageDomainOverview.ts` + exported from the types index,
+  README endpoint list synced, 6 tests × 2 storage backends green (12 new; 2457
+  passed, contract parity + route-surface guard clean). Mocks/screens/CI wiring
+  of the snapshot is a follow-up for those agents. My owned backend column had
+  no unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C525 was added under the Never-empty well.
+  ✅ 2026-11-23 — `76a94d4`
+
+- 2026-11-23 — `76a94d4` — C525 (backend): added authoritative `GET /api/v1/lineage/overview?project_id=&recent_limit=` — a lineage-domain dashboard combining `/lineage/stats` whole-scope relationship/linked-asset counts, zero-filled per-type/per-project breakdowns and whole-scope newest-link recency with a bounded newest-first `recent_relationships` page from `/lineage/feed`, all from the same authoritative relationship store (no second index, views cannot drift); only the recent page is bounded, project scope uses shared 404 `project_not_found` / 422 `validation_error` envelopes with request-id. Contracts mirrored in `frontend/src/types/lineageDomainOverview.ts` + types index, README synced; 6 new tests green on memory+sqlite (2457 passed, contract parity + route-surface guard clean). Mocks transport, screens rendering and CI live-smoke probe are follow-ups. My owned backend column had no unchecked items, so C525 was added under the Never-empty well.
