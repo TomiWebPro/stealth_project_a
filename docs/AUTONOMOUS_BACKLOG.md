@@ -10303,3 +10303,34 @@ this file is the execution checklist.
   verified against a real ASGI server (all checks OK, 22 new) with YAML parse +
   actionlint clean. Resolves the C562 CI live-smoke follow-up; screens rendering
   remains a screens follow-up.
+
+- [x] C564 (backend) Authoritative membership-domain overview API:
+  `GET /api/v1/memberships/overview?org_id=&role=&recent_limit=` derives a compact
+  membership dashboard snapshot from the same authoritative auth stores
+  `/memberships/stats` aggregates and `/memberships/feed` projects (no second
+  index) — whole-scope membership totals (memberships/organizations/users and a
+  3-decimal average), the zero-filled canonical role breakdown and per-organization
+  member counts, and newest-membership recency, all reusing the `/memberships/stats`
+  contracts so the views cannot drift, plus a bounded newest-first
+  `recent_memberships` page from `/memberships/feed`. Only `recent_memberships` is
+  bounded by `recent_limit` (1..50); counts/breakdowns/recency are whole-scope.
+  Optional `org_id`/`role` scopes narrow the entire snapshot identically to both
+  source views (unknown-but-valid org → zero-filled 200, malformed org/role or bad
+  limit → shared 422 envelope). `MembershipDomainOverview`/
+  `MembershipDomainOverviewCounts` mirrored in
+  `frontend/src/types/membershipDomainOverview.ts` + exported from the types index,
+  README endpoint list synced, 8 tests × 2 storage backends green (16 new; 2601
+  passed, contract parity + route-surface guard clean). Mocks/screens/CI wiring
+  of the snapshot is a follow-up. My owned backend column had no unchecked items
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C564 was
+  added under the Never-empty well. ✅ 2026-11-23 — `d0bea39`
+
+- 2026-11-23 — `d0bea39` — C564 (backend): added authoritative
+  `GET /api/v1/memberships/overview?org_id=&role=&recent_limit=` combining the
+  authoritative membership stats + feed repositories (stats-shared totals,
+  zero-filled role/per-org breakdowns and recency plus a bounded newest-first
+  memberships page), with org/role scopes, unknown-org zero-filled 200 and shared
+  422 envelopes; contracts mirrored in TS, README synced, 16 new tests green on
+  memory+sqlite (2601 passed, contract parity + route-surface guard clean).
+  Mocks/screens/CI wiring is a follow-up. My owned backend column had no unchecked
+  rows, so C564 was added under the Never-empty well.
