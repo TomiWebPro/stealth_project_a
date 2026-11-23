@@ -9167,3 +9167,44 @@ this file is the execution checklist.
   bounded/error cases); lint clean, 3966 tests, build green. Resolves the C525
   mocks-transport follow-up; screens rendering and CI live-smoke probe remain
   follow-ups for those agents.
+
+- [x] C528 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  lineage-domain overview endpoint from C525/C527
+  (`GET /api/v1/lineage/overview?project_id=&recent_limit=`): probe the combined
+  snapshot shape (`counts`/`by_type`/`by_project`/`recent_relationships`/
+  `newest_relationship_at`/`generated_at`), the counts shape with a seeded
+  non-zero `total_relationships`, the zero-filled five relationship types
+  (derived_from/variant_of/uses_input/related_to/duplicate_of), exact
+  `/lineage/stats` agreement (counts remapped + both breakdowns + whole-scope
+  recency), exact `/lineage/feed` agreement with the deterministic newest-first
+  `(created_at, id)` page and the on-demand child relationship registered in the
+  lineage/feed probe, the `recent_limit` page-only bound (counts/breakdowns/
+  recency unchanged), the optional `project_id` scope with scoped-stats agreement,
+  the request-id header and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes (malformed id + invalid recent_limit 0/51),
+  keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live`
+  client calls as the repo grows. No unchecked CI row remained, so C528 was
+  added under the Never-empty well; resolves the C527 CI live-smoke follow-up.
+  Verified the exact embedded smoke script against a real ASGI server on a
+  dynamically chosen free port (1534 checks OK, 16 new checks, exit 0) with YAML
+  parse + actionlint v1.7.12 clean; both suites green (frontend lint clean/3966
+  tests/build, backend pytest 2457). Screens lineage-domain overview rendering
+  remains a screens follow-up.
+  ✅ 2026-11-23 — `61cc2fb`
+
+- 2026-11-23 — `61cc2fb` — C528 (CI): extended the live-mode HTTP smoke job with
+  the authoritative lineage-domain overview
+  (`GET /api/v1/lineage/overview?project_id=&recent_limit=`, C525/C527 follow-up),
+  reusing the on-demand child relationship seeded in the lineage/feed probe and
+  re-fetching `/lineage/stats` + `/lineage/feed` for agreement; probes the full
+  snapshot/count/breakdown shapes, exact stats agreement (incl. whole-scope
+  newest-relationship recency), the zero-filled five relationship types, the
+  deterministic newest-first `(created_at, id)` recent page and its derived
+  on-demand relationship, the `recent_limit` page-only bound, the project scope
+  with scoped-stats agreement, the request-id header and shared 404/422 envelopes
+  (malformed id + invalid recent_limit 0/51). Verified the exact embedded smoke
+  script against a real ASGI server on a dynamically chosen free port (1534 checks
+  OK, 16 new checks, exit 0) with YAML parse + actionlint v1.7.12 clean; both
+  suites green (frontend lint clean/3966 tests/build, backend pytest 2457).
+  Resolves the C527 CI live-smoke follow-up; screens rendering remains a screens
+  follow-up.
