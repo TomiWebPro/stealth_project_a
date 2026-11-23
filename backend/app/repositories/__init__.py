@@ -142,6 +142,7 @@ from .membership_feed import MembershipFeedRepository
 from .membership_stats import MembershipStatsRepository
 from .membership_calendar import MembershipCalendarRepository
 from .membership_overview import MembershipOverviewRepository
+from .membership_domain_overview import MembershipDomainOverviewRepository
 from .version_feed import VersionFeedRepository
 from .version_stats import VersionStatsRepository
 from .version_calendar import VersionCalendarRepository
@@ -208,6 +209,7 @@ class Repositories:
     membership_stats: MembershipStatsRepository
     membership_calendar: MembershipCalendarRepository
     membership_overview: MembershipOverviewRepository
+    membership_domain_overview: MembershipDomainOverviewRepository
     jobs: JobRepository
     job_stats: JobStatsRepository
     job_domain_overview: JobDomainOverviewRepository
@@ -377,6 +379,9 @@ class Repositories:
         membership_stats = MembershipStatsRepository(store, clock=clock)
         membership_calendar = MembershipCalendarRepository(membership_feed, clock=clock)
         membership_overview = MembershipOverviewRepository(store, clock=clock)
+        membership_domain_overview = MembershipDomainOverviewRepository(
+            membership_stats, membership_feed, clock=clock
+        )
         jobs = JobRepository(store, projects, clock=clock)
         job_stats = JobStatsRepository(store, projects, clock=clock)
         job_feed = JobFeedRepository(store, projects, clock=clock)
@@ -568,6 +573,7 @@ class Repositories:
             membership_stats=membership_stats,
             membership_calendar=membership_calendar,
             membership_overview=membership_overview,
+            membership_domain_overview=membership_domain_overview,
             jobs=jobs,
             job_stats=job_stats,
             job_domain_overview=job_domain_overview,

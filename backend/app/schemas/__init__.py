@@ -664,6 +664,10 @@ from .membership_overview import (
     MembershipOverview,
     MembershipOverviewCounts,
 )
+from .membership_domain_overview import (
+    MembershipDomainOverview,
+    MembershipDomainOverviewCounts,
+)
 from .version_feed import (
     VersionFeed,
     VersionFeedItem,
@@ -1247,6 +1251,9 @@ __all__ = [
     # membership overview
     "MembershipOverview",
     "MembershipOverviewCounts",
+    # membership domain overview
+    "MembershipDomainOverview",
+    "MembershipDomainOverviewCounts",
     # unified timeline
     "Timeline",
     "TimelineEntry",

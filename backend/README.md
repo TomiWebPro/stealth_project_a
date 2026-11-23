@@ -625,6 +625,12 @@ All paths are prefixed with `/api/v1`.
   calendar, feed and stats cannot drift; whole-scope `total`/`total_memberships`
   and `by_role` before the bounded page, optional `org_id`/`role` scopes,
   unknown-org zero-filled 200 and shared 422 envelope
+  `GET /memberships/overview?org_id=&role=&recent_limit=` — authoritative
+  membership dashboard snapshot (whole-scope totals, zero-filled role/per-org
+  breakdowns and newest-membership recency shared with `/memberships/stats`, plus
+  a bounded newest-first page from `/memberships/feed`) derived fresh from the
+  auth store so the three views cannot drift; optional `org_id`/`role` scopes,
+  unknown-org zero-filled 200 and shared 422 envelope
 - **Extensions:** `GET /extensions/registry`, `GET /extensions`,
   `POST /extensions/install`, `GET /extensions/{id}`,
   `POST /extensions/{id}/enable|disable`, `DELETE /extensions/{id}`,

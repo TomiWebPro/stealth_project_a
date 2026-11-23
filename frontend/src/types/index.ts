@@ -123,6 +123,7 @@ export * from "./membershipFeed";
 export * from "./membershipStats";
 export * from "./membershipCalendar";
 export * from "./membershipOverview";
+export * from "./membershipDomainOverview";
 export * from "./eventFeed";
 export * from "./eventStats";
 export * from "./eventDomainOverview";

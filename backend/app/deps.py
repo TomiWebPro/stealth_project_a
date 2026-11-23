@@ -149,6 +149,7 @@ from .repositories.membership_feed import MembershipFeedRepository
 from .repositories.membership_stats import MembershipStatsRepository
 from .repositories.membership_calendar import MembershipCalendarRepository
 from .repositories.membership_overview import MembershipOverviewRepository
+from .repositories.membership_domain_overview import MembershipDomainOverviewRepository
 from .repositories.version_feed import VersionFeedRepository
 from .repositories.version_stats import VersionStatsRepository
 from .repositories.version_calendar import VersionCalendarRepository
@@ -529,6 +530,12 @@ def get_membership_overview_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> MembershipOverviewRepository:
     return repositories.membership_overview
+
+
+def get_membership_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> MembershipDomainOverviewRepository:
+    return repositories.membership_domain_overview
 
 
 def get_job_repository(
@@ -1292,6 +1299,7 @@ __all__ = [
     "get_membership_stats_repository",
     "get_membership_calendar_repository",
     "get_membership_overview_repository",
+    "get_membership_domain_overview_repository",
     "get_version_feed_repository",
     "get_version_stats_repository",
     "get_version_calendar_repository",
