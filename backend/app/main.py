@@ -62,6 +62,7 @@ from .routers import (
     event_feed,
     event_calendar,
     event_stats,
+    event_domain_overview,
     event_overview,
     exports,
     extension_calendar,
@@ -565,6 +566,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(event_feed.router, prefix=API_PREFIX)
     app.include_router(event_calendar.router, prefix=API_PREFIX)
     app.include_router(event_stats.router, prefix=API_PREFIX)
+    # "/events/overview" is a literal domain dashboard snapshot with no templated
+    # sibling; register it beside the other event aggregates so "overview" stays
+    # unambiguous against the nested single-event routes.
+    app.include_router(event_domain_overview.router, prefix=API_PREFIX)
     # "/jobs/{job_id}/events/{seq}/overview" is a nested single-event view; mount
     # it beside the other event routers and before events so its literal suffix
     # stays explicit and cannot collide with the stream/polling paths.

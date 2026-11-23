@@ -119,6 +119,7 @@ export * from "./membershipCalendar";
 export * from "./membershipOverview";
 export * from "./eventFeed";
 export * from "./eventStats";
+export * from "./eventDomainOverview";
 export * from "./eventCalendar";
 export * from "./eventOverview";
 export * from "./jobLogs";
