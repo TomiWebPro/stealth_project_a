@@ -201,6 +201,8 @@ import { retryStatsQueryParams } from "./retryStats";
 import type { RetryStatsOptions } from "./retryStats";
 import { lineageCalendarQueryParams } from "./lineageCalendar";
 import type { LineageCalendarOptions } from "./lineageCalendar";
+import { lineageDomainOverviewQueryParams } from "./lineageDomainOverview";
+import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
 import { lineageFeedQueryParams } from "./lineageFeed";
 import type { LineageFeedOptions } from "./lineageFeed";
 import { searchQueryParams } from "./search";
@@ -300,6 +302,7 @@ import type {
   JobQueueView,
   JobStats,
   LineageCalendar,
+  LineageDomainOverview,
   LineageFeed,
   LineageOverview,
   LineageStats,
@@ -1062,6 +1065,16 @@ export function createHttpApiClient(
     /** Newest-first authoritative asset lineage feed derived by `/lineage/feed` (C157). */
     getLineageFeed(options?: LineageFeedOptions): Promise<LineageFeed> {
       return request<LineageFeed>("/lineage/feed", lineageFeedQueryParams(options));
+    },
+
+    /** Authoritative lineage-domain dashboard snapshot from GET /lineage/overview (C525). */
+    getLineageDomainOverview(
+      options?: LineageDomainOverviewOptions,
+    ): Promise<LineageDomainOverview> {
+      return request<LineageDomainOverview>(
+        "/lineage/overview",
+        lineageDomainOverviewQueryParams(options),
+      );
     },
 
     /** Authoritative lineage calendar derived by `/lineage/calendar` (C430). */

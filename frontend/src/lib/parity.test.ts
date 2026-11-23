@@ -149,6 +149,11 @@ import type { LineageCalendarOptions } from "./lineageCalendar";
 import { deriveLineageFeed, validateLineageFeedArgs } from "./lineageFeed";
 import type { LineageFeedOptions } from "./lineageFeed";
 import {
+  deriveLineageDomainOverview,
+  validateLineageDomainOverviewArgs,
+} from "./lineageDomainOverview";
+import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
+import {
   deriveLineageOverview,
   validateLineageOverviewArgs,
 } from "./lineageOverview";
@@ -3408,6 +3413,39 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     return deriveLineageStats(ASSET_RELATIONSHIPS, ASSETS, REFERENCE_NOW, options);
   }
 
+  // Authoritative lineage-domain overview combines the stats + feed projections
+  // over the same relationship/asset/project stores; reproduce the router's 422
+  // validation (project id / recent_limit 1..50), unknown-project 404 and
+  // repository derivation so live and mock agree exactly (C525). The single-segment
+  // path does not match the /lineage/{id}/overview branch above.
+  if (path === "/lineage/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: LineageDomainOverviewOptions = {
+      ...(projectId ? { projectId } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateLineageDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveLineageDomainOverview(
+      ASSET_RELATIONSHIPS,
+      ASSETS,
+      PROJECTS,
+      REFERENCE_NOW,
+      options,
+    );
+  }
+
   // Authoritative single collaboration-signal overview derives a compact
   // snapshot from the same canonical feed as `/collaboration/feed` and
   // `/collaboration/stats`; mirror the router/repository 422 key + recent_limit
@@ -4446,6 +4484,12 @@ describe("live vs mock transport parity", () => {
         "getLineageFeed scoped and limited",
         (api) => api.getLineageFeed({ projectId: filmId, limit: 1 }),
       ],
+      ["getLineageDomainOverview", (api) => api.getLineageDomainOverview()],
+      [
+        "getLineageDomainOverview scoped",
+        (api) => api.getLineageDomainOverview({ projectId: filmId }),
+      ],
+      ["getLineageDomainOverview limited", (api) => api.getLineageDomainOverview({ recentLimit: 2 })],
       ["getLineageCalendar", (api) => api.getLineageCalendar()],
       ["getLineageCalendar scoped", (api) => api.getLineageCalendar({ projectId: filmId })],
       ["getLineageCalendar limited", (api) => api.getLineageCalendar({ limit: 2 })],
@@ -4871,6 +4915,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getLineageFeed({ projectId: emptyId })).toEqual(
       await mockApiClient.getLineageFeed({ projectId: emptyId }),
+    );
+    expect(await live.getLineageDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getLineageDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getLineageCalendar({ projectId: emptyId })).toEqual(
       await mockApiClient.getLineageCalendar({ projectId: emptyId }),
@@ -6563,6 +6610,24 @@ describe("live vs mock transport parity", () => {
       expect(liveLineageFeed422).toMatchObject({ status: 422, code: "validation_error" });
     }
 
+    // Both transports 404 identically for an unknown lineage-domain-overview
+    // project scope and reject a malformed project id / out-of-range recent limit
+    // with the same 422 envelope (C525). Only the recent page is bounded.
+    const [mockLineageDomain404, liveLineageDomain404] = await Promise.all([
+      mockApiClient.getLineageDomainOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getLineageDomainOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockLineageDomain404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveLineageDomain404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockLineageDomain422, liveLineageDomain422] = await Promise.all([
+        mockApiClient.getLineageDomainOverview(bad).catch((cause) => cause),
+        live.getLineageDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockLineageDomain422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveLineageDomain422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+
     // Both transports 404 identically for an unknown lineage-calendar project
     // scope and reject a malformed project id / out-of-range limit with the same
     // envelope (C430).
@@ -7876,6 +7941,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getChainOverview).toBe("function");
     expect(typeof typed.getLineageStats).toBe("function");
     expect(typeof typed.getLineageFeed).toBe("function");
+    expect(typeof typed.getLineageDomainOverview).toBe("function");
     expect(typeof typed.getLineageCalendar).toBe("function");
     expect(typeof typed.getLineageOverview).toBe("function");
     expect(typeof typed.getCollaborationStats).toBe("function");

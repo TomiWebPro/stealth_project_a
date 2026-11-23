@@ -131,6 +131,8 @@ export type {
   JobStatus,
   LineageCalendar,
   LineageCalendarDay,
+  LineageDomainOverview,
+  LineageDomainOverviewCounts,
   LineageFeed,
   LineageFeedItem,
   LineageOverview,

@@ -89,6 +89,8 @@ import {
   fetchJobs,
   fetchJobsByProject,
   fetchLineageCalendar,
+  fetchLineageDomainOverview,
+  fetchLineageFeed,
   fetchLineageStats,
   fetchLineageOverview,
   fetchMessages,
@@ -1616,6 +1618,68 @@ describe("mock API lineage stats (C77 follow-up)", () => {
 
     setMockFailure("lineageStats");
     await expect(fetchLineageStats()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API lineage domain overview (C525 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+
+  it("combines whole-scope stats with a bounded newest-first relationship page", async () => {
+    const overview = await fetchLineageDomainOverview();
+    const stats = await fetchLineageStats();
+    const feed = await fetchLineageFeed();
+
+    expect(overview.counts).toEqual({
+      total_relationships: stats.total_relationships,
+      total_linked_assets: stats.total_linked_assets,
+    });
+    expect(overview.by_type).toEqual(stats.by_type);
+    expect(overview.by_project).toEqual(stats.by_project);
+    expect(overview.newest_relationship_at).toBe(stats.newest_relationship_at);
+    expect(overview.recent_relationships).toEqual((feed.items ?? []).slice(0, 5));
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+    expect(overview.counts.total_relationships).toBeGreaterThan(0);
+  });
+
+  it("bounds only the recent page and scopes the whole snapshot by project", async () => {
+    const whole = await fetchLineageDomainOverview();
+    const limited = await fetchLineageDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_type).toEqual(whole.by_type);
+    expect(limited.by_project).toEqual(whole.by_project);
+    expect(limited.newest_relationship_at).toBe(whole.newest_relationship_at);
+    expect(limited.recent_relationships).toEqual(whole.recent_relationships?.slice(0, 1));
+
+    const scoped = await fetchLineageDomainOverview({ projectId: filmId });
+    expect(scoped.recent_relationships?.every((item) => item.project_id === filmId)).toBe(true);
+
+    const empty = await fetchLineageDomainOverview({ projectId: emptyId });
+    expect(empty.counts.total_relationships).toBe(0);
+    expect(empty.recent_relationships).toEqual([]);
+    expect(empty.newest_relationship_at).toBeNull();
+    expect(empty.by_type?.every((entry) => entry.count === 0)).toBe(true);
+  });
+
+  it("mirrors router validation, the unknown-project 404 and the injected failure", async () => {
+    await expect(fetchLineageDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchLineageDomainOverview({ recentLimit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      details: [{ field: "recent_limit" }],
+    });
+    await expect(
+      fetchLineageDomainOverview({ projectId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    setMockFailure("lineageDomainOverview");
+    await expect(fetchLineageDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

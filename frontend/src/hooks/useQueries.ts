@@ -46,6 +46,7 @@ import type { ExtensionCalendarOptions } from "../lib/extensionCalendar";
 import type { ExtensionDomainOverviewOptions } from "../lib/extensionDomainOverview";
 import type { ExtensionFeedOptions } from "../lib/extensionFeed";
 import type { ExtensionStatsOptions } from "../lib/extensionStats";
+import type { LineageDomainOverviewOptions } from "../lib/lineageDomainOverview";
 import type { HomeSummary } from "../lib/homeSummary";
 import type { ImpactOptions } from "../lib/impact";
 import type { ExportRow } from "../lib/exports";
@@ -179,6 +180,7 @@ import type {
   JobQueueView,
   JobStats,
   LineageCalendar,
+  LineageDomainOverview,
   LineageFeed,
   LineageOverview,
   LineageStats,
@@ -988,6 +990,17 @@ export function useLineageFeed(
   return useQuery({
     queryKey: queryKeys.lineageFeed.feed(options),
     queryFn: () => api.getLineageFeed(options),
+  });
+}
+
+/** Authoritative lineage-domain dashboard snapshot from `/lineage/overview`, optionally project-scoped (C525). */
+export function useLineageDomainOverview(
+  options?: LineageDomainOverviewOptions,
+): UseQueryResult<LineageDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.lineageDomainOverview.overview(options),
+    queryFn: () => api.getLineageDomainOverview(options),
   });
 }
 

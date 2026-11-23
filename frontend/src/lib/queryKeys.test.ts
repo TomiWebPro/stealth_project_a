@@ -954,6 +954,26 @@ describe("queryKeys", () => {
     ).toEqual(["extension-domain-overview", "overview", "ui", "enabled", 5]);
   });
 
+  it("scopes the lineage domain overview key by project and recent limit", () => {
+    expect(queryKeys.lineageDomainOverview.overview()).toEqual([
+      "lineage-domain-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.lineageDomainOverview.overview({
+        projectId: "22222222-2222-4222-8222-222222222222",
+        recentLimit: 3,
+      }),
+    ).toEqual([
+      "lineage-domain-overview",
+      "overview",
+      "22222222-2222-4222-8222-222222222222",
+      3,
+    ]);
+  });
+
   it("scopes the extension stats key by type and status", () => {
     expect(queryKeys.extensionStats.summary()).toEqual([
       "extension-stats",

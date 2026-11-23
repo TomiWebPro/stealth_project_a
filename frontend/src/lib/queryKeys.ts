@@ -39,6 +39,7 @@ import type { ExtensionCalendarOptions } from "./extensionCalendar";
 import type { ExtensionDomainOverviewOptions } from "./extensionDomainOverview";
 import type { ExtensionFeedOptions } from "./extensionFeed";
 import type { ExtensionStatsOptions } from "./extensionStats";
+import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
 import type { ImpactOptions } from "./impact";
 import type { JobDomainOverviewOptions } from "./jobDomainOverview";
 import type { JobFeedOptions } from "./jobFeed";
@@ -591,6 +592,15 @@ export const queryKeys = {
   lineageFeed: {
     feed: (options: LineageFeedOptions = {}) =>
       ["lineage-feed", "feed", options.projectId ?? "all", options.limit ?? "all"] as const,
+  },
+  lineageDomainOverview: {
+    overview: (options: LineageDomainOverviewOptions = {}) =>
+      [
+        "lineage-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
+      ] as const,
   },
   lineageCalendar: {
     calendar: (options: LineageCalendarOptions = {}) =>

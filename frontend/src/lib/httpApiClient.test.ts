@@ -7572,6 +7572,58 @@ describe("createHttpApiClient extension-domain overview (C521)", () => {
   });
 });
 
+describe("createHttpApiClient lineage-domain overview (C525)", () => {
+  const project = "22222222-2222-4222-8222-222222222222";
+  const overview = {
+    counts: { total_relationships: 4, total_linked_assets: 3 },
+    by_type: [
+      { type: "derived_from", count: 3 },
+      { type: "uses_input", count: 1 },
+    ],
+    by_project: [{ project_id: project, relationships: 2 }],
+    recent_relationships: [],
+    newest_relationship_at: "2026-03-18T10:30:00.000Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /lineage/overview with scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/lineage/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getLineageDomainOverview({ projectId: project, recentLimit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/lineage/overview`);
+    expect(url.searchParams.get("project_id")).toBe(project);
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/lineage/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getLineageDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid recent limit." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getLineageDomainOverview({ recentLimit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid recent limit.",
+    });
+  });
+});
+
 describe("createHttpApiClient tag-domain overview (C509)", () => {
   const project = "22222222-2222-4222-8222-222222222222";
   const overview = {

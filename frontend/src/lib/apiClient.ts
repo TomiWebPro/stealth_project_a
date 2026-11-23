@@ -41,6 +41,7 @@ import type { ExtensionStatsOptions } from "./extensionStats";
 import type { ExportRow } from "./exports";
 import type { HomeSummary } from "./homeSummary";
 import type { LineageCalendarOptions } from "./lineageCalendar";
+import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
 import type { ImpactOptions } from "./impact";
 import type { JobDomainOverviewOptions } from "./jobDomainOverview";
 import type { JobFeedOptions } from "./jobFeed";
@@ -177,6 +178,7 @@ import type {
   JobQueueView,
   JobStats,
   LineageCalendar,
+  LineageDomainOverview,
   LineageFeed,
   LineageOverview,
   LineageStats,
@@ -565,6 +567,14 @@ export interface ApiClient {
   getLineageStats(options?: LineageStatsOptions): Promise<LineageStats>;
   /** Newest-first authoritative asset lineage feed derived by `/lineage/feed`, optionally project-scoped (C157). */
   getLineageFeed(options?: LineageFeedOptions): Promise<LineageFeed>;
+  /**
+   * Authoritative lineage-domain dashboard snapshot from `/lineage/overview`:
+   * whole-scope stats-shared totals/breakdowns/recency plus a bounded newest-first
+   * relationship page, optionally project-scoped (C525).
+   */
+  getLineageDomainOverview(
+    options?: LineageDomainOverviewOptions,
+  ): Promise<LineageDomainOverview>;
   /**
    * Authoritative lineage calendar from `/lineage/calendar`, a newest-first page of
    * active UTC days optionally scoped by project. An unknown project scope
@@ -1041,6 +1051,7 @@ export const mockApiClient: ApiClient = {
   getChainOverview: mockApi.fetchChainOverview,
   getLineageStats: mockApi.fetchLineageStats,
   getLineageFeed: mockApi.fetchLineageFeed,
+  getLineageDomainOverview: mockApi.fetchLineageDomainOverview,
   getLineageCalendar: mockApi.fetchLineageCalendar,
   getLineageOverview: mockApi.fetchLineageOverview,
   getCollaborationStats: mockApi.fetchCollaborationStats,

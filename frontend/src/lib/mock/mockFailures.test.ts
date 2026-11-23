@@ -87,6 +87,7 @@ import {
   fetchJobs,
   fetchJobStats,
   fetchLineageCalendar,
+  fetchLineageDomainOverview,
   fetchLineageFeed,
   fetchLineageOverview,
   fetchLineageStats,
@@ -281,6 +282,7 @@ describe("mock error-state fakes", () => {
     ).rejects.toBeInstanceOf(ApiError);
     await expect(fetchLineageStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchLineageFeed()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchLineageDomainOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchLineageCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCollaborationStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCollaborationFeed()).rejects.toBeInstanceOf(ApiError);
@@ -797,6 +799,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchLineageStats()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the lineage domain overview domain", async () => {
+    setMockFailure("lineageDomainOverview");
+
+    await expect(fetchLineageDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchLineageDomainOverview()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the collaboration stats domain", async () => {
@@ -1790,6 +1804,7 @@ describe("mock error-state fakes", () => {
         ["extensionStats", () => fetchExtensionStats()],
         ["extensionDomainOverview", () => fetchExtensionDomainOverview()],
         ["extensionCalendar", () => fetchExtensionCalendar()],
+        ["lineageDomainOverview", () => fetchLineageDomainOverview()],
         ["operations", () => fetchOperations()],
         ["capabilities", () => fetchCapabilities()],
         ["searchSuggest", () => fetchSearchSuggest("moon")],
