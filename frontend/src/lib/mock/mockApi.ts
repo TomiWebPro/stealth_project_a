@@ -127,6 +127,11 @@ import type { DashboardOptions } from "../dashboard";
 import { env } from "../env";
 import { deriveEventCalendar, validateEventCalendarArgs } from "../eventCalendar";
 import type { EventCalendarOptions } from "../eventCalendar";
+import {
+  deriveEventDomainOverview,
+  validateEventDomainOverviewArgs,
+} from "../eventDomainOverview";
+import type { EventDomainOverviewOptions } from "../eventDomainOverview";
 import { deriveEventFeed, validateEventFeedArgs } from "../eventFeed";
 import type { EventFeedOptions } from "../eventFeed";
 import { deriveEventOverview, validateEventOverviewArgs } from "../eventOverview";
@@ -426,6 +431,7 @@ import type {
   ConversationOverview,
   ConversationStats,
   EventCalendar,
+  EventDomainOverview,
   EventFeed,
   EventOverview,
   EventStats,
@@ -584,7 +590,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `eventDomainOverview`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `organizationStats`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationDomainOverview`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -3521,6 +3527,32 @@ export async function fetchUploadOverview(
   validateUploadOverviewArgs(uploadId);
   if (!UPLOADS.some((upload) => upload.upload_id === uploadId)) return delay(undefined);
   return delay(deriveUploadOverview(uploadId, UPLOADS, PROJECTS, REFERENCE_NOW));
+}
+
+/**
+ * Authoritative event-domain overview (C534) derived from the same
+ * event/job/project seeds as the live `/events/overview` endpoint. Whole-scope
+ * totals, zero-filled breakdowns and recency agree with `/events/stats`, while
+ * only `recent_events` is bounded by `recent_limit` (matching `/events/feed`).
+ * Router-style 422 validation, a normalized 404 for an unknown project scope and
+ * the injectable `"eventDomainOverview"` failure domain keep error and empty
+ * states at parity.
+ */
+export async function fetchEventDomainOverview(
+  options?: EventDomainOverviewOptions,
+): Promise<EventDomainOverview> {
+  failIfEnabled("eventDomainOverview");
+  validateEventDomainOverviewArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveEventDomainOverview(JOB_EVENTS, JOBS, PROJECTS, REFERENCE_NOW, options),
+  );
 }
 
 /**

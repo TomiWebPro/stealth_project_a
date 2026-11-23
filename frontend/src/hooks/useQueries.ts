@@ -40,6 +40,7 @@ import type { ConversationOverviewOptions } from "../lib/conversationOverview";
 import type { ConversationStatsOptions } from "../lib/conversationStats";
 import type { DashboardOptions } from "../lib/dashboard";
 import type { EventCalendarOptions } from "../lib/eventCalendar";
+import type { EventDomainOverviewOptions } from "../lib/eventDomainOverview";
 import type { EventFeedOptions } from "../lib/eventFeed";
 import type { EventOverviewOptions } from "../lib/eventOverview";
 import type { EventStatsOptions } from "../lib/eventStats";
@@ -164,6 +165,7 @@ import type {
   ConversationStats,
   DashboardSummary,
   EventCalendar,
+  EventDomainOverview,
   EventFeed,
   EventOverview,
   EventStats,
@@ -1770,6 +1772,17 @@ export function useUploadOverview(uploadId: string): UseQueryResult<UploadOvervi
   return useQuery({
     queryKey: queryKeys.uploadOverview.detail(uploadId),
     queryFn: () => api.getUploadOverview(uploadId),
+  });
+}
+
+/** Authoritative event-domain dashboard snapshot from `/events/overview`, optionally project-scoped (C534). */
+export function useEventDomainOverview(
+  options?: EventDomainOverviewOptions,
+): UseQueryResult<EventDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.eventDomainOverview.overview(options),
+    queryFn: () => api.getEventDomainOverview(options),
   });
 }
 

@@ -65,6 +65,7 @@ import {
   fetchMessageStats,
   fetchCurrentUser,
   fetchEventCalendar,
+  fetchEventDomainOverview,
   fetchEventFeed,
   fetchEventOverview,
   fetchEventStats,
@@ -837,6 +838,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchCollaborationDomainOverview()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the event domain overview domain", async () => {
+    setMockFailure("eventDomainOverview");
+
+    await expect(fetchEventDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchEventDomainOverview()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the collaboration feed domain", async () => {
@@ -1820,6 +1833,7 @@ describe("mock error-state fakes", () => {
         ["extensionCalendar", () => fetchExtensionCalendar()],
         ["lineageDomainOverview", () => fetchLineageDomainOverview()],
         ["collaborationDomainOverview", () => fetchCollaborationDomainOverview()],
+        ["eventDomainOverview", () => fetchEventDomainOverview()],
         ["operations", () => fetchOperations()],
         ["capabilities", () => fetchCapabilities()],
         ["searchSuggest", () => fetchSearchSuggest("moon")],

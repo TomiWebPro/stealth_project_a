@@ -1097,6 +1097,26 @@ describe("queryKeys", () => {
     expect(queryKeys.uploadOverview.detail("u1")).toEqual(["upload-overview", "detail", "u1"]);
   });
 
+  it("scopes the event domain overview key by project and recent limit", () => {
+    expect(queryKeys.eventDomainOverview.overview()).toEqual([
+      "event-domain-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.eventDomainOverview.overview({
+        projectId: "22222222-2222-4222-8222-222222222222",
+        recentLimit: 3,
+      }),
+    ).toEqual([
+      "event-domain-overview",
+      "overview",
+      "22222222-2222-4222-8222-222222222222",
+      3,
+    ]);
+  });
+
   it("scopes the event stats key by project", () => {
     expect(queryKeys.eventStats.summary()).toEqual(["event-stats", "summary", "all"]);
     expect(queryKeys.eventStats.summary({ projectId: "p1" })).toEqual([

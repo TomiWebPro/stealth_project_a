@@ -4577,6 +4577,55 @@ describe("createHttpApiClient upload statistics", () => {
   });
 });
 
+describe("createHttpApiClient event-domain overview (C534)", () => {
+  const project = "22222222-2222-4222-8222-222222222222";
+  const overview = {
+    counts: { total_events: 5, total_jobs: 2 },
+    by_type: [{ type: "status", count: 5 }],
+    by_job: [{ job_id: project, events: 5, newest_event_at: "2026-03-18T10:30:00.000Z" }],
+    recent_events: [],
+    newest_event_at: "2026-03-18T10:30:00.000Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /events/overview with scope and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/events/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getEventDomainOverview({ projectId: project, recentLimit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/events/overview`);
+    expect(url.searchParams.get("project_id")).toBe(project);
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/events/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getEventDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid recent limit." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getEventDomainOverview({ recentLimit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid recent limit.",
+    });
+  });
+});
+
 describe("createHttpApiClient event stream statistics", () => {
   const stats = {
     total_events: 5,

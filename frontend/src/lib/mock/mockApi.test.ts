@@ -71,6 +71,8 @@ import {
   fetchCurrentUser,
   fetchDashboard,
   fetchEventOverview,
+  fetchEventDomainOverview,
+  fetchEventFeed,
   fetchEventStats,
   fetchExtension,
   fetchExtensions,
@@ -3711,6 +3713,68 @@ describe("mock API event stream statistics (C101 follow-up)", () => {
 
     setMockFailure("eventStats");
     await expect(fetchEventStats()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API event-domain overview (C534 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const emptyId = PROJECTS.find((project) => project.name.startsWith("Blank Slate"))?.id ?? "";
+
+  it("combines whole-scope stats with a bounded newest-first event page", async () => {
+    const overview = await fetchEventDomainOverview();
+    const stats = await fetchEventStats();
+    const feed = await fetchEventFeed();
+
+    expect(overview.counts).toEqual({
+      total_events: stats.total_events,
+      total_jobs: stats.total_jobs,
+    });
+    expect(overview.by_type).toEqual(stats.by_type);
+    expect(overview.by_job).toEqual(stats.by_job);
+    expect(overview.recent_events).toEqual((feed.items ?? []).slice(0, 5));
+    expect(overview.newest_event_at).toBe(stats.newest_event_at);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+    expect(overview.counts.total_events).toBe(JOB_EVENTS.length);
+  });
+
+  it("bounds only the recent page and scopes the whole snapshot by project", async () => {
+    const whole = await fetchEventDomainOverview();
+    const limited = await fetchEventDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_type).toEqual(whole.by_type);
+    expect(limited.by_job).toEqual(whole.by_job);
+    expect(limited.newest_event_at).toBe(whole.newest_event_at);
+    expect(limited.recent_events).toEqual(whole.recent_events?.slice(0, 1));
+
+    const scoped = await fetchEventDomainOverview({ projectId: filmId });
+    expect(scoped.recent_events?.every((item) => item.project_id === filmId)).toBe(true);
+
+    const empty = await fetchEventDomainOverview({ projectId: emptyId });
+    expect(empty.counts).toEqual({ total_events: 0, total_jobs: 0 });
+    expect(empty.recent_events).toEqual([]);
+    expect(empty.newest_event_at).toBeNull();
+    expect(empty.by_type?.every((bucket) => bucket.count === 0)).toBe(true);
+  });
+
+  it("mirrors router validation, the unknown-project 404 and the injected failure", async () => {
+    await expect(fetchEventDomainOverview({ projectId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+    await expect(fetchEventDomainOverview({ recentLimit: 51 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      details: [{ field: "recent_limit" }],
+    });
+    await expect(
+      fetchEventDomainOverview({ projectId: "00000000-0000-4000-8000-000000000000" }),
+    ).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    setMockFailure("eventDomainOverview");
+    await expect(fetchEventDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

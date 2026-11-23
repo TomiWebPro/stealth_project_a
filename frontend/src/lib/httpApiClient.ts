@@ -47,6 +47,8 @@ import { collaborationOverviewQueryParams } from "./collaborationOverview";
 import type { CollaborationOverviewOptions } from "./collaborationOverview";
 import { collaborationStatsQueryParams } from "./collaborationStats";
 import type { CollaborationStatsOptions } from "./collaborationStats";
+import { eventDomainOverviewQueryParams } from "./eventDomainOverview";
+import type { EventDomainOverviewOptions } from "./eventDomainOverview";
 import { commentCalendarQueryParams } from "./commentCalendar";
 import type { CommentCalendarOptions } from "./commentCalendar";
 import { commentDomainOverviewQueryParams } from "./commentDomainOverview";
@@ -287,6 +289,7 @@ import type {
   ConversationStats,
   DashboardSummary,
   EventCalendar,
+  EventDomainOverview,
   EventFeed,
   EventOverview,
   EventStats,
@@ -1781,6 +1784,16 @@ export function createHttpApiClient(
         if (cause instanceof ApiError && cause.status === 404) return undefined;
         throw cause;
       }
+    },
+
+    /** Authoritative event-domain dashboard snapshot from GET /events/overview (C534). */
+    getEventDomainOverview(
+      options?: EventDomainOverviewOptions,
+    ): Promise<EventDomainOverview> {
+      return request<EventDomainOverview>(
+        "/events/overview",
+        eventDomainOverviewQueryParams(options),
+      );
     },
 
     /** Authoritative job event stream metrics derived by the backend `/events/stats`. */

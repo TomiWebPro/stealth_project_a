@@ -33,6 +33,7 @@ import type { ConversationOverviewOptions } from "./conversationOverview";
 import type { ConversationStatsOptions } from "./conversationStats";
 import type { DashboardOptions } from "./dashboard";
 import type { EventCalendarOptions } from "./eventCalendar";
+import type { EventDomainOverviewOptions } from "./eventDomainOverview";
 import type { EventFeedOptions } from "./eventFeed";
 import type { EventOverviewOptions } from "./eventOverview";
 import type { EventStatsOptions } from "./eventStats";
@@ -869,6 +870,15 @@ export const queryKeys = {
   },
   uploadOverview: {
     detail: (uploadId: string) => ["upload-overview", "detail", uploadId] as const,
+  },
+  eventDomainOverview: {
+    overview: (options: EventDomainOverviewOptions = {}) =>
+      [
+        "event-domain-overview",
+        "overview",
+        options.projectId ?? "all",
+        options.recentLimit ?? "all",
+      ] as const,
   },
   eventStats: {
     summary: (options: EventStatsOptions = {}) =>

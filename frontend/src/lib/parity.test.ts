@@ -107,6 +107,11 @@ import type { ApiClient } from "./apiClient";
 import { deriveDashboardSummary, validateDashboardArgs } from "./dashboard";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
+  deriveEventDomainOverview,
+  validateEventDomainOverviewArgs,
+} from "./eventDomainOverview";
+import type { EventDomainOverviewOptions } from "./eventDomainOverview";
+import {
   deriveAssetExports,
   deriveProjectExports,
   validateExportAssetArgs,
@@ -1022,6 +1027,32 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveEventStats(JOB_EVENTS, JOBS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative event-domain overview combines the `/events/stats` whole-scope
+  // view with the bounded `/events/feed` recent page over the same event seeds;
+  // mirror the router's 422 validation and unknown-project 404 so both transports
+  // agree exactly (C534). This literal path precedes the dynamic event branches.
+  if (path === "/events/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const rawRecentLimit = params.get("recent_limit");
+    const options: EventDomainOverviewOptions = {
+      projectId,
+      recentLimit: rawRecentLimit !== null ? Number(rawRecentLimit) : undefined,
+    };
+    try {
+      validateEventDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveEventDomainOverview(JOB_EVENTS, JOBS, PROJECTS, REFERENCE_NOW, options);
   }
 
   // Authoritative single-retried-job overview derives a compact snapshot from
@@ -4740,6 +4771,15 @@ describe("live vs mock transport parity", () => {
         "getUploadOverview missing",
         (api) => api.getUploadOverview("00000000-0000-4000-8000-000000000000"),
       ],
+      ["getEventDomainOverview", (api) => api.getEventDomainOverview()],
+      [
+        "getEventDomainOverview scoped",
+        (api) => api.getEventDomainOverview({ projectId: filmId }),
+      ],
+      [
+        "getEventDomainOverview limited",
+        (api) => api.getEventDomainOverview({ recentLimit: 2 }),
+      ],
       ["getEventStats", (api) => api.getEventStats()],
       ["getEventStats scoped", (api) => api.getEventStats({ projectId: filmId })],
       ["getEventFeed", (api) => api.getEventFeed()],
@@ -5053,6 +5093,9 @@ describe("live vs mock transport parity", () => {
     );
     expect(await live.getTagDomainOverview({ projectId: emptyId })).toEqual(
       await mockApiClient.getTagDomainOverview({ projectId: emptyId }),
+    );
+    expect(await live.getEventDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getEventDomainOverview({ projectId: emptyId }),
     );
     expect(await live.getEventStats({ projectId: emptyId })).toEqual(
       await mockApiClient.getEventStats({ projectId: emptyId }),
@@ -6020,6 +6063,24 @@ describe("live vs mock transport parity", () => {
         status: 422,
         code: "validation_error",
       });
+    }
+
+    // Both transports 404 identically for an unknown event-domain-overview project
+    // scope and reject a malformed project id / out-of-range recent limit with the
+    // same 422 envelope (C534). Only the recent page is bounded.
+    const [mockEventDomain404, liveEventDomain404] = await Promise.all([
+      mockApiClient.getEventDomainOverview({ projectId: missingId }).catch((cause) => cause),
+      live.getEventDomainOverview({ projectId: missingId }).catch((cause) => cause),
+    ]);
+    expect(mockEventDomain404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveEventDomain404).toMatchObject({ status: 404, code: "not_found" });
+    for (const bad of [{ projectId: "not-a-uuid" }, { recentLimit: 0 }, { recentLimit: 51 }]) {
+      const [mockEventDomain422, liveEventDomain422] = await Promise.all([
+        mockApiClient.getEventDomainOverview(bad).catch((cause) => cause),
+        live.getEventDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockEventDomain422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveEventDomain422).toMatchObject({ status: 422, code: "validation_error" });
     }
 
     // Both transports 404 identically for an unknown event-stats project scope
@@ -7945,6 +8006,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getUploadCalendar).toBe("function");
     expect(typeof typed.getUploadDomainOverview).toBe("function");
     expect(typeof typed.getUploadOverview).toBe("function");
+    expect(typeof typed.getEventDomainOverview).toBe("function");
     expect(typeof typed.getEventStats).toBe("function");
     expect(typeof typed.getEventFeed).toBe("function");
     expect(typeof typed.getEventCalendar).toBe("function");

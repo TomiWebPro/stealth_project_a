@@ -32,6 +32,7 @@ import type { ConversationStream } from "./conversationStream";
 export type { ConversationStream };
 import type { DashboardOptions } from "./dashboard";
 import type { EventCalendarOptions } from "./eventCalendar";
+import type { EventDomainOverviewOptions } from "./eventDomainOverview";
 import type { EventFeedOptions } from "./eventFeed";
 import type { EventOverviewOptions } from "./eventOverview";
 import type { EventStatsOptions } from "./eventStats";
@@ -162,6 +163,7 @@ import type {
   ConversationStats,
   DashboardSummary,
   EventCalendar,
+  EventDomainOverview,
   EventFeed,
   EventOverview,
   EventStats,
@@ -898,6 +900,14 @@ export interface ApiClient {
    * `/uploads/{id}/overview`; unknown tickets resolve to `undefined` (C246).
    */
   getUploadOverview(uploadId: string): Promise<UploadOverview | undefined>;
+  /**
+   * Authoritative event-domain dashboard snapshot from `/events/overview`:
+   * stats-shared whole-scope totals/breakdowns/recency plus a bounded newest-first
+   * event page, optionally project-scoped (C534).
+   */
+  getEventDomainOverview(
+    options?: EventDomainOverviewOptions,
+  ): Promise<EventDomainOverview>;
   /** Authoritative job event stream metrics derived by `/events/stats`, optionally project-scoped (C101). */
   getEventStats(options?: EventStatsOptions): Promise<EventStats>;
   /** Newest-first authoritative job event feed derived by `/events/feed`, optionally project/type-scoped (C169). */
@@ -1138,6 +1148,7 @@ export const mockApiClient: ApiClient = {
   getUploadCalendar: mockApi.fetchUploadCalendar,
   getUploadDomainOverview: mockApi.fetchUploadDomainOverview,
   getUploadOverview: mockApi.fetchUploadOverview,
+  getEventDomainOverview: mockApi.fetchEventDomainOverview,
   getEventStats: mockApi.fetchEventStats,
   getEventFeed: mockApi.fetchEventFeed,
   getEventCalendar: mockApi.fetchEventCalendar,

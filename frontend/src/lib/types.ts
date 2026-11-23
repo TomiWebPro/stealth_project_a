@@ -92,6 +92,8 @@ export type {
   DashboardSummary,
   EventCalendar,
   EventCalendarDay,
+  EventDomainOverview,
+  EventDomainOverviewCounts,
   EventFeed,
   EventFeedItem,
   EventJobCount,
