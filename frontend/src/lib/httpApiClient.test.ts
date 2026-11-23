@@ -7478,6 +7478,81 @@ describe("createHttpApiClient workspace health (C577 follow-up)", () => {
   });
 });
 
+describe("createHttpApiClient workspace overview (C581 follow-up)", () => {
+  const snapshot = {
+    project_id: null,
+    project_name: null,
+    counts: {
+      projects: 2,
+      assets: 3,
+      conversations: 2,
+      jobs: 4,
+      comments: 2,
+      enabled_extensions: 1,
+    },
+    health: {
+      providers: { total: 2, available: 1, degraded: 1, unavailable: 0 },
+      jobs: { total: 4, queued: 1, running: 1, failed: 1, active: 2 },
+      storage: {
+        used_bytes: 100,
+        quota_bytes: 1000,
+        utilization: 0.1,
+        over_quota: false,
+        object_count: 3,
+      },
+      extensions: { installed: 1, enabled: 1, signed: 1, verified: 1 },
+      issues: ["failed_jobs_present"],
+      ready: true,
+      generated_at: "2026-01-06T00:00:00Z",
+    },
+    recent_activity: [
+      {
+        id: "job-1",
+        kind: "job",
+        project_id: "0b5c1e2a-1000-4000-8000-000000000001",
+        actor_id: "user",
+        label: "text-to-image · queued",
+        detail: "Attempt 1",
+        timestamp: "2026-01-06T00:00:00Z",
+        tone: "neutral",
+      },
+    ],
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /workspace/overview with the optional project scope and recent limit", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/overview": snapshot });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+    const projectId = "0b5c1e2a-1000-4000-8000-000000000001";
+
+    await expect(api.getWorkspaceOverview()).resolves.toEqual(snapshot);
+    await expect(api.getWorkspaceOverview({ projectId, recentLimit: 3 })).resolves.toEqual(
+      snapshot,
+    );
+
+    const first = new URL(calls[0] ?? "");
+    expect(first.pathname).toBe(`${API_PREFIX}/workspace/overview`);
+    expect(first.searchParams.get("project_id")).toBeNull();
+    expect(first.searchParams.get("recent_limit")).toBeNull();
+    const second = new URL(calls[1] ?? "");
+    expect(second.searchParams.get("project_id")).toBe(projectId);
+    expect(second.searchParams.get("recent_limit")).toBe("3");
+  });
+
+  it("surfaces 404 and 422 envelopes instead of swallowing them", async () => {
+    for (const [status, code] of [
+      [404, "project_not_found"],
+      [422, "validation_error"],
+    ] as const) {
+      const failing = createHttpApiClient("http://localhost:8000", {
+        fetchImpl: (async () =>
+          jsonResponse({ error: { code, message: "failed" } }, { status })) as typeof fetch,
+      });
+      await expect(failing.getWorkspaceOverview()).rejects.toMatchObject({ status, code });
+    }
+  });
+});
+
 describe("createHttpApiClient tag calendar (C573 follow-up)", () => {
   const calendar = {
     days: [

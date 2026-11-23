@@ -112,6 +112,8 @@ import type { ApiClient } from "./apiClient";
 import { deriveDashboardSummary, validateDashboardArgs } from "./dashboard";
 import { deriveWorkspaceHealth, validateWorkspaceHealthArgs } from "./workspaceHealth";
 import type { WorkspaceHealthOptions } from "./workspaceHealth";
+import { deriveWorkspaceOverview, validateWorkspaceOverviewArgs } from "./workspaceOverview";
+import type { WorkspaceOverviewOptions } from "./workspaceOverview";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -1625,6 +1627,47 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       },
       options,
     );
+  }
+
+  // Authoritative workspace command-center snapshot reuses the canonical
+  // health and activity derivations over the same stores; reproduce the router's
+  // 422 validation and unknown-project 404 so both transports agree (C581).
+  if (path === "/workspace/overview") {
+    const projectId = params.get("project_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: WorkspaceOverviewOptions = {
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    try {
+      return deriveWorkspaceOverview(
+        {
+          projects: PROJECTS,
+          assets: ASSETS,
+          conversations: CONVERSATIONS,
+          jobs: JOBS,
+          comments: COMMENTS,
+          providers: PROVIDERS,
+          extensions: EXTENSIONS,
+          now: REFERENCE_NOW,
+        },
+        options,
+      );
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
+      throw cause;
+    }
   }
 
   // Authoritative workspace operational-health snapshot is derived fresh from
@@ -4678,6 +4721,16 @@ describe("live vs mock transport parity", () => {
       ["getDashboard limited", (api) => api.getDashboard({ recentLimit: 3 })],
       ["getWorkspaceHealth", (api) => api.getWorkspaceHealth()],
       ["getWorkspaceHealth scoped", (api) => api.getWorkspaceHealth({ projectId: filmId })],
+      ["getWorkspaceOverview", (api) => api.getWorkspaceOverview()],
+      ["getWorkspaceOverview scoped", (api) => api.getWorkspaceOverview({ projectId: filmId })],
+      [
+        "getWorkspaceOverview limited",
+        (api) => api.getWorkspaceOverview({ recentLimit: 2 }),
+      ],
+      [
+        "getWorkspaceOverview scoped and limited",
+        (api) => api.getWorkspaceOverview({ projectId: filmId, recentLimit: 3 }),
+      ],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
       ["getJobQueue", (api) => api.getJobQueue()],
@@ -8316,6 +8369,28 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockHealth404).toMatchObject({ status: 404, code: "not_found" });
     expect(liveHealth404).toMatchObject({ status: 404, code: "not_found" });
+    // Both reject a malformed workspace-overview project id / out-of-range
+    // recent limit with the same 422 envelope, and an unknown project with the
+    // same 404 (C581).
+    for (const bad of [
+      { projectId: "not-a-uuid" },
+      { recentLimit: 0 },
+      { recentLimit: 51 },
+      { recentLimit: 1.5 },
+    ]) {
+      const [mockOverview422, liveOverview422] = await Promise.all([
+        mockApiClient.getWorkspaceOverview(bad).catch((cause) => cause),
+        live.getWorkspaceOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockOverview422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveOverview422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    const [mockOverview404, liveOverview404] = await Promise.all([
+      mockApiClient.getWorkspaceOverview({ projectId: "00000000-0000-4000-8000-000000000000" }).catch((cause) => cause),
+      live.getWorkspaceOverview({ projectId: "00000000-0000-4000-8000-000000000000" }).catch((cause) => cause),
+    ]);
+    expect(mockOverview404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveOverview404).toMatchObject({ status: 404, code: "not_found" });
     // Both reject a malformed tag-feed project id / out-of-range limit with the
     // same 422 envelope, and an unknown project with the same 404 (C325).
     for (const bad of [
@@ -8797,6 +8872,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getActivityOverview).toBe("function");
     expect(typeof typed.getDashboard).toBe("function");
     expect(typeof typed.getWorkspaceHealth).toBe("function");
+    expect(typeof typed.getWorkspaceOverview).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

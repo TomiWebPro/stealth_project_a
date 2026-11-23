@@ -113,6 +113,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the workspace-overview key by project and recent limit", () => {
+    expect(queryKeys.workspaceOverview.summary()).toEqual([
+      "workspace-overview",
+      "summary",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.workspaceOverview.summary({ projectId: "p1", recentLimit: 3 })).toEqual([
+      "workspace-overview",
+      "summary",
+      "p1",
+      3,
+    ]);
+  });
+
   it("scopes the job stats key by project", () => {
     expect(queryKeys.jobStats.summary()).toEqual(["job-stats", "summary", "all"]);
     expect(queryKeys.jobStats.summary({ projectId: "p1" })).toEqual([

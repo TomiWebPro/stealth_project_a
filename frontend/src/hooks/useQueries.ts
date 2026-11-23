@@ -138,6 +138,7 @@ import type { VersionDomainOverviewOptions } from "../lib/versionDomainOverview"
 import type { VersionFeedOptions } from "../lib/versionFeed";
 import type { VersionStatsOptions } from "../lib/versionStats";
 import type { WorkspaceHealthOptions } from "../lib/workspaceHealth";
+import type { WorkspaceOverviewOptions } from "../lib/workspaceOverview";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -293,6 +294,7 @@ import type {
   VersionOverview,
   VersionStats,
   WorkspaceHealth,
+  WorkspaceOverview,
 } from "../lib/types";
 import { queryKeys } from "../lib/queryKeys";
 
@@ -437,6 +439,17 @@ export function useWorkspaceHealth(
   return useQuery({
     queryKey: queryKeys.workspaceHealth.summary(options),
     queryFn: () => api.getWorkspaceHealth(options),
+  });
+}
+
+/** Authoritative workspace command-center snapshot from `/workspace/overview`, optionally project-scoped (C581). */
+export function useWorkspaceOverview(
+  options?: WorkspaceOverviewOptions,
+): UseQueryResult<WorkspaceOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceOverview.summary(options),
+    queryFn: () => api.getWorkspaceOverview(options),
   });
 }
 

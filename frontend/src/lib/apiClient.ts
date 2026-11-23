@@ -136,6 +136,7 @@ import type { VersionDomainOverviewOptions } from "./versionDomainOverview";
 import type { VersionFeedOptions } from "./versionFeed";
 import type { VersionStatsOptions } from "./versionStats";
 import type { WorkspaceHealthOptions } from "./workspaceHealth";
+import type { WorkspaceOverviewOptions } from "./workspaceOverview";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -292,6 +293,7 @@ import type {
   VersionOverview,
   VersionStats,
   WorkspaceHealth,
+  WorkspaceOverview,
 } from "./types";
 import * as mockApi from "./mock/mockApi";
 
@@ -385,6 +387,14 @@ export interface ApiClient {
    * malformed one a 422 on both transports (C577).
    */
   getWorkspaceHealth(options?: WorkspaceHealthOptions): Promise<WorkspaceHealth>;
+  /**
+   * Authoritative workspace command-center snapshot from `/workspace/overview`:
+   * whole-scope entity counts, the readiness block and a bounded newest-first
+   * activity page in one call. Counts/health are never bounded by `recentLimit`;
+   * an unknown `projectId` surfaces a normalized 404 and a malformed one or an
+   * out-of-range limit a 422 on both transports (C581).
+   */
+  getWorkspaceOverview(options?: WorkspaceOverviewOptions): Promise<WorkspaceOverview>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1138,6 +1148,7 @@ export const mockApiClient: ApiClient = {
   getActivityOverview: mockApi.fetchActivityOverview,
   getDashboard: mockApi.fetchDashboard,
   getWorkspaceHealth: mockApi.fetchWorkspaceHealth,
+  getWorkspaceOverview: mockApi.fetchWorkspaceOverview,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

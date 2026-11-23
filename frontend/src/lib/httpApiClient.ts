@@ -273,6 +273,8 @@ import { versionStatsQueryParams } from "./versionStats";
 import type { VersionStatsOptions } from "./versionStats";
 import { workspaceHealthQueryParams } from "./workspaceHealth";
 import type { WorkspaceHealthOptions } from "./workspaceHealth";
+import { workspaceOverviewQueryParams } from "./workspaceOverview";
+import type { WorkspaceOverviewOptions } from "./workspaceOverview";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -429,6 +431,7 @@ import type {
   VersionOverview,
   VersionStats,
   WorkspaceHealth,
+  WorkspaceOverview,
 } from "./types";
 
 /**
@@ -701,6 +704,14 @@ export function createHttpApiClient(
     /** Authoritative workspace operational-health snapshot from `/workspace/health` (C577). */
     getWorkspaceHealth(options?: WorkspaceHealthOptions): Promise<WorkspaceHealth> {
       return request<WorkspaceHealth>("/workspace/health", workspaceHealthQueryParams(options));
+    },
+
+    /** Authoritative workspace command-center snapshot from `/workspace/overview` (C581). */
+    getWorkspaceOverview(options?: WorkspaceOverviewOptions): Promise<WorkspaceOverview> {
+      return request<WorkspaceOverview>(
+        "/workspace/overview",
+        workspaceOverviewQueryParams(options),
+      );
     },
 
     /** Authoritative job execution metrics derived by the backend `/jobs/stats`. */
