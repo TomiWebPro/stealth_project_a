@@ -15275,6 +15275,194 @@ jobs:
                     and bool(cdovbadbody.get("error", {}).get("request_id")),
                     cdov_bad.text)
 
+          # Authoritative user-domain overview (C549/C550) is the newest /api/v1
+          # URL the live client calls (getUserDomainOverview):
+          # GET /users/overview?org_id=&recent_limit= combines the whole-scope
+          # /users/stats community totals + zero-filled role/per-organization
+          # membership breakdowns and newest-account recency with a bounded
+          # newest-first /users/feed page over the same authoritative auth store
+          # (no second index; stats/feed/overview cannot drift). Only `recent_users`
+          # is bounded by `recent_limit`; counts, breakdowns and recency stay
+          # whole-scope. An optional `org_id` narrows the membership breakdowns and
+          # joined counts identically in both source views while user identity
+          # totals stay global. Probe the full snapshot shape, stats/feed agreement,
+          # count invariants, newest-first page order, the page-only limit bound,
+          # the org_id scope (incl. unknown-but-valid zero-filled), the request-id
+          # header and the shared 422 envelopes, keeping CI aligned with the exact
+          # /api/v1 URLs the VITE_API_MODE=live client calls as the repo grows.
+          udov_res = httpx.get(f"{base}/users/overview", timeout=5)
+          udov_body = udov_res.json() if udov_res.status_code == 200 else {}
+          check("users/overview 200 snapshot shape",
+                udov_res.status_code == 200 and all(
+                    k in udov_body for k in ("counts", "by_role", "by_organization",
+                                             "recent_users", "newest_user_at",
+                                             "generated_at")),
+                udov_res.text)
+          check("users/overview counts shape",
+                udov_res.status_code == 200
+                and isinstance(udov_body.get("counts"), dict)
+                and all(isinstance(udov_body["counts"].get(k), int) for k in (
+                    "total_users", "with_avatar", "total_memberships"))
+                and isinstance(udov_body["counts"].get("average_memberships_per_user"), float),
+                udov_res.text)
+          check("users/overview breakdown + page shapes",
+                udov_res.status_code == 200
+                and isinstance(udov_body.get("by_role"), list)
+                and all(isinstance(r, dict) and isinstance(r.get("role"), str)
+                        and isinstance(r.get("members"), int)
+                        for r in udov_body["by_role"])
+                and isinstance(udov_body.get("by_organization"), list)
+                and all(isinstance(o, dict) and isinstance(o.get("org_id"), str)
+                        and isinstance(o.get("members"), int)
+                        for o in udov_body["by_organization"])
+                and isinstance(udov_body.get("recent_users"), list)
+                and all(all(k in i for k in (
+                    "user_id", "email", "display_name", "membership_count", "created_at"))
+                    and isinstance(i.get("user_id"), str) and i["user_id"]
+                    and isinstance(i.get("email"), str)
+                    and isinstance(i.get("display_name"), str)
+                    and isinstance(i.get("membership_count"), int)
+                    and isinstance(i.get("created_at"), str)
+                    for i in udov_body["recent_users"]),
+                udov_res.text)
+          udov_counts = udov_body.get("counts", {})
+          udov_nusers = udov_counts.get("total_users", 0)
+          udov_nmemberships = udov_counts.get("total_memberships", 0)
+          check("users/overview count invariants",
+                udov_res.status_code == 200
+                and udov_nusers >= 1
+                and udov_counts.get("with_avatar", -1) >= 0
+                and udov_counts.get("with_avatar", 0) <= udov_nusers
+                and sum(r.get("members", 0) for r in udov_body.get("by_role", []))
+                    == udov_nmemberships
+                and sum(o.get("members", 0) for o in udov_body.get("by_organization", []))
+                    == udov_nmemberships
+                and abs(udov_counts.get("average_memberships_per_user", -1)
+                        - round(udov_nmemberships / udov_nusers, 3)) < 1e-9,
+                udov_res.text)
+          udov_stats = httpx.get(f"{base}/users/stats", timeout=5)
+          udov_stats_body = udov_stats.json() if udov_stats.status_code == 200 else {}
+          check("users/overview stats agreement",
+                udov_stats.status_code == 200
+                and udov_body.get("counts") == {
+                    "total_users": udov_stats_body.get("total_users"),
+                    "with_avatar": udov_stats_body.get("with_avatar"),
+                    "total_memberships": udov_stats_body.get("total_memberships"),
+                    "average_memberships_per_user":
+                        udov_stats_body.get("average_memberships_per_user")}
+                and udov_body.get("by_role") == udov_stats_body.get("by_role")
+                and udov_body.get("by_organization") == udov_stats_body.get("by_organization")
+                and udov_body.get("newest_user_at") == udov_stats_body.get("newest_user_at"),
+                udov_res.text + " | " + udov_stats.text)
+          udov_full = httpx.get(f"{base}/users/overview", params={"recent_limit": 50}, timeout=5)
+          udov_full_body = (udov_full.json() if udov_full.status_code == 200 else {})
+          udov_feed = httpx.get(f"{base}/users/feed", params={"limit": 50}, timeout=5)
+          udov_feed_body = (udov_feed.json() if udov_feed.status_code == 200 else {})
+          check("users/overview feed agreement + shape",
+                udov_full.status_code == 200 and udov_feed.status_code == 200
+                and isinstance(udov_full_body.get("recent_users"), list)
+                and len(udov_full_body.get("recent_users", [])) >= 1
+                and udov_full_body.get("recent_users") == udov_feed_body.get("items", [])
+                and udov_feed_body.get("total", 0) == udov_full_body.get("counts", {}).get(
+                    "total_users"),
+                udov_full.text + " | " + udov_feed.text)
+          udov_keys = [(i.get("created_at"), i.get("user_id"))
+                       for i in udov_full_body.get("recent_users", [])]
+          check("users/overview newest-first order",
+                udov_full.status_code == 200 and len(udov_keys) >= 1
+                and udov_keys == sorted(udov_keys, reverse=True),
+                udov_full.text)
+          check("users/overview request-id header",
+                "x-request-id" in {k.lower() for k in udov_res.headers},
+                str(dict(udov_res.headers)))
+          udov_limited = httpx.get(
+              f"{base}/users/overview", params={"recent_limit": 1}, timeout=5)
+          udov_limited_body = (udov_limited.json()
+                               if udov_limited.status_code == 200 else {})
+          check("users/overview recent_limit bounds page only",
+                udov_limited.status_code == 200
+                and len(udov_limited_body.get("recent_users", [])) == 1
+                and udov_limited_body.get("counts") == udov_body.get("counts")
+                and udov_limited_body.get("by_role") == udov_body.get("by_role")
+                and udov_limited_body.get("by_organization")
+                    == udov_body.get("by_organization")
+                and udov_limited_body.get("newest_user_at")
+                    == udov_body.get("newest_user_at"),
+                udov_limited.text)
+          if created_org_id:
+              udov_scoped = httpx.get(
+                  f"{base}/users/overview", params={"org_id": created_org_id}, timeout=5)
+              udov_scoped_body = (udov_scoped.json()
+                                  if udov_scoped.status_code == 200 else {})
+              udov_scoped_stats = httpx.get(
+                  f"{base}/users/stats", params={"org_id": created_org_id}, timeout=5)
+              udov_scoped_stats_body = (udov_scoped_stats.json()
+                                        if udov_scoped_stats.status_code == 200 else {})
+              udov_scoped_feed = httpx.get(
+                  f"{base}/users/feed", params={"org_id": created_org_id, "limit": 5}, timeout=5)
+              udov_scoped_feed_body = (udov_scoped_feed.json()
+                                       if udov_scoped_feed.status_code == 200 else {})
+              check("users/overview org_id scope 200",
+                    udov_scoped.status_code == 200
+                    and udov_scoped_stats.status_code == 200
+                    and udov_scoped_feed.status_code == 200
+                    and udov_scoped_body.get("counts", {}).get("total_users")
+                        == udov_body.get("counts", {}).get("total_users")
+                    and udov_scoped_body.get("counts", {}).get("total_memberships")
+                        == udov_scoped_stats_body.get("total_memberships")
+                    and all(o.get("org_id") == created_org_id
+                            for o in udov_scoped_body.get("by_organization", []))
+                    and udov_scoped_body.get("by_role")
+                        == udov_scoped_stats_body.get("by_role")
+                    and udov_scoped_body.get("by_organization")
+                        == udov_scoped_stats_body.get("by_organization")
+                    and udov_scoped_body.get("recent_users")
+                        == udov_scoped_feed_body.get("items", [])
+                    and [i.get("user_id") for i in udov_scoped_body.get("recent_users", [])]
+                        == [i.get("user_id") for i in udov_body.get("recent_users", [])],
+                    udov_scoped.text + " | " + udov_scoped_stats.text
+                    + " | " + udov_scoped_feed.text)
+          else:
+              check("users/overview org_id scope setup", False,
+                    "could not create an organization for the overview probe")
+          udov_unknown = httpx.get(
+              f"{base}/users/overview",
+              params={"org_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          udov_unknown_body = (udov_unknown.json() if udov_unknown.status_code == 200 else {})
+          udov_unknown_roles = {
+              r.get("role"): r.get("members")
+              for r in udov_unknown_body.get("by_role", []) if isinstance(r, dict)}
+          check("users/overview unknown org zero-filled 200",
+                udov_unknown.status_code == 200
+                and udov_unknown_body.get("counts", {}).get("total_users")
+                    == udov_body.get("counts", {}).get("total_users")
+                and udov_unknown_body.get("counts", {}).get("total_memberships") == 0
+                and udov_unknown_body.get("by_organization") == []
+                and set(udov_unknown_roles) == {"owner", "admin", "member", "viewer"}
+                and all(c == 0 for c in udov_unknown_roles.values())
+                and [i.get("user_id") for i in udov_unknown_body.get("recent_users", [])]
+                    == [i.get("user_id") for i in udov_body.get("recent_users", [])]
+                and all(i.get("membership_count", -1) == 0
+                        for i in udov_unknown_body.get("recent_users", [])),
+                udov_unknown.text)
+          udov_bad_id = httpx.get(
+              f"{base}/users/overview", params={"org_id": "not-a-uuid"}, timeout=5)
+          udovbidbody = udov_bad_id.json() if udov_bad_id.status_code == 422 else {}
+          check("users/overview 422 malformed org id envelope",
+                udov_bad_id.status_code == 422
+                and udovbidbody.get("error", {}).get("code") == "validation_error"
+                and bool(udovbidbody.get("error", {}).get("request_id")),
+                udov_bad_id.text)
+          for udov_bad_limit in (0, 51):
+              udov_bad_res = httpx.get(
+                  f"{base}/users/overview", params={"recent_limit": udov_bad_limit}, timeout=5)
+              udovlbadbody = udov_bad_res.json() if udov_bad_res.status_code == 422 else {}
+              check(f"users/overview 422 invalid recent_limit {udov_bad_limit} envelope",
+                    udov_bad_res.status_code == 422
+                    and udovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(udovlbadbody.get("error", {}).get("request_id")),
+                    udov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
