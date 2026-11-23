@@ -15119,6 +15119,162 @@ jobs:
                     and bool(ogdovlbadbody.get("error", {}).get("request_id")),
                     ogdov_bad_res.text)
 
+          # Authoritative capability-domain overview (C545/C547) is the newest
+          # /api/v1 URL the live client will call (getCapabilityDomainOverview):
+          # GET /capabilities/overview?location=&status=&limit= combines the
+          # whole-scope /capabilities/stats catalog totals + zero-filled provider
+          # health/location breakdowns with a bounded ascending-operation-id
+          # /capabilities/feed page over the same authoritative catalog/provider
+          # stores (no second index; stats/feed/overview cannot drift). Only
+          # `capabilities` is bounded by `limit`; counts and breakdowns stay
+          # whole-scope. Probe the full snapshot shape, stats/feed agreement,
+          # count partitions, the page-only limit bound, both filters (catalog
+          # capabilities survive when no provider matches), the request-id header
+          # and the shared 422 envelopes, keeping CI aligned with the exact
+          # /api/v1 URLs the VITE_API_MODE=live client calls as the repo grows.
+          cdov_res = httpx.get(f"{base}/capabilities/overview", params={"limit": 5}, timeout=5)
+          cdov_body = cdov_res.json() if cdov_res.status_code == 200 else {}
+          check("capabilities/overview 200 snapshot shape",
+                cdov_res.status_code == 200 and all(
+                    k in cdov_body for k in ("counts", "by_status", "by_location",
+                                             "capabilities", "generated_at")),
+                cdov_res.text)
+          check("capabilities/overview counts shape",
+                cdov_res.status_code == 200
+                and isinstance(cdov_body.get("counts"), dict)
+                and all(isinstance(cdov_body["counts"].get(k), int) for k in (
+                    "total", "in_catalog", "provider_only", "advertised",
+                    "unadvertised", "schema_aligned", "schema_drifted")),
+                cdov_res.text)
+          check("capabilities/overview breakdown + page shapes",
+                cdov_res.status_code == 200
+                and isinstance(cdov_body.get("by_status"), list)
+                and all(isinstance(s, dict) and isinstance(s.get("status"), str)
+                        and isinstance(s.get("count"), int)
+                        for s in cdov_body["by_status"])
+                and isinstance(cdov_body.get("by_location"), list)
+                and all(isinstance(l, dict) and isinstance(l.get("location"), str)
+                        and isinstance(l.get("count"), int)
+                        for l in cdov_body["by_location"])
+                and isinstance(cdov_body.get("capabilities"), list)
+                and all(all(k in i for k in (
+                    "operation_id", "in_catalog", "catalog_title", "catalog_version",
+                    "provider_ids", "provider_count", "advertised_versions",
+                    "available", "degraded", "unavailable", "schema_match"))
+                    and isinstance(i.get("operation_id"), str)
+                    and isinstance(i.get("in_catalog"), bool)
+                    and isinstance(i.get("provider_ids"), list)
+                    and i["provider_ids"] == sorted(set(i["provider_ids"]))
+                    and isinstance(i.get("provider_count"), int)
+                    and i["provider_count"] == len(i["provider_ids"])
+                    and isinstance(i.get("advertised_versions"), list)
+                    and i["advertised_versions"] == sorted(set(i["advertised_versions"]))
+                    and all(isinstance(i[k], int) and i[k] >= 0
+                            for k in ("available", "degraded", "unavailable"))
+                    and i["available"] + i["degraded"] + i["unavailable"]
+                        == i["provider_count"]
+                    and isinstance(i.get("schema_match"), bool)
+                    for i in cdov_body["capabilities"]),
+                cdov_res.text)
+          check("capabilities/overview ascending operation_id order",
+                cdov_res.status_code == 200
+                and [i["operation_id"] for i in cdov_body.get("capabilities", [])]
+                    == sorted(i["operation_id"] for i in cdov_body.get("capabilities", [])),
+                cdov_res.text)
+          cdov_counts = cdov_body.get("counts", {})
+          check("capabilities/overview count partitions",
+                cdov_res.status_code == 200
+                and cdov_counts.get("total", -1) == cdov_counts.get("in_catalog", 0)
+                    + cdov_counts.get("provider_only", 0)
+                and cdov_counts.get("total", -1) == cdov_counts.get("advertised", 0)
+                    + cdov_counts.get("unadvertised", 0)
+                and cdov_counts.get("in_catalog", -1) == cdov_counts.get("schema_aligned", 0)
+                    + cdov_counts.get("schema_drifted", 0)
+                    + cdov_counts.get("unadvertised", 0)
+                and sum(b.get("count", 0) for b in cdov_body.get("by_status", []))
+                    == sum(b.get("count", 0) for b in cdov_body.get("by_location", [])),
+                cdov_res.text)
+          cdov_stats = httpx.get(f"{base}/capabilities/stats", timeout=5)
+          cdov_stats_body = cdov_stats.json() if cdov_stats.status_code == 200 else {}
+          check("capabilities/overview stats agreement",
+                cdov_stats.status_code == 200
+                and cdov_body.get("counts") == {k: cdov_stats_body.get(k) for k in (
+                    "total", "in_catalog", "provider_only", "advertised",
+                    "unadvertised", "schema_aligned", "schema_drifted")}
+                and cdov_body.get("by_status") == cdov_stats_body.get("by_status")
+                and cdov_body.get("by_location") == cdov_stats_body.get("by_location"),
+                cdov_res.text + " | " + cdov_stats.text)
+          cdov_feed = httpx.get(f"{base}/capabilities/feed", params={"limit": 5}, timeout=5)
+          cdov_feed_body = cdov_feed.json() if cdov_feed.status_code == 200 else {}
+          check("capabilities/overview feed agreement",
+                cdov_feed.status_code == 200
+                and cdov_body.get("capabilities") == cdov_feed_body.get("items"),
+                cdov_res.text + " | " + cdov_feed.text)
+          check("capabilities/overview request-id header",
+                "x-request-id" in {k.lower() for k in cdov_res.headers},
+                str(dict(cdov_res.headers)))
+          cdov_limited = httpx.get(
+              f"{base}/capabilities/overview", params={"limit": 1}, timeout=5)
+          cdov_limited_body = (cdov_limited.json() if cdov_limited.status_code == 200 else {})
+          check("capabilities/overview limit bounds page only",
+                cdov_limited.status_code == 200
+                and len(cdov_limited_body.get("capabilities", [])) == 1
+                and cdov_limited_body.get("counts") == cdov_counts
+                and cdov_limited_body.get("by_status") == cdov_body.get("by_status")
+                and cdov_limited_body.get("by_location") == cdov_body.get("by_location"),
+                cdov_limited.text)
+          cdov_local = httpx.get(
+              f"{base}/capabilities/overview",
+              params={"location": "local", "limit": 50}, timeout=5)
+          cdov_local_body = cdov_local.json() if cdov_local.status_code == 200 else {}
+          cdov_local_feed = httpx.get(
+              f"{base}/capabilities/feed", params={"location": "local", "limit": 50}, timeout=5)
+          cdov_local_feed_body = (cdov_local_feed.json()
+                                  if cdov_local_feed.status_code == 200 else {})
+          cdov_local_cap = next((i for i in cdov_local_body.get("capabilities", [])
+                                 if i.get("operation_id") == "text-to-image"), None)
+          check("capabilities/overview location filter narrows providers, keeps catalog",
+                cdov_local.status_code == 200
+                and cdov_local_cap is not None
+                and cdov_local_cap.get("in_catalog") is True
+                and cdov_local_cap.get("provider_ids") == ["local-comfyui"]
+                and cdov_local_cap.get("provider_count") == 1
+                and cdov_local_cap.get("available") == 1
+                and cdov_local_body.get("capabilities")
+                    == cdov_local_feed_body.get("items"),
+                cdov_local.text + " | " + cdov_local_feed.text)
+          cdov_degraded = httpx.get(
+              f"{base}/capabilities/overview",
+              params={"status": "degraded", "limit": 50}, timeout=5)
+          cdov_degraded_body = (cdov_degraded.json() if cdov_degraded.status_code == 200 else {})
+          cdov_degraded_feed = httpx.get(
+              f"{base}/capabilities/feed", params={"status": "degraded", "limit": 50}, timeout=5)
+          cdov_degraded_feed_body = (cdov_degraded_feed.json()
+                                     if cdov_degraded_feed.status_code == 200 else {})
+          cdov_degraded_cap = next((i for i in cdov_degraded_body.get("capabilities", [])
+                                    if i.get("operation_id") == "text-to-image"), None)
+          check("capabilities/overview status filter keeps catalog capabilities",
+                cdov_degraded.status_code == 200
+                and cdov_degraded_cap is not None
+                and cdov_degraded_cap.get("in_catalog") is True
+                and cdov_degraded_cap.get("provider_count") == 0
+                and cdov_degraded_cap.get("degraded") == 0
+                and cdov_degraded_body.get("capabilities")
+                    == cdov_degraded_feed_body.get("items"),
+                cdov_degraded.text + " | " + cdov_degraded_feed.text)
+          for cdov_bad_filter, cdov_bad_value in (("location", "mars"),
+                                                  ("status", "mystery"),
+                                                  ("limit", 0), ("limit", 51)):
+              cdov_bad = httpx.get(
+                  f"{base}/capabilities/overview",
+                  params={cdov_bad_filter: cdov_bad_value}, timeout=5)
+              cdovbadbody = cdov_bad.json() if cdov_bad.status_code == 422 else {}
+              check(f"capabilities/overview 422 invalid {cdov_bad_filter}={cdov_bad_value} envelope",
+                    cdov_bad.status_code == 422
+                    and cdovbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(cdovbadbody.get("error", {}).get("request_id")),
+                    cdov_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
