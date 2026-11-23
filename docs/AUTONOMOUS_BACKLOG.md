@@ -10070,3 +10070,37 @@ this file is the execution checklist.
   envelopes. Verified the exact embedded smoke script against a real ASGI server
   (1640 checks OK) with YAML parse + actionlint; both suites green. Resolves the
   C554 CI live-smoke follow-up; screens rendering remains a screens follow-up.
+
+- [x] C555 (backend) Authoritative search-domain overview API:
+  `GET /api/v1/search/overview?project_id=&recent_limit=` derives a compact
+  search-domain dashboard from the same authoritative project/asset/conversation
+  stores the `/search` query reads and `/search/stats` aggregates and `/search/feed`
+  pages (no second index; views cannot drift) — whole-scope searchable-document
+  total, a zero-filled per-kind breakdown (project/asset/conversation) and
+  newest-document recency from `SearchStatsRepository.stats` combined with a bounded
+  newest-first `(updated_at, kind, id)` document page from `SearchFeedRepository.feed`;
+  soft-deleted assets are excluded exactly as `/search` does. An optional
+  `project_id` narrows both source views identically (unknown → shared 404
+  `project_not_found`), `recent_limit` is page-only (1..50, default 5) with the
+  shared 422 envelope, and the literal path is mounted before the search router
+  (the nested `/search/{kind}/{id}/overview` route still resolves).
+  `SearchDomainOverview`/`SearchDomainOverviewCounts` mirrored in
+  `frontend/src/types/searchDomainOverview.ts` + exported from the types index,
+  README endpoint list synced, 8 tests × 2 storage backends green (16 new;
+  2569 passed, contract parity + route-surface guard + tsc clean). Mocks
+  transport, screens rendering and CI live-smoke probe are follow-ups. My owned
+  backend column had no unchecked items (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C555 was added under the Never-empty well.
+  ✅ 2026-11-23 — `8eabfe0`
+
+- 2026-11-23 — `8eabfe0` — C555 (backend): added authoritative
+  `GET /api/v1/search/overview?project_id=&recent_limit=` combining stats-shared
+  whole-scope document total/zero-filled per-kind breakdown/newest-document recency
+  with a bounded newest-first `(updated_at, kind, id)` document page from the same
+  authoritative project/asset/conversation stores (soft-deleted assets excluded);
+  added Pydantic contracts, a TS mirror, full DI/router/README wiring and 8
+  success/failure tests (stats+feed agreement, empty store, project scope, page
+  bound, live derivation, literal route, 422 envelopes) on memory+sqlite. Full
+  suite 2569 passed, contract parity + route-surface guard + tsc clean. Mocks
+  transport, screens rendering and CI live-smoke probe are follow-ups for those
+  agents.
