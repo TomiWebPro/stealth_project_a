@@ -67,6 +67,7 @@ import {
   fetchMessageFeed,
   fetchMessageCalendar,
   fetchMessageStats,
+  fetchMessageDomainOverview,
   fetchConversationOverview,
   fetchMessageOverview,
   fetchCurrentUser,
@@ -5796,6 +5797,85 @@ describe("mock API search-domain overview (C555 follow-up)", () => {
 
     setMockFailure("searchDomainOverview");
     await expect(fetchSearchDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API message-domain overview (C560 follow-up)", () => {
+  const filmId = PROJECTS.find((project) => project.name.startsWith("Moonshot"))?.id ?? "";
+  const conversationId = CONVERSATIONS.find((c) => c.project_id === filmId)?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchMessageDomainOverview();
+    const stats = await fetchMessageStats();
+    const feed = await fetchMessageFeed({ limit: 5 });
+
+    expect(overview.counts).toEqual({
+      total: stats.total,
+      total_conversations: stats.total_conversations,
+      total_projects: stats.total_projects,
+      total_attachments: stats.total_attachments,
+    });
+    expect(overview.by_role).toEqual(stats.by_role);
+    expect(overview.by_status).toEqual(stats.by_status);
+    expect(overview.by_conversation).toEqual(stats.by_conversation);
+    expect(overview.recent_messages).toEqual(feed.items);
+    expect((overview.recent_messages ?? []).length).toBeGreaterThan(0);
+    expect(overview.newest_message_at).toBe(stats.newest_message_at);
+    expect(overview.average_content_length).toBe(stats.average_content_length);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("scopes the whole snapshot to one conversation or project", async () => {
+    const byConversation = await fetchMessageDomainOverview({ conversationId });
+    expect(byConversation.counts.total).toBeGreaterThan(0);
+    expect(byConversation.recent_messages?.every((item) => item.conversation_id === conversationId)).toBe(
+      true,
+    );
+
+    const byProject = await fetchMessageDomainOverview({ projectId: filmId });
+    expect(byProject.counts.total).toBeGreaterThan(0);
+    expect(byProject.recent_messages?.every((item) => item.project_id === filmId)).toBe(true);
+    expect(byProject.newest_message_at).toBe(
+      (await fetchMessageStats({ projectId: filmId })).newest_message_at,
+    );
+  });
+
+  it("bounds only the recent page and mirrors validation, 404 and injected failure", async () => {
+    const whole = await fetchMessageDomainOverview();
+    const limited = await fetchMessageDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_role).toEqual(whole.by_role);
+    expect(limited.newest_message_at).toBe(whole.newest_message_at);
+    expect(limited.average_content_length).toBe(whole.average_content_length);
+    expect(limited.recent_messages).toEqual(whole.recent_messages?.slice(0, 1));
+
+    for (const bad of [
+      { conversationId: "not-a-uuid" },
+      { projectId: "not-a-uuid" },
+      { role: "author" as never },
+      { recentLimit: 0 },
+      { recentLimit: 51 },
+    ]) {
+      await expect(fetchMessageDomainOverview(bad)).rejects.toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+    await expect(fetchMessageDomainOverview({ conversationId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "conversation_not_found",
+    });
+    await expect(fetchMessageDomainOverview({ projectId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "project_not_found",
+    });
+
+    setMockFailure("messageDomainOverview");
+    await expect(fetchMessageDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

@@ -160,6 +160,8 @@ export type {
   MessageCalendar,
   MessageCalendarDay,
   MessageCreate,
+  MessageDomainOverview,
+  MessageDomainOverviewCounts,
   MessageFeed,
   MessageFeedItem,
   MessageOverview,

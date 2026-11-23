@@ -75,6 +75,8 @@ import { messageCalendarQueryParams } from "./messageCalendar";
 import type { MessageCalendarOptions } from "./messageCalendar";
 import { messageFeedQueryParams } from "./messageFeed";
 import type { MessageFeedOptions } from "./messageFeed";
+import { messageDomainOverviewQueryParams } from "./messageDomainOverview";
+import type { MessageDomainOverviewOptions } from "./messageDomainOverview";
 import { messageStatsQueryParams } from "./messageStats";
 import type { MessageStatsOptions } from "./messageStats";
 import { conversationStatsQueryParams } from "./conversationStats";
@@ -331,6 +333,7 @@ import type {
   Message,
   MessageCalendar,
   MessageCreate,
+  MessageDomainOverview,
   MessageFeed,
   MessageOverview,
   MessageStats,
@@ -772,6 +775,16 @@ export function createHttpApiClient(
     /** Authoritative message metrics derived by `/messages/stats` (C333). */
     getMessageStats(options?: MessageStatsOptions): Promise<MessageStats> {
       return request<MessageStats>("/messages/stats", messageStatsQueryParams(options));
+    },
+
+    /** Compact authoritative message-domain dashboard snapshot from `/messages/overview` (C560). */
+    getMessageDomainOverview(
+      options?: MessageDomainOverviewOptions,
+    ): Promise<MessageDomainOverview> {
+      return request<MessageDomainOverview>(
+        "/messages/overview",
+        messageDomainOverviewQueryParams(options),
+      );
     },
 
     /** Newest-first authoritative comment feed derived by `/comments/feed` (C149). */

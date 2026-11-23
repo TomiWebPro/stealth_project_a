@@ -64,6 +64,7 @@ import {
   fetchMessageFeed,
   fetchMessageCalendar,
   fetchMessageStats,
+  fetchMessageDomainOverview,
   fetchCurrentUser,
   fetchEventCalendar,
   fetchEventDomainOverview,
@@ -213,6 +214,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchSearchCalendar()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchOverview("project", PROJECTS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchDomainOverview()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchMessageDomainOverview()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchStats()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchSearchSuggest("moon")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchUploadStats()).rejects.toBeInstanceOf(ApiError);
@@ -1210,6 +1212,18 @@ describe("mock error-state fakes", () => {
     await expect(fetchSearchDomainOverview()).resolves.toBeDefined();
   });
 
+  it("exposes an injectable failure for the message-domain overview domain", async () => {
+    setMockFailure("messageDomainOverview");
+
+    await expect(fetchMessageDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchMessageDomainOverview()).resolves.toBeDefined();
+  });
+
   it("exposes an injectable failure for the search suggest domain", async () => {
     setMockFailure("searchSuggest");
 
@@ -1897,6 +1911,7 @@ describe("mock error-state fakes", () => {
         ["timelineOverview", () => fetchTimelineOverview(`project:${projectId}`)],
         ["messageFeed", () => fetchMessageFeed()],
         ["messageStats", () => fetchMessageStats()],
+        ["messageDomainOverview", () => fetchMessageDomainOverview()],
         ["userStats", () => fetchUserStats()],
         ["userFeed", () => fetchUserFeed()],
         ["userDomainOverview", () => fetchUserDomainOverview()],

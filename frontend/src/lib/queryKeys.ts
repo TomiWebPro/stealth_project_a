@@ -70,6 +70,7 @@ import type { MembershipStatsOptions } from "./membershipStats";
 import type { MembershipCalendarOptions } from "./membershipCalendar";
 import type { MessageCalendarOptions } from "./messageCalendar";
 import type { MessageFeedOptions } from "./messageFeed";
+import type { MessageDomainOverviewOptions } from "./messageDomainOverview";
 import type { MessageStatsOptions } from "./messageStats";
 import type { MessageOverviewOptions } from "./messageOverview";
 import type { UserOverviewOptions } from "./userOverview";
@@ -333,6 +334,17 @@ export const queryKeys = {
         options.projectId ?? "all",
         options.role ?? "all",
         options.status ?? "all",
+      ] as const,
+  },
+  messageDomainOverview: {
+    overview: (options: MessageDomainOverviewOptions = {}) =>
+      [
+        "message-domain-overview",
+        "overview",
+        options.conversationId ?? "all",
+        options.projectId ?? "all",
+        options.role ?? "all",
+        options.recentLimit ?? "all",
       ] as const,
   },
   conversationOverview: {

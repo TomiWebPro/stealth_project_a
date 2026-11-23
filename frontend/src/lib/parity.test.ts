@@ -372,6 +372,11 @@ import { deriveMessageCalendar, validateMessageCalendarArgs } from "./messageCal
 import type { MessageCalendarOptions } from "./messageCalendar";
 import { deriveMessageFeed, validateMessageFeedArgs } from "./messageFeed";
 import type { MessageFeedOptions } from "./messageFeed";
+import {
+  deriveMessageDomainOverview,
+  validateMessageDomainOverviewArgs,
+} from "./messageDomainOverview";
+import type { MessageDomainOverviewOptions } from "./messageDomainOverview";
 import { deriveMessageStats, validateMessageStatsArgs } from "./messageStats";
 import type { MessageStatsOptions } from "./messageStats";
 import { deriveTagIndex, validateTagArgs } from "./tags";
@@ -2855,6 +2860,52 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     );
   }
 
+  // Authoritative message-domain overview combines the stats-shared whole-scope
+  // totals/zero-filled breakdowns/average/recency with a bounded newest-first
+  // message page, mirroring the literal `/messages/overview` router branch.
+  // Reproduce its 422 validation, specific 404 codes and repository derivation
+  // over the shared seeds so live and mock agree exactly (C560). This literal
+  // path precedes the dynamic /conversations/{id} and /messages branches.
+  if (path === "/messages/overview") {
+    const conversationId = params.get("conversation_id") ?? undefined;
+    const projectId = params.get("project_id") ?? undefined;
+    const roleRaw = params.get("role");
+    const recentLimitRaw = params.get("recent_limit");
+    const options: MessageDomainOverviewOptions = {
+      conversationId,
+      projectId,
+      role: roleRaw === null ? undefined : (roleRaw as MessageDomainOverviewOptions["role"]),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateMessageDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (
+      conversationId &&
+      !CONVERSATIONS.some((conversation) => conversation.id === conversationId)
+    ) {
+      return jsonResponse(
+        { error: { code: "conversation_not_found", message: "conversation not found" } },
+        404,
+      );
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) {
+      return jsonResponse({ error: { code: "project_not_found", message: "project not found" } }, 404);
+    }
+    return deriveMessageDomainOverview(
+      { conversations: CONVERSATIONS, messages: MESSAGES, projects: PROJECTS, now: REFERENCE_NOW },
+      options,
+    );
+  }
+
   // Authoritative message calendar buckets the message-feed projection by UTC
   // creation day; reproduce the router's 422 validation and the feed's specific
   // 404 codes (`conversation_not_found` / `project_not_found`) over the shared
@@ -5188,6 +5239,19 @@ describe("live vs mock transport parity", () => {
       ["getMessageStats by conversation", (api) => api.getMessageStats({ conversationId })],
       ["getMessageStats by role", (api) => api.getMessageStats({ role: "assistant" })],
       ["getMessageStats by status", (api) => api.getMessageStats({ status: "complete" })],
+      ["getMessageDomainOverview", (api) => api.getMessageDomainOverview()],
+      [
+        "getMessageDomainOverview by conversation",
+        (api) => api.getMessageDomainOverview({ conversationId }),
+      ],
+      [
+        "getMessageDomainOverview scoped",
+        (api) => api.getMessageDomainOverview({ projectId: filmId }),
+      ],
+      [
+        "getMessageDomainOverview limited",
+        (api) => api.getMessageDomainOverview({ recentLimit: 2 }),
+      ],
       ["getTagStats", (api) => api.getTagStats()],
       ["getTagStats scoped", (api) => api.getTagStats({ projectId: filmId })],
       ["getTagDomainOverview", (api) => api.getTagDomainOverview()],
@@ -5750,6 +5814,28 @@ describe("live vs mock transport parity", () => {
       status: 404,
       code: "project_not_found",
     });
+    // The message-domain overview agrees across transports for the populated
+    // scope and for an empty (unknown-but-valid) project scope; its whole-scope
+    // signals never depend on the bounded recent page (C560).
+    const seededMessageDomainOverview = await mockApiClient.getMessageDomainOverview();
+    expect(await live.getMessageDomainOverview()).toEqual(seededMessageDomainOverview);
+    expect(seededMessageDomainOverview.counts.total).toBeGreaterThan(0);
+    expect(await live.getMessageDomainOverview({ projectId: emptyId })).toEqual(
+      await mockApiClient.getMessageDomainOverview({ projectId: emptyId }),
+    );
+    expect(
+      await live.getMessageDomainOverview({
+        conversationId,
+        projectId: filmId,
+        role: "assistant",
+      }),
+    ).toEqual(
+      await mockApiClient.getMessageDomainOverview({
+        conversationId,
+        projectId: filmId,
+        role: "assistant",
+      }),
+    );
     // The tag-stats snapshot agrees across transports, including its scoped
     // variant and the 404 for an unknown project (tag-stats follow-up).
     expect(await live.getTagStats()).toEqual(await mockApiClient.getTagStats());
@@ -8094,6 +8180,30 @@ describe("live vs mock transport parity", () => {
       expect(mockMessageStatsErr).toMatchObject({ status: 422, code: "validation_error" });
       expect(liveMessageStatsErr).toMatchObject({ status: 422, code: "validation_error" });
     }
+    // Both reject a malformed message-domain-overview conversation/project id,
+    // an invalid role and an out-of-range recent limit with the same 422 envelope
+    // (C560), then surface the specific 404 codes for unknown scopes.
+    for (const bad of [
+      { conversationId: "not-a-uuid" },
+      { projectId: "not-a-uuid" },
+      { role: "author" as never },
+      { recentLimit: 0 },
+      { recentLimit: 51 },
+    ]) {
+      const [mockOverviewErr, liveOverviewErr] = await Promise.all([
+        mockApiClient.getMessageDomainOverview(bad).catch((cause) => cause),
+        live.getMessageDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockOverviewErr).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveOverviewErr).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    await expect(
+      mockApiClient.getMessageDomainOverview({ conversationId: missingId }),
+    ).rejects.toMatchObject({ status: 404, code: "conversation_not_found" });
+    await expect(live.getMessageDomainOverview({ conversationId: missingId })).rejects.toMatchObject({
+      status: 404,
+      code: "conversation_not_found",
+    });
     // Both reject a malformed tag-overview project id / out-of-range recent
     // limit with the same 422 envelope, and normalize both 404s to undefined.
     for (const bad of [
@@ -8443,6 +8553,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getMessageCalendar).toBe("function");
     expect(typeof typed.getMessageFeed).toBe("function");
     expect(typeof typed.getMessageStats).toBe("function");
+    expect(typeof typed.getMessageDomainOverview).toBe("function");
     expect(typeof typed.getTagOverview).toBe("function");
     expect(typeof typed.getTagStats).toBe("function");
     expect(typeof typed.getAssetImpact).toBe("function");

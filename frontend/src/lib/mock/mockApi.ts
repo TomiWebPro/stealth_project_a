@@ -114,6 +114,11 @@ import { deriveMessageCalendar, validateMessageCalendarArgs } from "../messageCa
 import type { MessageCalendarOptions } from "../messageCalendar";
 import { deriveMessageFeed, validateMessageFeedArgs } from "../messageFeed";
 import type { MessageFeedOptions } from "../messageFeed";
+import {
+  deriveMessageDomainOverview,
+  validateMessageDomainOverviewArgs,
+} from "../messageDomainOverview";
+import type { MessageDomainOverviewOptions } from "../messageDomainOverview";
 import { deriveMessageStats, validateMessageStatsArgs } from "../messageStats";
 import type { MessageStatsOptions } from "../messageStats";
 import {
@@ -488,6 +493,7 @@ import type {
   Message,
   MessageCalendar,
   MessageCreate,
+  MessageDomainOverview,
   MessageFeed,
   MessageOverview,
   MessageStats,
@@ -625,7 +631,7 @@ function delay<T>(value: T): Promise<T> {
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
- * `searchOverview`, `searchDomainOverview`,
+ * `searchOverview`, `searchDomainOverview`, `messageDomainOverview`,
  * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `eventDomainOverview`, `retryStats`, `retryFeed`, `retryCalendar`, `retryDomainOverview`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationDomainOverview`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `capabilityDomainOverview`, `organizationStats`, `organizationDomainOverview`, `userStats`, `userDomainOverview`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationDomainOverview`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
@@ -988,6 +994,28 @@ export async function fetchMessageStats(options?: MessageStatsOptions): Promise<
     options,
   );
   return delay(stats);
+}
+
+/**
+ * Authoritative message-domain overview (C560 follow-up) derived from the same
+ * message/conversation/project seeds as the live `/messages/overview` endpoint.
+ * The whole-scope totals, zero-filled breakdowns, average and recency agree with
+ * `/messages/stats`, while only `recent_messages` is bounded by `recent_limit`
+ * (matching `/messages/feed`). Router-style 422 validation, normalized 404s for
+ * unknown conversation/project scopes and the injectable `"messageDomainOverview"`
+ * failure keep error and empty states at parity.
+ */
+export async function fetchMessageDomainOverview(
+  options?: MessageDomainOverviewOptions,
+): Promise<MessageDomainOverview> {
+  failIfEnabled("messageDomainOverview");
+  validateMessageDomainOverviewArgs(options);
+  return delay(
+    deriveMessageDomainOverview(
+      { conversations: CONVERSATIONS, messages: MESSAGES, projects: PROJECTS, now: REFERENCE_NOW },
+      options,
+    ),
+  );
 }
 
 /**

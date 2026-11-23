@@ -4580,6 +4580,89 @@ describe("createHttpApiClient search-domain overview", () => {
   });
 });
 
+describe("createHttpApiClient message-domain overview", () => {
+  const conversation = "11111111-1111-4111-8111-111111111111";
+  const project = "22222222-2222-4222-8222-222222222222";
+  const overview = {
+    counts: {
+      total: 2,
+      total_conversations: 1,
+      total_projects: 1,
+      total_attachments: 1,
+    },
+    by_role: [
+      { role: "system", count: 0 },
+      { role: "user", count: 1 },
+      { role: "assistant", count: 1 },
+      { role: "tool", count: 0 },
+    ],
+    by_status: [],
+    by_conversation: [],
+    recent_messages: [
+      {
+        message_id: "33333333-3333-4333-8333-333333333333",
+        conversation_id: conversation,
+        conversation_title: "Chat",
+        project_id: project,
+        project_name: "Moonshot",
+        role: "assistant",
+        status: "complete",
+        content_preview: "A reply",
+        attachment_count: 0,
+        operation_id: null,
+        created_at: "2026-01-06T00:00:00Z",
+      },
+    ],
+    newest_message_at: "2026-01-06T00:00:00Z",
+    average_content_length: 8.5,
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /messages/overview with scopes and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/messages/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getMessageDomainOverview({
+        conversationId: conversation,
+        projectId: project,
+        role: "assistant",
+        recentLimit: 2,
+      }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/messages/overview`);
+    expect(url.searchParams.get("conversation_id")).toBe(conversation);
+    expect(url.searchParams.get("project_id")).toBe(project);
+    expect(url.searchParams.get("role")).toBe("assistant");
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/messages/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getMessageDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad recent limit" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getMessageDomainOverview({ recentLimit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad recent limit",
+    });
+  });
+});
+
 describe("createHttpApiClient upload statistics", () => {
   const stats = {
     total_tickets: 4,

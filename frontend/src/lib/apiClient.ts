@@ -62,6 +62,7 @@ import type { MembershipFeed, MembershipFeedOptions } from "./membershipFeed";
 import type { MembershipStatsOptions } from "./membershipStats";
 import type { MessageCalendarOptions } from "./messageCalendar";
 import type { MessageFeedOptions } from "./messageFeed";
+import type { MessageDomainOverviewOptions } from "./messageDomainOverview";
 import type { MessageStatsOptions } from "./messageStats";
 import type { MessageOverviewOptions } from "./messageOverview";
 import type { UserOverviewOptions } from "./userOverview";
@@ -199,6 +200,7 @@ import type {
   Message,
   MessageCalendar,
   MessageCreate,
+  MessageDomainOverview,
   MessageFeed,
   MessageOverview,
   MessageStats,
@@ -777,6 +779,15 @@ export interface ApiClient {
   /** Authoritative message metrics derived by `/messages/stats`, optionally conversation/project/role/status scoped (C333). */
   getMessageStats(options?: MessageStatsOptions): Promise<MessageStats>;
   /**
+   * Compact message-domain dashboard snapshot (whole-scope message totals,
+   * zero-filled role/status/per-conversation breakdowns, average content length,
+   * newest-message recency and a bounded newest-first recent-message page) from
+   * `/messages/overview`, optionally conversation/project/role scoped (C560).
+   */
+  getMessageDomainOverview(
+    options?: MessageDomainOverviewOptions,
+  ): Promise<MessageDomainOverview>;
+  /**
    * Authoritative single-job snapshot (identity, event/retry counts and a
    * bounded newest-event list) from `/jobs/{id}/overview`; unknown jobs resolve
    * to `undefined` (C213).
@@ -1169,6 +1180,7 @@ export const mockApiClient: ApiClient = {
   getMessageFeed: mockApi.fetchMessageFeed,
   getMessageCalendar: mockApi.fetchMessageCalendar,
   getMessageStats: mockApi.fetchMessageStats,
+  getMessageDomainOverview: mockApi.fetchMessageDomainOverview,
   getJobOverview: mockApi.fetchJobOverview,
   getEventOverview: mockApi.fetchEventOverview,
   getProjectAudit: mockApi.fetchProjectAudit,

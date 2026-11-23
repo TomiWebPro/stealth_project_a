@@ -79,6 +79,7 @@ import type { MembershipCalendar, MembershipCalendarOptions } from "../lib/membe
 import type { MessageOverviewOptions } from "../lib/messageOverview";
 import type { MessageCalendarOptions } from "../lib/messageCalendar";
 import type { MessageFeedOptions } from "../lib/messageFeed";
+import type { MessageDomainOverviewOptions } from "../lib/messageDomainOverview";
 import type { MessageStatsOptions } from "../lib/messageStats";
 import type { UserOverviewOptions } from "../lib/userOverview";
 import type { OrganizationStatsOptions } from "../lib/organizationStats";
@@ -198,6 +199,7 @@ import type {
   Message,
   MessageCalendar,
   MessageCreate,
+  MessageDomainOverview,
   MessageFeed,
   MessageOverview,
   MessageStats,
@@ -552,6 +554,17 @@ export function useMessageStats(options?: MessageStatsOptions): UseQueryResult<M
   return useQuery({
     queryKey: queryKeys.messageStats.summary(options),
     queryFn: () => api.getMessageStats(options),
+  });
+}
+
+/** Compact authoritative message-domain dashboard snapshot from `/messages/overview`, optionally conversation/project/role scoped (C560). */
+export function useMessageDomainOverview(
+  options?: MessageDomainOverviewOptions,
+): UseQueryResult<MessageDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.messageDomainOverview.overview(options),
+    queryFn: () => api.getMessageDomainOverview(options),
   });
 }
 
