@@ -11145,3 +11145,30 @@ this file is the execution checklist.
   the canonical asset helper labels/tones and the endpoint's type/status
   literals. Resolves the C591 screens follow-up; no new route was added. Lint
   clean, 4570 tests, build green.
+
+- [x] C593 (backend) Authoritative workspace job board API:
+  `GET /api/v1/workspace/jobs?status=&project_id=&limit=` derives a newest-first
+  page of per-job snapshots from the authoritative `JOBS` store (no second index;
+  each row reuses `/jobs/{id}/overview` so the board cannot drift), with a
+  zero-filled `by_status` breakdown and a whole-scope `total` counted before the
+  bounded `limit` page, deterministic `(created_at, job_id)` ordering and optional
+  `status`/`project_id` scopes (unknown project → shared 404 `project_not_found`,
+  invalid status/limit → shared 422 `validation_error`). `WorkspaceJobBoard`/
+  `WorkspaceJobRow` mirrored in `frontend/src/types/workspaceJobs.ts`, README
+  endpoint list synced, 8 tests × 2 storage backends green (2713 passed, contract
+  parity + route-surface guard clean). Mocks/screens/CI wiring of the board is a
+  follow-up. My owned backend column had no unchecked items (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C593 was added under the
+  Never-empty well.
+  ✅ 2026-11-23 — `dd411d8`
+
+- 2026-11-23 — `dd411d8` — C593 (backend): added authoritative workspace job board
+  `GET /api/v1/workspace/jobs?status=&project_id=&limit=` — newest-first per-job
+  snapshot page derived fresh from the authoritative job store, each row reusing
+  the canonical `/jobs/{id}/overview` identity/lifecycle/counts derivation (no
+  second index), zero-filled `by_status` and whole-scope `total` before the bounded
+  page, deterministic `(created_at, job_id)` ordering, optional status/project
+  scopes with shared 404/422 envelopes and the request-id header.
+  `WorkspaceJobBoard`/`WorkspaceJobRow` mirrored in TS with contract parity and
+  route-surface guards green; README endpoint list synced. Mocks/screens/CI wiring
+  of the board is a follow-up for those agents. Backend pytest 2713 green.
