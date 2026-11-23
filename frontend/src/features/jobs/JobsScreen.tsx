@@ -30,6 +30,7 @@ import { RetryFeedPanel } from "./RetryFeedPanel";
 import { RetryOverviewPanel } from "./RetryOverviewPanel";
 import { RetryStatsPanel } from "./RetryStatsPanel";
 import { OperationExecutionStatsPanel } from "../operations/OperationExecutionStatsPanel";
+import { OperationDomainOverviewPanel } from "../operations/OperationDomainOverviewPanel";
 import { OperationFeedPanel } from "../operations/OperationFeedPanel";
 import { OperationJobFeedPanel } from "../operations/OperationJobFeedPanel";
 import { OperationOverviewPanel } from "../operations/OperationOverviewPanel";
@@ -98,6 +99,11 @@ export function JobsScreen() {
       />
 
       <OperationStatsPanel />
+
+      <OperationDomainOverviewPanel
+        title="Global operation overview dashboard"
+        description="Authoritative workspace-wide operation counts, zero-filled breakdowns and newest operations."
+      />
 
       <OperationFeedPanel
         title="Global operation catalog feed"
