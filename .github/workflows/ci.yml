@@ -14391,6 +14391,203 @@ jobs:
                     and bool(ldovlbadbody.get("error", {}).get("request_id")),
                     ldov_bad_res.text)
 
+          # Authoritative collaboration-domain overview (C529/C531) is the newest
+          # /api/v1 URL the live client calls (getCollaborationDomainOverview):
+          # GET /collaboration/overview?project_id=&recent_limit= combines the
+          # /collaboration/stats whole-scope presence/comment/participant counts
+          # and zero-filled state/project breakdowns with a bounded newest-first
+          # /collaboration/feed page over the same authoritative PRESENCE/COMMENTS
+          # stores (no second index; the three views cannot drift). Re-fetch
+          # /collaboration/stats and /collaboration/feed so the agreement checks
+          # see the same store state as the on-demand presence + comment signals
+          # seeded above. Only `recent_signals` is bounded; counts/breakdowns/
+          # recency stay whole-scope. Probe the full snapshot shape, stats/feed
+          # agreement, the canonical three presence states, the derived on-demand
+          # signals, the deterministic newest-first page, the page-only recent_limit
+          # bound, the project scope, the request-id header and the shared 404/422
+          # envelopes, keeping CI aligned with the exact /api/v1 URLs the
+          # VITE_API_MODE=live client calls as the repo grows.
+          cdov_res = httpx.get(f"{base}/collaboration/overview", timeout=5)
+          cdov_body = cdov_res.json() if cdov_res.status_code == 200 else {}
+          check("collaboration/overview 200 snapshot shape",
+                cdov_res.status_code == 200 and all(
+                    k in cdov_body for k in ("counts", "by_state", "by_project",
+                                             "recent_signals", "newest_presence_at",
+                                             "newest_comment_at", "generated_at")),
+                cdov_res.text)
+          check("collaboration/overview counts shape",
+                cdov_res.status_code == 200
+                and isinstance(cdov_body.get("counts"), dict)
+                and all(isinstance(cdov_body["counts"].get(k), int) for k in (
+                    "total_presence", "total_comments", "total_participants"))
+                and cdov_body["counts"].get("total_presence", 0) >= 1
+                and cdov_body["counts"].get("total_comments", 0) >= 1,
+                cdov_res.text)
+          check("collaboration/overview breakdown shapes",
+                cdov_res.status_code == 200
+                and isinstance(cdov_body.get("by_state"), list)
+                and all(isinstance(s, dict) and all(k in s for k in ("state", "count"))
+                        for s in cdov_body["by_state"])
+                and isinstance(cdov_body.get("by_project"), list)
+                and all(isinstance(p, dict)
+                        and all(k in p for k in ("project_id", "comments", "presence"))
+                        for p in cdov_body["by_project"])
+                and isinstance(cdov_body.get("recent_signals"), list)
+                and all(isinstance(i, dict) and all(k in i for k in (
+                    "signal_id", "signal", "project_id", "project_name", "actor_id",
+                    "state", "body", "asset_id", "occurred_at"))
+                        and i.get("signal") in ("presence", "comment")
+                        for i in cdov_body["recent_signals"]),
+                cdov_res.text)
+          cdov_states = {"online", "away", "offline"}
+          check("collaboration/overview zero-filled states",
+                cdov_res.status_code == 200
+                and {s.get("state") for s in cdov_body["by_state"]} >= cdov_states,
+                cdov_res.text)
+          cdov_stats = httpx.get(f"{base}/collaboration/stats", timeout=5)
+          cdov_stats_body = cdov_stats.json() if cdov_stats.status_code == 200 else {}
+          check("collaboration/overview stats agreement",
+                cdov_stats.status_code == 200
+                and cdov_body.get("counts") == {
+                    "total_presence": cdov_stats_body.get("total_presence"),
+                    "total_comments": cdov_stats_body.get("total_comments"),
+                    "total_participants": cdov_stats_body.get("total_participants")}
+                and cdov_body.get("by_state") == cdov_stats_body.get("by_state")
+                and cdov_body.get("by_project") == cdov_stats_body.get("by_project")
+                and cdov_body.get("newest_presence_at")
+                    == cdov_stats_body.get("newest_presence_at")
+                and cdov_body.get("newest_comment_at")
+                    == cdov_stats_body.get("newest_comment_at"),
+                cdov_res.text + " | " + cdov_stats.text)
+          cdov_full = httpx.get(
+              f"{base}/collaboration/overview", params={"recent_limit": 50}, timeout=5)
+          cdov_full_body = cdov_full.json() if cdov_full.status_code == 200 else {}
+          cdov_feed = httpx.get(f"{base}/collaboration/feed", params={"limit": 200}, timeout=5)
+          cdov_feed_body = cdov_feed.json() if cdov_feed.status_code == 200 else {}
+          cdov_items = cdov_full_body.get("recent_signals", [])
+          check("collaboration/overview feed agreement + shape",
+                cdov_full.status_code == 200 and cdov_feed.status_code == 200
+                and isinstance(cdov_items, list)
+                and len(cdov_items) >= 2
+                and cdov_items == cdov_feed_body.get("items", [])
+                and cdov_feed_body.get("total")
+                    == cdov_full_body.get("counts", {}).get("total_presence", 0)
+                       + cdov_full_body.get("counts", {}).get("total_comments", 0),
+                cdov_full.text + " | " + cdov_feed.text)
+          cdov_presence = next(
+              (i for i in cdov_items
+               if i.get("signal_id") == collabfeed_user_id
+               and i.get("signal") == "presence"), None)
+          check("collaboration/overview derived presence signal",
+                cdov_full.status_code == 200 and cdov_presence is not None
+                and cdov_presence.get("state") == "online"
+                and cdov_presence.get("actor_id") == collabfeed_user_id
+                and cdov_presence.get("project_id") == project_id
+                and cdov_presence.get("body") is None
+                and cdov_presence.get("asset_id") is None
+                and bool(cdov_presence.get("project_name")),
+                cdov_full.text)
+          cdov_comment = next(
+              (i for i in cdov_items
+               if i.get("signal_id") == comment_id
+               and i.get("signal") == "comment"), None)
+          check("collaboration/overview derived comment signal",
+                cdov_full.status_code == 200 and cdov_comment is not None
+                and cdov_comment.get("body") == "ci smoke comment"
+                and cdov_comment.get("project_id") == project_id
+                and cdov_comment.get("state") is None
+                and bool(cdov_comment.get("project_name")),
+                cdov_full.text)
+          cdov_order = [
+              (i.get("occurred_at"), i.get("signal_id"), i.get("signal"), i.get("project_id"))
+              for i in cdov_items]
+          check("collaboration/overview deterministic newest-first order",
+                cdov_full.status_code == 200
+                and cdov_order == sorted(cdov_order, reverse=True),
+                cdov_full.text)
+          check("collaboration/overview whole-scope recency",
+                cdov_full.status_code == 200 and len(cdov_items) >= 1
+                and cdov_full_body.get("newest_presence_at")
+                    == max((i.get("occurred_at") for i in cdov_items
+                            if i.get("signal") == "presence"), default=None)
+                and cdov_full_body.get("newest_comment_at")
+                    == max((i.get("occurred_at") for i in cdov_items
+                            if i.get("signal") == "comment"), default=None),
+                cdov_full.text)
+          check("collaboration/overview request-id header",
+                "x-request-id" in {k.lower() for k in cdov_res.headers},
+                str(dict(cdov_res.headers)))
+          cdov_limited = httpx.get(
+              f"{base}/collaboration/overview", params={"recent_limit": 1}, timeout=5)
+          cdov_limited_body = (cdov_limited.json()
+                               if cdov_limited.status_code == 200 else {})
+          check("collaboration/overview recent_limit bounds page only",
+                cdov_limited.status_code == 200
+                and len(cdov_limited_body.get("recent_signals", [])) <= 1
+                and cdov_limited_body.get("counts") == cdov_body.get("counts")
+                and cdov_limited_body.get("by_state") == cdov_body.get("by_state")
+                and cdov_limited_body.get("by_project") == cdov_body.get("by_project")
+                and cdov_limited_body.get("newest_presence_at")
+                    == cdov_body.get("newest_presence_at")
+                and cdov_limited_body.get("newest_comment_at")
+                    == cdov_body.get("newest_comment_at"),
+                cdov_limited.text)
+          if project_id:
+              cdov_scoped = httpx.get(
+                  f"{base}/collaboration/overview",
+                  params={"project_id": project_id}, timeout=5)
+              cdov_scoped_body = (cdov_scoped.json()
+                                  if cdov_scoped.status_code == 200 else {})
+              cdov_scoped_stats = httpx.get(
+                  f"{base}/collaboration/stats", params={"project_id": project_id}, timeout=5)
+              cdov_scoped_stats_body = (cdov_scoped_stats.json()
+                                        if cdov_scoped_stats.status_code == 200 else {})
+              check("collaboration/overview project scope 200",
+                    cdov_scoped.status_code == 200 and cdov_scoped_stats.status_code == 200
+                    and cdov_scoped_body.get("counts", {}).get("total_presence", 0) >= 1
+                    and cdov_scoped_body.get("counts", {}).get("total_comments", 0) >= 1
+                    and all(i.get("project_id") == project_id
+                            for i in cdov_scoped_body.get("recent_signals", []))
+                    and cdov_scoped_body.get("counts") == {
+                        "total_presence": cdov_scoped_stats_body.get("total_presence"),
+                        "total_comments": cdov_scoped_stats_body.get("total_comments"),
+                        "total_participants": cdov_scoped_stats_body.get("total_participants")}
+                    and cdov_scoped_body.get("by_state")
+                        == cdov_scoped_stats_body.get("by_state")
+                    and cdov_scoped_body.get("by_project")
+                        == cdov_scoped_stats_body.get("by_project"),
+                    cdov_scoped.text + " | " + cdov_scoped_stats.text)
+          else:
+              check("collaboration/overview project scope setup", False,
+                    "could not obtain a project id")
+          cdov_missing = httpx.get(
+              f"{base}/collaboration/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          cdov404body = cdov_missing.json() if cdov_missing.status_code == 404 else {}
+          check("collaboration/overview 404 shared envelope",
+                cdov_missing.status_code == 404
+                and cdov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(cdov404body.get("error", {}).get("request_id")),
+                cdov_missing.text)
+          cdov_bad_id = httpx.get(
+              f"{base}/collaboration/overview", params={"project_id": "not-a-uuid"}, timeout=5)
+          cdovbadbody = cdov_bad_id.json() if cdov_bad_id.status_code == 422 else {}
+          check("collaboration/overview 422 malformed id envelope",
+                cdov_bad_id.status_code == 422
+                and cdovbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(cdovbadbody.get("error", {}).get("request_id")),
+                cdov_bad_id.text)
+          for cdov_bad_limit in (0, 51):
+              cdov_bad_res = httpx.get(
+                  f"{base}/collaboration/overview",
+                  params={"recent_limit": cdov_bad_limit}, timeout=5)
+              cdovlbadbody = cdov_bad_res.json() if cdov_bad_res.status_code == 422 else {}
+              check(f"collaboration/overview 422 invalid recent_limit {cdov_bad_limit} envelope",
+                    cdov_bad_res.status_code == 422
+                    and cdovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(cdovlbadbody.get("error", {}).get("request_id")),
+                    cdov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
