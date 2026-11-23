@@ -10746,7 +10746,7 @@ this file is the execution checklist.
   an injectable `workspaceHealth` failure domain; lint clean/4439 tests/build green.
   Screens rendering + CI live-smoke probe remain follow-ups for those agents.
 
-- [x] C580 (backend) Authoritative workspace command-center overview API:
+- [x] C581 (backend) Authoritative workspace command-center overview API:
   `GET /api/v1/workspace/overview?project_id=&recent_limit=` — a single snapshot
   combining the canonical `/dashboard`, `/workspace/health` and `/activity`
   projections into one call (no second index; the views cannot drift) — whole-scope
@@ -10763,11 +10763,11 @@ this file is the execution checklist.
   endpoint list synced, 9 tests × 2 storage backends green (2665 passed, contract
   parity + route-surface guard clean). Mocks/screens/CI wiring is a follow-up. My
   owned backend column had no unchecked items (only the repo-wide C6 docs pass
-  remains, owned by other agents), so C580 was added under the Never-empty well.
+  remains, owned by other agents), so C581 was added under the Never-empty well.
   ✅ 2026-11-23 — `a8e54fa`
   Mocks/screens/CI wiring of the snapshot are follow-ups for those agents.
 
-- 2026-11-23 — `a8e54fa` — C580 (backend): added the authoritative workspace
+- 2026-11-23 — `a8e54fa` — C581 (backend): added the authoritative workspace
   command-center overview (`GET /workspace/overview`), a new `WorkspaceOverviewRepository`
   reusing the canonical dashboard/health/activity derivations so one call yields
   whole-scope counts, the readiness block and a bounded newest-first activity page
