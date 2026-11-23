@@ -10862,3 +10862,34 @@ this file is the execution checklist.
    domain. Resolves the C581 mocks-transport follow-up; screens rendering and
    CI live-smoke probe remain follow-ups for those agents. Lint clean, 4473
    tests, build green.
+
+- [x] C584 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace command-center overview endpoint from C581/C583
+  (`GET /api/v1/workspace/overview?project_id=&recent_limit=`): reuse the
+  on-demand project and the `/workspace/health` snapshot probed above so the
+  derived shapes can be cross-checked, then probe the full snapshot shape, the
+  counts/health section shapes, health agreement with the standalone endpoint
+  (excluding the generated_at timestamp), the whole-scope counts, the bounded
+  newest-first `recent_activity` page (+ newest-first ordering and the
+  `recent_limit` bound with counts unchanged), the request-id header, the
+  project scope (identity + narrowed counts/activity) and the shared 404
+  `project_not_found` / 422 `validation_error` envelopes (malformed id +
+  invalid limit), keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained, so C584 was added under the Never-empty well; resolves the C583 CI
+  live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server (1744 checks OK, 14 new, dynamically chosen free port) with YAML
+  parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/4473
+  tests/build green and backend pytest (2665) green.
+  ✅ 2026-11-23 — `ef928fa`
+  Screens workspace-overview rendering remains a screens follow-up.
+
+- 2026-11-23 — `ef928fa` — C584 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace command-center
+  overview snapshot (`GET /api/v1/workspace/overview?project_id=&recent_limit=`)
+  from C581/C583 — full snapshot + counts/health shapes, health agreement with
+  `/workspace/health`, whole-scope counts, bounded newest-first recent activity,
+  project scope and shared 404/422 envelopes. Exact embedded script verified
+  against a real ASGI server (1744 checks OK, 14 new, exit 0) with YAML parse +
+  actionlint clean. Resolves the C583 CI live-smoke follow-up; screens rendering
+  remains a screens follow-up.
