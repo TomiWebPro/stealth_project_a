@@ -16234,6 +16234,197 @@ jobs:
                     and bool(mbovlbadbody.get("error", {}).get("request_id")),
                     mbov_bad_res.text)
 
+          # Authoritative timeline-domain overview (C570/C571) is the newest
+          # /api/v1 URL the live client calls (getTimelineDomainOverview):
+          # GET /timeline/overview?project_id=&kind=&recent_limit= combines the
+          # whole-scope /timeline/stats entry/project totals, zero-filled kind/
+          # project breakdowns and newest-entry recency with a bounded newest-
+          # first /timeline page over the same authoritative cross-domain stream
+          # (no second index; stats/feed/overview cannot drift). Reuse the
+          # on-demand project and the entities minted by the probes above so the
+          # snapshot has real counts and a non-empty recent page. Only
+          # `recent_entries` is bounded by `recent_limit` and narrowed by `kind`;
+          # counts, breakdowns and recency stay whole-scope. Probe the full
+          # snapshot shape, stats/feed agreement, newest-first page order, the
+          # page-only limit/kind scopes, the whole-scope project scope, the
+          # request-id header and the shared 404 / 422 envelopes, keeping CI
+          # aligned with the exact /api/v1 URLs the VITE_API_MODE=live client
+          # calls as the repo grows.
+          tdov_res = httpx.get(f"{base}/timeline/overview", timeout=5)
+          tdov_body = tdov_res.json() if tdov_res.status_code == 200 else {}
+          check("timeline/overview 200 snapshot shape",
+                tdov_res.status_code == 200 and all(
+                    k in tdov_body for k in ("counts", "by_kind", "by_project",
+                                             "recent_entries", "newest_entry_at",
+                                             "generated_at")),
+                tdov_res.text)
+          tdov_counts = tdov_body.get("counts", {})
+          check("timeline/overview counts shape + derived values",
+                tdov_res.status_code == 200
+                and isinstance(tdov_counts, dict)
+                and set(tdov_counts) == {"total_entries", "total_projects"}
+                and isinstance(tdov_counts.get("total_entries"), int)
+                and tdov_counts.get("total_entries", 0) >= 1
+                and isinstance(tdov_counts.get("total_projects"), int)
+                and tdov_counts.get("total_projects", 0) >= 1,
+                tdov_res.text)
+          tdov_kinds = {
+              kc.get("kind"): kc.get("count")
+              for kc in tdov_body.get("by_kind", []) if isinstance(kc, dict)}
+          check("timeline/overview by_kind zero-filled + partitions total",
+                tdov_res.status_code == 200
+                and set(tdov_kinds) >= tl_kinds
+                and all(isinstance(c, int) and c >= 0 for c in tdov_kinds.values())
+                and sum(tdov_kinds.values()) == tdov_counts.get("total_entries"),
+                tdov_res.text)
+          check("timeline/overview by_project shape + partitions total",
+                tdov_res.status_code == 200
+                and isinstance(tdov_body.get("by_project"), list)
+                and all(isinstance(pc, dict) and "project_id" in pc
+                        and isinstance(pc.get("entries"), int) and pc.get("entries") >= 0
+                        for pc in tdov_body["by_project"])
+                and tdov_counts.get("total_projects")
+                    == len(tdov_body.get("by_project", []))
+                and sum(pc.get("entries", 0) for pc in tdov_body["by_project"])
+                    == tdov_counts.get("total_entries"),
+                tdov_res.text)
+          tdov_entry_keys = {"kind", "id", "project_id", "occurred_at", "label",
+                             "detail", "tone"}
+          check("timeline/overview recent_entries shapes",
+                tdov_res.status_code == 200
+                and isinstance(tdov_body.get("recent_entries"), list)
+                and len(tdov_body.get("recent_entries", [])) >= 1
+                and all(set(i) == tdov_entry_keys and i.get("kind") in tl_kinds
+                        and bool(i.get("id")) and bool(i.get("occurred_at"))
+                        and isinstance(i.get("label"), str)
+                        and i.get("tone") in tl_tones
+                        for i in tdov_body["recent_entries"]),
+                tdov_res.text)
+          tdov_stats = httpx.get(f"{base}/timeline/stats", timeout=5)
+          tdov_stats_body = (tdov_stats.json()
+                             if tdov_stats.status_code == 200 else {})
+          check("timeline/overview stats agreement",
+                tdov_stats.status_code == 200
+                and tdov_counts == {k: tdov_stats_body.get(k) for k in (
+                    "total_entries", "total_projects")}
+                and tdov_body.get("by_kind") == tdov_stats_body.get("by_kind")
+                and tdov_body.get("by_project") == tdov_stats_body.get("by_project")
+                and tdov_body.get("newest_entry_at")
+                    == tdov_stats_body.get("newest_entry_at"),
+                tdov_res.text + " | " + tdov_stats.text)
+          tdov_full = httpx.get(
+              f"{base}/timeline/overview", params={"recent_limit": 50}, timeout=5)
+          tdov_full_body = (tdov_full.json() if tdov_full.status_code == 200 else {})
+          tdov_feed = httpx.get(
+              f"{base}/timeline", params={"limit": 50}, timeout=5)
+          tdov_feed_body = tdov_feed.json() if tdov_feed.status_code == 200 else {}
+          check("timeline/overview feed agreement + shape",
+                tdov_full.status_code == 200 and tdov_feed.status_code == 200
+                and len(tdov_full_body.get("recent_entries", [])) >= 1
+                and tdov_full_body.get("recent_entries")
+                    == tdov_feed_body.get("items", [])
+                and tdov_feed_body.get("total", 0)
+                    == tdov_full_body.get("counts", {}).get("total_entries"),
+                tdov_full.text + " | " + tdov_feed.text)
+          tdov_times = [(i.get("occurred_at"), i.get("kind"), i.get("id"))
+                        for i in tdov_full_body.get("recent_entries", [])]
+          check("timeline/overview newest-first order",
+                tdov_full.status_code == 200 and len(tdov_times) >= 1
+                and tdov_times == sorted(tdov_times, reverse=True),
+                tdov_full.text)
+          check("timeline/overview request-id header",
+                "x-request-id" in {k.lower() for k in tdov_res.headers},
+                str(dict(tdov_res.headers)))
+          tdov_limited = httpx.get(
+              f"{base}/timeline/overview", params={"recent_limit": 1}, timeout=5)
+          tdov_limited_body = (tdov_limited.json()
+                               if tdov_limited.status_code == 200 else {})
+          check("timeline/overview recent_limit bounds page only",
+                tdov_limited.status_code == 200
+                and len(tdov_limited_body.get("recent_entries", [])) == 1
+                and tdov_limited_body.get("counts") == tdov_body.get("counts")
+                and tdov_limited_body.get("by_kind") == tdov_body.get("by_kind")
+                and tdov_limited_body.get("by_project") == tdov_body.get("by_project")
+                and tdov_limited_body.get("newest_entry_at")
+                    == tdov_body.get("newest_entry_at"),
+                tdov_limited.text)
+          tdov_kind = httpx.get(
+              f"{base}/timeline/overview",
+              params={"kind": "asset", "recent_limit": 50}, timeout=5)
+          tdovk_body = tdov_kind.json() if tdov_kind.status_code == 200 else {}
+          check("timeline/overview kind narrows only page",
+                tdov_kind.status_code == 200
+                and len(tdovk_body.get("recent_entries", [])) >= 1
+                and all(i.get("kind") == "asset"
+                        for i in tdovk_body.get("recent_entries", []))
+                and tdovk_body.get("counts") == tdov_body.get("counts")
+                and tdovk_body.get("by_kind") == tdov_body.get("by_kind")
+                and tdovk_body.get("newest_entry_at")
+                    == tdov_body.get("newest_entry_at"),
+                tdov_kind.text)
+          tdov_kfeed = httpx.get(
+              f"{base}/timeline", params={"kind": "asset", "limit": 50}, timeout=5)
+          tdkfb = tdov_kfeed.json() if tdov_kfeed.status_code == 200 else {}
+          check("timeline/overview kind page matches feed",
+                tdov_kfeed.status_code == 200
+                and tdovk_body.get("recent_entries") == tdkfb.get("items", []),
+                tdov_kfeed.text)
+          if project_id:
+              tdov_scoped = httpx.get(
+                  f"{base}/timeline/overview",
+                  params={"project_id": project_id, "recent_limit": 50}, timeout=5)
+              tdovs_body = tdov_scoped.json() if tdov_scoped.status_code == 200 else {}
+              check("timeline/overview project scope 200",
+                    tdov_scoped.status_code == 200
+                    and tdovs_body.get("counts", {}).get("total_projects") == 1
+                    and all(i.get("project_id") == project_id
+                            for i in tdovs_body.get("recent_entries", []))
+                    and all(pc.get("project_id") == project_id
+                            for pc in tdovs_body.get("by_project", []))
+                    and tdovs_body.get("counts", {}).get("total_entries")
+                        == sum(pc.get("entries", 0)
+                               for pc in tdovs_body.get("by_project", [])),
+                    tdov_scoped.text)
+          else:
+              check("timeline/overview project scope setup", False,
+                    "no project id available")
+          tdov_missing = httpx.get(
+              f"{base}/timeline/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          tdov404 = tdov_missing.json() if tdov_missing.status_code == 404 else {}
+          check("timeline/overview 404 project_not_found envelope",
+                tdov_missing.status_code == 404
+                and tdov404.get("error", {}).get("code") == "project_not_found"
+                and bool(tdov404.get("error", {}).get("request_id")),
+                tdov_missing.text)
+          tdov_bad_project = httpx.get(
+              f"{base}/timeline/overview", params={"project_id": "not-a-uuid"}, timeout=5)
+          tdbpb = tdov_bad_project.json() if tdov_bad_project.status_code == 422 else {}
+          check("timeline/overview 422 malformed project id envelope",
+                tdov_bad_project.status_code == 422
+                and tdbpb.get("error", {}).get("code") == "validation_error"
+                and bool(tdbpb.get("error", {}).get("request_id")),
+                tdov_bad_project.text)
+          tdov_bad_kind = httpx.get(
+              f"{base}/timeline/overview", params={"kind": "mystery"}, timeout=5)
+          tdbkb = tdov_bad_kind.json() if tdov_bad_kind.status_code == 422 else {}
+          check("timeline/overview 422 invalid kind envelope",
+                tdov_bad_kind.status_code == 422
+                and tdbkb.get("error", {}).get("code") == "validation_error"
+                and bool(tdbkb.get("error", {}).get("request_id")),
+                tdov_bad_kind.text)
+          for tdov_bad_limit in (0, 51):
+              tdov_bad_res = httpx.get(
+                  f"{base}/timeline/overview",
+                  params={"recent_limit": tdov_bad_limit}, timeout=5)
+              tdovlbadbody = (tdov_bad_res.json()
+                              if tdov_bad_res.status_code == 422 else {})
+              check(f"timeline/overview 422 invalid recent_limit {tdov_bad_limit} envelope",
+                    tdov_bad_res.status_code == 422
+                    and tdovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(tdovlbadbody.get("error", {}).get("request_id")),
+                    tdov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
