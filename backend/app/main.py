@@ -61,6 +61,7 @@ from .routers import (
     comment_overview,
     dashboard,
     workspace_health,
+    workspace_overview,
     events,
     event_feed,
     event_calendar,
@@ -713,6 +714,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/workspace/health" is a literal readiness snapshot derived from the same
     # authoritative stores as the dashboard; mount it beside that snapshot.
     app.include_router(workspace_health.router, prefix=API_PREFIX)
+    # "/workspace/overview" is a literal command-center snapshot combining the
+    # dashboard/health/activity views (no second index); mount it beside health.
+    app.include_router(workspace_overview.router, prefix=API_PREFIX)
     # "/timeline/stats" is a literal aggregate path; register it beside the
     # timeline feed so the snapshot stays explicit against the stream endpoint.
     app.include_router(timeline_stats.router, prefix=API_PREFIX)

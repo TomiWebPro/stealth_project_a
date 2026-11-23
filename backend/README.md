@@ -79,6 +79,17 @@ All paths are prefixed with `/api/v1`.
   over quota blocks readiness). Optional `project_id` scopes jobs/storage
   (unknown → shared 404 `project_not_found`, malformed → shared 422
   `validation_error`); the request-id header is on every response
+- **Workspace overview:** `GET /workspace/overview?project_id=&recent_limit=` —
+  authoritative command-center snapshot combining the `/dashboard`,
+  `/workspace/health` and `/activity` projections into one call (no second index,
+  the views cannot drift): whole-scope entity counts (projects, live assets,
+  conversations, jobs, comments and enabled extensions), the full readiness
+  block and a bounded newest-first `recent_activity` page. Counts/health always
+  describe the whole requested scope and are never bounded by `recent_limit`;
+  extension trust stays workspace-wide. An optional `project_id` narrows the
+  scoped counts, health and activity (unknown → shared 404 `project_not_found`,
+  malformed id/out-of-range `recent_limit` → shared 422 `validation_error`);
+  the request-id header is on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the

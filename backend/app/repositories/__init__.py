@@ -43,6 +43,7 @@ from .comment_domain_overview import CommentDomainOverviewRepository
 from .comment_overview import CommentOverviewRepository
 from .dashboard import DashboardRepository
 from .workspace_health import WorkspaceHealthRepository
+from .workspace_overview import WorkspaceOverviewRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -290,6 +291,7 @@ class Repositories:
     search_overview: SearchOverviewRepository
     dashboard: DashboardRepository
     workspace_health: WorkspaceHealthRepository
+    workspace_overview: WorkspaceOverviewRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -504,6 +506,9 @@ class Repositories:
             clock=clock,
         )
         activity = ActivityRepository(store, projects, clock=clock)
+        workspace_overview = WorkspaceOverviewRepository(
+            store, projects, workspace_health, activity, clock=clock
+        )
         activity_stats = ActivityStatsRepository(activity, clock=clock)
         activity_calendar = ActivityCalendarRepository(activity, clock=clock)
         activity_domain_overview = ActivityDomainOverviewRepository(
@@ -667,6 +672,7 @@ class Repositories:
             search_overview=search_overview,
             dashboard=dashboard,
             workspace_health=workspace_health,
+            workspace_overview=workspace_overview,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,

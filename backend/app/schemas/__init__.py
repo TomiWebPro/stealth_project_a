@@ -99,6 +99,10 @@ from .workspace_health import (
     StorageHealthSummary,
     WorkspaceHealth,
 )
+from .workspace_overview import (
+    WorkspaceOverview,
+    WorkspaceOverviewCounts,
+)
 from .event_feed import (
     EventFeed,
     EventFeedItem,
@@ -755,6 +759,9 @@ __all__ = [
     "StorageHealthSummary",
     "ExtensionHealthSummary",
     "WorkspaceHealth",
+    # workspace command-center overview
+    "WorkspaceOverview",
+    "WorkspaceOverviewCounts",
     # event feed
     "EventFeed",
     "EventFeedItem",
