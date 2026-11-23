@@ -64,6 +64,7 @@ import { UploadDomainOverviewPanel } from "../uploads/UploadDomainOverviewPanel"
 import { OrganizationStatsPanel } from "../workspaces/OrganizationStatsPanel";
 import { UserFeedPanel } from "../workspaces/UserFeedPanel";
 import { UserStatsPanel } from "../workspaces/UserStatsPanel";
+import { WorkspaceAssetBoardPanel } from "../workspaces/WorkspaceAssetBoardPanel";
 import { WorkspaceHealthPanel } from "../workspaces/WorkspaceHealthPanel";
 import { WorkspaceOverviewPanel } from "../workspaces/WorkspaceOverviewPanel";
 import { WorkspaceProjectBoardPanel } from "../workspaces/WorkspaceProjectBoardPanel";
@@ -208,6 +209,10 @@ export function HomeScreen() {
         <WorkspaceProjectBoardPanel
           title="Workspace project board"
           description="Newest-first projects with authoritative cross-domain counts and readiness signals."
+        />
+        <WorkspaceAssetBoardPanel
+          title="Workspace asset board"
+          description="Newest-first live assets with authoritative overview counts and type/status breakdowns."
         />
         <TimelinePanel
           title="Workspace timeline"

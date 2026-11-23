@@ -31,6 +31,7 @@ import { TagFacetPanel } from "../tags/TagFacetPanel";
 import { TagFeedPanel } from "../tags/TagFeedPanel";
 import { TagOverviewPanel } from "../tags/TagOverviewPanel";
 import { TagStatsPanel } from "../tags/TagStatsPanel";
+import { WorkspaceAssetBoardPanel } from "../workspaces/WorkspaceAssetBoardPanel";
 
 type ViewMode = "grid" | "list";
 
@@ -217,6 +218,12 @@ function AssetsContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project asset stats"
         description="Authoritative inventory metrics scoped to this project."
+      />
+
+      <WorkspaceAssetBoardPanel
+        projectId={projectId}
+        title="Project asset board"
+        description="Newest-first live assets in this project with authoritative overview counts and type/status breakdowns."
       />
 
       <AssetDomainOverviewPanel
