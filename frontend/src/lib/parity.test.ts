@@ -210,6 +210,11 @@ import type { MembershipFeedOptions } from "./membershipFeed";
 import { deriveMembershipStats, validateMembershipStatsArgs } from "./membershipStats";
 import type { MembershipStatsOptions } from "./membershipStats";
 import {
+  deriveMembershipDomainOverview,
+  validateMembershipDomainOverviewArgs,
+} from "./membershipDomainOverview";
+import type { MembershipDomainOverviewOptions } from "./membershipDomainOverview";
+import {
   deriveMembershipCalendar,
   validateMembershipCalendarArgs,
 } from "./membershipCalendar";
@@ -3313,6 +3318,41 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     );
   }
 
+  // Authoritative membership-domain overview combines the same membership stats
+  // and feed projections, mirroring the router's 422 validation so live and mock
+  // agree exactly. An unknown (well-formed) org yields a zero-filled 200, never a
+  // 404. Only `recent_memberships` is bounded by `recent_limit` (C564).
+  if (path === "/memberships/overview") {
+    const org = params.get("org_id") ?? undefined;
+    const role = params.get("role") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: MembershipDomainOverviewOptions = {
+      ...(org !== undefined ? { orgId: org } : {}),
+      ...(role !== undefined ? { role: role as MembershipDomainOverviewOptions["role"] } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateMembershipDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveMembershipDomainOverview(
+      {
+        organizations: ORGANIZATIONS,
+        users: USERS,
+        members: ORGANIZATION_MEMBERS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    );
+  }
+
   // Authoritative membership calendar buckets the same membership feed by UTC
   // day, mirroring the router's 422 validation and repository derivation over the
   // shared seeds so live and mock agree exactly (including unknown-org zero-fill).
@@ -4795,6 +4835,24 @@ describe("live vs mock transport parity", () => {
         "getMembershipStats unknown org",
         (api) => api.getMembershipStats({ orgId: "00000000-0000-4000-8000-000000000000" }),
       ],
+      ["getMembershipDomainOverview", (api) => api.getMembershipDomainOverview()],
+      [
+        "getMembershipDomainOverview scoped",
+        (api) => api.getMembershipDomainOverview({ orgId }),
+      ],
+      [
+        "getMembershipDomainOverview filtered",
+        (api) => api.getMembershipDomainOverview({ role: "owner" }),
+      ],
+      [
+        "getMembershipDomainOverview limited",
+        (api) => api.getMembershipDomainOverview({ recentLimit: 2 }),
+      ],
+      [
+        "getMembershipDomainOverview unknown org",
+        (api) =>
+          api.getMembershipDomainOverview({ orgId: "00000000-0000-4000-8000-000000000000" }),
+      ],
       ["getMembershipCalendar", (api) => api.getMembershipCalendar()],
       ["getMembershipCalendar scoped", (api) => api.getMembershipCalendar({ orgId })],
       [
@@ -5835,6 +5893,20 @@ describe("live vs mock transport parity", () => {
         projectId: filmId,
         role: "assistant",
       }),
+    );
+    // The membership-domain overview agrees across transports for the populated
+    // scope and for an empty (unknown-but-valid) org; its whole-scope signals
+    // never depend on the bounded recent page (C564).
+    const seededMembershipDomainOverview = await mockApiClient.getMembershipDomainOverview();
+    expect(await live.getMembershipDomainOverview()).toEqual(seededMembershipDomainOverview);
+    expect(seededMembershipDomainOverview.counts.total_memberships).toBeGreaterThan(0);
+    expect(await live.getMembershipDomainOverview({ orgId: missingId })).toEqual(
+      await mockApiClient.getMembershipDomainOverview({ orgId: missingId }),
+    );
+    expect(
+      await live.getMembershipDomainOverview({ orgId, role: "owner", recentLimit: 2 }),
+    ).toEqual(
+      await mockApiClient.getMembershipDomainOverview({ orgId, role: "owner", recentLimit: 2 }),
     );
     // The tag-stats snapshot agrees across transports, including its scoped
     // variant and the 404 for an unknown project (tag-stats follow-up).
@@ -8204,6 +8276,25 @@ describe("live vs mock transport parity", () => {
       status: 404,
       code: "conversation_not_found",
     });
+    // Both reject a malformed membership-overview org id, invalid role or
+    // out-of-range recent limit with the same 422 envelope; an unknown-but-valid
+    // org yields a zero-filled snapshot on both transports (never a 404).
+    for (const bad of [
+      { orgId: "not-a-uuid" },
+      { role: "superuser" as never },
+      { recentLimit: 0 },
+      { recentLimit: 51 },
+    ]) {
+      const [mockOverviewErr, liveOverviewErr] = await Promise.all([
+        mockApiClient.getMembershipDomainOverview(bad).catch((cause) => cause),
+        live.getMembershipDomainOverview(bad).catch((cause) => cause),
+      ]);
+      expect(mockOverviewErr).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveOverviewErr).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    expect(await live.getMembershipDomainOverview({ orgId: missingId })).toEqual(
+      await mockApiClient.getMembershipDomainOverview({ orgId: missingId }),
+    );
     // Both reject a malformed tag-overview project id / out-of-range recent
     // limit with the same 422 envelope, and normalize both 404s to undefined.
     for (const bad of [
@@ -8554,6 +8645,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getMessageFeed).toBe("function");
     expect(typeof typed.getMessageStats).toBe("function");
     expect(typeof typed.getMessageDomainOverview).toBe("function");
+    expect(typeof typed.getMembershipDomainOverview).toBe("function");
     expect(typeof typed.getTagOverview).toBe("function");
     expect(typeof typed.getTagStats).toBe("function");
     expect(typeof typed.getAssetImpact).toBe("function");

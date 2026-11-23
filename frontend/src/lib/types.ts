@@ -151,6 +151,8 @@ export type {
   MemberRole,
   MembershipCalendar,
   MembershipCalendarDay,
+  MembershipDomainOverview,
+  MembershipDomainOverviewCounts,
   MembershipFeed,
   MembershipFeedItem,
   MembershipOverview,

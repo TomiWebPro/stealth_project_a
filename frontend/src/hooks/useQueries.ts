@@ -75,6 +75,7 @@ import type { OrganizationOverviewOptions } from "../lib/organizationOverview";
 import type { MembershipOverviewOptions } from "../lib/membershipOverview";
 import type { MembershipFeed, MembershipFeedOptions } from "../lib/membershipFeed";
 import type { MembershipStats, MembershipStatsOptions } from "../lib/membershipStats";
+import type { MembershipDomainOverviewOptions } from "../lib/membershipDomainOverview";
 import type { MembershipCalendar, MembershipCalendarOptions } from "../lib/membershipCalendar";
 import type { MessageOverviewOptions } from "../lib/messageOverview";
 import type { MessageCalendarOptions } from "../lib/messageCalendar";
@@ -216,6 +217,7 @@ import type {
   OrganizationFeed,
   OrganizationOverview,
   OrganizationStats,
+  MembershipDomainOverview,
   MembershipOverview,
   UserCalendar,
   UserDomainOverview,
@@ -969,6 +971,17 @@ export function useMembershipStats(
   return useQuery({
     queryKey: queryKeys.membershipStats.summary(options),
     queryFn: () => api.getMembershipStats(options),
+  });
+}
+
+/** Compact authoritative membership-domain dashboard snapshot from `/memberships/overview`, optionally org/role scoped (C564). */
+export function useMembershipDomainOverview(
+  options?: MembershipDomainOverviewOptions,
+): UseQueryResult<MembershipDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.membershipDomainOverview.overview(options),
+    queryFn: () => api.getMembershipDomainOverview(options),
   });
 }
 

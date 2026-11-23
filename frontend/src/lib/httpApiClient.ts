@@ -136,6 +136,8 @@ import { membershipFeedQueryParams } from "./membershipFeed";
 import type { MembershipFeed, MembershipFeedOptions } from "./membershipFeed";
 import { membershipStatsQueryParams } from "./membershipStats";
 import type { MembershipStatsOptions } from "./membershipStats";
+import { membershipDomainOverviewQueryParams } from "./membershipDomainOverview";
+import type { MembershipDomainOverviewOptions } from "./membershipDomainOverview";
 import { membershipCalendarQueryParams } from "./membershipCalendar";
 import type { MembershipCalendarOptions } from "./membershipCalendar";
 import { userOverviewQueryParams } from "./userOverview";
@@ -328,6 +330,7 @@ import type {
   LineageOverview,
   LineageStats,
   MembershipCalendar,
+  MembershipDomainOverview,
   MembershipOverview,
   MembershipStats,
   Message,
@@ -1059,6 +1062,16 @@ export function createHttpApiClient(
     /** Authoritative membership metrics derived by `/memberships/stats` (C361). */
     getMembershipStats(options?: MembershipStatsOptions): Promise<MembershipStats> {
       return request<MembershipStats>("/memberships/stats", membershipStatsQueryParams(options));
+    },
+
+    /** Compact authoritative membership-domain dashboard snapshot from `/memberships/overview` (C564). */
+    getMembershipDomainOverview(
+      options?: MembershipDomainOverviewOptions,
+    ): Promise<MembershipDomainOverview> {
+      return request<MembershipDomainOverview>(
+        "/memberships/overview",
+        membershipDomainOverviewQueryParams(options),
+      );
     },
 
     /** Authoritative membership calendar derived by `/memberships/calendar` (C439). */

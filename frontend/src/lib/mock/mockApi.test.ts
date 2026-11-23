@@ -174,6 +174,8 @@ import {
   fetchUploadStats,
   fetchMembershipOverview,
   fetchMembershipStats,
+  fetchMembershipFeed,
+  fetchMembershipDomainOverview,
   fetchMembershipCalendar,
   fetchUserOverview,
   fetchCommentDomainOverview,
@@ -5876,6 +5878,76 @@ describe("mock API message-domain overview (C560 follow-up)", () => {
 
     setMockFailure("messageDomainOverview");
     await expect(fetchMessageDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+  });
+});
+
+describe("mock API membership-domain overview (C564 follow-up)", () => {
+  const orgId = ORGANIZATIONS[0]?.id ?? "";
+  const missingId = "00000000-0000-4000-8000-000000000000";
+
+  it("derives a populated snapshot that agrees with the stats and feed views", async () => {
+    const overview = await fetchMembershipDomainOverview();
+    const stats = await fetchMembershipStats();
+    const feed = await fetchMembershipFeed({ limit: 5 });
+
+    expect(overview.counts).toEqual({
+      total_memberships: stats.total_memberships,
+      total_organizations: stats.total_organizations,
+      total_users: stats.total_users,
+      average_memberships_per_user: stats.average_memberships_per_user,
+    });
+    expect(overview.counts.total_memberships).toBeGreaterThan(0);
+    expect(overview.by_role).toEqual(stats.by_role);
+    expect(overview.by_organization).toEqual(stats.by_organization);
+    expect(overview.recent_memberships).toEqual(feed.items);
+    expect((overview.recent_memberships ?? []).length).toBeGreaterThan(0);
+    expect(overview.newest_membership_at).toBe(stats.newest_membership_at);
+    expect(overview.generated_at).toBe(REFERENCE_NOW);
+  });
+
+  it("scopes the whole snapshot to one organization or role", async () => {
+    const byOrg = await fetchMembershipDomainOverview({ orgId });
+    expect(byOrg.counts.total_memberships).toBeGreaterThan(0);
+    expect(byOrg.counts.total_organizations).toBe(1);
+    expect(byOrg.recent_memberships?.every((item) => item.org_id === orgId)).toBe(true);
+
+    const byRole = await fetchMembershipDomainOverview({ role: "owner" });
+    expect(byRole.counts.total_memberships).toBeGreaterThan(0);
+    expect(byRole.recent_memberships?.every((item) => item.role === "owner")).toBe(true);
+  });
+
+  it("zero-fills an unknown org, bounds only the recent page and mirrors validation/failure", async () => {
+    const empty = await fetchMembershipDomainOverview({ orgId: missingId });
+    expect(empty.counts.total_memberships).toBe(0);
+    expect(empty.counts.total_organizations).toBe(0);
+    expect(empty.recent_memberships).toEqual([]);
+    expect(empty.newest_membership_at).toBeNull();
+
+    const whole = await fetchMembershipDomainOverview();
+    const limited = await fetchMembershipDomainOverview({ recentLimit: 1 });
+    expect(limited.counts).toEqual(whole.counts);
+    expect(limited.by_role).toEqual(whole.by_role);
+    expect(limited.by_organization).toEqual(whole.by_organization);
+    expect(limited.newest_membership_at).toBe(whole.newest_membership_at);
+    expect(limited.recent_memberships).toEqual(whole.recent_memberships?.slice(0, 1));
+
+    for (const bad of [
+      { orgId: "not-a-uuid" },
+      { role: "superuser" as never },
+      { recentLimit: 0 },
+      { recentLimit: 51 },
+    ]) {
+      await expect(fetchMembershipDomainOverview(bad)).rejects.toMatchObject({
+        status: 422,
+        code: "validation_error",
+      });
+    }
+
+    setMockFailure("membershipDomainOverview");
+    await expect(fetchMembershipDomainOverview()).rejects.toMatchObject({
       status: 503,
       code: "mock_failure",
     });

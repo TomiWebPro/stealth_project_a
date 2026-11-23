@@ -67,6 +67,7 @@ import type { OrganizationOverviewOptions } from "./organizationOverview";
 import type { MembershipOverviewOptions } from "./membershipOverview";
 import type { MembershipFeedOptions } from "./membershipFeed";
 import type { MembershipStatsOptions } from "./membershipStats";
+import type { MembershipDomainOverviewOptions } from "./membershipDomainOverview";
 import type { MembershipCalendarOptions } from "./membershipCalendar";
 import type { MessageCalendarOptions } from "./messageCalendar";
 import type { MessageFeedOptions } from "./messageFeed";
@@ -580,6 +581,16 @@ export const queryKeys = {
   membershipStats: {
     summary: (options: MembershipStatsOptions = {}) =>
       ["membership-stats", "summary", options.orgId ?? "all", options.role ?? "all"] as const,
+  },
+  membershipDomainOverview: {
+    overview: (options: MembershipDomainOverviewOptions = {}) =>
+      [
+        "membership-domain-overview",
+        "overview",
+        options.orgId ?? "all",
+        options.role ?? "all",
+        options.recentLimit ?? "all",
+      ] as const,
   },
   membershipCalendar: {
     calendar: (options: MembershipCalendarOptions = {}) =>

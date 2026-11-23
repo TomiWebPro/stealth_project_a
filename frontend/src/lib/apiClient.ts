@@ -58,6 +58,7 @@ import type { LineageOverviewOptions } from "./lineageOverview";
 import type { LineageStatsOptions } from "./lineageStats";
 import type { MembershipOverviewOptions } from "./membershipOverview";
 import type { MembershipCalendarOptions } from "./membershipCalendar";
+import type { MembershipDomainOverviewOptions } from "./membershipDomainOverview";
 import type { MembershipFeed, MembershipFeedOptions } from "./membershipFeed";
 import type { MembershipStatsOptions } from "./membershipStats";
 import type { MessageCalendarOptions } from "./messageCalendar";
@@ -195,6 +196,7 @@ import type {
   LineageOverview,
   LineageStats,
   MembershipCalendar,
+  MembershipDomainOverview,
   MembershipOverview,
   MembershipStats,
   Message,
@@ -567,6 +569,15 @@ export interface ApiClient {
   getMembershipFeed(options?: MembershipFeedOptions): Promise<MembershipFeed>;
   /** Authoritative membership metrics derived by `/memberships/stats`, optionally org/role-scoped (C361). */
   getMembershipStats(options?: MembershipStatsOptions): Promise<MembershipStats>;
+  /**
+   * Compact membership-domain dashboard snapshot (whole-scope membership totals,
+   * zero-filled role/per-organization breakdowns, newest-membership recency and a
+   * bounded newest-first recent-membership page) from `/memberships/overview`,
+   * optionally org/role scoped (C564).
+   */
+  getMembershipDomainOverview(
+    options?: MembershipDomainOverviewOptions,
+  ): Promise<MembershipDomainOverview>;
   /**
    * Authoritative membership calendar from `/memberships/calendar`, a newest-first
    * page of active UTC days optionally scoped by org/role (C439). An
@@ -1138,6 +1149,7 @@ export const mockApiClient: ApiClient = {
   getMembershipOverview: mockApi.fetchMembershipOverview,
   getMembershipFeed: mockApi.fetchMembershipFeed,
   getMembershipStats: mockApi.fetchMembershipStats,
+  getMembershipDomainOverview: mockApi.fetchMembershipDomainOverview,
   getMembershipCalendar: mockApi.fetchMembershipCalendar,
   getPipelineStats: mockApi.fetchPipelineStats,
   getPipelineCalendar: mockApi.fetchPipelineCalendar,

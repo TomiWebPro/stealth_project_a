@@ -247,6 +247,11 @@ import type { MembershipFeed, MembershipFeedOptions } from "../membershipFeed";
 import { deriveMembershipStats, validateMembershipStatsArgs } from "../membershipStats";
 import type { MembershipStats, MembershipStatsOptions } from "../membershipStats";
 import {
+  deriveMembershipDomainOverview,
+  validateMembershipDomainOverviewArgs,
+} from "../membershipDomainOverview";
+import type { MembershipDomainOverviewOptions } from "../membershipDomainOverview";
+import {
   deriveMembershipCalendar,
   validateMembershipCalendarArgs,
 } from "../membershipCalendar";
@@ -489,6 +494,7 @@ import type {
   LineageFeed,
   LineageOverview,
   LineageStats,
+  MembershipDomainOverview,
   MembershipOverview,
   Message,
   MessageCalendar,
@@ -637,7 +643,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
- * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipCalendar`, `jobLogs`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
+ * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats` and `timelineOverview`.
  * Always reset with {@link clearMockFailures} afterwards.
  */
@@ -1594,6 +1600,34 @@ export async function fetchMembershipStats(
   return delay(
     deriveMembershipStats(
       { organizations: ORGANIZATIONS, members: ORGANIZATION_MEMBERS, now: REFERENCE_NOW },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative membership-domain overview (C564 follow-up) derived from the same
+ * organization/user/member seeds as the live `/memberships/overview` endpoint.
+ * The whole-scope totals, zero-filled breakdowns and recency agree with
+ * `/memberships/stats`, while only `recent_memberships` is bounded by
+ * `recent_limit` (matching `/memberships/feed`). Router-style 422 validation, an
+ * unknown-but-valid org zero-filling the snapshot (matching both source views)
+ * and the injectable `"membershipDomainOverview"` failure keep error and empty
+ * states at parity.
+ */
+export async function fetchMembershipDomainOverview(
+  options?: MembershipDomainOverviewOptions,
+): Promise<MembershipDomainOverview> {
+  failIfEnabled("membershipDomainOverview");
+  validateMembershipDomainOverviewArgs(options);
+  return delay(
+    deriveMembershipDomainOverview(
+      {
+        organizations: ORGANIZATIONS,
+        users: USERS,
+        members: ORGANIZATION_MEMBERS,
+        now: REFERENCE_NOW,
+      },
       options,
     ),
   );

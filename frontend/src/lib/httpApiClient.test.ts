@@ -4663,6 +4663,81 @@ describe("createHttpApiClient message-domain overview", () => {
   });
 });
 
+describe("createHttpApiClient membership-domain overview", () => {
+  const org = "11111111-1111-4111-8111-111111111111";
+  const overview = {
+    counts: {
+      total_memberships: 3,
+      total_organizations: 2,
+      total_users: 2,
+      average_memberships_per_user: 1.5,
+    },
+    by_role: [
+      { role: "owner", members: 1 },
+      { role: "admin", members: 1 },
+      { role: "member", members: 1 },
+      { role: "viewer", members: 0 },
+    ],
+    by_organization: [
+      { org_id: org, members: 2 },
+      { org_id: "22222222-2222-4222-8222-222222222222", members: 1 },
+    ],
+    recent_memberships: [
+      {
+        org_id: org,
+        org_name: "Studio",
+        org_slug: "studio",
+        user_id: "33333333-3333-4333-8333-333333333333",
+        email: "member@example.com",
+        display_name: "Member",
+        avatar_url: null,
+        role: "owner",
+        joined_at: "2026-01-06T00:00:00Z",
+      },
+    ],
+    newest_membership_at: "2026-01-06T00:00:00Z",
+    generated_at: "2026-03-18T10:30:00.000Z",
+  };
+
+  it("GETs /memberships/overview with scopes and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/memberships/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getMembershipDomainOverview({ orgId: org, role: "owner", recentLimit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/memberships/overview`);
+    expect(url.searchParams.get("org_id")).toBe(org);
+    expect(url.searchParams.get("role")).toBe("owner");
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when unscoped", async () => {
+    const { fetchImpl, calls } = router({ "/memberships/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getMembershipDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Bad recent limit" } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getMembershipDomainOverview({ recentLimit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Bad recent limit",
+    });
+  });
+});
+
 describe("createHttpApiClient upload statistics", () => {
   const stats = {
     total_tickets: 4,

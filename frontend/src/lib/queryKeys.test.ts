@@ -1091,6 +1091,19 @@ describe("queryKeys", () => {
     ).toEqual(["message-domain-overview", "overview", "c1", "p1", "assistant", 2]);
   });
 
+  it("scopes the membership-domain overview key by org, role and recent limit", () => {
+    expect(queryKeys.membershipDomainOverview.overview()).toEqual([
+      "membership-domain-overview",
+      "overview",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.membershipDomainOverview.overview({ orgId: "o1", role: "admin", recentLimit: 2 }),
+    ).toEqual(["membership-domain-overview", "overview", "o1", "admin", 2]);
+  });
+
   it("scopes the upload stats key by project", () => {
     expect(queryKeys.uploadStats.summary()).toEqual(["upload-stats", "summary", "all"]);
     expect(queryKeys.uploadStats.summary({ projectId: "p1" })).toEqual([
