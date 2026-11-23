@@ -23,6 +23,7 @@ from .repositories.auth import AuthRepository
 from .repositories.capability_overview import CapabilityOverviewRepository
 from .repositories.capability_stats import CapabilityStatsRepository
 from .repositories.capability_feed import CapabilityFeedRepository
+from .repositories.capability_domain_overview import CapabilityDomainOverviewRepository
 from .repositories.assets import AssetRepository
 from .repositories.asset_calendar import AssetCalendarRepository
 from .repositories.asset_feed import AssetFeedRepository
@@ -712,6 +713,12 @@ def get_capability_feed_repository(
     return repositories.capability_feed
 
 
+def get_capability_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> CapabilityDomainOverviewRepository:
+    return repositories.capability_domain_overview
+
+
 def get_provider_feed_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> ProviderFeedRepository:
@@ -1126,6 +1133,7 @@ __all__ = [
     "get_capability_overview_repository",
     "get_capability_stats_repository",
     "get_capability_feed_repository",
+    "get_capability_domain_overview_repository",
     "get_collaboration_stats_repository",
     "get_collaboration_feed_repository",
     "get_collaboration_domain_overview_repository",

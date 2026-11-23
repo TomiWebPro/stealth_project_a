@@ -56,6 +56,7 @@ export * from "./providerDomainOverview";
 export * from "./capabilityOverview";
 export * from "./capabilityStats";
 export * from "./capabilityFeed";
+export * from "./capabilityDomainOverview";
 export * from "./orchestration";
 export * from "./orchestrationFeed";
 export * from "./orchestrationCalendar";

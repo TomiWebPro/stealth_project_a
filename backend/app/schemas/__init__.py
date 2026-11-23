@@ -467,6 +467,10 @@ from .capability_feed import (
     CapabilityFeed,
     CapabilityFeedItem,
 )
+from .capability_domain_overview import (
+    CapabilityDomainOverview,
+    CapabilityDomainOverviewCounts,
+)
 from .provider_feed import (
     ProviderFeed,
     ProviderFeedItem,
@@ -852,6 +856,9 @@ __all__ = [
     # capability feed
     "CapabilityFeed",
     "CapabilityFeedItem",
+    # capability domain overview
+    "CapabilityDomainOverview",
+    "CapabilityDomainOverviewCounts",
     # provider feed
     "ProviderFeed",
     "ProviderFeedItem",

@@ -441,6 +441,13 @@ All paths are prefixed with `/api/v1`.
   capability's catalog binding, advertising providers and health coverage) derived
   fresh from the provider store and the versioned catalog, with optional
   location/status filters and shared 422 envelopes;
+  `GET /capabilities/overview?location=&status=&limit=` — authoritative
+  capability-domain dashboard snapshot combining the `/capabilities/stats`
+  whole-scope catalog totals and zero-filled health/location breakdowns with a
+  bounded ascending-operation-id `/capabilities/feed` page from the same catalog
+  and provider store (no second index, views cannot drift); only the page is
+  bounded by `limit`, both filters narrow the whole snapshot identically, and
+  invalid filters/`limit` use the shared 422 envelope;
   `GET /adapters`, `GET /adapters/{id}/health`
 - **Orchestration/collaboration:** `GET|POST /orchestration/plans`,
   `GET|POST /orchestration/runs`, `GET /orchestration/plans/{id}`,

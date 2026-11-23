@@ -43,8 +43,20 @@ class CapabilityStatsRepository(BaseRepository):
         super().__init__(store, clock)
         self.providers = providers
 
-    def stats(self) -> CapabilityStats:
-        """Build a fresh capability-catalog snapshot from authoritative stores."""
+    def stats(
+        self,
+        *,
+        location: str | None = None,
+        status: str | None = None,
+    ) -> CapabilityStats:
+        """Build a fresh capability-catalog snapshot from authoritative stores.
+
+        Optional ``location``/``status`` filters narrow the provider advertisements
+        that contribute to the snapshot, matching ``CapabilityFeedRepository.feed``
+        and ``GET /capabilities`` discovery. Catalog capabilities stay counted even
+        when no provider matches; with no filters (the default, used by
+        ``GET /capabilities/stats``) every advertisement contributes.
+        """
         catalog_versions = {
             spec.id: spec.schema_version for spec in OPERATION_CATALOG.operations
         }
@@ -55,6 +67,10 @@ class CapabilityStatsRepository(BaseRepository):
         location_counts: dict[str, int] = {value: 0 for value in _LOCATIONS}
 
         for provider in self.providers.list():
+            if location is not None and provider.location != location:
+                continue
+            if status is not None and provider.status != status:
+                continue
             for capability in provider.capabilities:
                 operation = capability.operation_id
                 advertised_versions.setdefault(operation, set()).update(
