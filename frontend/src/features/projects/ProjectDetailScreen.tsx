@@ -90,6 +90,7 @@ import { PipelineStatsPanel } from "./PipelineStatsPanel";
 import { ProjectFeedPanel } from "./ProjectFeedPanel";
 import { ProjectOverviewPanel } from "./ProjectOverviewPanel";
 import { SearchCalendarPanel } from "../search/SearchCalendarPanel";
+import { SearchDomainOverviewPanel } from "../search/SearchDomainOverviewPanel";
 import { SearchFeedPanel } from "../search/SearchFeedPanel";
 import { SearchOverviewPanel } from "../search/SearchOverviewPanel";
 import { SearchStatsPanel } from "../search/SearchStatsPanel";
@@ -378,6 +379,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project publish calendar"
         description="Authoritative publication days for this project, shown as a UTC heatmap with per-day composition."
+      />
+      <SearchDomainOverviewPanel
+        projectId={projectId}
+        title="Project search overview"
+        description="Authoritative searchable-document counts, breakdowns and newest documents scoped to this project."
       />
       <SearchFeedPanel
         projectId={projectId}

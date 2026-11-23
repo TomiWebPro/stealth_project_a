@@ -49,6 +49,7 @@ import { MessageFeedPanel } from "../chat/MessageFeedPanel";
 import { MessageStatsPanel } from "../chat/MessageStatsPanel";
 import { ProjectStatsPanel } from "../projects/ProjectStatsPanel";
 import { SearchCalendarPanel } from "../search/SearchCalendarPanel";
+import { SearchDomainOverviewPanel } from "../search/SearchDomainOverviewPanel";
 import { SearchFeedPanel } from "../search/SearchFeedPanel";
 import { SearchOverviewPanel } from "../search/SearchOverviewPanel";
 import { SearchStatsPanel } from "../search/SearchStatsPanel";
@@ -358,6 +359,10 @@ export function HomeScreen() {
         <PublishCalendarPanel
           title="Workspace publish calendar"
           description="Authoritative publication days across every project, shown as a UTC heatmap."
+        />
+        <SearchDomainOverviewPanel
+          title="Workspace search overview"
+          description="Authoritative searchable-document counts, breakdowns and newest documents across every project in the workspace."
         />
         <SearchFeedPanel
           title="Workspace search documents"
