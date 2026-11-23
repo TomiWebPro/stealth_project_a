@@ -260,6 +260,11 @@ import type { UserFeedOptions } from "../userFeed";
 import { deriveUserStats, validateUserStatsArgs } from "../userStats";
 import type { UserStatsOptions } from "../userStats";
 import {
+  deriveUserDomainOverview,
+  validateUserDomainOverviewArgs,
+} from "../userDomainOverview";
+import type { UserDomainOverviewOptions } from "../userDomainOverview";
+import {
   deriveOrchestrationFeed,
   validateOrchestrationFeedArgs,
 } from "../orchestrationFeed";
@@ -479,6 +484,7 @@ import type {
   OperationCatalog,
   OperationDomainOverview,
   OrganizationDomainOverview,
+  UserDomainOverview,
   OperationExecutionStats,
   OperationFeed,
   OperationJobFeed,
@@ -608,7 +614,7 @@ function delay<T>(value: T): Promise<T> {
  * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`,
- * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `eventDomainOverview`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationDomainOverview`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `capabilityDomainOverview`, `organizationStats`, `organizationDomainOverview`, `userStats`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
+ * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `eventDomainOverview`, `retryStats`, `retryFeed`, `retryCalendar`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationDomainOverview`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `capabilityDomainOverview`, `organizationStats`, `organizationDomainOverview`, `userStats`, `userDomainOverview`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
  * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationDomainOverview`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`,
@@ -1353,6 +1359,32 @@ export async function fetchUserFeed(options?: UserFeedOptions): Promise<UserFeed
   validateUserFeedArgs(options);
   return delay(
     deriveUserFeed(USERS, ORGANIZATIONS, ORGANIZATION_MEMBERS, REFERENCE_NOW, options),
+  );
+}
+
+/**
+ * Authoritative user-domain dashboard snapshot (C550 follow-up) derived from the
+ * same user/organization/member seeds as the live `/users/overview` endpoint.
+ * Whole-scope totals, zero-filled role/per-organization breakdowns and recency
+ * agree with `/users/stats`, while only `recent_users` is bounded by
+ * `recent_limit` (matching `/users/feed`). An `org_id` narrows both source views,
+ * an unknown-but-valid org zero-fills memberships, and router-style 422
+ * validation plus the injectable `"userDomainOverview"` failure domain keep
+ * error and empty states at parity with live mode.
+ */
+export async function fetchUserDomainOverview(
+  options?: UserDomainOverviewOptions,
+): Promise<UserDomainOverview> {
+  failIfEnabled("userDomainOverview");
+  validateUserDomainOverviewArgs(options);
+  return delay(
+    deriveUserDomainOverview(
+      USERS,
+      ORGANIZATIONS,
+      ORGANIZATION_MEMBERS,
+      REFERENCE_NOW,
+      options,
+    ),
   );
 }
 

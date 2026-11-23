@@ -68,6 +68,7 @@ import type { OperationFeedOptions } from "../lib/operationFeed";
 import type { OperationJobFeedOptions } from "../lib/operationJobFeed";
 import type { OperationExecutionStatsOptions } from "../lib/operationExecutionStats";
 import type { OrganizationDomainOverviewOptions } from "../lib/organizationDomainOverview";
+import type { UserDomainOverviewOptions } from "../lib/userDomainOverview";
 import type { OrganizationCalendarOptions } from "../lib/organizationCalendar";
 import type { OrganizationFeedOptions } from "../lib/organizationFeed";
 import type { OrganizationOverviewOptions } from "../lib/organizationOverview";
@@ -213,6 +214,7 @@ import type {
   OrganizationStats,
   MembershipOverview,
   UserCalendar,
+  UserDomainOverview,
   UserFeed,
   UserOverview,
   UserStats,
@@ -834,6 +836,20 @@ export function useOrganizationDomainOverview(
   return useQuery({
     queryKey: queryKeys.organizationDomainOverview.overview(options),
     queryFn: () => api.getOrganizationDomainOverview(options),
+  });
+}
+
+/**
+ * Authoritative user/community dashboard snapshot from `/users/overview`,
+ * optionally org-scoped and page-bounded (C550).
+ */
+export function useUserDomainOverview(
+  options?: UserDomainOverviewOptions,
+): UseQueryResult<UserDomainOverview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.userDomainOverview.overview(options),
+    queryFn: () => api.getUserDomainOverview(options),
   });
 }
 

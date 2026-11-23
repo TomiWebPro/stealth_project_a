@@ -569,6 +569,18 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the user-domain overview key by organization and recent page bound", () => {
+    expect(queryKeys.userDomainOverview.overview()).toEqual([
+      "user-domain-overview",
+      "overview",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.userDomainOverview.overview({ orgId: "o1", recentLimit: 5 }),
+    ).toEqual(["user-domain-overview", "overview", "o1", 5]);
+  });
+
   it("scopes the pipeline stats key by project", () => {
     expect(queryKeys.pipelineStats.summary()).toEqual(["pipeline-stats", "summary", "all"]);
     expect(queryKeys.pipelineStats.summary({ projectId: "p1" })).toEqual([

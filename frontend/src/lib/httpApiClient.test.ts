@@ -6412,6 +6412,68 @@ describe("createHttpApiClient capability-domain overview", () => {
   });
 });
 
+describe("createHttpApiClient user-domain overview", () => {
+  const overview = {
+    counts: {
+      total_users: 3,
+      with_avatar: 1,
+      total_memberships: 4,
+      average_memberships_per_user: 1.333,
+    },
+    by_role: [{ role: "owner", members: 2 }],
+    by_organization: [{ org_id: "org-1", members: 3 }],
+    recent_users: [
+      {
+        user_id: "user-1",
+        email: "a@studio.local",
+        display_name: "A",
+        avatar_url: null,
+        membership_count: 1,
+        created_at: "2026-01-06T00:00:00Z",
+      },
+    ],
+    newest_user_at: "2026-01-06T00:00:00Z",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /users/overview with filters and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/users/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getUserDomainOverview({ orgId: "org-1", recentLimit: 2 }),
+    ).resolves.toEqual(overview);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/users/overview`);
+    expect(url.searchParams.get("org_id")).toBe("org-1");
+    expect(url.searchParams.get("recent_limit")).toBe("2");
+  });
+
+  it("omits the query string when no filters or page are supplied", async () => {
+    const { fetchImpl, calls } = router({ "/users/overview": overview });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getUserDomainOverview()).resolves.toEqual(overview);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Invalid organization id." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getUserDomainOverview({ orgId: "not-a-uuid" })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid organization id.",
+    });
+  });
+});
+
 describe("createHttpApiClient operation-domain overview", () => {
   const overview = {
     counts: {

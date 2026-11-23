@@ -107,6 +107,7 @@ import {
   fetchOrganizationDomainOverview,
   fetchOrganizationStats,
   fetchUserCalendar,
+  fetchUserDomainOverview,
   fetchUserFeed,
   fetchUserStats,
   fetchPipelineCalendar,
@@ -729,6 +730,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchOrganizationDomainOverview()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the user-domain overview domain", async () => {
+    setMockFailure("userDomainOverview");
+
+    await expect(fetchUserDomainOverview()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchUserDomainOverview()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the user stats domain", async () => {
@@ -1857,6 +1870,7 @@ describe("mock error-state fakes", () => {
         ["messageStats", () => fetchMessageStats()],
         ["userStats", () => fetchUserStats()],
         ["userFeed", () => fetchUserFeed()],
+        ["userDomainOverview", () => fetchUserDomainOverview()],
         ["userCalendar", () => fetchUserCalendar()],
         ["projectExports", () => fetchProjectExports(projectId)],
         ["assetExports", () => fetchAssetExports(assetId)],

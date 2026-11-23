@@ -226,6 +226,11 @@ import { deriveUserFeed, validateUserFeedArgs } from "./userFeed";
 import type { UserFeedOptions } from "./userFeed";
 import { deriveUserStats, validateUserStatsArgs } from "./userStats";
 import type { UserStatsOptions } from "./userStats";
+import {
+  deriveUserDomainOverview,
+  validateUserDomainOverviewArgs,
+} from "./userDomainOverview";
+import type { UserDomainOverviewOptions } from "./userDomainOverview";
 import type { ImpactOptions } from "./impact";
 import {
   deriveOrchestrationFeed,
@@ -3246,6 +3251,38 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     );
   }
 
+  // Authoritative user-domain overview combines the same stats/feed projections
+  // the live `/users/overview` endpoint reads; mirror the router's 422 validation
+  // (shared org-id validation plus the tighter 1..50 page bound) so both
+  // transports agree. The literal path precedes the nested /users/{id}/overview
+  // branch (which needs an extra path segment and cannot match this).
+  if (path === "/users/overview") {
+    const org = params.get("org_id") ?? undefined;
+    const recentLimitRaw = params.get("recent_limit");
+    const options: UserDomainOverviewOptions = {
+      ...(org ? { orgId: org } : {}),
+      ...(recentLimitRaw !== null ? { recentLimit: Number(recentLimitRaw) } : {}),
+    };
+    try {
+      validateUserDomainOverviewArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveUserDomainOverview(
+      USERS,
+      ORGANIZATIONS,
+      ORGANIZATION_MEMBERS,
+      REFERENCE_NOW,
+      options,
+    );
+  }
+
   // Authoritative user/community stats are derived fresh from the auth store;
   // reproduce the router's 422 validation and the repository derivation over
   // the shared seeds. Only memberships are narrowed by org_id — user identity
@@ -4604,6 +4641,9 @@ describe("live vs mock transport parity", () => {
       ["getUserFeed scoped", (api) => api.getUserFeed({ orgId })],
       ["getUserFeed limited", (api) => api.getUserFeed({ limit: 2 })],
       ["getUserFeed unknown", (api) => api.getUserFeed({ orgId: "00000000-0000-4000-8000-000000000000" })],
+      ["getUserDomainOverview", (api) => api.getUserDomainOverview()],
+      ["getUserDomainOverview scoped", (api) => api.getUserDomainOverview({ orgId })],
+      ["getUserDomainOverview limited", (api) => api.getUserDomainOverview({ recentLimit: 1 })],
       ["getUserCalendar", (api) => api.getUserCalendar()],
       ["getUserCalendar scoped", (api) => api.getUserCalendar({ orgId })],
       ["getUserCalendar limited", (api) => api.getUserCalendar({ limit: 1 })],
@@ -7569,6 +7609,31 @@ describe("live vs mock transport parity", () => {
     expect(mockUserFeedLimit422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveUserFeedLimit422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // The user-domain overview narrows its whole snapshot identically on both
+    // transports and rejects invalid scopes/page bounds with the same 422.
+    const seededUserDomainOverview = await mockApiClient.getUserDomainOverview();
+    expect(await live.getUserDomainOverview()).toEqual(seededUserDomainOverview);
+    expect(seededUserDomainOverview.counts.total_users).toBeGreaterThan(0);
+    expect(seededUserDomainOverview.recent_users?.length).toBeGreaterThan(0);
+    expect(await live.getUserDomainOverview({ orgId, recentLimit: 2 })).toEqual(
+      await mockApiClient.getUserDomainOverview({ orgId, recentLimit: 2 }),
+    );
+    expect(await live.getUserDomainOverview({ orgId: missingId })).toEqual(
+      await mockApiClient.getUserDomainOverview({ orgId: missingId }),
+    );
+    const [mockUserDomain422, liveUserDomain422] = await Promise.all([
+      mockApiClient.getUserDomainOverview({ orgId: "not-a-uuid" }).catch((cause) => cause),
+      live.getUserDomainOverview({ orgId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockUserDomain422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveUserDomain422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockUserDomainLimit422, liveUserDomainLimit422] = await Promise.all([
+      mockApiClient.getUserDomainOverview({ recentLimit: 51 }).catch((cause) => cause),
+      live.getUserDomainOverview({ recentLimit: 51 }).catch((cause) => cause),
+    ]);
+    expect(mockUserDomainLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveUserDomainLimit422).toMatchObject({ status: 422, code: "validation_error" });
+
     // Both zero-fill an empty provider-stats filter and reject invalid filters
     // with the same 422 envelope.
     expect(await live.getProviderStats({ location: "studio" })).toEqual(
@@ -8267,6 +8332,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getOrganizationDomainOverview).toBe("function");
     expect(typeof typed.getUserStats).toBe("function");
     expect(typeof typed.getUserFeed).toBe("function");
+    expect(typeof typed.getUserDomainOverview).toBe("function");
     expect(typeof typed.getUserCalendar).toBe("function");
     expect(typeof typed.getOrganizationOverview).toBe("function");
     expect(typeof typed.getUserOverview).toBe("function");

@@ -67,6 +67,7 @@ import type { MessageOverviewOptions } from "./messageOverview";
 import type { UserOverviewOptions } from "./userOverview";
 import type { OperationDomainOverviewOptions } from "./operationDomainOverview";
 import type { OrganizationDomainOverviewOptions } from "./organizationDomainOverview";
+import type { UserDomainOverviewOptions } from "./userDomainOverview";
 import type { OperationFeedOptions } from "./operationFeed";
 import type { OperationJobFeedOptions } from "./operationJobFeed";
 import type { OperationExecutionStatsOptions } from "./operationExecutionStats";
@@ -268,6 +269,7 @@ import type {
   UploadStats,
   User,
   UserCalendar,
+  UserDomainOverview,
   UserFeed,
   UserOverview,
   UserStats,
@@ -511,6 +513,14 @@ export interface ApiClient {
   getUserStats(options?: UserStatsOptions): Promise<UserStats>;
   /** Newest-first authoritative account feed derived by `/users/feed`, optionally org-scoped/limited (C341). */
   getUserFeed(options?: UserFeedOptions): Promise<UserFeed>;
+  /**
+   * Authoritative user/community dashboard snapshot from `/users/overview`:
+   * stats-shared whole-scope totals/breakdowns plus a bounded deterministic
+   * recent-account page, optionally scoped by org (C550).
+   */
+  getUserDomainOverview(
+    options?: UserDomainOverviewOptions,
+  ): Promise<UserDomainOverview>;
   /**
    * Authoritative user/account calendar from `/users/calendar`, a newest-first
    * page of active UTC days with a zero-filled avatar-coverage breakdown
@@ -1088,6 +1098,7 @@ export const mockApiClient: ApiClient = {
   getOrganizationDomainOverview: mockApi.fetchOrganizationDomainOverview,
   getUserStats: mockApi.fetchUserStats,
   getUserFeed: mockApi.fetchUserFeed,
+  getUserDomainOverview: mockApi.fetchUserDomainOverview,
   getUserCalendar: mockApi.fetchUserCalendar,
   getOrganizationOverview: mockApi.fetchOrganizationOverview,
   getUserOverview: mockApi.fetchUserOverview,

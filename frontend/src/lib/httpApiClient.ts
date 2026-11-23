@@ -146,6 +146,8 @@ import { userFeedQueryParams } from "./userFeed";
 import type { UserFeedOptions } from "./userFeed";
 import { userStatsQueryParams } from "./userStats";
 import type { UserStatsOptions } from "./userStats";
+import { userDomainOverviewQueryParams } from "./userDomainOverview";
+import type { UserDomainOverviewOptions } from "./userDomainOverview";
 import { orchestrationFeedQueryParams } from "./orchestrationFeed";
 import { orchestrationOverviewQueryParams } from "./orchestrationOverview";
 import type { OrchestrationOverviewOptions } from "./orchestrationOverview";
@@ -397,6 +399,7 @@ import type {
   UploadStats,
   User,
   UserCalendar,
+  UserDomainOverview,
   UserFeed,
   UserOverview,
   UserStats,
@@ -951,6 +954,16 @@ export function createHttpApiClient(
     /** Newest-first authoritative account feed derived by `/users/feed` (C341). */
     getUserFeed(options?: UserFeedOptions): Promise<UserFeed> {
       return request<UserFeed>("/users/feed", userFeedQueryParams(options));
+    },
+
+    /** Authoritative user/community dashboard snapshot derived by `/users/overview` (C550). */
+    getUserDomainOverview(
+      options?: UserDomainOverviewOptions,
+    ): Promise<UserDomainOverview> {
+      return request<UserDomainOverview>(
+        "/users/overview",
+        userDomainOverviewQueryParams(options),
+      );
     },
 
     /** Authoritative user/account calendar derived by `/users/calendar` (C462). */

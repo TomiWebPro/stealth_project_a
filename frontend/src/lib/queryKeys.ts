@@ -60,6 +60,7 @@ import type { OperationFeedOptions } from "./operationFeed";
 import type { OperationJobFeedOptions } from "./operationJobFeed";
 import type { OperationExecutionStatsOptions } from "./operationExecutionStats";
 import type { OrganizationDomainOverviewOptions } from "./organizationDomainOverview";
+import type { UserDomainOverviewOptions } from "./userDomainOverview";
 import type { OrganizationCalendarOptions } from "./organizationCalendar";
 import type { OrganizationFeedOptions } from "./organizationFeed";
 import type { OrganizationOverviewOptions } from "./organizationOverview";
@@ -531,6 +532,10 @@ export const queryKeys = {
   userFeed: {
     feed: (options: UserFeedOptions = {}) =>
       ["user-feed", "feed", options.orgId ?? "all", options.limit ?? "all"] as const,
+  },
+  userDomainOverview: {
+    overview: (options: UserDomainOverviewOptions = {}) =>
+      ["user-domain-overview", "overview", options.orgId ?? "all", options.recentLimit ?? "all"] as const,
   },
   userCalendar: {
     days: (options: UserCalendarOptions = {}) =>

@@ -335,6 +335,8 @@ export type {
   UserAvatarCount,
   UserCalendar,
   UserCalendarDay,
+  UserDomainOverview,
+  UserDomainOverviewCounts,
   UserFeed,
   UserFeedItem,
   UserMembership,
