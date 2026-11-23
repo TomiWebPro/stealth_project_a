@@ -97,6 +97,7 @@ import { UploadOverviewPanel } from "../uploads/UploadOverviewPanel";
 import { UploadStatsPanel } from "../uploads/UploadStatsPanel";
 import { UploadDomainOverviewPanel } from "../uploads/UploadDomainOverviewPanel";
 import { CollaborationCalendarPanel } from "../workspaces/CollaborationCalendarPanel";
+import { CollaborationDomainOverviewPanel } from "../workspaces/CollaborationDomainOverviewPanel";
 import { CollaborationFeedPanel } from "../workspaces/CollaborationFeedPanel";
 import { CollaborationOverviewPanel } from "../workspaces/CollaborationOverviewPanel";
 import { CollaborationStatsPanel } from "../workspaces/CollaborationStatsPanel";
@@ -577,6 +578,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project collaboration overview"
         description="Select a presence or comment signal in this project to inspect its authoritative snapshot and newest siblings."
+      />
+      <CollaborationDomainOverviewPanel
+        projectId={projectId}
+        title="Project collaboration dashboard"
+        description="Authoritative presence/comment counts, zero-filled breakdowns and newest signals scoped to this project."
       />
       <OrchestrationStatsPanel
         projectId={projectId}

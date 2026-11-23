@@ -9,6 +9,7 @@ import { ProjectCalendarPanel } from "../projects/ProjectCalendarPanel";
 import { ProjectDomainOverviewPanel } from "../projects/ProjectDomainOverviewPanel";
 import { ProjectStatsPanel } from "../projects/ProjectStatsPanel";
 import { CollaborationCalendarPanel } from "./CollaborationCalendarPanel";
+import { CollaborationDomainOverviewPanel } from "./CollaborationDomainOverviewPanel";
 import { CollaborationFeedPanel } from "./CollaborationFeedPanel";
 import { CollaborationOverviewPanel } from "./CollaborationOverviewPanel";
 import { CollaborationPanel } from "./CollaborationPanel";
@@ -136,6 +137,11 @@ export function WorkspacesScreen() {
       <CollaborationOverviewPanel
         title="Workspace collaboration overview"
         description="Select a presence or comment signal to inspect its authoritative snapshot and newest siblings."
+      />
+
+      <CollaborationDomainOverviewPanel
+        title="Workspace collaboration dashboard"
+        description="Authoritative presence/comment counts, zero-filled breakdowns and the newest collaboration signals across the workspace."
       />
 
       {isPending ? (
