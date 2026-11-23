@@ -10125,3 +10125,30 @@ this file is the execution checklist.
   across all five UI states. Display values live in tested `retryDomainOverviewHelpers`
   bridging the canonical retry stats/feed view models; lint clean, 4247 tests, build green.
   Resolves the C556 screens follow-up.
+
+- [x] C558 (mocks) Wire the authoritative search-domain overview API (C555 follow-up)
+  end to end: expose `getSearchDomainOverview` / `useSearchDomainOverview` atomically
+  across mockApi (seed-derived whole-scope searchable-document total, zero-filled
+  per-kind breakdown and newest-document recency reusing the `/search/stats` derivation,
+  with only `recent_documents` bounded from the `/search/feed` derivation; soft-deleted
+  assets excluded; router-style 422 for a malformed project id / out-of-range recent
+  limit, normalized 404 for an unknown project + injectable `searchDomainOverview`
+  failure), the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /search/overview?project_id=&recent_limit=`), `queryKeys` and `useQueries`, with
+  a shared `lib/searchDomainOverview` derivation/validation helper and populated/empty/
+  error tests; parity guard extended to both transports (shape/scoped/limited/empty/
+  404/422 cases + surface guard). Resolves the C555 mocks-transport follow-up. My owned
+  column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C558 was added under the Never-empty well. Lint clean, 4267 tests, build green.
+  ✅ 2026-11-23 — `29129b6`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `29129b6` — C558 (mocks): wired the authoritative search-domain overview
+  (`GET /api/v1/search/overview?project_id=&recent_limit=`, C555 backend follow-up) end to
+  end across mockApi, the stable ApiClient facade, live httpApiClient, queryKeys and
+  useQueries with a shared `lib/searchDomainOverview` derivation that reuses the
+  search-stats/search-feed projections so stats/feed/overview cannot drift — adding the
+  project scope, a bounded `recent_documents` page, router-style 422 validation, an
+  injectable failure domain and parity coverage on both transports. Lint clean, 4267 tests,
+  build green. Resolves the C555 mocks-transport follow-up; screens rendering and CI
+  live-smoke probe remain follow-ups for those agents.
