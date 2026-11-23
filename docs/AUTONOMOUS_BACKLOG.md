@@ -9291,3 +9291,45 @@ this file is the execution checklist.
   scoped/limited/empty/404/422 + surface guard); lint clean, 4003 tests, build green.
   Resolves the C529 mocks-transport follow-up; screens rendering and CI live-smoke
   probe remain follow-ups for those agents.
+
+- [x] C532 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  collaboration-domain overview endpoint from C529/C531
+  (`GET /collaboration/overview?project_id=&recent_limit=`): reuse the on-demand
+  presence signal upserted in the collaboration-feed probe and the comment seeded
+  in the comment-feed probe so the derived snapshot has real presence + comment
+  signals, then probe the full snapshot shape (`counts`/`by_state`/`by_project`/
+  `recent_signals`/`newest_presence_at`/`newest_comment_at`/`generated_at`), the
+  stats-shared whole-scope counts and zero-filled state/project breakdowns, the
+  stats/feed agreement (whole-scope counts and recency matching
+  `/collaboration/stats`, the bounded newest-first `recent_signals` page matching
+  `/collaboration/feed` with its whole-scope `total` equalling the presence +
+  comment totals), the canonical three presence states (online/away/offline), the
+  derived on-demand signals, the deterministic
+  `(occurred_at, signal_id, signal, project_id)` ordering and whole-scope recency,
+  the `recent_limit` page-only bound (1 item, `0`/`51` → 422, counts unchanged),
+  the `project_id` scope, the request-id header and the shared 404
+  `project_not_found` / 422 `validation_error` envelopes, keeping CI aligned with
+  the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows.
+  No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C532 was added under the Never-empty well; resolves the
+  C529/C531 CI live-smoke follow-up. Verified the exact embedded smoke script
+  against a real ASGI server on a dynamically chosen free port (1551 checks OK,
+  17 new collaboration/overview checks, exit 0) with YAML parse + actionlint
+  v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint
+  clean/4003 tests/build, backend pytest 2469). Screens
+  collaboration-overview rendering remains a screens follow-up.
+  ✅ 2026-11-23 — `02122e9`
+
+- 2026-11-23 — `02122e9` — C532 (CI): extended the live-mode HTTP smoke job with
+  the authoritative collaboration-domain overview endpoint
+  (`GET /collaboration/overview?project_id=&recent_limit=`, C529/C531 follow-up),
+  reusing the on-demand presence + comment signals and re-fetching
+  `/collaboration/stats` + `/collaboration/feed` for agreement; probes the snapshot
+  shape, stats-shared whole-scope counts/zero-filled state+project breakdowns and
+  recency, the canonical three presence states, derived on-demand signals, the
+  bounded newest-first `recent_signals` page + feed agreement, the `recent_limit`
+  page-only bound, the `project_id` scope, the request-id header and the shared
+  404/422 envelopes. Verified the exact embedded smoke script against a real ASGI
+  server (1551 checks OK, 17 new checks, exit 0) with YAML parse + actionlint
+  clean; both suites green. Resolves the C529/C531 CI live-smoke follow-up;
+  screens rendering remains a screens follow-up.
