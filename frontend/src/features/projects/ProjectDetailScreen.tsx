@@ -59,6 +59,7 @@ import { LineageOverviewPanel } from "../lineage/LineageOverviewPanel";
 import { LineageStatsPanel } from "../lineage/LineageStatsPanel";
 import { StoragePanel } from "../storage/StoragePanel";
 import { WorkspaceHealthPanel } from "../workspaces/WorkspaceHealthPanel";
+import { WorkspaceOverviewPanel } from "../workspaces/WorkspaceOverviewPanel";
 import { LineageView } from "../lineage/LineageView";
 import { VersionPanel } from "../assets/VersionPanel";
 import { AssetCalendarPanel } from "../assets/AssetCalendarPanel";
@@ -283,6 +284,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project health"
         description="Authoritative provider, job, storage and extension readiness scoped to this project."
+      />
+      <WorkspaceOverviewPanel
+        projectId={projectId}
+        title="Project command center"
+        description="Authoritative entity counts, readiness and recent activity scoped to this project."
       />
       <ActivityStatsPanel
         projectId={projectId}

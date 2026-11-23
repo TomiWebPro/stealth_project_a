@@ -65,6 +65,7 @@ import { OrganizationStatsPanel } from "../workspaces/OrganizationStatsPanel";
 import { UserFeedPanel } from "../workspaces/UserFeedPanel";
 import { UserStatsPanel } from "../workspaces/UserStatsPanel";
 import { WorkspaceHealthPanel } from "../workspaces/WorkspaceHealthPanel";
+import { WorkspaceOverviewPanel } from "../workspaces/WorkspaceOverviewPanel";
 import { DashboardPanel } from "./DashboardPanel";
 import {
   assetTypeTone,
@@ -198,6 +199,10 @@ export function HomeScreen() {
         <WorkspaceHealthPanel
           title="Workspace health"
           description="Authoritative provider, job, storage and extension readiness derived from the studio stores."
+        />
+        <WorkspaceOverviewPanel
+          title="Workspace command center"
+          description="Authoritative entity counts, readiness and recent activity from a single command-center snapshot."
         />
         <TimelinePanel
           title="Workspace timeline"
