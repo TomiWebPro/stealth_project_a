@@ -10357,3 +10357,33 @@ this file is the execution checklist.
   `messageDomainOverviewHelpers` bridging the canonical message-stats/feed view models;
   rows deep-link via `navigate("chat", { conversationId })`. Lint clean, 4324 tests,
   build green. Resolves the C563 screens follow-up.
+
+- [x] C566 (mocks) Wire the authoritative membership-domain overview API (C564
+  follow-up) end to end: expose `getMembershipDomainOverview` /
+  `useMembershipDomainOverview` atomically across mockApi (seed-derived whole-scope
+  membership/organization/user totals, zero-filled role/per-organization breakdowns
+  and newest-membership recency reusing the `/memberships/stats` derivation, with only
+  `recent_memberships` bounded from the `/memberships/feed` derivation; org/role scopes,
+  router-style 422 for a malformed org id / invalid role / out-of-range recent limit,
+  unknown-but-valid org zero-filling the snapshot + injectable `membershipDomainOverview`
+  failure), the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /memberships/overview?org_id=&role=&recent_limit=`), `queryKeys` and `useQueries`,
+  with a shared `lib/membershipDomainOverview` derivation/validation helper reusing the
+  stats+feed projections so the three views cannot drift; derivation/validation/query-param,
+  mock, failure-injection, live-URL, query-key and parity-guard tests extended to both
+  transports. Resolves the C564 mocks-transport follow-up. My owned column had no unchecked
+  rows (only the repo-wide C6 docs pass remains, owned by other agents), so C566 was added
+  under the Never-empty well. Lint clean, 4346 tests, build green.
+  ✅ 2026-11-23 — `c0b6809`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `c0b6809` — C566 (mocks): wired the authoritative membership-domain
+  overview (`GET /memberships/overview?org_id=&role=&recent_limit=`, C564 backend follow-up)
+  end to end across mockApi, the stable ApiClient facade, live httpApiClient, queryKeys and
+  useQueries with a shared `lib/membershipDomainOverview` derivation that reuses the
+  membership-stats/membership-feed projections over the shared auth seeds so the three views
+  cannot drift — adding the org/role scopes, a bounded `recent_memberships` page, router-style
+  422 validation, unknown-org zero-fill, an injectable `membershipDomainOverview` failure
+  domain and parity coverage on both transports. Lint clean, 4346 tests, build green.
+  Resolves the C564 mocks-transport follow-up; screens rendering and CI live-smoke probe
+  remain follow-ups for those agents.
