@@ -9715,3 +9715,38 @@ this file is the execution checklist.
   actionlint clean; both suites green (frontend lint clean/4114 tests/build,
   backend pytest 2511). Resolves the C543 CI live-smoke follow-up; screens
   rendering remains a screens follow-up.
+
+- [x] C545 (backend) Authoritative capability-domain overview API:
+  `GET /api/v1/capabilities/overview?location=&status=&limit=` derives a compact
+  capability-catalog dashboard from the same authoritative versioned
+  `OPERATION_CATALOG` and provider store `/capabilities/stats` and
+  `/capabilities/feed` read (no second index; views cannot drift) — whole-scope
+  catalog totals and zero-filled provider health/location breakdowns from
+  `CapabilityStatsRepository.stats` combined with a bounded ascending
+  `(operation_id)` `capabilities` page from `CapabilityFeedRepository.feed`;
+  backward-compatible optional `location`/`status` filters on the stats repository
+  narrow both source views identically (catalog capabilities remain when no
+  provider matches), `limit` is page-only (1..50, default 5) with the shared 422
+  envelope, and the literal path is mounted before the nested
+  `/capabilities/{operation_id}/overview` route. `CapabilityDomainOverview`/
+  `CapabilityDomainOverviewCounts` mirrored in
+  `frontend/src/types/capabilityDomainOverview.ts` + exported from the types
+  index, README endpoint list synced, 7 tests × 2 storage backends green (14 new;
+  2525 passed, contract parity + route-surface guard + frontend tsc clean).
+  Mocks transport, screens rendering and CI live-smoke probe are follow-ups. My
+  owned backend column had no unchecked items (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C545 was added under the Never-empty well.
+  ✅ 2026-11-23 — `9a6a6a1`
+
+- 2026-11-23 — `9a6a6a1` — C545 (backend): added authoritative
+  `GET /api/v1/capabilities/overview?location=&status=&limit=`, combining
+  stats-shared catalog totals and zero-filled health/location breakdowns with a
+  bounded ascending-operation-id capability page from the same authoritative
+  catalog/provider stores; added backward-compatible location/status filters to
+  the capability stats repository so both source views narrow identically, plus
+  Pydantic contracts, a TS mirror, full DI/router/README wiring and 7 success/
+  failure tests (stats+feed agreement, empty catalog store, filters, page bound,
+  live derivation, literal route, 422 envelopes) on memory+sqlite. Full suite
+  2525 passed, contract parity + route-surface guard + tsc clean. Mocks
+  transport, screens rendering and CI live-smoke probe are follow-ups for those
+  agents.
