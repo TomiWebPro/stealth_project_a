@@ -14221,6 +14221,176 @@ jobs:
                     and bool(exdovlbadbody.get("error", {}).get("request_id")),
                     exdov_bad_res.text)
 
+          # Authoritative lineage-domain overview (C525/C527) is the newest /api/v1
+          # URL the live client calls (getLineageDomainOverview):
+          # GET /lineage/overview?project_id=&recent_limit= combines the
+          # /lineage/stats whole-scope relationship/linked-asset counts and
+          # zero-filled type/project breakdowns with a bounded newest-first
+          # /lineage/feed page over the same authoritative relationship store (no
+          # second index; the three views cannot drift). Re-fetch /lineage/stats
+          # and /lineage/feed so the agreement checks see the same store state as
+          # the on-demand child relationship seeded in the lineage/feed probe.
+          # Only `recent_relationships` is bounded; counts/breakdowns/recency stay
+          # whole-scope. Probe the full snapshot shape, stats/feed agreement, the
+          # canonical five relationship types, the derived on-demand relationship,
+          # the deterministic newest-first (created_at, id) page, the page-only
+          # recent_limit bound, the project scope, the request-id header and the
+          # shared 404/422 envelopes, keeping CI aligned with the exact /api/v1
+          # URLs the VITE_API_MODE=live client calls as the repo grows.
+          ldov_res = httpx.get(f"{base}/lineage/overview", timeout=5)
+          ldov_body = ldov_res.json() if ldov_res.status_code == 200 else {}
+          check("lineage/overview 200 snapshot shape",
+                ldov_res.status_code == 200 and all(
+                    k in ldov_body for k in ("counts", "by_type", "by_project",
+                                             "recent_relationships",
+                                             "newest_relationship_at", "generated_at")),
+                ldov_res.text)
+          check("lineage/overview counts shape",
+                ldov_res.status_code == 200
+                and isinstance(ldov_body.get("counts"), dict)
+                and all(isinstance(ldov_body["counts"].get(k), int) for k in (
+                    "total_relationships", "total_linked_assets"))
+                and ldov_body["counts"].get("total_relationships", 0) >= 1,
+                ldov_res.text)
+          check("lineage/overview breakdown shapes",
+                ldov_res.status_code == 200
+                and isinstance(ldov_body.get("by_type"), list)
+                and all(isinstance(t, dict) and all(k in t for k in ("type", "count"))
+                        for t in ldov_body["by_type"])
+                and isinstance(ldov_body.get("by_project"), list)
+                and all(isinstance(p, dict)
+                        and all(k in p for k in ("project_id", "relationships"))
+                        for p in ldov_body["by_project"])
+                and isinstance(ldov_body.get("recent_relationships"), list)
+                and all(isinstance(r, dict) and all(k in r for k in (
+                    "id", "from_asset_id", "to_asset_id", "from_asset_name",
+                    "to_asset_name", "project_id", "project_name", "type",
+                    "created_at"))
+                    for r in ldov_body["recent_relationships"]),
+                ldov_res.text)
+          ldov_types = {"derived_from", "variant_of", "uses_input",
+                        "related_to", "duplicate_of"}
+          check("lineage/overview zero-filled types",
+                ldov_res.status_code == 200
+                and {t.get("type") for t in ldov_body["by_type"]} >= ldov_types,
+                ldov_res.text)
+          ldov_stats = httpx.get(f"{base}/lineage/stats", timeout=5)
+          ldov_stats_body = ldov_stats.json() if ldov_stats.status_code == 200 else {}
+          check("lineage/overview stats agreement",
+                ldov_stats.status_code == 200
+                and ldov_body.get("counts") == {
+                    "total_relationships": ldov_stats_body.get("total_relationships"),
+                    "total_linked_assets": ldov_stats_body.get("total_linked_assets")}
+                and ldov_body.get("by_type") == ldov_stats_body.get("by_type")
+                and ldov_body.get("by_project") == ldov_stats_body.get("by_project")
+                and ldov_body.get("newest_relationship_at")
+                    == ldov_stats_body.get("newest_relationship_at"),
+                ldov_res.text + " | " + ldov_stats.text)
+          ldov_full = httpx.get(
+              f"{base}/lineage/overview", params={"recent_limit": 50}, timeout=5)
+          ldov_full_body = ldov_full.json() if ldov_full.status_code == 200 else {}
+          ldov_feed = httpx.get(f"{base}/lineage/feed", timeout=5)
+          ldov_feed_body = ldov_feed.json() if ldov_feed.status_code == 200 else {}
+          ldov_items = ldov_full_body.get("recent_relationships", [])
+          check("lineage/overview feed agreement + shape",
+                ldov_full.status_code == 200 and ldov_feed.status_code == 200
+                and isinstance(ldov_items, list)
+                and len(ldov_items) >= 1
+                and ldov_items == ldov_feed_body.get("items", [])
+                and ldov_full_body.get("counts", {}).get("total_relationships")
+                    == ldov_feed_body.get("total"),
+                ldov_full.text + " | " + ldov_feed.text)
+          ldov_derived = next(
+              (r for r in ldov_items
+               if r.get("from_asset_id") == lineage_child
+               and r.get("to_asset_id") == asset_id),
+              None)
+          check("lineage/overview derived recent relationship",
+                ldov_full.status_code == 200 and ldov_derived is not None
+                and ldov_derived.get("type") == "derived_from"
+                and ldov_derived.get("from_asset_name") == "CI smoke lineage child"
+                and ldov_derived.get("to_asset_name") == "CI smoke impact root"
+                and ldov_derived.get("project_id") == project_id
+                and bool(ldov_derived.get("project_name")),
+                ldov_full.text)
+          ldov_order = [(r.get("created_at"), r.get("id")) for r in ldov_items]
+          check("lineage/overview deterministic (created_at, id) order",
+                ldov_full.status_code == 200
+                and ldov_order == sorted(ldov_order, reverse=True),
+                ldov_full.text)
+          check("lineage/overview whole-scope newest-relationship recency",
+                ldov_full.status_code == 200 and len(ldov_items) >= 1
+                and ldov_full_body.get("newest_relationship_at")
+                    == max(r.get("created_at") for r in ldov_items),
+                ldov_full.text)
+          check("lineage/overview request-id header",
+                "x-request-id" in {k.lower() for k in ldov_res.headers},
+                str(dict(ldov_res.headers)))
+          ldov_limited = httpx.get(
+              f"{base}/lineage/overview", params={"recent_limit": 1}, timeout=5)
+          ldov_limited_body = (ldov_limited.json()
+                               if ldov_limited.status_code == 200 else {})
+          check("lineage/overview recent_limit bounds page only",
+                ldov_limited.status_code == 200
+                and len(ldov_limited_body.get("recent_relationships", [])) <= 1
+                and ldov_limited_body.get("counts") == ldov_body.get("counts")
+                and ldov_limited_body.get("by_type") == ldov_body.get("by_type")
+                and ldov_limited_body.get("by_project") == ldov_body.get("by_project")
+                and ldov_limited_body.get("newest_relationship_at")
+                    == ldov_body.get("newest_relationship_at"),
+                ldov_limited.text)
+          if project_id:
+              ldov_scoped = httpx.get(
+                  f"{base}/lineage/overview", params={"project_id": project_id}, timeout=5)
+              ldov_scoped_body = (ldov_scoped.json()
+                                  if ldov_scoped.status_code == 200 else {})
+              ldov_scoped_stats = httpx.get(
+                  f"{base}/lineage/stats", params={"project_id": project_id}, timeout=5)
+              ldov_scoped_stats_body = (ldov_scoped_stats.json()
+                                        if ldov_scoped_stats.status_code == 200 else {})
+              check("lineage/overview project scope 200",
+                    ldov_scoped.status_code == 200 and ldov_scoped_stats.status_code == 200
+                    and ldov_scoped_body.get("counts", {}).get("total_relationships", 0) >= 1
+                    and all(r.get("project_id") == project_id
+                            for r in ldov_scoped_body.get("recent_relationships", []))
+                    and ldov_scoped_body.get("counts", {}).get("total_relationships")
+                        == ldov_scoped_stats_body.get("total_relationships")
+                    and ldov_scoped_body.get("by_type")
+                        == ldov_scoped_stats_body.get("by_type")
+                    and ldov_scoped_body.get("by_project")
+                        == ldov_scoped_stats_body.get("by_project"),
+                    ldov_scoped.text + " | " + ldov_scoped_stats.text)
+          else:
+              check("lineage/overview project scope setup", False,
+                    "could not obtain a project id")
+          ldov_missing = httpx.get(
+              f"{base}/lineage/overview",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          ldov404body = ldov_missing.json() if ldov_missing.status_code == 404 else {}
+          check("lineage/overview 404 shared envelope",
+                ldov_missing.status_code == 404
+                and ldov404body.get("error", {}).get("code") == "project_not_found"
+                and bool(ldov404body.get("error", {}).get("request_id")),
+                ldov_missing.text)
+          ldov_bad_id = httpx.get(
+              f"{base}/lineage/overview", params={"project_id": "not-a-uuid"}, timeout=5)
+          ldovbadbody = ldov_bad_id.json() if ldov_bad_id.status_code == 422 else {}
+          check("lineage/overview 422 malformed id envelope",
+                ldov_bad_id.status_code == 422
+                and ldovbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(ldovbadbody.get("error", {}).get("request_id")),
+                ldov_bad_id.text)
+          for ldov_bad_limit in (0, 51):
+              ldov_bad_res = httpx.get(
+                  f"{base}/lineage/overview",
+                  params={"recent_limit": ldov_bad_limit}, timeout=5)
+              ldovlbadbody = ldov_bad_res.json() if ldov_bad_res.status_code == 422 else {}
+              check(f"lineage/overview 422 invalid recent_limit {ldov_bad_limit} envelope",
+                    ldov_bad_res.status_code == 422
+                    and ldovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(ldovlbadbody.get("error", {}).get("request_id")),
+                    ldov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
