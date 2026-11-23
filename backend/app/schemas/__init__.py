@@ -92,6 +92,13 @@ from .dashboard import (
     DashboardCounts,
     DashboardSummary,
 )
+from .workspace_health import (
+    ExtensionHealthSummary,
+    JobHealthSummary,
+    ProviderHealthSummary,
+    StorageHealthSummary,
+    WorkspaceHealth,
+)
 from .event_feed import (
     EventFeed,
     EventFeedItem,
@@ -742,6 +749,12 @@ __all__ = [
     # dashboard
     "DashboardCounts",
     "DashboardSummary",
+    # workspace operational health
+    "ProviderHealthSummary",
+    "JobHealthSummary",
+    "StorageHealthSummary",
+    "ExtensionHealthSummary",
+    "WorkspaceHealth",
     # event feed
     "EventFeed",
     "EventFeedItem",

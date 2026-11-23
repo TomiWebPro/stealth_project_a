@@ -150,3 +150,4 @@ export * from "./timelineStats";
 export * from "./timelineDomainOverview";
 export * from "./timelineOverview";
 export * from "./timelineCalendar";
+export * from "./workspaceHealth";

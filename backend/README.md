@@ -71,6 +71,14 @@ All paths are prefixed with `/api/v1`.
 - **Dashboard:** `GET /dashboard?recent_limit=` — authoritative workspace snapshot
   (entity counts, zero-filled job-status/asset-type breakdowns and the newest
   jobs/assets) derived from the stores; deleted assets are excluded
+- **Workspace health:** `GET /workspace/health?project_id=` — authoritative
+  readiness snapshot deriving provider-fleet availability, active/failed job
+  counts, storage usage versus the configured quota (live assets only) and
+  extension trust flags fresh from the same stores as the dashboard; a sorted
+  canonical `issues` list and a `ready` gate (no available provider or storage
+  over quota blocks readiness). Optional `project_id` scopes jobs/storage
+  (unknown → shared 404 `project_not_found`, malformed → shared 422
+  `validation_error`); the request-id header is on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the
