@@ -9208,3 +9208,37 @@ this file is the execution checklist.
   suites green (frontend lint clean/3966 tests/build, backend pytest 2457).
   Resolves the C527 CI live-smoke follow-up; screens rendering remains a screens
   follow-up.
+
+- [x] C529 (backend) Authoritative collaboration-domain overview API:
+  `GET /api/v1/collaboration/overview?project_id=&recent_limit=` derives a compact
+  collaboration-domain dashboard snapshot from the same authoritative `PRESENCE`/
+  `COMMENTS` stores the `/collaboration/feed` and `/collaboration/stats` read (no
+  second index) — whole-scope presence/comment/participant counts and zero-filled
+  `by_state`/`by_project` breakdowns plus whole-scope newest-presence/newest-comment
+  recency from `CollaborationStatsRepository.stats`, and a bounded newest-first
+  `recent_signals` page reusing the canonical `CollaborationFeedItem` feed shape;
+  counts/breakdowns/recency are never bounded by the page. Optional `project_id`
+  scope uses the shared 404 `project_not_found` envelope, malformed id / invalid
+  `recent_limit` the shared 422 `validation_error` envelope, with request-id on all
+  paths. `CollaborationDomainOverview`/`CollaborationDomainOverviewCounts` mirrored
+  in `frontend/src/types/collaborationDomainOverview.ts` + exported from the types
+  index, README endpoint list synced, 6 tests × 2 storage backends green (12 new;
+  2469 passed, contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the snapshot is a follow-up for those agents. My owned backend column
+  had no unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C529 was added under the Never-empty well.
+  ✅ 2026-11-23 — `8514134`
+
+- 2026-11-23 — `8514134` — C529 (backend): added authoritative
+  `GET /api/v1/collaboration/overview?project_id=&recent_limit=` — a collaboration
+  dashboard combining `/collaboration/stats` whole-scope presence/comment/participant
+  counts, zero-filled presence-state/per-project breakdowns and both recency signals
+  with a bounded newest-first `recent_signals` page from `/collaboration/feed`, all
+  from the same authoritative presence/comment stores (no second index, views cannot
+  drift); only the recent page is bounded, project scope uses shared 404
+  `project_not_found` / 422 `validation_error` envelopes with request-id. Contracts
+  mirrored in `frontend/src/types/collaborationDomainOverview.ts` + types index,
+  README synced; 12 new tests green on memory+sqlite (2469 passed, contract parity +
+  route-surface guard + tsc clean). Mocks transport, screens rendering and CI
+  live-smoke probe are follow-ups. My owned backend column had no unchecked items,
+  so C529 was added under the Never-empty well.
