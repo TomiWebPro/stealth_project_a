@@ -585,6 +585,13 @@ All paths are prefixed with `/api/v1`.
   `GET /extensions/stats?type=&status=` — authoritative registry/installation
   metrics (zero-filled type/status breakdowns, trust flags, permission/capability
   coverage) derived from the extension stores, with optional type/status filters
+  `GET /extensions/overview?type=&status=&limit=` — authoritative extension-domain
+  snapshot combining the whole-scope `/extensions/stats` counts and zero-filled
+  type/status/permission breakdowns with a bounded deterministic `/extensions/feed`
+  page from the same extension stores (no second index, views cannot drift); only
+  the extensions page is bounded by `limit`, both filters narrow the whole snapshot,
+  shared 422 envelope for invalid filters/limit, literal path registered before
+  `/extensions/{extension_id}`
   `GET /extensions/{id}/overview` — authoritative single-extension snapshot
   (manifest identity, lifecycle/trust state and a sorted deduplicated declared
   permission/capability/provider/UI/dependency scope with counts agreeing with the

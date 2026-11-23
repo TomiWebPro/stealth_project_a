@@ -59,6 +59,7 @@ from .repositories.extension_calendar import ExtensionCalendarRepository
 from .repositories.extension_feed import ExtensionFeedRepository
 from .repositories.extension_overview import ExtensionOverviewRepository
 from .repositories.extension_stats import ExtensionStatsRepository
+from .repositories.extension_domain_overview import ExtensionDomainOverviewRepository
 from .repositories.impact import ImpactRepository
 from .repositories.lineage_feed import LineageFeedRepository
 from .repositories.lineage_stats import LineageStatsRepository
@@ -898,6 +899,12 @@ def get_extension_stats_repository(
     return repositories.extension_stats
 
 
+def get_extension_domain_overview_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> ExtensionDomainOverviewRepository:
+    return repositories.extension_domain_overview
+
+
 def get_search_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> SearchRepository:
@@ -1113,6 +1120,7 @@ __all__ = [
     "get_extension_feed_repository",
     "get_extension_overview_repository",
     "get_extension_stats_repository",
+    "get_extension_domain_overview_repository",
     "get_impact_repository",
     "get_current_org_id",
     "get_export_service",

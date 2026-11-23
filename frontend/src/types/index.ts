@@ -90,6 +90,7 @@ export * from "./extensionCalendar";
 export * from "./extensionFeed";
 export * from "./extensionOverview";
 export * from "./extensionStats";
+export * from "./extensionDomainOverview";
 export * from "./operationStats";
 export * from "./organizationFeed";
 export * from "./organizationCalendar";

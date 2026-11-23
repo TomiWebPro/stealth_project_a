@@ -49,6 +49,7 @@ from .extension_calendar import ExtensionCalendarRepository
 from .extension_feed import ExtensionFeedRepository
 from .extension_overview import ExtensionOverviewRepository
 from .extension_stats import ExtensionStatsRepository
+from .extension_domain_overview import ExtensionDomainOverviewRepository
 from .impact import ImpactRepository
 from .lineage_feed import LineageFeedRepository
 from .lineage_stats import LineageStatsRepository
@@ -254,6 +255,7 @@ class Repositories:
     extension_feed: ExtensionFeedRepository
     extension_overview: ExtensionOverviewRepository
     extension_stats: ExtensionStatsRepository
+    extension_domain_overview: ExtensionDomainOverviewRepository
     audit: AuditRepository
     search: SearchRepository
     search_feed: SearchFeedRepository
@@ -423,6 +425,9 @@ class Repositories:
         extension_calendar = ExtensionCalendarRepository(extension_feed, clock=clock)
         extension_overview = ExtensionOverviewRepository(store, extensions, clock=clock)
         extension_stats = ExtensionStatsRepository(store, clock=clock)
+        extension_domain_overview = ExtensionDomainOverviewRepository(
+            extension_stats, extension_feed, clock=clock
+        )
         audit = AuditRepository(store, projects, assets, jobs, clock=clock)
         search = SearchRepository(store, clock=clock)
         search_feed = SearchFeedRepository(store, projects, clock=clock)
@@ -570,6 +575,7 @@ class Repositories:
             extension_feed=extension_feed,
             extension_overview=extension_overview,
             extension_stats=extension_stats,
+            extension_domain_overview=extension_domain_overview,
             audit=audit,
             search=search,
             search_feed=search_feed,

@@ -127,6 +127,10 @@ from .extension_stats import (
     ExtensionStatusCount,
     ExtensionTypeCount,
 )
+from .extension_domain_overview import (
+    ExtensionDomainOverview,
+    ExtensionDomainOverviewCounts,
+)
 from .impact import (
     AssetImpact,
     ImpactNode,
@@ -712,6 +716,9 @@ __all__ = [
     "ExtensionStats",
     "ExtensionStatusCount",
     "ExtensionTypeCount",
+    # extension domain overview
+    "ExtensionDomainOverview",
+    "ExtensionDomainOverviewCounts",
     # impact
     "AssetImpact",
     "ImpactNode",

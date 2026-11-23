@@ -67,6 +67,7 @@ from .routers import (
     extension_feed,
     extension_overview,
     extension_stats,
+    extension_domain_overview,
     extensions,
     health,
     impact,
@@ -601,6 +602,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(extension_calendar.router, prefix=API_PREFIX)
     app.include_router(extension_feed.router, prefix=API_PREFIX)
     app.include_router(extension_stats.router, prefix=API_PREFIX)
+    # "/extensions/overview" is a literal dashboard snapshot; register it before
+    # "/extensions/{extension_id}" so "overview" is never parsed as an extension
+    # id. It reuses the authoritative stats/feed derivations, so all three views
+    # cannot drift.
+    app.include_router(extension_domain_overview.router, prefix=API_PREFIX)
     # "/extensions/{extension_id}/overview" is a nested single-extension view;
     # mount it beside the extension routers and before extensions so its literal
     # suffix stays explicit.
