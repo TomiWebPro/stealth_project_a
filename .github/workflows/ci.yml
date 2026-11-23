@@ -14763,6 +14763,172 @@ jobs:
                     and bool(edovlbadbody.get("error", {}).get("request_id")),
                     edov_bad_res.text)
 
+          # Authoritative operation-domain overview (C537/C539) is the newest
+          # /api/v1 URL the live client calls (getOperationDomainOverview):
+          # GET /operations/overview?streaming=&provider_id=&limit= combines the
+          # /operations/stats whole-scope totals + deterministic asset-type
+          # breakdowns with a bounded ascending (title, operation_id)
+          # /operations/feed page over the same authoritative catalog (no second
+          # index; stats/feed/overview cannot drift). Only `operations` is bounded
+          # by `limit`; counts/breakdowns stay whole-scope and both filters narrow
+          # the entire snapshot. Probe the full snapshot shape, stats/feed
+          # agreement, count invariants, ascending page order, the page-only limit
+          # bound, both filters (incl. unknown provider zero-filled), the request-id
+          # header and the shared 422 envelopes, keeping CI aligned with the exact
+          # /api/v1 URLs the VITE_API_MODE=live client calls as the repo grows.
+          odov_res = httpx.get(f"{base}/operations/overview", timeout=5)
+          odov_body = odov_res.json() if odov_res.status_code == 200 else {}
+          check("operations/overview 200 snapshot shape",
+                odov_res.status_code == 200 and all(
+                    k in odov_body for k in ("counts", "by_output_type", "by_input_type",
+                                             "operations", "generated_at")),
+                odov_res.text)
+          check("operations/overview counts shape",
+                odov_res.status_code == 200
+                and isinstance(odov_body.get("counts"), dict)
+                and all(isinstance(odov_body["counts"].get(k), int) for k in (
+                    "total", "streaming", "with_provider", "without_provider",
+                    "total_settings", "unique_output_types")),
+                odov_res.text)
+          check("operations/overview breakdown + page shapes",
+                odov_res.status_code == 200
+                and isinstance(odov_body.get("by_output_type"), list)
+                and all(isinstance(t, dict) and all(k in t for k in ("asset_type", "operations"))
+                        for t in odov_body["by_output_type"])
+                and isinstance(odov_body.get("by_input_type"), list)
+                and all(isinstance(t, dict) and all(k in t for k in ("asset_type", "operations"))
+                        for t in odov_body["by_input_type"])
+                and isinstance(odov_body.get("operations"), list)
+                and all(all(k in item for k in (
+                    "operation_id", "title", "schema_version", "input_types", "output_types",
+                    "settings_count", "streaming", "provider_ids", "provider_count"))
+                    and isinstance(item.get("operation_id"), str) and item["operation_id"]
+                    and isinstance(item.get("title"), str) and item["title"]
+                    and isinstance(item.get("schema_version"), str)
+                    and isinstance(item.get("input_types"), list)
+                    and isinstance(item.get("output_types"), list)
+                    and isinstance(item.get("settings_count"), int)
+                    and isinstance(item.get("streaming"), bool)
+                    and isinstance(item.get("provider_ids"), list)
+                    and item["provider_ids"] == sorted(set(item["provider_ids"]))
+                    and isinstance(item.get("provider_count"), int)
+                    and item["provider_count"] == len(item["provider_ids"])
+                    for item in odov_body["operations"]),
+                odov_res.text)
+          check("operations/overview count invariants",
+                odov_res.status_code == 200
+                and odov_body["counts"]["total"] >= 1
+                and odov_body["counts"]["with_provider"]
+                    + odov_body["counts"]["without_provider"] == odov_body["counts"]["total"]
+                and odov_body["counts"]["streaming"] <= odov_body["counts"]["total"]
+                and odov_body["counts"]["unique_output_types"]
+                    == len(odov_body["by_output_type"]),
+                odov_res.text)
+          odov_stats = httpx.get(f"{base}/operations/stats", timeout=5)
+          odov_stats_body = odov_stats.json() if odov_stats.status_code == 200 else {}
+          check("operations/overview stats agreement",
+                odov_stats.status_code == 200
+                and odov_body.get("counts") == {
+                    "total": odov_stats_body.get("total"),
+                    "streaming": odov_stats_body.get("streaming"),
+                    "with_provider": odov_stats_body.get("with_provider"),
+                    "without_provider": odov_stats_body.get("without_provider"),
+                    "total_settings": odov_stats_body.get("total_settings"),
+                    "unique_output_types": odov_stats_body.get("unique_output_types")}
+                and odov_body.get("by_output_type") == odov_stats_body.get("by_output_type")
+                and odov_body.get("by_input_type") == odov_stats_body.get("by_input_type"),
+                odov_res.text + " | " + odov_stats.text)
+          odov_full = httpx.get(f"{base}/operations/overview", params={"limit": 50}, timeout=5)
+          odov_full_body = odov_full.json() if odov_full.status_code == 200 else {}
+          odov_feed = httpx.get(f"{base}/operations/feed", params={"limit": 50}, timeout=5)
+          odov_feed_body = odov_feed.json() if odov_feed.status_code == 200 else {}
+          check("operations/overview feed agreement + shape",
+                odov_full.status_code == 200 and odov_feed.status_code == 200
+                and isinstance(odov_full_body.get("operations"), list)
+                and len(odov_full_body.get("operations", [])) >= 1
+                and odov_full_body.get("operations") == odov_feed_body.get("items", [])
+                and odov_feed_body.get("total", 0) == odov_full_body.get("counts", {}).get("total"),
+                odov_full.text + " | " + odov_feed.text)
+          odov_keys = [(i.get("title"), i.get("operation_id"))
+                       for i in odov_full_body.get("operations", [])]
+          check("operations/overview ascending title/id order",
+                odov_full.status_code == 200 and len(odov_keys) >= 1
+                and odov_keys == sorted(odov_keys),
+                odov_full.text)
+          check("operations/overview request-id header",
+                "x-request-id" in {k.lower() for k in odov_res.headers},
+                str(dict(odov_res.headers)))
+          odov_limited = httpx.get(f"{base}/operations/overview", params={"limit": 1}, timeout=5)
+          odov_limited_body = (odov_limited.json()
+                               if odov_limited.status_code == 200 else {})
+          check("operations/overview limit bounds page only",
+                odov_limited.status_code == 200
+                and len(odov_limited_body.get("operations", [])) == 1
+                and odov_limited_body.get("counts") == odov_body.get("counts")
+                and odov_limited_body.get("by_output_type") == odov_body.get("by_output_type")
+                and odov_limited_body.get("by_input_type") == odov_body.get("by_input_type"),
+                odov_limited.text)
+          odov_stream = httpx.get(
+              f"{base}/operations/overview", params={"streaming": True}, timeout=5)
+          odov_stream_body = (odov_stream.json() if odov_stream.status_code == 200 else {})
+          odov_stream_feed = httpx.get(
+              f"{base}/operations/feed", params={"streaming": True, "limit": 50}, timeout=5)
+          odov_stream_feed_body = (odov_stream_feed.json()
+                                   if odov_stream_feed.status_code == 200 else {})
+          check("operations/overview streaming filter 200",
+                odov_stream.status_code == 200
+                and odov_stream_body.get("counts", {}).get("streaming")
+                    == odov_stream_body.get("counts", {}).get("total")
+                and odov_stream_body.get("counts", {}).get("total", 0) <= odov_body["counts"]["total"]
+                and all(item.get("streaming") is True
+                        for item in odov_stream_body.get("operations", []))
+                and odov_stream_body.get("counts", {}).get("total")
+                    == odov_stream_feed_body.get("total"),
+                odov_stream.text + " | " + odov_stream_feed.text)
+          odov_provider = httpx.get(
+              f"{base}/operations/overview", params={"provider_id": "local-comfyui"}, timeout=5)
+          odov_provider_body = (odov_provider.json() if odov_provider.status_code == 200 else {})
+          odov_provider_feed = httpx.get(
+              f"{base}/operations/feed", params={"provider_id": "local-comfyui", "limit": 50},
+              timeout=5)
+          odov_provider_feed_body = (odov_provider_feed.json()
+                                     if odov_provider_feed.status_code == 200 else {})
+          check("operations/overview provider_id filter 200",
+                odov_provider.status_code == 200
+                and odov_provider_body.get("counts", {}).get("total", 0) >= 1
+                and odov_provider_body.get("counts", {}).get("total", 0)
+                    <= odov_body["counts"]["total"]
+                and all("local-comfyui" in item.get("provider_ids", [])
+                        for item in odov_provider_body.get("operations", []))
+                and odov_provider_body.get("counts", {}).get("total")
+                    == odov_provider_feed_body.get("total"),
+                odov_provider.text + " | " + odov_provider_feed.text)
+          odov_unknown = httpx.get(
+              f"{base}/operations/overview", params={"provider_id": "does-not-exist"}, timeout=5)
+          odov_unknown_body = (odov_unknown.json() if odov_unknown.status_code == 200 else {})
+          check("operations/overview unknown provider zero-filled 200",
+                odov_unknown.status_code == 200
+                and odov_unknown_body.get("counts", {}).get("total") == 0
+                and odov_unknown_body.get("operations") == [],
+                odov_unknown.text)
+          odov_bad_stream = httpx.get(
+              f"{base}/operations/overview", params={"streaming": "maybe"}, timeout=5)
+          odovbsbody = odov_bad_stream.json() if odov_bad_stream.status_code == 422 else {}
+          check("operations/overview 422 invalid streaming envelope",
+                odov_bad_stream.status_code == 422
+                and odovbsbody.get("error", {}).get("code") == "validation_error"
+                and bool(odovbsbody.get("error", {}).get("request_id")),
+                odov_bad_stream.text)
+          for odov_bad_limit in (0, 51):
+              odov_bad_res = httpx.get(
+                  f"{base}/operations/overview", params={"limit": odov_bad_limit}, timeout=5)
+              odovlbadbody = odov_bad_res.json() if odov_bad_res.status_code == 422 else {}
+              check(f"operations/overview 422 invalid limit {odov_bad_limit} envelope",
+                    odov_bad_res.status_code == 422
+                    and odovlbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(odovlbadbody.get("error", {}).get("request_id")),
+                    odov_bad_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
