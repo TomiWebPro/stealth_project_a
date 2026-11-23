@@ -10677,7 +10677,7 @@ this file is the execution checklist.
   `ProviderHealthSummary`/`JobHealthSummary`/`StorageHealthSummary`/
   `ExtensionHealthSummary`/`WorkspaceHealth` mirrored in
   `frontend/src/types/workspaceHealth.ts` + exported from the types index,
-  README endpoint list synced, 10 tests × 2 storage backends green, contract
+  README endpoint list synced, 9 tests × 2 storage backends green, contract
   parity + route-surface guard + frontend tsc clean. Mocks/screens/CI wiring is
   a follow-up. My owned backend column had no unchecked items (only the repo-
   wide C6 docs pass remains, owned by other agents), so C577 was added under the
@@ -10692,6 +10692,6 @@ this file is the execution checklist.
   failed jobs are advisory); an optional `project_id` scopes jobs/storage with
   the shared 404/422 envelopes. Contracts mirrored in
   `frontend/src/types/workspaceHealth.ts`, endpoint documented in
-  `backend/README.md`; 10 tests on memory+SQLite, contract parity, route-surface
+  `backend/README.md`; 9 tests on memory+SQLite, contract parity, route-surface
   guard and frontend tsc green. Mocks transport, screens rendering and CI
   live-smoke probe remain follow-ups for those agents.
