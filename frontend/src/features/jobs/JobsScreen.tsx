@@ -26,6 +26,7 @@ import { OrchestrationStatsPanel } from "./OrchestrationStatsPanel";
 import { PlanOverviewPanel } from "./PlanOverviewPanel";
 import { RunOverviewPanel } from "./RunOverviewPanel";
 import { RetryCalendarPanel } from "./RetryCalendarPanel";
+import { RetryDomainOverviewPanel } from "./RetryDomainOverviewPanel";
 import { RetryFeedPanel } from "./RetryFeedPanel";
 import { RetryOverviewPanel } from "./RetryOverviewPanel";
 import { RetryStatsPanel } from "./RetryStatsPanel";
@@ -186,6 +187,11 @@ export function JobsScreen() {
       <RetryStatsPanel
         title="Global job retry stats"
         description="Authoritative workspace-wide retry and retried-job metrics."
+      />
+
+      <RetryDomainOverviewPanel
+        title="Global retry dashboard"
+        description="Authoritative workspace-wide retry counts, zero-filled breakdowns and newest retried jobs."
       />
 
       <RetryCalendarPanel
