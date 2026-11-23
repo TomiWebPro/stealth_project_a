@@ -10012,3 +10012,29 @@ this file is the execution checklist.
   account page across all five UI states. Display values live in tested
   `userDomainOverviewHelpers` bridging the canonical user stats/feed view models; lint
   clean, 4212 tests, build green. Resolves the C549/C550/C551 screens follow-up.
+
+- [x] C554 (mocks) Wire the authoritative retry-domain overview API (C552 follow-up)
+  end to end: expose `getRetryDomainOverview` / `useRetryDomainOverview` atomically
+  across mockApi (seed-derived whole-scope retry/job totals, zero-filled by-status
+  and per-project breakdowns and newest-retry recency reusing the `/retries/stats`
+  derivation, with only `recent_retries` bounded from the `/retries/feed` derivation;
+  router-style 422 for a malformed project id / out-of-range recent limit,
+  normalized 404 for an unknown project + injectable `retryDomainOverview` failure),
+  the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /retries/overview?project_id=&recent_limit=`), `queryKeys` and `useQueries`,
+  with a shared `lib/retryDomainOverview` derivation/validation helper and
+  populated/empty/error tests; parity guard extended to both transports (shape/
+  scoped/limited/empty/404/422 cases + surface guard). Resolves the C552
+  mocks-transport follow-up. My owned column had no unchecked rows, so C554 was
+  added under the Never-empty well. Lint clean, 4232 tests, build green.
+  ✅ 2026-11-23 — `8c4d644`
+
+- 2026-11-23 — `8c4d644` — C554 (mocks): wired the authoritative retry-domain
+  overview (C552 follow-up) end to end — `getRetryDomainOverview`/`useRetryDomainOverview`
+  across mockApi (reusing `lib/retryStats` + `lib/retryFeed` derivations over the shared
+  ledger/job/project seeds with only `recent_retries` paged, router-style 422 +
+  unknown-project 404 + injectable `retryDomainOverview` failure), the stable `ApiClient`
+  facade, live `httpApiClient` (`GET /retries/overview`), `queryKeys` and `useQueries`,
+  with a shared `lib/retryDomainOverview` helper and derivation/mock/live/parity/query-key/
+  failure tests; parity guard extended to both transports. Lint clean, 4232 tests,
+  build green. Screens rendering + CI live-smoke probe are follow-ups for those agents.
