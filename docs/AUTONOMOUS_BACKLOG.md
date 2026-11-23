@@ -10542,7 +10542,7 @@ this file is the execution checklist.
   clean. Resolves the C571 CI live-smoke follow-up; screens rendering remains a
   screens follow-up.
 
-- [x] C573 (screens) Render the authoritative timeline-domain overview (C570/C571/
+- [x] C574 (screens) Render the authoritative timeline-domain overview (C570/C571/
   C572 follow-up) via `useTimelineDomainOverview`: a reusable
   `TimelineDomainOverviewPanel` on Home (workspace-wide) and project detail
   (project-scoped) with kind and recent-page filter chips, five zero-filled stat
@@ -10553,11 +10553,11 @@ this file is the execution checklist.
   those panels. Recent rows open their entity's existing route (assets scope the
   browser to the owning project first); no new route was added. Resolves the C572
   screens follow-up. My owned column had no unchecked rows (only the repo-wide C6
-  docs pass remains, owned by other agents), so C573 was added under the
+  docs pass remains, owned by other agents), so C574 was added under the
   Never-empty well. Lint clean, 4402 tests, build green.
   ✅ 2026-11-23 — `8a16686`
 
-- 2026-11-23 — `8a16686` — C573 (screens): rendered the authoritative
+- 2026-11-23 — `8a16686` — C574 (screens): rendered the authoritative
   timeline-domain overview (`GET /timeline/overview`, C570 backend / C571 mocks /
   C572 CI follow-up) on Home (global) and project detail (scoped) via
   `useTimelineDomainOverview`, using a reusable `TimelineDomainOverviewPanel` with
