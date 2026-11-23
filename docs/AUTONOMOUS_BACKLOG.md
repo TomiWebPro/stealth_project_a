@@ -9750,3 +9750,23 @@ this file is the execution checklist.
   2525 passed, contract parity + route-surface guard + tsc clean. Mocks
   transport, screens rendering and CI live-smoke probe are follow-ups for those
   agents.
+
+- [x] C546 (screens) Render the authoritative organization-domain overview (C541/
+  C543/C544 follow-up) via `useOrganizationDomainOverview`: a reusable
+  `OrganizationDomainOverviewPanel` with workspace-wide and org-scoped variants on
+  the Workspaces screen, recent-page chips, whole-scope membership stat cards,
+  zero-filled member-role and per-organization breakdowns, an average badge and a
+  bounded newest-organization page; rows stay read-only because there is no
+  organization-detail route, so no new route was added. Explicit loading/error/
+  missing/empty/populated states with every display value derived in tested
+  `organizationDomainOverviewHelpers` that reuse the canonical stats/feed view
+  models so the overview cannot drift from those panels. My owned column had no
+  unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents),
+  so C546 was added under the Never-empty well. Resolves the C544 screens follow-up.
+  ✅ 2026-11-23 — `ce71617`
+
+- 2026-11-23 — `ce71617` — C546 (screens): rendered the authoritative
+  organization-domain overview on Workspaces (workspace-wide + org-scoped) via
+  `useOrganizationDomainOverview`, with all five UI states and display values
+  derived in tested helpers reusing the canonical organization stats/feed models;
+  lint clean, 4132 tests, build green. Resolves the C544 screens follow-up.
