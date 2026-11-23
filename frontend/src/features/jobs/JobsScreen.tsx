@@ -19,6 +19,7 @@ import { JobOverviewPanel } from "./JobOverviewPanel";
 import { JobQueuePanel } from "./JobQueuePanel";
 import { JobStatsPanel } from "./JobStatsPanel";
 import { JobsPanel } from "./JobsPanel";
+import { WorkspaceJobBoardPanel } from "./WorkspaceJobBoardPanel";
 import { OrchestrationCalendarPanel } from "./OrchestrationCalendarPanel";
 import { OrchestrationFeedPanel } from "./OrchestrationFeedPanel";
 import { OrchestrationOverviewPanel } from "./OrchestrationOverviewPanel";
@@ -217,6 +218,11 @@ export function JobsScreen() {
       <JobFeedPanel
         title="Global job feed"
         description="Newest-first jobs from the authoritative job store, with status filters."
+      />
+
+      <WorkspaceJobBoardPanel
+        title="Global workspace job board"
+        description="Newest-first jobs with authoritative overview counts and a zero-filled status breakdown."
       />
 
       {data ? (

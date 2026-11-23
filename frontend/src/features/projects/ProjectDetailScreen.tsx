@@ -29,6 +29,7 @@ import { JobOverviewPanel } from "../jobs/JobOverviewPanel";
 import { JobQueuePanel } from "../jobs/JobQueuePanel";
 import { JobStatsPanel } from "../jobs/JobStatsPanel";
 import { JobsPanel } from "../jobs/JobsPanel";
+import { WorkspaceJobBoardPanel } from "../jobs/WorkspaceJobBoardPanel";
 import { OrchestrationCalendarPanel } from "../jobs/OrchestrationCalendarPanel";
 import { OrchestrationFeedPanel } from "../jobs/OrchestrationFeedPanel";
 import { OrchestrationOverviewPanel } from "../jobs/OrchestrationOverviewPanel";
@@ -712,6 +713,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project job feed"
         description="Newest-first jobs from the authoritative job store, scoped to this project."
+      />
+      <WorkspaceJobBoardPanel
+        projectId={projectId}
+        title="Project job board"
+        description="Newest-first jobs in this project with authoritative overview counts and a zero-filled status breakdown."
       />
       <JobsPanel jobs={jobs} title="Project jobs" description="Task panel for this project." />
       <JobOverviewPanel
