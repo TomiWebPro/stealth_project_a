@@ -11054,3 +11054,33 @@ this file is the execution checklist.
   ✅ 2026-11-23 — `39201d4`
 
 - 2026-11-23 — `39201d4` — C589 (screens): rendered the authoritative workspace project board (`GET /workspace/projects?status=&limit=`, C585 backend / C587 mocks / C588 CI follow-up) via `useWorkspaceProjectBoard` in a reusable `WorkspaceProjectBoardPanel`, wired workspace-wide on Home and Projects. The panel offers lifecycle and page-size chips that drive the hook query, shows a zero-filled whole-scope lifecycle breakdown, and renders newest-first project rows with cross-domain counts, lifecycle/readiness badges, created recency and project-detail deep links across all five UI states. Display values live in 22 tested `workspaceProjectBoardHelpers` cases reusing the canonical project-feed lifecycle model; pluralization and missing-count paths are covered. Resolves the C588 screens follow-up. Lint clean, 4529 tests, build green.
+
+- [x] C590 (mocks) Wire the authoritative workspace asset-board API (C588
+  follow-up) end to end: expose `getWorkspaceAssetBoard` / `useWorkspaceAssetBoard`
+  atomically across mockApi (newest-first `(created_at, id)` page reusing the
+  canonical `deriveAssetOverview` projection so each row cannot drift from
+  `/assets/{id}/overview`, soft-deleted-asset exclusion, whole-scope `total` and
+  zero-filled `by_type`/`by_status` breakdowns never bounded by `limit`,
+  `type`/`status`/`project_id` filters, router-style 422 for an invalid type/
+  status, malformed project id or out-of-range limit, unknown-project 404 +
+  injectable `workspaceAssets` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /workspace/assets?type=&status=&project_id=&limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/workspaceAssets`
+  derivation/validation helper and populated/filtered/limited/empty/error
+  tests; parity guard extended to both transports. My owned column had no
+  unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C590 was added under the Never-empty well. Lint clean, 4549 tests,
+  build green.
+  ✅ 2026-11-23 — `caca86c`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-23 — `caca86c` — C590 (mocks): wired the authoritative workspace asset
+  board (`GET /workspace/assets?type=&status=&project_id=&limit=`, C588 backend
+  follow-up) end to end across mockApi, the stable ApiClient facade, live
+  httpApiClient, queryKeys and useQueries with a shared `lib/workspaceAssets`
+  derivation reusing the canonical asset-overview helper and asset type/status
+  literals over the seed stores — deterministic newest-first `(created_at, id)`
+  page, whole-scope totals/zero-filled breakdowns before the bounded page,
+  mirrored 422/404 envelopes and an injectable `workspaceAssets` failure domain.
+  Resolves the C588 mocks-transport follow-up; screens rendering and CI live-smoke
+  probe remain follow-ups for those agents. Lint clean, 4549 tests, build green.
