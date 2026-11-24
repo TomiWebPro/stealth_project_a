@@ -40,6 +40,7 @@ import { OperationFeedPanel } from "../operations/OperationFeedPanel";
 import { OperationJobFeedPanel } from "../operations/OperationJobFeedPanel";
 import { OperationOverviewPanel } from "../operations/OperationOverviewPanel";
 import { OperationStatsPanel } from "../operations/OperationStatsPanel";
+import { WorkspaceOperationBoardPanel } from "../operations/WorkspaceOperationBoardPanel";
 
 /**
  * Global tasks/jobs screen for routes without a dedicated Phase 1b view.
@@ -113,6 +114,11 @@ export function JobsScreen() {
       <OperationFeedPanel
         title="Global operation catalog feed"
         description="Operations from the authoritative catalog, ordered by title, with streaming and provider filters."
+      />
+
+      <WorkspaceOperationBoardPanel
+        title="Global workspace operation board"
+        description="Catalog operations with canonical overview shapes and zero-filled asset-type breakdowns."
       />
 
       <OperationOverviewPanel
