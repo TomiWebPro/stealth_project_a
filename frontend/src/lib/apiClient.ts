@@ -157,6 +157,7 @@ import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganization
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
 import type { WorkspacePipelinesBoardOptions } from "./workspacePipelines";
 import type { WorkspaceMembershipsBoardOptions } from "./workspaceMemberships";
+import type { WorkspaceSearchBoardOptions } from "./workspaceSearch";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type { WorkspaceLineageBoardOptions } from "./workspaceLineage";
@@ -334,6 +335,7 @@ import type {
   WorkspaceOperationBoard,
   WorkspacePipelineBoard,
   WorkspaceMembershipBoard,
+  WorkspaceSearchBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -648,6 +650,19 @@ export interface ApiClient {
   getWorkspaceMemberships(
     options?: WorkspaceMembershipsBoardOptions,
   ): Promise<WorkspaceMembershipBoard>;
+  /**
+   * Authoritative workspace search board from `/workspace/search`: a bounded
+   * newest-first `(updated_at, kind, id)` page of per-document snapshots whose
+   * whole-scope `total` and zero-filled `by_kind` breakdown are never bounded by
+   * `limit`. Each row reuses the canonical single-document overview derivation.
+   * An optional `project_id`/`kind` narrows rows and total together (the
+   * breakdown keeps describing the whole project scope); a malformed id/kind or
+   * out-of-range limit surfaces a normalized 422 `ApiError` and an unknown project
+   * a 404 on both transports (C675).
+   */
+  getWorkspaceSearch(
+    options?: WorkspaceSearchBoardOptions,
+  ): Promise<WorkspaceSearchBoard>;
   /**
    * Authoritative workspace capability board from `/workspace/capabilities`: a
    * bounded page of per-capability snapshots ordered by ascending `operation_id`
@@ -1440,6 +1455,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceOperations: mockApi.fetchWorkspaceOperations,
   getWorkspacePipelines: mockApi.fetchWorkspacePipelines,
   getWorkspaceMemberships: mockApi.fetchWorkspaceMemberships,
+  getWorkspaceSearch: mockApi.fetchWorkspaceSearch,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

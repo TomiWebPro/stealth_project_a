@@ -1764,6 +1764,26 @@ describe("queryKeys", () => {
       "owner",
       5,
     ]);
+    expect(queryKeys.workspaceSearch.board()).toEqual([
+      "workspace-search",
+      "board",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.workspaceSearch.board({
+        projectId: "0b5c1e2a-1000-4000-8000-000000000001",
+        kind: "asset",
+        limit: 5,
+      }),
+    ).toEqual([
+      "workspace-search",
+      "board",
+      "0b5c1e2a-1000-4000-8000-000000000001",
+      "asset",
+      5,
+    ]);
     expect(queryKeys.operationDomainOverview.overview()).toEqual([
       "operation-domain-overview",
       "overview",

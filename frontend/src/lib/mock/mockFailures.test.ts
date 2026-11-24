@@ -205,6 +205,7 @@ import {
   fetchWorkspaceOperations,
   fetchWorkspacePipelines,
   fetchWorkspaceMemberships,
+  fetchWorkspaceSearch,
   fetchWorkspaceJobBoard,
   fetchWorkflowTemplates,
   setMockFailure,
@@ -359,6 +360,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchMembershipOverview(ORGANIZATIONS[0]?.id ?? "", USERS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchMembershipFeed()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchMembershipStats()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchWorkspaceSearch()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchEventOverview(JOB_EVENTS[0]?.job_id ?? "", JOB_EVENTS[0]?.seq ?? 0)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProjectExports(projectId)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchAssetExports(ASSETS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
@@ -2008,6 +2010,7 @@ describe("mock error-state fakes", () => {
         ["workspaceOperations", () => fetchWorkspaceOperations()],
         ["workspacePipelines", () => fetchWorkspacePipelines()],
         ["workspaceMemberships", () => fetchWorkspaceMemberships()],
+        ["workspaceSearch", () => fetchWorkspaceSearch()],
         ["tagDomainOverview", () => fetchTagDomainOverview()],
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],

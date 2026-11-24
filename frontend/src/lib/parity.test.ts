@@ -210,6 +210,8 @@ import {
   validateWorkspaceMembershipsBoardArgs,
 } from "./workspaceMemberships";
 import type { WorkspaceMembershipsBoardOptions } from "./workspaceMemberships";
+import { deriveWorkspaceSearch, validateWorkspaceSearchBoardArgs } from "./workspaceSearch";
+import type { WorkspaceSearchBoardOptions } from "./workspaceSearch";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -2433,6 +2435,37 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
         projects: PROJECTS,
         now: REFERENCE_NOW,
       },
+      options,
+    );
+  }
+
+  // Authoritative workspace search board reuses the canonical search feed,
+  // single-document-overview and search-stats derivations over the shared
+  // document stores; reproduce the router's 422 validation, unknown-project 404
+  // and repository derivation so both transports agree (C675).
+  if (path === "/workspace/search") {
+    const projectId = params.get("project_id") ?? undefined;
+    const kindRaw = params.get("kind");
+    const limitRaw = params.get("limit");
+    const options: WorkspaceSearchBoardOptions = {
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(kindRaw !== null ? { kind: kindRaw as WorkspaceSearchBoardOptions["kind"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceSearchBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveWorkspaceSearch(
+      { projects: PROJECTS, assets: ASSETS, conversations: CONVERSATIONS, now: REFERENCE_NOW },
       options,
     );
   }
@@ -5798,6 +5831,10 @@ describe("live vs mock transport parity", () => {
       ["getWorkspaceMemberships scoped", (api) => api.getWorkspaceMemberships({ orgId })],
       ["getWorkspaceMemberships role", (api) => api.getWorkspaceMemberships({ role: "owner" })],
       ["getWorkspaceMemberships limited", (api) => api.getWorkspaceMemberships({ limit: 1 })],
+      ["getWorkspaceSearch", (api) => api.getWorkspaceSearch()],
+      ["getWorkspaceSearch scoped", (api) => api.getWorkspaceSearch({ projectId: filmId })],
+      ["getWorkspaceSearch kind", (api) => api.getWorkspaceSearch({ kind: "asset" })],
+      ["getWorkspaceSearch limited", (api) => api.getWorkspaceSearch({ limit: 1 })],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
       ["getJobQueue", (api) => api.getJobQueue()],
@@ -9429,6 +9466,45 @@ describe("live vs mock transport parity", () => {
     expect(mockMembershipBoardId422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveMembershipBoardId422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // The workspace search board narrows rows/total identically on both
+    // transports, keeps by_kind whole-scope for a kind filter, 404s an unknown
+    // project and rejects an invalid scope/page with the same 422 (C675).
+    expect(await live.getWorkspaceSearch()).toEqual(await mockApiClient.getWorkspaceSearch());
+    expect(await live.getWorkspaceSearch({ projectId: filmId })).toEqual(
+      await mockApiClient.getWorkspaceSearch({ projectId: filmId }),
+    );
+    expect(await live.getWorkspaceSearch({ kind: "asset" })).toEqual(
+      await mockApiClient.getWorkspaceSearch({ kind: "asset" }),
+    );
+    expect(await live.getWorkspaceSearch({ limit: 1 })).toEqual(
+      await mockApiClient.getWorkspaceSearch({ limit: 1 }),
+    );
+    const missingSearchProject = "00000000-0000-4000-8000-000000000000";
+    const [mockSearchBoard404, liveSearchBoard404] = await Promise.all([
+      mockApiClient.getWorkspaceSearch({ projectId: missingSearchProject }).catch((cause) => cause),
+      live.getWorkspaceSearch({ projectId: missingSearchProject }).catch((cause) => cause),
+    ]);
+    expect(mockSearchBoard404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveSearchBoard404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockSearchBoardKind422, liveSearchBoardKind422] = await Promise.all([
+      mockApiClient.getWorkspaceSearch({ kind: "bogus" as never }).catch((cause) => cause),
+      live.getWorkspaceSearch({ kind: "bogus" as never }).catch((cause) => cause),
+    ]);
+    expect(mockSearchBoardKind422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveSearchBoardKind422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockSearchBoardLimit422, liveSearchBoardLimit422] = await Promise.all([
+      mockApiClient.getWorkspaceSearch({ limit: 0 }).catch((cause) => cause),
+      live.getWorkspaceSearch({ limit: 0 }).catch((cause) => cause),
+    ]);
+    expect(mockSearchBoardLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveSearchBoardLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockSearchBoardId422, liveSearchBoardId422] = await Promise.all([
+      mockApiClient.getWorkspaceSearch({ projectId: "not-a-uuid" }).catch((cause) => cause),
+      live.getWorkspaceSearch({ projectId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockSearchBoardId422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveSearchBoardId422).toMatchObject({ status: 422, code: "validation_error" });
+
     // The operation-domain overview narrows the whole snapshot identically on
     // both transports and rejects invalid filters/page bounds with the same 422.
     expect(await live.getOperationDomainOverview({ streaming: true })).toEqual(
@@ -10387,6 +10463,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceOperations).toBe("function");
     expect(typeof typed.getWorkspacePipelines).toBe("function");
     expect(typeof typed.getWorkspaceMemberships).toBe("function");
+    expect(typeof typed.getWorkspaceSearch).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");
