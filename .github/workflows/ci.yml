@@ -17267,6 +17267,168 @@ jobs:
                     and bool(wjbbbody.get("error", {}).get("request_id")),
                     wj_bad.text)
 
+          # Authoritative workspace conversation board (C597/C598) is the newest
+          # /api/v1 URL the live client calls (getWorkspaceConversationBoard):
+          # GET /workspace/conversations?role=&project_id=&limit= pages over the
+          # authoritative conversation/message stores, composing each row from
+          # the canonical /conversations/{id}/overview derivation so the board
+          # cannot drift from the single-conversation view (no second index).
+          # Reuse the conversation seeded for the conversations/feed probe so a
+          # real row is present. Probe the full snapshot shape, zero-filled role
+          # breakdown + whole-scope total, row shapes, cross-endpoint agreement
+          # with /conversations/{id}/overview, newest-first ordering, the
+          # role/project/limit filters, the request-id header and the shared
+          # 404/422 envelopes, keeping CI aligned with the exact /api/v1 URLs
+          # the VITE_API_MODE=live client calls.
+          wc_roles = ("system", "user", "assistant", "tool")
+          wc_res = httpx.get(f"{base}/workspace/conversations", timeout=5)
+          wc_body = wc_res.json() if wc_res.status_code == 200 else {}
+          check("workspace/conversations 200 snapshot shape",
+                wc_res.status_code == 200
+                and all(k in wc_body for k in ("conversations", "total", "by_role",
+                        "generated_at"))
+                and isinstance(wc_body.get("conversations"), list)
+                and isinstance(wc_body.get("total"), int)
+                and isinstance(wc_body.get("by_role"), list)
+                and isinstance(wc_body.get("generated_at"), str),
+                wc_res.text)
+          wc_rows = wc_body.get("conversations", [])
+          wc_row_keys = {"conversation_id", "project_id", "project_name", "title",
+                         "created_by", "created_at", "updated_at", "message_count",
+                         "last_message_role", "last_message_excerpt", "counts"}
+          wc_count_keys = {"total", "by_role", "by_status"}
+          check("workspace/conversations row shape",
+                wc_res.status_code == 200 and len(wc_rows) >= 1
+                and all(set(r) == wc_row_keys
+                        and isinstance(r.get("conversation_id"), str)
+                        and isinstance(r.get("project_id"), str)
+                        and isinstance(r.get("project_name"), str)
+                        and isinstance(r.get("title"), str)
+                        and isinstance(r.get("created_by"), str)
+                        and isinstance(r.get("created_at"), str)
+                        and isinstance(r.get("updated_at"), str)
+                        and isinstance(r.get("message_count"), int)
+                        and r["message_count"] >= 0
+                        and (r.get("last_message_role") is None
+                             or r["last_message_role"] in wc_roles)
+                        and (r.get("last_message_excerpt") is None
+                             or isinstance(r["last_message_excerpt"], str))
+                        and set(r.get("counts", {})) == wc_count_keys
+                        and isinstance(r["counts"].get("total"), int)
+                        and r["counts"]["total"] >= 0
+                        and all(isinstance(rc, dict) and "role" in rc and "count" in rc
+                                for rc in r["counts"]["by_role"])
+                        and all(isinstance(sc, dict) and "status" in sc and "count" in sc
+                                for sc in r["counts"]["by_status"])
+                        for r in wc_rows),
+                wc_res.text)
+          check("workspace/conversations whole-scope counters",
+                wc_res.status_code == 200
+                and wc_body.get("total", 0) >= 1
+                and [rc.get("role") for rc in wc_body.get("by_role", [])]
+                    == list(wc_roles)
+                and all(isinstance(rc.get("count"), int) and rc["count"] >= 0
+                        for rc in wc_body["by_role"])
+                and sum(rc["count"] for rc in wc_body["by_role"])
+                    <= wc_body["total"]
+                and any(rc["role"] == "assistant" and rc["count"] >= 1
+                        for rc in wc_body["by_role"]),
+                wc_res.text)
+          wc_times = [(r.get("updated_at"), str(r.get("conversation_id")))
+                      for r in wc_rows]
+          check("workspace/conversations newest-first order",
+                wc_res.status_code == 200 and len(wc_times) >= 1
+                and wc_times == sorted(wc_times, reverse=True),
+                wc_res.text)
+          check("workspace/conversations request-id header",
+                "x-request-id" in {k.lower() for k in wc_res.headers},
+                str(dict(wc_res.headers)))
+          # Each row reuses the canonical single-conversation overview, so the
+          # seeded conversation's board row agrees with /conversations/{id}/overview.
+          if conversation_id:
+              wc_row = next((r for r in wc_rows
+                             if r.get("conversation_id") == conversation_id), None)
+              wc_ov = httpx.get(
+                  f"{base}/conversations/{conversation_id}/overview", timeout=5)
+              wc_ov_body = wc_ov.json() if wc_ov.status_code == 200 else {}
+              check("workspace/conversations row agrees with /conversations/{id}/overview",
+                    wc_res.status_code == 200 and wc_ov.status_code == 200
+                    and wc_row is not None
+                    and all(wc_row.get(k) == wc_ov_body.get(k) for k in wc_row_keys),
+                    wc_res.text + " | " + wc_ov.text)
+          else:
+              check("workspace/conversations row agreement setup", False,
+                    "no conversation id available")
+          wc_assistant = httpx.get(
+              f"{base}/workspace/conversations", params={"role": "assistant"}, timeout=5)
+          wca_body = wc_assistant.json() if wc_assistant.status_code == 200 else {}
+          check("workspace/conversations role=assistant filter",
+                wc_assistant.status_code == 200
+                and len(wca_body.get("conversations", [])) >= 1
+                and all(r.get("last_message_role") == "assistant"
+                        for r in wca_body.get("conversations", []))
+                and sum(rc["count"] for rc in wca_body.get("by_role", [])
+                        if rc["role"] == "assistant") == wca_body.get("total")
+                and sum(rc["count"] for rc in wca_body.get("by_role", [])
+                        if rc["role"] != "assistant") == 0,
+                wc_assistant.text)
+          if project_id:
+              wc_scoped = httpx.get(
+                  f"{base}/workspace/conversations",
+                  params={"project_id": project_id}, timeout=5)
+              wcs_body = wc_scoped.json() if wc_scoped.status_code == 200 else {}
+              check("workspace/conversations project_id filter",
+                    wc_scoped.status_code == 200
+                    and len(wcs_body.get("conversations", [])) >= 1
+                    and all(r.get("project_id") == project_id
+                            for r in wcs_body.get("conversations", []))
+                    and (conversation_id is None
+                         or any(r.get("conversation_id") == conversation_id
+                                for r in wcs_body.get("conversations", []))),
+                    wc_scoped.text)
+          else:
+              check("workspace/conversations project scope setup", False,
+                    "no project id available")
+          wc_unknown = httpx.get(
+              f"{base}/workspace/conversations",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wcu404body = wc_unknown.json() if wc_unknown.status_code == 404 else {}
+          check("workspace/conversations 404 unknown project envelope",
+                wc_unknown.status_code == 404
+                and wcu404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wcu404body.get("error", {}).get("request_id")),
+                wc_unknown.text)
+          wc_limited = httpx.get(
+              f"{base}/workspace/conversations", params={"limit": 1}, timeout=5)
+          wclbody = wc_limited.json() if wc_limited.status_code == 200 else {}
+          check("workspace/conversations limit bounds page only",
+                wc_limited.status_code == 200
+                and len(wclbody.get("conversations", [])) <= 1
+                and wclbody.get("total") == wc_body.get("total")
+                and wclbody.get("by_role") == wc_body.get("by_role"),
+                wc_limited.text)
+          for wc_bad_limit in (0, 101):
+              wc_bad = httpx.get(f"{base}/workspace/conversations",
+                                 params={"limit": wc_bad_limit}, timeout=5)
+              wclbody = wc_bad.json() if wc_bad.status_code == 422 else {}
+              check(f"workspace/conversations 422 invalid limit {wc_bad_limit}",
+                    wc_bad.status_code == 422
+                    and wclbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wclbody.get("error", {}).get("request_id")),
+                    wc_bad.text)
+          for wc_bad_filter in (("role", "bogus"),
+                                ("project_id", "not-a-uuid")):
+              wc_bad = httpx.get(
+                  f"{base}/workspace/conversations",
+                  params={wc_bad_filter[0]: wc_bad_filter[1]}, timeout=5)
+              wcbbbody = wc_bad.json() if wc_bad.status_code == 422 else {}
+              check(f"workspace/conversations 422 invalid {wc_bad_filter[0]} envelope",
+                    wc_bad.status_code == 422
+                    and wcbbbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wcbbbody.get("error", {}).get("request_id")),
+                    wc_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
