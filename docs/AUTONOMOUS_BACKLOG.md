@@ -13613,3 +13613,28 @@ this file is the execution checklist.
   tests/build green and backend pytest (3073 passed) green. Committed only the
   CI-owned path (code commit `815f6d4`). Screens membership-board rendering
   remains a screens follow-up.
+
+- [x] C675 (backend) Authoritative workspace search board API:
+  `GET /api/v1/workspace/search?project_id=&kind=&limit=` derives a bounded,
+  deterministic newest-first page of per-document snapshots from the same
+  authoritative `PROJECTS`/`ASSETS`/`CONVERSATIONS` stores the canonical search
+  feed/stats/overview read (no second index) — each row carries joined project
+  context and the project-scoped count block reused from
+  `/search/{kind}/{document_id}/overview` (every row comes from the feed, so it
+  always resolves), rows follow the `/search/feed` `(updated_at, kind, id)`
+  newest-first order, `total` counts every document in scope before the bounded
+  `limit` page and the zero-filled `by_kind` breakdown reuses `/search/stats`
+  (optional `project_id` narrows rows, total and breakdowns together → unknown
+  project → shared 404 `project_not_found`, optional `kind` narrows rows and total
+  only, malformed id/invalid kind/out-of-range limit → shared 422
+  `validation_error`) with the request-id header; literal path mounted beside the
+  other workspace boards. `WorkspaceSearchBoard`/`WorkspaceSearchRow` mirrored in
+  `frontend/src/types/workspaceSearch.ts` + exported from the types index, README
+  endpoint list synced, 10 tests × 2 storage backends green (3093 passed total,
+  contract parity + route-surface guard). Mocks/screens/CI wiring of the board is
+  a follow-up. My owned backend column had no unchecked items (only the repo-wide
+  C6 docs pass remains, owned by other agents and requiring files outside my
+  ownership), so C675 was added under the Never-empty well.
+  ✅ 2026-11-25 — `27d6371`
+
+- 2026-11-25 — `27d6371` — C675 (backend): added authoritative `GET /api/v1/workspace/search?project_id=&kind=&limit=` — a bounded, deterministic newest-first per-document board derived fresh from the same authoritative stores the search feed/stats/overview read (no second index). Rows reuse the feed's `(updated_at, kind, id)` newest-first order and joined project context; each row's project-scoped count block reuses the single-document overview derivation; the zero-filled `by_kind` breakdown reuses `/search/stats` (`project_id` narrows rows/total/breakdown together → unknown project → shared 404, optional `kind` narrows rows/total only → malformed id/invalid kind/out-of-range limit → shared 422) with request-id. `WorkspaceSearchBoard`/`WorkspaceSearchRow` mirrored in `frontend/src/types/workspaceSearch.ts` + exported from the types index, README endpoint list synced, 10 tests × 2 storage backends green (3093 passed, contract parity + route-surface guard). Committed only backend/ + frontend/src/types/ owned paths (code commit `27d6371`). Mocks/screens/CI wiring of the board remains a follow-up.
