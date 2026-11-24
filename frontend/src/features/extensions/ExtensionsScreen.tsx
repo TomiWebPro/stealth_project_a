@@ -12,6 +12,7 @@ import { ExtensionDomainOverviewPanel } from "./ExtensionDomainOverviewPanel";
 import { ExtensionFeedPanel } from "./ExtensionFeedPanel";
 import { ExtensionOverviewPanel } from "./ExtensionOverviewPanel";
 import { ExtensionStatsPanel } from "./ExtensionStatsPanel";
+import { WorkspaceExtensionBoardPanel } from "./WorkspaceExtensionBoardPanel";
 import { buildExtensionCards, extensionSummary, SDK_EXAMPLES } from "./helpers";
 
 function RegistryCard() {
@@ -206,6 +207,7 @@ export function ExtensionsScreen() {
       <ExtensionOverviewPanel extensions={extensionsData ?? []} />
       <ExtensionCalendarPanel />
       <ExtensionFeedPanel />
+      <WorkspaceExtensionBoardPanel />
       <RegistryCard />
       <ExamplesCard />
     </div>
