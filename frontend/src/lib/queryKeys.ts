@@ -139,6 +139,7 @@ import type { WorkspaceConversationBoardOptions } from "./workspaceConversations
 import type { WorkspaceCommentBoardOptions } from "./workspaceComments";
 import type { WorkspaceUploadBoardOptions } from "./workspaceUploads";
 import type { WorkspacePublishBoardOptions } from "./workspacePublishes";
+import type { WorkspaceActivityBoardOptions } from "./workspaceActivity";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 
@@ -323,6 +324,16 @@ export const queryKeys = {
       [
         "workspace-versions",
         "board",
+        options.projectId ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  workspaceActivity: {
+    board: (options: WorkspaceActivityBoardOptions = {}) =>
+      [
+        "workspace-activity",
+        "board",
+        options.kind ?? "all",
         options.projectId ?? "all",
         options.limit ?? "all",
       ] as const,

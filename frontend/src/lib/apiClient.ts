@@ -145,6 +145,7 @@ import type { WorkspaceConversationBoardOptions } from "./workspaceConversations
 import type { WorkspaceCommentBoardOptions } from "./workspaceComments";
 import type { WorkspaceUploadBoardOptions } from "./workspaceUploads";
 import type { WorkspacePublishBoardOptions } from "./workspacePublishes";
+import type { WorkspaceActivityBoardOptions } from "./workspaceActivity";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type {
@@ -312,6 +313,7 @@ import type {
   WorkspaceProjectBoard,
   WorkspaceUploadBoard,
   WorkspacePublishBoard,
+  WorkspaceActivityBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
 } from "./types";
@@ -503,6 +505,16 @@ export interface ApiClient {
   getWorkspaceVersions(
     options?: WorkspaceVersionBoardOptions,
   ): Promise<WorkspaceVersionBoard>;
+  /**
+   * Authoritative workspace activity board from `/workspace/activity`: a bounded
+   * newest-first page of per-event snapshots whose whole-scope `total` and
+   * zero-filled `by_kind` breakdown are never bounded by `limit`. An invalid
+   * kind/limit or malformed project id surfaces a normalized 422 `ApiError` and an
+   * unknown project a 404 on both transports.
+   */
+  getWorkspaceActivity(
+    options?: WorkspaceActivityBoardOptions,
+  ): Promise<WorkspaceActivityBoard>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1271,6 +1283,7 @@ export const mockApiClient: ApiClient = {
   getWorkspacePublishBoard: mockApi.fetchWorkspacePublishBoard,
   getWorkspaceEvents: mockApi.fetchWorkspaceEvents,
   getWorkspaceVersions: mockApi.fetchWorkspaceVersions,
+  getWorkspaceActivity: mockApi.fetchWorkspaceActivity,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

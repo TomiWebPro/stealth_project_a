@@ -147,6 +147,7 @@ import type { WorkspaceConversationBoardOptions } from "../lib/workspaceConversa
 import type { WorkspaceCommentBoardOptions } from "../lib/workspaceComments";
 import type { WorkspaceUploadBoardOptions } from "../lib/workspaceUploads";
 import type { WorkspacePublishBoardOptions } from "../lib/workspacePublishes";
+import type { WorkspaceActivityBoardOptions } from "../lib/workspaceActivity";
 import type { WorkspaceEventBoardOptions } from "../lib/workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "../lib/workspaceVersions";
 import type {
@@ -313,6 +314,7 @@ import type {
   WorkspaceProjectBoard,
   WorkspaceUploadBoard,
   WorkspacePublishBoard,
+  WorkspaceActivityBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
 } from "../lib/types";
@@ -569,6 +571,17 @@ export function useWorkspaceVersions(
   return useQuery({
     queryKey: queryKeys.workspaceVersions.board(options),
     queryFn: () => api.getWorkspaceVersions(options),
+  });
+}
+
+/** Authoritative workspace activity board from `/workspace/activity`, optionally kind/project/limit filtered. */
+export function useWorkspaceActivity(
+  options?: WorkspaceActivityBoardOptions,
+): UseQueryResult<WorkspaceActivityBoard> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceActivity.board(options),
+    queryFn: () => api.getWorkspaceActivity(options),
   });
 }
 

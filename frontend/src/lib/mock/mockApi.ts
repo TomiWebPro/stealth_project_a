@@ -484,6 +484,11 @@ import {
   validateWorkspaceVersionBoardArgs,
 } from "../workspaceVersions";
 import type { WorkspaceVersionBoardOptions } from "../workspaceVersions";
+import {
+  deriveWorkspaceActivity,
+  validateWorkspaceActivityBoardArgs,
+} from "../workspaceActivity";
+import type { WorkspaceActivityBoardOptions } from "../workspaceActivity";
 import type {
   Asset,
   AssetCalendar,
@@ -644,6 +649,7 @@ import type {
   WorkspaceProjectBoard,
   WorkspaceUploadBoard,
   WorkspacePublishBoard,
+  WorkspaceActivityBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
 } from "../types";
@@ -705,7 +711,7 @@ function delay<T>(value: T): Promise<T> {
  * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationDomainOverview`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
- * `workspaceAssets`, `workspaceVersions`,
+ * `workspaceAssets`, `workspaceVersions`, `workspaceActivity`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1135,6 +1141,42 @@ export async function fetchWorkspaceVersions(
   }
   return delay(
     deriveWorkspaceVersions(ASSET_VERSIONS, ASSETS, PROJECTS, REFERENCE_NOW, options),
+  );
+}
+
+/**
+ * Authoritative workspace activity board derived from the same activity, asset,
+ * job, comment and project stores as the live `/workspace/activity` endpoint. Each
+ * row reuses the canonical single-event overview derivation so it cannot drift
+ * from `/activity/{event_id}/overview`; the whole-scope total and zero-filled
+ * `by_kind` buckets agree with `/activity` and `/activity/stats`. Router-style 422
+ * validation for an invalid kind, malformed project id or out-of-range limit, a
+ * normalized 404 for an unknown project and the injectable `"workspaceActivity"`
+ * failure domain keep error and empty states at parity with live mode.
+ */
+export async function fetchWorkspaceActivity(
+  options?: WorkspaceActivityBoardOptions,
+): Promise<WorkspaceActivityBoard> {
+  failIfEnabled("workspaceActivity");
+  validateWorkspaceActivityBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveWorkspaceActivity(
+      {
+        assets: ASSETS.map(withAssetOverrides),
+        jobs: JOBS,
+        comments: COMMENTS,
+        projects: PROJECTS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
   );
 }
 
