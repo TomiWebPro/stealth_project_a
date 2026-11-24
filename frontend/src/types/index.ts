@@ -173,3 +173,4 @@ export * from "./workspacePipelines";
 export * from "./workspaceTags";
 export * from "./workspaceUsers";
 export * from "./workspaceOrganizations";
+export * from "./workspaceMemberships";

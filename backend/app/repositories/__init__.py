@@ -65,6 +65,7 @@ from .workspace_pipelines import WorkspacePipelinesRepository
 from .workspace_tags import WorkspaceTagsRepository
 from .workspace_users import WorkspaceUsersRepository
 from .workspace_organizations import WorkspaceOrganizationsRepository
+from .workspace_memberships import WorkspaceMembershipsRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -334,6 +335,7 @@ class Repositories:
     workspace_tags: WorkspaceTagsRepository
     workspace_users: WorkspaceUsersRepository
     workspace_organizations: WorkspaceOrganizationsRepository
+    workspace_memberships: WorkspaceMembershipsRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -436,6 +438,16 @@ class Repositories:
         membership_overview = MembershipOverviewRepository(store, clock=clock)
         membership_domain_overview = MembershipDomainOverviewRepository(
             membership_stats, membership_feed, clock=clock
+        )
+        # Built after the canonical membership feed/stats/overview so the
+        # per-membership board can reuse all three derivations (rows, breakdowns
+        # and counts) without a second index.
+        workspace_memberships = WorkspaceMembershipsRepository(
+            store,
+            membership_feed,
+            membership_stats,
+            membership_overview,
+            clock=clock,
         )
         jobs = JobRepository(store, projects, clock=clock)
         job_stats = JobStatsRepository(store, projects, clock=clock)
@@ -834,6 +846,7 @@ class Repositories:
             workspace_tags=workspace_tags,
             workspace_users=workspace_users,
             workspace_organizations=workspace_organizations,
+            workspace_memberships=workspace_memberships,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,

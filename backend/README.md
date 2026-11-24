@@ -282,6 +282,18 @@ All paths are prefixed with `/api/v1`.
   `/orgs/stats` (an optional `org_id` narrows only that breakdown, matching that
   endpoint → malformed id or out-of-range limit → shared 422 `validation_error`)
   with the request-id header on every response
+- **Workspace membership board:** `GET /workspace/memberships?org_id=&role=&limit=` —
+  authoritative deterministic page of per-membership snapshots, each carrying
+  joined org/user identity and whole-scope activity counts reused from the
+  `/orgs/{org_id}/members/{user_id}/overview` derivation (no second index; orphan
+  memberships keep a fallback identity with zero counts); rows follow the
+  `/memberships/feed` newest-first `(joined_at, org_id, user_id)` order, `total`
+  counts every membership in scope before the bounded `limit` page and the
+  zero-filled `by_role`/`by_organization` breakdowns reuse `/memberships/stats`
+  (optional `org_id`/`role` narrow rows, total and breakdowns together →
+  unknown-but-valid org → zero-filled 200, malformed id/invalid role/out-of-range
+  limit → shared 422 `validation_error`) with the request-id header on every
+  response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the

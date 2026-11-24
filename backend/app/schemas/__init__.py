@@ -812,6 +812,10 @@ from .workspace_organizations import (
     WorkspaceOrganizationBoard,
     WorkspaceOrganizationRow,
 )
+from .workspace_memberships import (
+    WorkspaceMembershipBoard,
+    WorkspaceMembershipRow,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1451,4 +1455,7 @@ __all__ = [
     # workspace organization board
     "WorkspaceOrganizationBoard",
     "WorkspaceOrganizationRow",
+    # workspace membership board
+    "WorkspaceMembershipBoard",
+    "WorkspaceMembershipRow",
 ]
