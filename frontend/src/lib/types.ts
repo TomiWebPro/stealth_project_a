@@ -390,6 +390,8 @@ export type {
   WorkspaceUserRow,
   WorkspaceOrganizationBoard,
   WorkspaceOrganizationRow,
+  WorkspaceOperationBoard,
+  WorkspaceOperationRow,
   WorkspaceRetryBoard,
   WorkspaceRetryRow,
   WorkspaceEventBoard,

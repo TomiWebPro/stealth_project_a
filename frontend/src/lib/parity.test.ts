@@ -195,6 +195,11 @@ import {
   validateWorkspaceOrganizationsBoardArgs,
 } from "./workspaceOrganizations";
 import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
+import {
+  deriveWorkspaceOperations,
+  validateWorkspaceOperationsBoardArgs,
+} from "./workspaceOperations";
+import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -2345,6 +2350,44 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
         projects: PROJECTS,
         now: REFERENCE_NOW,
       },
+      options,
+    );
+  }
+
+  // Authoritative workspace operation board reuses the canonical operation-feed,
+  // single-operation-overview and operation-stats derivations over the shared
+  // catalog/provider seeds; reproduce the router's 422 validation so both
+  // transports agree (C663).
+  if (path === "/workspace/operations") {
+    const streamingRaw = params.get("streaming");
+    const providerId = params.get("provider_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: WorkspaceOperationsBoardOptions = {
+      ...(streamingRaw !== null
+        ? {
+            streaming: (streamingRaw === "true"
+              ? true
+              : streamingRaw === "false"
+                ? false
+                : streamingRaw) as boolean,
+          }
+        : {}),
+      ...(providerId !== undefined ? { providerId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceOperationsBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveWorkspaceOperations(
+      { catalog: OPERATION_CATALOG, providers: PROVIDERS, now: REFERENCE_NOW },
       options,
     );
   }
@@ -5647,6 +5690,22 @@ describe("live vs mock transport parity", () => {
         "getWorkspaceOrganizations scoped and limited",
         (api) =>
           api.getWorkspaceOrganizations({ orgId: "0b5c1e2a-0000-4000-8000-000000000001", limit: 1 }),
+      ],
+      ["getWorkspaceOperations", (api) => api.getWorkspaceOperations()],
+      ["getWorkspaceOperations streaming", (api) => api.getWorkspaceOperations({ streaming: true })],
+      ["getWorkspaceOperations batch", (api) => api.getWorkspaceOperations({ streaming: false })],
+      [
+        "getWorkspaceOperations provider scoped",
+        (api) => api.getWorkspaceOperations({ providerId: "prov_comfy" }),
+      ],
+      [
+        "getWorkspaceOperations empty provider scope",
+        (api) => api.getWorkspaceOperations({ providerId: "missing" }),
+      ],
+      ["getWorkspaceOperations limited", (api) => api.getWorkspaceOperations({ limit: 1 })],
+      [
+        "getWorkspaceOperations filtered and limited",
+        (api) => api.getWorkspaceOperations({ streaming: true, providerId: "prov_comfy", limit: 1 }),
       ],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
@@ -9195,6 +9254,27 @@ describe("live vs mock transport parity", () => {
     expect(mockOperationFeed422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveOperationFeed422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // The workspace operation board narrows rows/total/breakdowns identically on
+    // both transports and rejects invalid filters/page bounds with the same 422.
+    expect(await live.getWorkspaceOperations({ streaming: true })).toEqual(
+      await mockApiClient.getWorkspaceOperations({ streaming: true }),
+    );
+    expect(await live.getWorkspaceOperations({ providerId: "missing" })).toEqual(
+      await mockApiClient.getWorkspaceOperations({ providerId: "missing" }),
+    );
+    const [mockOperationBoard422, liveOperationBoard422] = await Promise.all([
+      mockApiClient.getWorkspaceOperations({ limit: 0 }).catch((cause) => cause),
+      live.getWorkspaceOperations({ limit: 0 }).catch((cause) => cause),
+    ]);
+    expect(mockOperationBoard422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveOperationBoard422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockOperationBoardFilter422, liveOperationBoardFilter422] = await Promise.all([
+      mockApiClient.getWorkspaceOperations({ streaming: "yes" as never }).catch((cause) => cause),
+      live.getWorkspaceOperations({ streaming: "yes" as never }).catch((cause) => cause),
+    ]);
+    expect(mockOperationBoardFilter422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveOperationBoardFilter422).toMatchObject({ status: 422, code: "validation_error" });
+
     // The operation-domain overview narrows the whole snapshot identically on
     // both transports and rejects invalid filters/page bounds with the same 422.
     expect(await live.getOperationDomainOverview({ streaming: true })).toEqual(
@@ -10150,6 +10230,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceCapabilities).toBe("function");
     expect(typeof typed.getWorkspaceUsers).toBe("function");
     expect(typeof typed.getWorkspaceOrganizations).toBe("function");
+    expect(typeof typed.getWorkspaceOperations).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

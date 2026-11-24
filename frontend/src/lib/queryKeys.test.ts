@@ -1721,6 +1721,16 @@ describe("queryKeys", () => {
     expect(
       queryKeys.operationFeed.feed({ streaming: true, provider_id: "prov-a", limit: 5 }),
     ).toEqual(["operation-feed", "feed", true, "prov-a", 5]);
+    expect(queryKeys.workspaceOperations.board()).toEqual([
+      "workspace-operations",
+      "board",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.workspaceOperations.board({ streaming: true, providerId: "prov-a", limit: 5 }),
+    ).toEqual(["workspace-operations", "board", true, "prov-a", 5]);
     expect(queryKeys.operationDomainOverview.overview()).toEqual([
       "operation-domain-overview",
       "overview",

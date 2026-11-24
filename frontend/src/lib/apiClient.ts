@@ -154,6 +154,7 @@ import type { WorkspaceProvidersBoardOptions } from "./workspaceProviders";
 import type { WorkspaceCapabilityBoardOptions } from "./workspaceCapabilities";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
+import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type { WorkspaceLineageBoardOptions } from "./workspaceLineage";
@@ -328,6 +329,7 @@ import type {
   WorkspaceProviderBoard,
   WorkspaceUserBoard,
   WorkspaceOrganizationBoard,
+  WorkspaceOperationBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -604,6 +606,19 @@ export interface ApiClient {
   getWorkspaceOrganizations(
     options?: WorkspaceOrganizationsBoardOptions,
   ): Promise<WorkspaceOrganizationBoard>;
+  /**
+   * Authoritative workspace operation board from `/workspace/operations`: a
+   * bounded ascending `(title, operation_id)` page of per-operation snapshots
+   * whose whole-scope `total` and zero-filled `by_output_type`/`by_input_type`
+   * breakdowns are never bounded by `limit`. Each row reuses the canonical
+   * single-operation overview derivation. Optional `streaming`/`provider_id`
+   * narrow rows, total and breakdowns together; an invalid filter or
+   * out-of-range `limit` surfaces a normalized 422 `ApiError` on both
+   * transports (C663).
+   */
+  getWorkspaceOperations(
+    options?: WorkspaceOperationsBoardOptions,
+  ): Promise<WorkspaceOperationBoard>;
   /**
    * Authoritative workspace capability board from `/workspace/capabilities`: a
    * bounded page of per-capability snapshots ordered by ascending `operation_id`
@@ -1393,6 +1408,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceCapabilities: mockApi.fetchWorkspaceCapabilities,
   getWorkspaceUsers: mockApi.fetchWorkspaceUsers,
   getWorkspaceOrganizations: mockApi.fetchWorkspaceOrganizations,
+  getWorkspaceOperations: mockApi.fetchWorkspaceOperations,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

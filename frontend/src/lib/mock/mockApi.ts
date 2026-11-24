@@ -532,6 +532,11 @@ import {
   validateWorkspaceOrganizationsBoardArgs,
 } from "../workspaceOrganizations";
 import type { WorkspaceOrganizationsBoardOptions } from "../workspaceOrganizations";
+import {
+  deriveWorkspaceOperations,
+  validateWorkspaceOperationsBoardArgs,
+} from "../workspaceOperations";
+import type { WorkspaceOperationsBoardOptions } from "../workspaceOperations";
 import type {
   Asset,
   AssetCalendar,
@@ -698,6 +703,7 @@ import type {
   WorkspaceProviderBoard,
   WorkspaceUserBoard,
   WorkspaceOrganizationBoard,
+  WorkspaceOperationBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -762,7 +768,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1476,6 +1482,30 @@ export async function fetchWorkspaceOrganizations(
         projects: PROJECTS,
         now: REFERENCE_NOW,
       },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace operation board derived from the same catalog/provider
+ * seeds as the live `/workspace/operations` endpoint. Every row reuses the
+ * canonical single-operation overview derivation so it cannot drift from
+ * `/operations/{operation_id}/overview`; the whole-scope total and zero-filled
+ * `by_output_type`/`by_input_type` buckets agree with `/operations/feed` and
+ * `/operations/stats`. Optional `streaming`/`provider_id` narrow rows, total and
+ * breakdowns together, a malformed filter or out-of-range limit surfaces a
+ * router-style 422, and the injectable `workspaceOperations` failure domain
+ * keeps error and empty states at parity with live mode (C663).
+ */
+export async function fetchWorkspaceOperations(
+  options?: WorkspaceOperationsBoardOptions,
+): Promise<WorkspaceOperationBoard> {
+  failIfEnabled("workspaceOperations");
+  validateWorkspaceOperationsBoardArgs(options);
+  return delay(
+    deriveWorkspaceOperations(
+      { catalog: OPERATION_CATALOG, providers: PROVIDERS, now: REFERENCE_NOW },
       options,
     ),
   );
