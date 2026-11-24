@@ -11939,3 +11939,33 @@ this file is the execution checklist.
   `jobEventFrame` failure), the stable `ApiClient` facade, live
   `httpApiClient`, `queryKeys`, `useQueries`, the shared type surface and tests.
   Lint clean/4788 tests/build green; committed only mocks-owned paths.
+
+- [x] C618 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace version board endpoint from C616
+  (`GET /api/v1/workspace/versions?project_id=&limit=`): reuse the on-demand
+  registered asset (v1 + appended v2) so real rows are derived, then probe the
+  snapshot shape, ascending `by_version` breakdown + whole-scope `total`
+  (agreeing with `/versions/stats`), row shape, cross-endpoint agreement with
+  the single-version overview, newest-first `(created_at, asset_id, version)`
+  order, the `project_id`/`limit` filters and the shared 404
+  `project_not_found` / 422 `validation_error` envelopes with request-id,
+  keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live`
+  client calls as the repo grows. No unchecked CI row remained, so C618 was
+  added under the Never-empty well; resolves the C616 CI live-smoke follow-up.
+  Verified the exact embedded smoke script against a real ASGI server (1873
+  checks OK, dynamically chosen free port) with YAML parse + actionlint
+  v1.7.12 (`-shellcheck=`); frontend lint clean/4788 tests/build green and
+  backend pytest (2813) green.
+  ✅ 2026-11-24 — `14b1a0e`
+
+- 2026-11-24 — `14b1a0e` — C618 (CI): extended the live-mode HTTP smoke job with
+  the authoritative workspace version board endpoint from C616
+  (`GET /api/v1/workspace/versions?project_id=&limit=`), adding 13 probes for the
+  snapshot shape, row shape, ascending `by_version` breakdown + whole-scope
+  `total`/breakdown agreement with `/versions/stats`, cross-endpoint agreement
+  with the single-version overview, newest-first order, request-id, the
+  `project_id`/`limit` filters and the shared 404/422 envelopes. Verified the
+  exact embedded smoke script against a real ASGI server (1873 checks OK,
+  dynamically chosen free port) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`); frontend lint clean/4788 tests/build green and backend
+  pytest (2813) green. Committed only CI-owned paths.
