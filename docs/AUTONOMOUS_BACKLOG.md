@@ -11791,3 +11791,31 @@ this file is the execution checklist.
   assets browser first), and all five UI states, with display values derived in
   15 tested `workspacePublishBoardHelpers` cases. Lint clean/4739 tests/build
   green; committed only screens-owned paths.
+
+- [x] C613 (mocks) Wire the authoritative workspace event board API (C611
+  follow-up) end to end: expose `getWorkspaceEvents` / `useWorkspaceEvents`
+  atomically across mockApi (newest-first `(timestamp, job_id, seq)` per-event
+  snapshots derived over the same `JOB_EVENTS`/`JOBS`/`PROJECTS` seeds as
+  `/events/feed` and `/events/stats`, reusing the canonical single-event overview
+  derivation for each row's whole-job counts, orphan-event exclusion, zero-filled
+  `by_type` buckets, whole-scope `total` before the bounded `limit` page,
+  router-style 422 for an invalid type / malformed project id / out-of-range
+  limit, unknown-project 404 + injectable `workspaceEvents` failure), the stable
+  `ApiClient` facade, live `httpApiClient` (`GET /workspace/events?type=&project_id=&limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/workspaceEvents`
+  derivation/validation helper and populated/empty/error tests; parity guard
+  extended to both transports. Resolves the C611 mocks-transport follow-up. My
+  owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C613 was added under the Never-empty well.
+  ✅ 2026-11-24 — `e18b9b1`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `e18b9b1` — C613 (mocks): wired the authoritative workspace event
+  board (`GET /api/v1/workspace/events?type=&project_id=&limit=`, C611 backend
+  follow-up) end to end across `lib/workspaceEvents` (canonical overview-derived
+  rows, zero-filled type buckets, whole-scope total, orphan exclusion and
+  router-style validation), `mockApi` (seed-derived + injectable
+  `workspaceEvents` failure), the stable `ApiClient` facade, live
+  `httpApiClient`, `queryKeys`, `useQueries` and parity/failure tests. Lint clean,
+  4759 tests + 161 targeted tests green, build green; committed only mocks-owned
+  paths. Screens rendering + CI live-smoke probe remain follow-ups.
