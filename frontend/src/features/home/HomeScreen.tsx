@@ -36,6 +36,7 @@ import { AssetStatsPanel } from "../assets/AssetStatsPanel";
 import { PublishCalendarPanel } from "../assets/PublishCalendarPanel";
 import { PublishDomainOverviewPanel } from "../assets/PublishDomainOverviewPanel";
 import { PublishFeedPanel } from "../assets/PublishFeedPanel";
+import { WorkspacePublishBoardPanel } from "../assets/WorkspacePublishBoardPanel";
 import { PublishOverviewPanel } from "../assets/PublishOverviewPanel";
 import { PublishStatsPanel } from "../assets/PublishStatsPanel";
 import { VersionCalendarPanel } from "../assets/VersionCalendarPanel";
@@ -384,6 +385,10 @@ export function HomeScreen() {
         <PublishFeedPanel
           title="Workspace published deliverables"
           description="Newest-first published assets across every project in the workspace."
+        />
+        <WorkspacePublishBoardPanel
+          title="Workspace publish board"
+          description="Newest-first published assets across every project with authoritative overview counts and a zero-filled asset-type breakdown."
         />
         <PublishOverviewPanel
           title="Workspace publication overview"

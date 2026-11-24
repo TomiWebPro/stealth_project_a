@@ -82,6 +82,7 @@ import { AssetStatsPanel } from "../assets/AssetStatsPanel";
 import { PublishCalendarPanel } from "../assets/PublishCalendarPanel";
 import { PublishDomainOverviewPanel } from "../assets/PublishDomainOverviewPanel";
 import { PublishFeedPanel } from "../assets/PublishFeedPanel";
+import { WorkspacePublishBoardPanel } from "../assets/WorkspacePublishBoardPanel";
 import { PublishOverviewPanel } from "../assets/PublishOverviewPanel";
 import { PublishStatsPanel } from "../assets/PublishStatsPanel";
 import { VersionCalendarPanel } from "../assets/VersionCalendarPanel";
@@ -388,6 +389,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project published deliverables"
         description="Newest-first published assets scoped to this project."
+      />
+      <WorkspacePublishBoardPanel
+        projectId={projectId}
+        title="Project publish board"
+        description="Newest-first published assets in this project with authoritative overview counts and a zero-filled asset-type breakdown."
       />
       <PublishOverviewPanel
         projectId={projectId}
