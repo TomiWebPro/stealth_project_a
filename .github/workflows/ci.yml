@@ -18398,6 +18398,184 @@ jobs:
                 and bool(wslbbbody.get("error", {}).get("request_id")),
                 wslb_bad_filter.text)
 
+          # Authoritative workspace activity board (C622 backend / C624 mocks
+          # follow-up) is the newest /api/v1 URL the live client calls for
+          # per-event management views: GET /workspace/activity?kind=&project_id=&limit=
+          # pages over the same authoritative event derivation /activity and
+          # /activity/stats read, composing each row from the canonical
+          # /activity/{event_id}/overview derivation so the board cannot drift from
+          # the single-event view (no second index). Probe the snapshot shape, row
+          # shape (identity + joined project context + stats-shared counts), the
+          # zero-filled by_kind breakdown + whole-scope total (agreeing with
+          # /activity/stats), cross-endpoint agreement with the canonical single-event
+          # overview, newest-first (timestamp, id) order, the kind/project_id/limit
+          # filters, the request-id header and the shared 404/422 envelopes, keeping
+          # CI aligned with the exact /api/v1 URLs the VITE_API_MODE=live client calls.
+          wsab_kinds = ("asset", "publish", "job", "comment")
+          wsab_tones = ("neutral", "accent", "success", "warning", "danger", "info")
+          wsab_res = httpx.get(f"{base}/workspace/activity", timeout=5)
+          wsab_body = wsab_res.json() if wsab_res.status_code == 200 else {}
+          check("workspace/activity 200 snapshot shape",
+                wsab_res.status_code == 200
+                and set(wsab_body) == {"activities", "total", "by_kind", "generated_at"}
+                and isinstance(wsab_body.get("activities"), list)
+                and isinstance(wsab_body.get("total"), int)
+                and isinstance(wsab_body.get("by_kind"), list)
+                and isinstance(wsab_body.get("generated_at"), str),
+                wsab_res.text)
+          wsab_rows = wsab_body.get("activities", [])
+          wsab_row_keys = {"id", "kind", "project_id", "project_name", "actor_id",
+                           "label", "detail", "timestamp", "tone", "counts"}
+          wsab_count_keys = {"total_events", "total_participants",
+                             "workspace_events", "by_kind"}
+          check("workspace/activity row shape",
+                wsab_res.status_code == 200 and len(wsab_rows) >= 1
+                and all(set(r) == wsab_row_keys
+                        and isinstance(r.get("id"), str) and bool(r.get("id"))
+                        and r.get("kind") in wsab_kinds
+                        and isinstance(r.get("project_id"), str)
+                        and bool(r.get("project_id"))
+                        and isinstance(r.get("project_name"), str)
+                        and isinstance(r.get("actor_id"), str)
+                        and bool(r.get("actor_id"))
+                        and bool(r.get("label")) and bool(r.get("detail"))
+                        and isinstance(r.get("timestamp"), str)
+                        and r.get("tone") in wsab_tones
+                        and set(r.get("counts", {})) == wsab_count_keys
+                        and all(isinstance(r["counts"].get(k), int)
+                                and r["counts"][k] >= 0
+                                for k in ("total_events", "total_participants",
+                                          "workspace_events"))
+                        and isinstance(r["counts"].get("by_kind"), list)
+                        for r in wsab_rows),
+                wsab_res.text)
+          check("workspace/activity row counts stats-shared breakdown",
+                wsab_res.status_code == 200
+                and all(
+                    {b.get("kind") for b in r["counts"]["by_kind"]} >= set(wsab_kinds)
+                    and all(set(b) == {"kind", "count"}
+                            and b.get("kind") in wsab_kinds
+                            and isinstance(b.get("count"), int) and b["count"] >= 0
+                            for b in r["counts"]["by_kind"])
+                    and sum(b["count"] for b in r["counts"]["by_kind"])
+                        == r["counts"]["total_events"]
+                    and r["counts"]["workspace_events"] >= r["counts"]["total_events"]
+                    for r in wsab_rows),
+                wsab_res.text)
+          wsab_bk = wsab_body.get("by_kind", [])
+          check("workspace/activity zero-filled by_kind breakdown",
+                wsab_res.status_code == 200
+                and {b.get("kind") for b in wsab_bk} >= set(wsab_kinds)
+                and all(set(b) == {"kind", "count"}
+                        and b.get("kind") in wsab_kinds
+                        and isinstance(b.get("count"), int) and b["count"] >= 0
+                        for b in wsab_bk)
+                and sum(b["count"] for b in wsab_bk) == wsab_body["total"],
+                wsab_res.text)
+          # The board's whole-scope total + by_kind reuse /activity/stats' canonical
+          # derivation, so the two cannot drift (no second index).
+          wsab_stats = httpx.get(f"{base}/activity/stats", timeout=5)
+          wsabstbody = wsab_stats.json() if wsab_stats.status_code == 200 else {}
+          check("workspace/activity total + breakdown agree with /activity/stats",
+                wsab_res.status_code == 200 and wsab_stats.status_code == 200
+                and wsab_body.get("total") == wsabstbody.get("total_events")
+                and wsab_body.get("by_kind") == wsabstbody.get("by_kind"),
+                wsab_res.text + " | " + wsab_stats.text)
+          wsab_times = [(r.get("timestamp"), str(r.get("id"))) for r in wsab_rows]
+          check("workspace/activity newest-first order",
+                wsab_res.status_code == 200 and len(wsab_times) >= 1
+                and wsab_times == sorted(wsab_times, reverse=True),
+                wsab_res.text)
+          check("workspace/activity request-id header",
+                "x-request-id" in {k.lower() for k in wsab_res.headers},
+                str(dict(wsab_res.headers)))
+          # Each row reuses the canonical single-event overview, so the newest board
+          # row agrees with that event's overview for every projected field.
+          wsab_row = wsab_rows[0] if wsab_rows else None
+          if wsab_row:
+              wsab_ov = httpx.get(
+                  f"{base}/activity/{wsab_row['id']}/overview", timeout=5)
+              wsab_ov_body = wsab_ov.json() if wsab_ov.status_code == 200 else {}
+              check("workspace/activity row agrees with single-event overview",
+                    wsab_ov.status_code == 200
+                    and all(wsab_row.get(k) == wsab_ov_body.get(k)
+                            for k in wsab_row_keys),
+                    wsab_res.text + " | " + wsab_ov.text)
+          else:
+              check("workspace/activity row agreement setup", False,
+                    "no board rows for the overview agreement probe")
+          wsab_kind = httpx.get(
+              f"{base}/workspace/activity", params={"kind": "job"}, timeout=5)
+          wsbkbody = wsab_kind.json() if wsab_kind.status_code == 200 else {}
+          check("workspace/activity kind=job filter",
+                wsab_kind.status_code == 200
+                and wsbkbody.get("total", 0) <= wsab_body.get("total", 0)
+                and len(wsbkbody.get("activities", [])) >= 1
+                and all(r.get("kind") == "job"
+                        for r in wsbkbody.get("activities", []))
+                and {b.get("kind") for b in wsbkbody.get("by_kind", [])} >= set(wsab_kinds)
+                and sum(b["count"] for b in wsbkbody.get("by_kind", []))
+                    == wsbkbody.get("total", -1),
+                wsab_kind.text)
+          if project_id:
+              wsab_scoped = httpx.get(
+                  f"{base}/workspace/activity",
+                  params={"project_id": project_id}, timeout=5)
+              wsbscbody = wsab_scoped.json() if wsab_scoped.status_code == 200 else {}
+              check("workspace/activity project_id filter",
+                    wsab_scoped.status_code == 200
+                    and wsbscbody.get("total", 0) <= wsab_body.get("total", 0)
+                    and all(r.get("project_id") == project_id
+                            for r in wsbscbody.get("activities", [])),
+                    wsab_scoped.text)
+          else:
+              check("workspace/activity project scope setup", False,
+                    "no project id available")
+          wsab_unknown = httpx.get(
+              f"{base}/workspace/activity",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          wsab404body = wsab_unknown.json() if wsab_unknown.status_code == 404 else {}
+          check("workspace/activity 404 unknown project envelope",
+                wsab_unknown.status_code == 404
+                and wsab404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wsab404body.get("error", {}).get("request_id")),
+                wsab_unknown.text)
+          wsab_limited = httpx.get(
+              f"{base}/workspace/activity", params={"limit": 1}, timeout=5)
+          wsablbody = wsab_limited.json() if wsab_limited.status_code == 200 else {}
+          check("workspace/activity limit bounds page only",
+                wsab_limited.status_code == 200
+                and len(wsablbody.get("activities", [])) <= 1
+                and wsablbody.get("total") == wsab_body.get("total")
+                and wsablbody.get("by_kind") == wsab_body.get("by_kind"),
+                wsab_limited.text)
+          for wsab_bad_limit in (0, 101):
+              wsab_bad = httpx.get(f"{base}/workspace/activity",
+                                   params={"limit": wsab_bad_limit}, timeout=5)
+              wsablbody = wsab_bad.json() if wsab_bad.status_code == 422 else {}
+              check(f"workspace/activity 422 invalid limit {wsab_bad_limit}",
+                    wsab_bad.status_code == 422
+                    and wsablbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wsablbody.get("error", {}).get("request_id")),
+                    wsab_bad.text)
+          wsab_bad_kind = httpx.get(
+              f"{base}/workspace/activity", params={"kind": "mystery"}, timeout=5)
+          wsbakbody = wsab_bad_kind.json() if wsab_bad_kind.status_code == 422 else {}
+          check("workspace/activity 422 invalid kind envelope",
+                wsab_bad_kind.status_code == 422
+                and wsbakbody.get("error", {}).get("code") == "validation_error"
+                and bool(wsbakbody.get("error", {}).get("request_id")),
+                wsab_bad_kind.text)
+          wsab_bad_filter = httpx.get(
+              f"{base}/workspace/activity", params={"project_id": "not-a-uuid"},
+              timeout=5)
+          wsabbbody = wsab_bad_filter.json() if wsab_bad_filter.status_code == 422 else {}
+          check("workspace/activity 422 invalid project_id envelope",
+                wsab_bad_filter.status_code == 422
+                and wsabbbody.get("error", {}).get("code") == "validation_error"
+                and bool(wsabbbody.get("error", {}).get("request_id")),
+                wsab_bad_filter.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
