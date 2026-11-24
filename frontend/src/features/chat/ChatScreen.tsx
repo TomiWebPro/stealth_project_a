@@ -24,6 +24,7 @@ import { MessageCalendarPanel } from "./MessageCalendarPanel";
 import { MessageFeedPanel } from "./MessageFeedPanel";
 import { MessageOverviewPanel } from "./MessageOverviewPanel";
 import { MessageStatsPanel } from "./MessageStatsPanel";
+import { WorkspaceConversationBoardPanel } from "./WorkspaceConversationBoardPanel";
 import {
   buildConversationRows,
   buildMessageRows,
@@ -329,6 +330,10 @@ export function ChatScreen() {
         </Card>
       ) : selectedProjectId ? (
         <div className="space-y-4">
+          <WorkspaceConversationBoardPanel
+            title="Workspace conversation board"
+            description="Newest-first conversations across the workspace with authoritative overview counts and a zero-filled last-message-role breakdown."
+          />
           <ConversationStatsPanel
             projectId={selectedProjectId}
             title="Project conversation stats"

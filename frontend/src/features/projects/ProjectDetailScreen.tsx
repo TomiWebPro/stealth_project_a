@@ -45,6 +45,7 @@ import { ConversationCalendarPanel } from "../chat/ConversationCalendarPanel";
 import { ConversationDomainOverviewPanel } from "../chat/ConversationDomainOverviewPanel";
 import { ConversationFeedPanel } from "../chat/ConversationFeedPanel";
 import { ConversationStatsPanel } from "../chat/ConversationStatsPanel";
+import { WorkspaceConversationBoardPanel } from "../chat/WorkspaceConversationBoardPanel";
 import { MessageCalendarPanel } from "../chat/MessageCalendarPanel";
 import { MessageDomainOverviewPanel } from "../chat/MessageDomainOverviewPanel";
 import { MessageFeedPanel } from "../chat/MessageFeedPanel";
@@ -522,6 +523,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project conversations"
         description="Newest-first conversations scoped to this project."
+      />
+      <WorkspaceConversationBoardPanel
+        projectId={projectId}
+        title="Project conversation board"
+        description="Newest-first conversations in this project with authoritative overview counts and a zero-filled last-message-role breakdown."
       />
       <ConversationCalendarPanel
         projectId={projectId}
