@@ -50,6 +50,7 @@ from .workspace_jobs import WorkspaceJobsRepository
 from .workspace_conversations import WorkspaceConversationsRepository
 from .workspace_comments import WorkspaceCommentsRepository
 from .workspace_uploads import WorkspaceUploadsRepository
+from .workspace_publishes import WorkspacePublishesRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -304,6 +305,7 @@ class Repositories:
     workspace_conversations: WorkspaceConversationsRepository
     workspace_comments: WorkspaceCommentsRepository
     workspace_uploads: WorkspaceUploadsRepository
+    workspace_publishes: WorkspacePublishesRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -539,6 +541,9 @@ class Repositories:
         workspace_uploads = WorkspaceUploadsRepository(
             store, projects, upload_overview, clock=clock
         )
+        workspace_publishes = WorkspacePublishesRepository(
+            store, projects, publish_overview, clock=clock
+        )
         activity_stats = ActivityStatsRepository(activity, clock=clock)
         activity_calendar = ActivityCalendarRepository(activity, clock=clock)
         activity_domain_overview = ActivityDomainOverviewRepository(
@@ -709,6 +714,7 @@ class Repositories:
             workspace_conversations=workspace_conversations,
             workspace_comments=workspace_comments,
             workspace_uploads=workspace_uploads,
+            workspace_publishes=workspace_publishes,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,

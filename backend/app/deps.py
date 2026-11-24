@@ -61,6 +61,7 @@ from .repositories.workspace_jobs import WorkspaceJobsRepository
 from .repositories.workspace_conversations import WorkspaceConversationsRepository
 from .repositories.workspace_comments import WorkspaceCommentsRepository
 from .repositories.workspace_uploads import WorkspaceUploadsRepository
+from .repositories.workspace_publishes import WorkspacePublishesRepository
 from .repositories.event_feed import EventFeedRepository
 from .repositories.event_calendar import EventCalendarRepository
 from .repositories.event_stats import EventStatsRepository
@@ -1082,6 +1083,12 @@ def get_workspace_uploads_repository(
     return repositories.workspace_uploads
 
 
+def get_workspace_publishes_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> WorkspacePublishesRepository:
+    return repositories.workspace_publishes
+
+
 def get_tag_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> TagRepository:
@@ -1269,6 +1276,7 @@ __all__ = [
     "get_workspace_conversations_repository",
     "get_workspace_comments_repository",
     "get_workspace_uploads_repository",
+    "get_workspace_publishes_repository",
     "get_event_feed_repository",
     "get_event_calendar_repository",
     "get_event_stats_repository",
