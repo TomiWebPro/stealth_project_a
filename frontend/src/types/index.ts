@@ -165,3 +165,4 @@ export * from "./workspaceLineage";
 export * from "./workspaceActivity";
 export * from "./workspaceMessages";
 export * from "./workspaceRetries";
+export * from "./workspaceExtensions";

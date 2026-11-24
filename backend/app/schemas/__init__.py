@@ -780,6 +780,10 @@ from .workspace_retries import (
     WorkspaceRetryBoard,
     WorkspaceRetryRow,
 )
+from .workspace_extensions import (
+    WorkspaceExtensionBoard,
+    WorkspaceExtensionRow,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1396,4 +1400,7 @@ __all__ = [
     # workspace retry board
     "WorkspaceRetryBoard",
     "WorkspaceRetryRow",
+    # workspace extension board
+    "WorkspaceExtensionBoard",
+    "WorkspaceExtensionRow",
 ]

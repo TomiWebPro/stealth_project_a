@@ -207,6 +207,15 @@ All paths are prefixed with `/api/v1`.
   `/retries/stats`), and optional `status`/`project_id` filters narrow it (unknown
   project → shared 404 `project_not_found`, invalid status or out-of-range limit
   → shared 422 `validation_error`) with the request-id header on every response
+- **Workspace extension board:** `GET /workspace/extensions?type=&status=&limit=`
+  — authoritative newest-first page of per-extension snapshots, each reusing the
+  `/extensions/{extension_id}/overview` identity/trust/counts derivation (no second
+  index; the board cannot drift from that view); `total` and the zero-filled
+  `by_status`/`by_type` breakdowns describe the whole filtered scope before the
+  bounded `limit` page, installations without a recorded install time are excluded
+  (matching `/extensions/feed`), and optional `type`/`status` filters narrow it
+  (invalid type/status or out-of-range limit → shared 422 `validation_error`) with
+  the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the
