@@ -13104,3 +13104,35 @@ this file is the execution checklist.
   smoke exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend
   lint clean/5101 tests/build green and backend pytest (2991) green. Committed
   only the CI-owned config path. Screens capability-board rendering already ships.
+
+- [x] C659 (backend) Authoritative workspace organization board API:
+  `GET /api/v1/workspace/organizations?org_id=&limit=` derives a newest-first,
+  deterministic `(created_at, org_id)` page of per-organization rows from the
+  authoritative `/orgs/feed` derivation, each row reusing the canonical
+  `/orgs/{org_id}/overview` identity, whole-scope member/project counts and
+  zero-filled role breakdown (no second index, so the board cannot drift); the
+  whole-scope `total` is counted before the bounded `limit` page and the
+  zero-filled `by_role` breakdown reuses `/orgs/stats` (an optional `org_id`
+  narrows only that breakdown, matching the workspace user board's precedent;
+  malformed id or out-of-range limit → shared 422 envelope). Rows agree with the
+  single-organization overview and the breakdown with `/orgs/stats` on memory
+  and sqlite; `WorkspaceOrganizationBoard`/`WorkspaceOrganizationRow` mirrored
+  in `frontend/src/types/workspaceOrganizations.ts` + exported from the types
+  index, README endpoint list synced, 11 tests × 2 storage backends green
+  (3015 passed, contract parity + route-surface guard + tsc clean).
+  Mocks/screens/CI wiring of the board is a follow-up. My owned backend column
+  had no unchecked items (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C659 was added under the Never-empty well.
+  ✅ 2026-11-24 — `d1f4b90`
+
+- 2026-11-24 — `d1f4b90` — C659 (backend): added the authoritative workspace
+  organization board (`GET /api/v1/workspace/organizations?org_id=&limit=`) —
+  a bounded, deterministic page reusing the canonical `/orgs/feed`,
+  `/orgs/{id}/overview` and `/orgs/stats` derivations so rows, totals and the
+  zero-filled role breakdown cannot drift; an optional `org_id` narrows only
+  `by_role`, matching the user board precedent. Contracts mirrored in TS and
+  exported from the types index, router mounted under `/api/v1`, README
+  endpoint list synced, 11 success/failure tests green on memory+sqlite
+  (3015 passed, contract parity + route-surface guard + tsc clean). Committed
+  only backend/** and frontend/src/types/** paths. Mocks, screens and CI
+  wiring of the board are follow-ups for those agents.
