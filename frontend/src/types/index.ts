@@ -170,3 +170,4 @@ export * from "./workspaceProviders";
 export * from "./workspaceCapabilities";
 export * from "./workspaceTags";
 export * from "./workspaceUsers";
+export * from "./workspaceOrganizations";

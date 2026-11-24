@@ -62,6 +62,7 @@ from .workspace_providers import WorkspaceProvidersRepository
 from .workspace_capabilities import WorkspaceCapabilitiesRepository
 from .workspace_tags import WorkspaceTagsRepository
 from .workspace_users import WorkspaceUsersRepository
+from .workspace_organizations import WorkspaceOrganizationsRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -328,6 +329,7 @@ class Repositories:
     workspace_capabilities: WorkspaceCapabilitiesRepository
     workspace_tags: WorkspaceTagsRepository
     workspace_users: WorkspaceUsersRepository
+    workspace_organizations: WorkspaceOrganizationsRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -518,6 +520,16 @@ class Repositories:
         organization_overview = OrganizationOverviewRepository(store, auth, clock=clock)
         organization_domain_overview = OrganizationDomainOverviewRepository(
             organization_stats, organization_feed, clock=clock
+        )
+        # Built after the canonical organization feed/overview/stats so the
+        # per-organization board can reuse all three derivations for its rows and
+        # role breakdown.
+        workspace_organizations = WorkspaceOrganizationsRepository(
+            store,
+            organization_feed,
+            organization_overview,
+            organization_stats,
+            clock=clock,
         )
         event_feed = EventFeedRepository(store, projects, clock=clock)
         event_calendar = EventCalendarRepository(event_feed, clock=clock)
@@ -803,6 +815,7 @@ class Repositories:
             workspace_capabilities=workspace_capabilities,
             workspace_tags=workspace_tags,
             workspace_users=workspace_users,
+            workspace_organizations=workspace_organizations,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,
