@@ -12182,7 +12182,7 @@ this file is the execution checklist.
   failure domain covered. Lint clean/4853 tests/build green; committed only
   mocks-owned paths. Screens rendering + CI live-smoke probe remain follow-ups.
 
-- [x] C625 (backend) Authoritative workspace message-board API:
+- [x] C626 (backend) Authoritative workspace message-board API:
   `GET /api/v1/workspace/messages?role=&project_id=&limit=` derives a bounded,
   newest-first page of per-message snapshots from the same authoritative message
   feed `/messages/feed` and `/messages/stats` read (no second index; each row reuses
@@ -12199,11 +12199,11 @@ this file is the execution checklist.
   index, README endpoint list synced, 8 tests × 2 storage backends green (2861
   passed, contract parity + route-surface guard + frontend tsc clean). Mocks/screens/
   CI wiring of the board is a follow-up. My owned backend column had no unchecked
-  items (only the repo-wide C6 docs pass remains, owned by other agents), so C625 was
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so C626 was
   added under the Never-empty well.
   ✅ 2026-11-24 — `db243fb`
 
-- 2026-11-24 — `db243fb` — C625 (backend): added the authoritative workspace message
+- 2026-11-24 — `db243fb` — C626 (backend): added the authoritative workspace message
   board `GET /api/v1/workspace/messages?role=&project_id=&limit=` — a newest-first
   per-message snapshot page derived from the same authoritative feed `/messages/feed`
   and `/messages/stats` read, each row reusing the canonical single-message overview
