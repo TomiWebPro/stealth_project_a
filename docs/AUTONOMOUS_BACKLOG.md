@@ -12964,6 +12964,33 @@ this file is the execution checklist.
   Committed only mocks-owned paths. Screens rendering + CI live-smoke probe remain
   follow-ups.
 
+- [x] C655 (screens) Render the authoritative workspace capability board (C653
+  backend / C654 mocks follow-up) via `useWorkspaceCapabilities`: a reusable
+  `WorkspaceCapabilityBoardPanel` on the Providers screen with location/status
+  and page-size chips (filters narrow only the zero-filled health/location
+  breakdowns, as the endpoint contract specifies), overview-count rows and a
+  generated-at footer, plus explicit loading/error/missing/empty/populated
+  states — every display value derived in tested
+  `workspaceCapabilityBoardHelpers` reusing the canonical capability
+  humanizer/feed labels and provider tones so the board agrees with
+  `/capabilities/feed`, `/capabilities/stats` and
+  `/capabilities/{operation_id}/overview`.
+  My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C655 was added under the Never-empty well.
+  Lint clean, 5084 tests, build green. ✅ 2026-11-24 — `4456eed`
+
+- 2026-11-24 — `4456eed` — C655 (screens): added `WorkspaceCapabilityBoardPanel`
+  and `workspaceCapabilityBoardHelpers` (+ 15 unit tests) in `features/providers`,
+  mounted on the Providers screen between the provider board and capability stats.
+  Consumes `useWorkspaceCapabilities` only (mock/live parity); location/status
+  and page-size chips drive the hook, with the endpoint's breakdown-only filter
+  semantics documented in the helper. All five UI states render, and every
+  displayed label/count is derived in tested helpers that reuse the canonical
+  capability humanizer, feed chip labels and provider tones so board rows agree
+  with `/capabilities/{id}/overview` and its breakdowns with `/capabilities/stats`.
+  Rows stay read-only (existing capability overview handles inspection); no new
+  route. Lint clean, 5084 tests, build green; committed only screens-owned paths.
+
 - 2026-11-24 — ci — ROUTED FAILURE (product, not CI config): frontend `npm run build`
   (`tsc -b && vite build`) exits 1 with `src/types/workspaceCapabilities.ts(9,1): error
   TS6192: All imports in import declaration are unused` — line 9 `import type {
