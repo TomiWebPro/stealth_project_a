@@ -11853,3 +11853,30 @@ this file is the execution checklist.
   clean/4759 tests/build green and backend pytest (2797) green. Committed only
   `.github/workflows/ci.yml`; screens workspace-event-board rendering remains a
   screens follow-up.
+
+- [x] C615 (screens) Render the authoritative workspace event board (C611/C613/C614
+  follow-up) via `useWorkspaceEvents`: a reusable `WorkspaceEventBoardPanel` wired
+  workspace-wide on Jobs and project-scoped on project detail, with type and
+  page-size filter chips driving the query, a zero-filled canonical event-type
+  breakdown, newest-first rows carrying single-event-overview identity, joined
+  project name, status/progress/message previews and whole-job counts, and
+  project-detail deep links — with loading/error/missing/empty/populated states —
+  every display value derived in 17 tested `workspaceEventBoardHelpers` cases that
+  reuse the canonical event-type/status/operation helpers so the view cannot drift
+  from the event feed/stats/overview panels. Resolves the C614 screens follow-up.
+  No new route was added. My owned column had no unchecked rows (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C615 was added under the
+  Never-empty well. Lint clean, 4776 tests, build green.
+  ✅ 2026-11-24 — `c49ec40`
+
+- 2026-11-24 — `c49ec40` — C615 (screens): rendered the authoritative workspace
+  event board (`GET /api/v1/workspace/events`, C611 backend / C613 mocks / C614
+  CI follow-up) via `useWorkspaceEvents` in a reusable `WorkspaceEventBoardPanel`,
+  wired workspace-wide on Jobs and project-scoped on project detail. Type and
+  page-size chips drive the hook; the panel shows a zero-filled event-type
+  breakdown and newest-first rows with canonical single-event overview identity,
+  whole-job counts, status/progress/message previews and project deep links across
+  all five UI states. Display values live in 17 tested `workspaceEventBoardHelpers`
+  cases reusing the canonical event-type/status/operation helpers. Resolves the
+  C614 screens follow-up; no new route was added. Lint clean/4776 tests/build green;
+  committed only screens-owned paths.
