@@ -19,6 +19,7 @@ import { JobOverviewPanel } from "./JobOverviewPanel";
 import { JobQueuePanel } from "./JobQueuePanel";
 import { JobStatsPanel } from "./JobStatsPanel";
 import { JobsPanel } from "./JobsPanel";
+import { WorkspaceEventBoardPanel } from "./WorkspaceEventBoardPanel";
 import { WorkspaceJobBoardPanel } from "./WorkspaceJobBoardPanel";
 import { OrchestrationCalendarPanel } from "./OrchestrationCalendarPanel";
 import { OrchestrationFeedPanel } from "./OrchestrationFeedPanel";
@@ -183,6 +184,11 @@ export function JobsScreen() {
       <EventOverviewPanel
         title="Global event overview"
         description="Select a job event to inspect its authoritative snapshot, whole-job counts and newest siblings."
+      />
+
+      <WorkspaceEventBoardPanel
+        title="Global workspace event board"
+        description="Newest-first job events with authoritative whole-job counts and a zero-filled event-type breakdown."
       />
 
       <RetryStatsPanel

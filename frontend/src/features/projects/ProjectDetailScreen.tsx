@@ -22,6 +22,7 @@ import { EventDomainOverviewPanel } from "../jobs/EventDomainOverviewPanel";
 import { EventFeedPanel } from "../jobs/EventFeedPanel";
 import { EventOverviewPanel } from "../jobs/EventOverviewPanel";
 import { EventStatsPanel } from "../jobs/EventStatsPanel";
+import { WorkspaceEventBoardPanel } from "../jobs/WorkspaceEventBoardPanel";
 import { JobCalendarPanel } from "../jobs/JobCalendarPanel";
 import { JobDomainOverviewPanel } from "../jobs/JobDomainOverviewPanel";
 import { JobFeedPanel } from "../jobs/JobFeedPanel";
@@ -701,6 +702,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project event overview"
         description="Select an event in this project to inspect its authoritative snapshot, whole-job counts and newest siblings."
+      />
+      <WorkspaceEventBoardPanel
+        projectId={projectId}
+        title="Project event board"
+        description="Newest-first job events in this project with authoritative whole-job counts and a zero-filled event-type breakdown."
       />
       <RetryStatsPanel
         projectId={projectId}
