@@ -30,6 +30,7 @@ import { UserDomainOverviewPanel } from "./UserDomainOverviewPanel";
 import { UserFeedPanel } from "./UserFeedPanel";
 import { UserOverviewPanel } from "./UserOverviewPanel";
 import { UserStatsPanel } from "./UserStatsPanel";
+import { WorkspaceUserBoardPanel } from "./WorkspaceUserBoardPanel";
 
 export function WorkspacesScreen() {
   const { data, isPending, isError, error, refetch } = useAssets();
@@ -147,6 +148,11 @@ export function WorkspacesScreen() {
         orgId={orgId}
         title="Organization user feed"
         description="Newest-first accounts; membership activity scoped to this organization."
+      />
+
+      <WorkspaceUserBoardPanel
+        title="Workspace user board"
+        description="Authoritative per-account board with overview counts, memberships and a zero-filled organization-role breakdown."
       />
 
       <UserCalendarPanel
