@@ -30,6 +30,7 @@ import { UserDomainOverviewPanel } from "./UserDomainOverviewPanel";
 import { UserFeedPanel } from "./UserFeedPanel";
 import { UserOverviewPanel } from "./UserOverviewPanel";
 import { UserStatsPanel } from "./UserStatsPanel";
+import { WorkspaceMembershipBoardPanel } from "./WorkspaceMembershipBoardPanel";
 import { WorkspaceOrganizationBoardPanel } from "./WorkspaceOrganizationBoardPanel";
 import { WorkspaceUserBoardPanel } from "./WorkspaceUserBoardPanel";
 
@@ -71,6 +72,11 @@ export function WorkspacesScreen() {
         orgId={orgId}
         title="Organization membership feed"
         description="Newest-first memberships; scoped to this organization's role feed."
+      />
+
+      <WorkspaceMembershipBoardPanel
+        title="Workspace membership board"
+        description="Authoritative per-membership board with overview counts, role filters and zero-filled role/organization breakdowns."
       />
 
       <OrganizationFeedPanel />
