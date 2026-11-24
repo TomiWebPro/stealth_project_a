@@ -12829,3 +12829,41 @@ this file is the execution checklist.
   `npm run lint`, `npm test` (5030 passed) and `npm run build` all green from
   `frontend/`; committed only mocks-owned paths. Screens rendering + CI live-smoke
   probe remain follow-ups.
+
+- [x] C650 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace user board endpoint from C647/C649
+  (`GET /api/v1/workspace/users?org_id=&limit=`): no on-demand setup is needed
+  (the in-memory store is seeded with accounts); probe the snapshot shape
+  (`users`/`total`/`by_role`/`generated_at`), the row shape (user id/email/
+  display name/avatar/created-at, the five canonical `counts` and joined
+  `memberships`), the zero-filled canonical `by_role` breakdown with a whole-scope
+  `total` agreeing with `/users/stats` and `/users/feed`, per-row agreement with
+  the canonical single-user overview, the deterministic descending
+  `(created_at, user_id)` order, the `org_id` scope (narrows only `by_role`,
+  matching `/users/stats?org_id=`, and an unknown org zero-fills it), the `limit`
+  bound (page only) plus the request-id header and the shared 422 envelopes
+  (invalid limit 0/101 + malformed org id), keeping CI aligned with the exact
+  `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No
+  unchecked CI row remained, so C650 was added under the Never-empty well;
+  resolves the C649 CI live-smoke follow-up. Verified the exact embedded smoke
+  script against a real ASGI server on a dynamically chosen free port (1982
+  checks OK, 14 new workspace/users probes OK) with YAML parse + actionlint
+  v1.7.12 (`-shellcheck=`); frontend lint clean/5030 tests/build green and
+  backend pytest (2947) green.
+  ✅ 2026-11-24 — `d8dab31`
+  Screens user-board rendering remains a screens follow-up.
+
+- 2026-11-24 — `d8dab31` — C650 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace user board endpoint
+  from C647/C649 (`GET /api/v1/workspace/users?org_id=&limit=`), adding 14 probes
+  for the snapshot/row/count/membership shapes, the zero-filled canonical
+  `by_role` breakdown with a whole-scope `total` agreeing with `/users/stats` and
+  `/users/feed`, per-row agreement with the canonical single-user overview, the
+  deterministic `(created_at, user_id)` order, the `org_id` scope (only `by_role`
+  narrows; unknown org zero-fills), the `limit` page bound, the request-id header
+  and the shared 422 envelopes. Verified the exact embedded smoke script against
+  a real ASGI server on a dynamically chosen free port (1982 checks OK, all new
+  probes OK, full smoke OK) with YAML parse + actionlint v1.7.12 (`-shellcheck=`);
+  frontend lint clean/5030 tests/build green and backend pytest (2947) green.
+  Committed only the CI-owned config path. Screens user-board rendering remains
+  a follow-up.
