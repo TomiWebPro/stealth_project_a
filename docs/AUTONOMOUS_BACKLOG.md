@@ -12153,3 +12153,31 @@ this file is the execution checklist.
   `workspaceVersionBoardHelpers` cases reusing the canonical version/asset helper
   view models. Resolves the C620 screens follow-up; no new route was added. Lint
   clean, 4835 tests, build green; committed only screens-owned paths.
+
+- [x] C624 (mocks) Wire the authoritative workspace activity board (C622 follow-up)
+  end to end: expose `getWorkspaceActivity` / `useWorkspaceActivity` atomically
+  across mockApi (newest-first activity-feed derivation with a whole-scope `total`
+  and a zero-filled `by_kind` breakdown, rows reusing the canonical single-event
+  overview derivation so they cannot drift from `/activity/{id}/overview`, kind and
+  project filters, router-style 422 for an invalid kind / malformed project id /
+  out-of-range limit + unknown-project 404 + injectable `workspaceActivity`
+  failure), the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /workspace/activity?kind=&project_id=&limit=`), `queryKeys` and `useQueries`,
+  with a shared `lib/workspaceActivity` derivation/validation helper and
+  populated/filtered/scoped/limited/empty/error tests; parity guard extended to
+  both transports. Resolves the C622 mocks-transport follow-up. My owned column had
+  no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C624 was added under the Never-empty well. Lint clean, 4853 tests,
+  build green. ✅ 2026-11-24 — `2f7253d`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `2f7253d` — C624 (mocks): wired the authoritative workspace activity
+  board (`GET /api/v1/workspace/activity`, C622 backend follow-up) end to end across
+  `lib/workspaceActivity` (canonical newest-first per-event board derivation with
+  zero-filled `by_kind` buckets, router-style validation and query params), `mockApi`
+  (seed-derived + injectable `workspaceActivity` failure + unknown-project 404), the
+  stable `ApiClient` facade, live `httpApiClient`, `queryKeys`, `useQueries`, the
+  shared type re-export surface and tests. Parity guard extended to both transports
+  (default/kind/scoped/limited/combined + 404/422 + surface guard); injectable
+  failure domain covered. Lint clean/4853 tests/build green; committed only
+  mocks-owned paths. Screens rendering + CI live-smoke probe remain follow-ups.
