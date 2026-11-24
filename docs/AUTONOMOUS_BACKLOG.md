@@ -13610,5 +13610,6 @@ this file is the execution checklist.
   422 envelopes (malformed id/invalid role/limit 0/101). Replayed the exact embedded
   script against a live ASGI server on a dynamic port (2062 checks OK, exit 0) with
   YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/5248
-  tests/build green. Committed only the CI-owned path (code commit `815f6d4`).
-  Screens membership-board rendering remains a screens follow-up.
+  tests/build green and backend pytest (3073 passed) green. Committed only the
+  CI-owned path (code commit `815f6d4`). Screens membership-board rendering
+  remains a screens follow-up.
