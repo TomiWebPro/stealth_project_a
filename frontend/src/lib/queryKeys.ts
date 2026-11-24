@@ -141,6 +141,7 @@ import type { WorkspaceUploadBoardOptions } from "./workspaceUploads";
 import type { WorkspacePublishBoardOptions } from "./workspacePublishes";
 import type { WorkspaceActivityBoardOptions } from "./workspaceActivity";
 import type { WorkspaceMessagesBoardOptions } from "./workspaceMessages";
+import type { WorkspaceRetriesBoardOptions } from "./workspaceRetries";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 
@@ -345,6 +346,16 @@ export const queryKeys = {
         "workspace-messages",
         "board",
         options.role ?? "all",
+        options.projectId ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  workspaceRetries: {
+    board: (options: WorkspaceRetriesBoardOptions = {}) =>
+      [
+        "workspace-retries",
+        "board",
+        options.status ?? "all",
         options.projectId ?? "all",
         options.limit ?? "all",
       ] as const,

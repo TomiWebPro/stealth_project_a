@@ -494,6 +494,11 @@ import {
   validateWorkspaceMessagesBoardArgs,
 } from "../workspaceMessages";
 import type { WorkspaceMessagesBoardOptions } from "../workspaceMessages";
+import {
+  deriveWorkspaceRetries,
+  validateWorkspaceRetriesBoardArgs,
+} from "../workspaceRetries";
+import type { WorkspaceRetriesBoardOptions } from "../workspaceRetries";
 import type {
   Asset,
   AssetCalendar,
@@ -656,6 +661,7 @@ import type {
   WorkspacePublishBoard,
   WorkspaceActivityBoard,
   WorkspaceMessageBoard,
+  WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
 } from "../types";
@@ -718,6 +724,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceActivity`, `workspaceMessages`,
+ * `workspaceRetries`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1214,6 +1221,41 @@ export async function fetchWorkspaceMessages(
       {
         conversations: CONVERSATIONS,
         messages: MESSAGES,
+        projects: PROJECTS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace retry board derived from the same retry-ledger, job
+ * and project stores as the live `/workspace/retries` endpoint. Every row reuses
+ * the canonical single-retry overview derivation so it cannot drift from
+ * `/retries/{job_id}/overview`; the whole-scope total and zero-filled `by_status`
+ * buckets agree with `/retries/feed` and `/retries/stats`. Router-style 422
+ * validation for an invalid status, malformed project id or out-of-range limit,
+ * a normalized 404 for an unknown project and the injectable `workspaceRetries`
+ * failure domain keep error and empty states at parity with live mode.
+ */
+export async function fetchWorkspaceRetries(
+  options?: WorkspaceRetriesBoardOptions,
+): Promise<WorkspaceRetryBoard> {
+  failIfEnabled("workspaceRetries");
+  validateWorkspaceRetriesBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveWorkspaceRetries(
+      {
+        retries: JOB_RETRIES,
+        jobs: JOBS,
         projects: PROJECTS,
         now: REFERENCE_NOW,
       },

@@ -149,6 +149,7 @@ import type { WorkspaceUploadBoardOptions } from "../lib/workspaceUploads";
 import type { WorkspacePublishBoardOptions } from "../lib/workspacePublishes";
 import type { WorkspaceActivityBoardOptions } from "../lib/workspaceActivity";
 import type { WorkspaceMessagesBoardOptions } from "../lib/workspaceMessages";
+import type { WorkspaceRetriesBoardOptions } from "../lib/workspaceRetries";
 import type { WorkspaceEventBoardOptions } from "../lib/workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "../lib/workspaceVersions";
 import type {
@@ -317,6 +318,7 @@ import type {
   WorkspacePublishBoard,
   WorkspaceActivityBoard,
   WorkspaceMessageBoard,
+  WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
 } from "../lib/types";
@@ -595,6 +597,17 @@ export function useWorkspaceMessages(
   return useQuery({
     queryKey: queryKeys.workspaceMessages.board(options),
     queryFn: () => api.getWorkspaceMessages(options),
+  });
+}
+
+/** Authoritative workspace retry board from `/workspace/retries`, optionally status/project/limit filtered. */
+export function useWorkspaceRetries(
+  options?: WorkspaceRetriesBoardOptions,
+): UseQueryResult<WorkspaceRetryBoard> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceRetries.board(options),
+    queryFn: () => api.getWorkspaceRetries(options),
   });
 }
 

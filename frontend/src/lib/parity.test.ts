@@ -160,6 +160,11 @@ import {
   validateWorkspaceMessagesBoardArgs,
 } from "./workspaceMessages";
 import type { WorkspaceMessagesBoardOptions } from "./workspaceMessages";
+import {
+  deriveWorkspaceRetries,
+  validateWorkspaceRetriesBoardArgs,
+} from "./workspaceRetries";
+import type { WorkspaceRetriesBoardOptions } from "./workspaceRetries";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -2088,6 +2093,36 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
         projects: PROJECTS,
         now: REFERENCE_NOW,
       },
+      options,
+    );
+  }
+
+  // Authoritative workspace retry board reuses the canonical single-retry
+  // overview derivation over the same retry-ledger/job/project stores; reproduce
+  // the router's 422 validation and unknown-project 404 so both transports agree.
+  if (path === "/workspace/retries") {
+    const statusRaw = params.get("status");
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: WorkspaceRetriesBoardOptions = {
+      ...(statusRaw !== null ? { status: statusRaw as WorkspaceRetriesBoardOptions["status"] } : {}),
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceRetriesBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveWorkspaceRetries(
+      { retries: JOB_RETRIES, jobs: JOBS, projects: PROJECTS, now: REFERENCE_NOW },
       options,
     );
   }
@@ -5317,6 +5352,17 @@ describe("live vs mock transport parity", () => {
       [
         "getWorkspaceMessages role, scoped and limited",
         (api) => api.getWorkspaceMessages({ role: "assistant", projectId: filmId, limit: 1 }),
+      ],
+      ["getWorkspaceRetries", (api) => api.getWorkspaceRetries()],
+      ["getWorkspaceRetries status", (api) => api.getWorkspaceRetries({ status: "failed" })],
+      [
+        "getWorkspaceRetries scoped",
+        (api) => api.getWorkspaceRetries({ projectId: filmId }),
+      ],
+      ["getWorkspaceRetries limited", (api) => api.getWorkspaceRetries({ limit: 2 })],
+      [
+        "getWorkspaceRetries status, scoped and limited",
+        (api) => api.getWorkspaceRetries({ status: "running", projectId: filmId, limit: 1 }),
       ],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
@@ -9273,6 +9319,33 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockMessageBoard404).toMatchObject({ status: 404, code: "not_found" });
     expect(liveMessageBoard404).toMatchObject({ status: 404, code: "not_found" });
+    // Both reject an invalid retry-board status / malformed project id /
+    // out-of-range limit with the same 422 envelope, and an unknown project with
+    // the same 404 (C631).
+    for (const bad of [
+      { status: "not-a-status" as "failed" },
+      { projectId: "not-a-uuid" },
+      { limit: 0 },
+      { limit: 101 },
+      { limit: 1.5 },
+    ]) {
+      const [mockRetryBoard422, liveRetryBoard422] = await Promise.all([
+        mockApiClient.getWorkspaceRetries(bad).catch((cause) => cause),
+        live.getWorkspaceRetries(bad).catch((cause) => cause),
+      ]);
+      expect(mockRetryBoard422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveRetryBoard422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    const [mockRetryBoard404, liveRetryBoard404] = await Promise.all([
+      mockApiClient
+        .getWorkspaceRetries({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+      live
+        .getWorkspaceRetries({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+    ]);
+    expect(mockRetryBoard404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveRetryBoard404).toMatchObject({ status: 404, code: "not_found" });
     // Both reject a malformed tag-feed project id / out-of-range limit with the
     // same 422 envelope, and an unknown project with the same 404 (C325).
     for (const bad of [
@@ -9766,6 +9839,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceVersions).toBe("function");
     expect(typeof typed.getWorkspaceActivity).toBe("function");
     expect(typeof typed.getWorkspaceMessages).toBe("function");
+    expect(typeof typed.getWorkspaceRetries).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");
