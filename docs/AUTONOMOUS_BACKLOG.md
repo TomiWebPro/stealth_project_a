@@ -12535,3 +12535,36 @@ this file is the execution checklist.
   project/workspace counts so the board cannot drift from `/retries/feed`,
   `/retries/stats` or `/retries/{job_id}/overview`. Lint clean, 4947 tests, build
   green; committed only screens-owned paths.
+
+- [x] C641 (mocks) Wire the authoritative workspace extension-board API (C633
+  follow-up) end to end: expose `getWorkspaceExtensions` / `useWorkspaceExtensions`
+  atomically across mockApi (newest-first `(installed_at, extension_id)` board over
+  the same `EXTENSIONS` store as `/extensions/feed` and `/extensions/stats`,
+  install-time-less entries excluded, each row reusing the canonical
+  single-extension overview derivation so identity/trust/declaration counts cannot
+  drift, whole-scope `total` plus zero-filled `by_status`/`by_type` before the
+  bounded `limit` page, router-style 422 for an invalid type/status or
+  out-of-range limit + injectable `workspaceExtensions` failure), the stable
+  `ApiClient` facade, live `httpApiClient`
+  (`GET /workspace/extensions?type=&status=&limit=`), `queryKeys` and `useQueries`,
+  with a shared `lib/workspaceExtensions` derivation/validation helper and
+  populated/empty/error/filtered/paged tests; parity guard extended to both
+  transports. My owned column had no unchecked rows (only the repo-wide C6 docs
+  pass remains, owned by other agents), so C641 was added under the Never-empty
+  well. Lint clean, 4963 tests, build green.
+  ✅ 2026-11-24 — `170e1e4`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `170e1e4` — C641 (mocks): added the authoritative workspace
+  extension-board transport end to end. New `lib/workspaceExtensions` derivation
+  reuses the canonical extension-feed and single-extension-overview helpers (so
+  board rows agree with `/extensions/{id}/overview`, and the whole-scope total +
+  zero-filled status/type breakdowns agree with `/extensions/feed` and
+  `/extensions/stats`), with router-style 422 validation and query-param mapping.
+  Added `getWorkspaceExtensions` to `ApiClient`, the mock facade, the live HTTP
+  client (`GET /workspace/extensions`), `queryKeys` and `useWorkspaceExtensions`;
+  registered the `workspaceExtensions` failure domain and extended the mock
+  failure and live-vs-mock parity test suites (new dedicated derivation/validation
+  tests included). Verified `npm run lint`, `npm test` (4963 passed) and
+  `npm run build` all green from `frontend/`; committed only mocks-owned paths.
+  Screens rendering + CI live-smoke probe remain follow-ups.
