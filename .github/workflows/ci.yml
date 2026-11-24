@@ -18940,6 +18940,196 @@ jobs:
                 and bool(wsrbbody.get("error", {}).get("request_id")),
                 wsr_bad_filter.text)
 
+          # Authoritative workspace extension board (C633 backend / C641 mocks
+          # follow-up) is the newest /api/v1 URL the live client calls for an
+          # Extensions management table: GET /workspace/extensions?type=&status=&limit=
+          # pages over the same authoritative extension derivation /extensions/feed
+          # and /extensions/stats read, composing each row from the canonical
+          # /extensions/{extension_id}/overview derivation so the board cannot drift
+          # from the single-extension view (no second index). Reuse the extension
+          # installed in the extensions/feed probe above so the board has a real row.
+          # Probe the snapshot shape, row shape (identity + trust + declaration
+          # counts), the zero-filled by_status/by_type breakdowns + whole-scope total
+          # (total + by_status agreeing with /extensions/stats), cross-endpoint
+          # agreement with the canonical single-extension overview, newest-first
+          # (installed_at, id) order, the type/status/limit filters, the request-id
+          # header and the shared 422 envelopes, keeping CI aligned with the exact
+          # /api/v1 URLs the VITE_API_MODE=live client calls as the repo grows.
+          wse_types = ("capability", "ui", "provider", "runtime", "bundle")
+          wse_statuses = ("installed", "enabled", "disabled", "update_available")
+          wse_res = httpx.get(f"{base}/workspace/extensions", timeout=5)
+          wse_body = wse_res.json() if wse_res.status_code == 200 else {}
+          check("workspace/extensions 200 snapshot shape",
+                wse_res.status_code == 200
+                and set(wse_body) == {"extensions", "total", "by_status", "by_type",
+                                      "generated_at"}
+                and isinstance(wse_body.get("extensions"), list)
+                and isinstance(wse_body.get("total"), int)
+                and isinstance(wse_body.get("by_status"), list)
+                and isinstance(wse_body.get("by_type"), list)
+                and isinstance(wse_body.get("generated_at"), str),
+                wse_res.text)
+          wse_rows = wse_body.get("extensions", [])
+          wse_row_keys = {"extension_id", "manifest_id", "name", "version", "publisher",
+                          "type", "status", "signed", "verified", "installed_at", "counts"}
+          check("workspace/extensions row shape",
+                wse_res.status_code == 200 and len(wse_rows) >= 1
+                and all(set(r) == wse_row_keys
+                        and isinstance(r.get("extension_id"), str) and bool(r.get("extension_id"))
+                        and isinstance(r.get("manifest_id"), str) and bool(r.get("manifest_id"))
+                        and isinstance(r.get("name"), str) and bool(r.get("name"))
+                        and isinstance(r.get("version"), str) and bool(r.get("version"))
+                        and isinstance(r.get("publisher"), str) and bool(r.get("publisher"))
+                        and r.get("type") in wse_types
+                        and r.get("status") in wse_statuses
+                        and isinstance(r.get("signed"), bool)
+                        and isinstance(r.get("verified"), bool)
+                        and isinstance(r.get("installed_at"), str)
+                        and isinstance(r.get("counts"), dict)
+                        for r in wse_rows),
+                wse_res.text)
+          wse_count_keys = {"permissions", "capabilities", "provider_ids",
+                            "ui_contributions", "dependencies"}
+          check("workspace/extensions row counts declaration totals",
+                wse_res.status_code == 200
+                and all(set(r["counts"]) == wse_count_keys
+                        and all(isinstance(r["counts"].get(k), int) and r["counts"][k] >= 0
+                                for k in wse_count_keys)
+                        for r in wse_rows),
+                wse_res.text)
+          wse_by_status = wse_body.get("by_status", [])
+          check("workspace/extensions zero-filled by_status breakdown",
+                wse_res.status_code == 200
+                and {b.get("status") for b in wse_by_status} >= set(wse_statuses)
+                and all(set(b) == {"status", "count"}
+                        and b.get("status") in wse_statuses
+                        and isinstance(b.get("count"), int) and b["count"] >= 0
+                        for b in wse_by_status)
+                and sum(b["count"] for b in wse_by_status) == wse_body["total"],
+                wse_res.text)
+          wse_by_type = wse_body.get("by_type", [])
+          check("workspace/extensions zero-filled by_type breakdown",
+                wse_res.status_code == 200
+                and {b.get("type") for b in wse_by_type} >= set(wse_types)
+                and all(set(b) == {"type", "count"}
+                        and b.get("type") in wse_types
+                        and isinstance(b.get("count"), int) and b["count"] >= 0
+                        for b in wse_by_type)
+                and sum(b["count"] for b in wse_by_type) == wse_body["total"],
+                wse_res.text)
+          # The board's whole-scope total + by_status reuse /extensions/stats'
+          # canonical derivation (its by_type counts registry manifests, so it is
+          # intentionally not compared here), so the two cannot drift.
+          wse_stats_res = httpx.get(f"{base}/extensions/stats", timeout=5)
+          wse_stats_body = wse_stats_res.json() if wse_stats_res.status_code == 200 else {}
+          check("workspace/extensions total + by_status agree with /extensions/stats",
+                wse_res.status_code == 200 and wse_stats_res.status_code == 200
+                and wse_body.get("total") == wse_stats_body.get("total_installed")
+                and wse_body.get("by_status") == wse_stats_body.get("by_status"),
+                wse_res.text + " | " + wse_stats_res.text)
+          # Re-fetch the feed with an unbounded page so the agreement checks see the
+          # same store state (the board total = the feed's whole-scope total).
+          wse_feed = httpx.get(f"{base}/extensions/feed", params={"limit": 200}, timeout=5)
+          wse_feed_body = wse_feed.json() if wse_feed.status_code == 200 else {}
+          check("workspace/extensions total agrees with /extensions/feed",
+                wse_res.status_code == 200 and wse_feed.status_code == 200
+                and wse_body.get("total") == wse_feed_body.get("total"),
+                wse_res.text + " | " + wse_feed.text)
+          wse_times = [(r.get("installed_at"), str(r.get("extension_id"))) for r in wse_rows]
+          check("workspace/extensions newest-first order",
+                wse_res.status_code == 200 and len(wse_times) >= 1
+                and wse_times == sorted(wse_times, reverse=True),
+                wse_res.text)
+          check("workspace/extensions request-id header",
+                "x-request-id" in {k.lower() for k in wse_res.headers},
+                str(dict(wse_res.headers)))
+          # Each row reuses the canonical single-extension overview, so the newest
+          # board row agrees with that extension's overview for every projected field.
+          wse_row = wse_rows[0] if wse_rows else None
+          if wse_row:
+              wse_ov = httpx.get(
+                  f"{base}/extensions/{wse_row['extension_id']}/overview", timeout=5)
+              wse_ov_body = wse_ov.json() if wse_ov.status_code == 200 else {}
+              check("workspace/extensions row agrees with single-extension overview",
+                    wse_ov.status_code == 200
+                    and all(wse_row.get(k) == wse_ov_body.get(k) for k in wse_row_keys),
+                    wse_res.text + " | " + wse_ov.text)
+          else:
+              check("workspace/extensions row agreement setup", False,
+                    "no board rows for the overview agreement probe")
+          wse_type = wse_row.get("type") if wse_row else None
+          if wse_type:
+              wse_filtered = httpx.get(
+                  f"{base}/workspace/extensions", params={"type": wse_type}, timeout=5)
+              wsefbody = wse_filtered.json() if wse_filtered.status_code == 200 else {}
+              check("workspace/extensions type filter",
+                    wse_filtered.status_code == 200
+                    and wsefbody.get("total", 0) <= wse_body.get("total", 0)
+                    and len(wsefbody.get("extensions", [])) >= 1
+                    and all(r.get("type") == wse_type for r in wsefbody.get("extensions", []))
+                    and {b.get("type") for b in wsefbody.get("by_type", [])}
+                        >= set(wse_types)
+                    and sum(b["count"] for b in wsefbody.get("by_type", []))
+                        == wsefbody.get("total", -1),
+                    wse_filtered.text)
+          else:
+              check("workspace/extensions type filter setup", False,
+                    "no board row to derive a type filter value")
+          wse_status = wse_row.get("status") if wse_row else None
+          if wse_status:
+              wse_status_filtered = httpx.get(
+                  f"{base}/workspace/extensions", params={"status": wse_status}, timeout=5)
+              wsesbody = wse_status_filtered.json() if wse_status_filtered.status_code == 200 else {}
+              check("workspace/extensions status filter",
+                    wse_status_filtered.status_code == 200
+                    and wsesbody.get("total", 0) <= wse_body.get("total", 0)
+                    and len(wsesbody.get("extensions", [])) >= 1
+                    and all(r.get("status") == wse_status
+                            for r in wsesbody.get("extensions", []))
+                    and {b.get("status") for b in wsesbody.get("by_status", [])}
+                        >= set(wse_statuses)
+                    and sum(b["count"] for b in wsesbody.get("by_status", []))
+                        == wsesbody.get("total", -1),
+                    wse_status_filtered.text)
+          else:
+              check("workspace/extensions status filter setup", False,
+                    "no board row to derive a status filter value")
+          wse_limited = httpx.get(
+              f"{base}/workspace/extensions", params={"limit": 1}, timeout=5)
+          wselbody = wse_limited.json() if wse_limited.status_code == 200 else {}
+          check("workspace/extensions limit bounds page only",
+                wse_limited.status_code == 200
+                and len(wselbody.get("extensions", [])) <= 1
+                and wselbody.get("total") == wse_body.get("total")
+                and wselbody.get("by_status") == wse_body.get("by_status")
+                and wselbody.get("by_type") == wse_body.get("by_type"),
+                wse_limited.text)
+          for wse_bad_limit in (0, 101):
+              wse_bad = httpx.get(f"{base}/workspace/extensions",
+                                  params={"limit": wse_bad_limit}, timeout=5)
+              wselbody = wse_bad.json() if wse_bad.status_code == 422 else {}
+              check(f"workspace/extensions 422 invalid limit {wse_bad_limit}",
+                    wse_bad.status_code == 422
+                    and wselbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wselbody.get("error", {}).get("request_id")),
+                    wse_bad.text)
+          wse_bad_type = httpx.get(
+              f"{base}/workspace/extensions", params={"type": "mystery"}, timeout=5)
+          wsetbody = wse_bad_type.json() if wse_bad_type.status_code == 422 else {}
+          check("workspace/extensions 422 invalid type envelope",
+                wse_bad_type.status_code == 422
+                and wsetbody.get("error", {}).get("code") == "validation_error"
+                and bool(wsetbody.get("error", {}).get("request_id")),
+                wse_bad_type.text)
+          wse_bad_status = httpx.get(
+              f"{base}/workspace/extensions", params={"status": "mystery"}, timeout=5)
+          wsebstbody = wse_bad_status.json() if wse_bad_status.status_code == 422 else {}
+          check("workspace/extensions 422 invalid status envelope",
+                wse_bad_status.status_code == 422
+                and wsebstbody.get("error", {}).get("code") == "validation_error"
+                and bool(wsebstbody.get("error", {}).get("request_id")),
+                wse_bad_status.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
