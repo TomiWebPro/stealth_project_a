@@ -12668,3 +12668,35 @@ this file is the execution checklist.
    labels so the board agrees with `/extensions/feed`, `/extensions/stats` and the
    single-extension overview. Lint clean, 4982 tests, build green; committed only
    screens-owned paths.
+
+- [x] C645 (mocks) Wire the authoritative workspace provider board (C643
+  follow-up) end to end: expose `getWorkspaceProviders` / `useWorkspaceProviders`
+  atomically across mockApi (ascending `(name, provider_id)` board over the same
+  static provider registry + operation catalog as `/providers/feed` and
+  `/providers/stats`, each row reusing the canonical single-provider overview
+  derivation so identity/operations/coverage counts cannot drift, whole-scope
+  `total` plus zero-filled `by_status`/`by_location` before the bounded `limit`
+  page, router-style 422 for an invalid location/status or out-of-range limit +
+  injectable `workspaceProviders` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /workspace/providers?location=&status=&limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/workspaceProviders`
+  derivation/validation helper and populated/empty/error/filtered/paged tests;
+  parity guard extended to both transports. My owned column had no unchecked
+  rows (only the repo-wide C6 docs pass remains, owned by other agents), so C645
+  was added under the Never-empty well. Lint clean, 4997 tests, build green.
+  ✅ 2026-11-24 — `9712804`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `9712804` — C645 (mocks): added the authoritative workspace
+  provider-board transport end to end. New `lib/workspaceProviders` derivation
+  reuses the canonical provider-feed and single-provider-overview helpers (so
+  board rows agree with `/providers/{provider_id}/overview`, and the whole-scope
+  total + zero-filled status/location breakdowns agree with `/providers/feed` and
+  `/providers/stats`), with router-style 422 validation and query-param mapping.
+  Added `getWorkspaceProviders` to `ApiClient`, the mock facade, the live HTTP
+  client (`GET /workspace/providers`), `queryKeys` and `useWorkspaceProviders`;
+  registered the `workspaceProviders` failure domain and extended the mock
+  failure and live-vs-mock parity test suites (new dedicated derivation/
+  validation tests included). Verified `npm run lint`, `npm test` (4997 passed)
+  and `npm run build` all green from `frontend/`; committed only mocks-owned
+  paths. Screens rendering + CI live-smoke probe remain follow-ups.
