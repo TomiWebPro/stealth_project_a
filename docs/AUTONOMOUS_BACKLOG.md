@@ -12621,8 +12621,8 @@ this file is the execution checklist.
   shared 422 envelope and request-id. `WorkspaceProviderRow`/
   `WorkspaceProviderBoard` mirrored atomically in
   `frontend/src/types/workspaceProviders.ts` + index, README endpoint list synced,
-  router mounted under `/api/v1` beside the other workspace boards, 13 tests × 2
-  storage backends green (26 new; 2923 passed, contract parity + route-surface
+  router mounted under `/api/v1` beside the other workspace boards, 12 tests × 2
+  storage backends green (24 new; 2923 passed, contract parity + route-surface
   guard clean). Mocks/screens/CI wiring of the board is a follow-up. My owned
   backend column had no unchecked items (only the repo-wide C6 docs pass remains,
   owned by other agents), so C643 was added under the Never-empty well.
@@ -12640,6 +12640,6 @@ this file is the execution checklist.
   422 envelope with request-id. New `WorkspaceProviderRow`/
   `WorkspaceProviderBoard` contracts mirrored atomically in TS + index, README
   endpoint list synced, router mounted under `/api/v1` beside the other workspace
-  boards, 13 new tests green on memory+sqlite (2923 passed, contract parity +
-  route-surface guard clean). Committed only backend- and types-owned paths;
+  boards, 12 new tests green on memory+sqlite (24 collected, 2923 passed, contract
+  parity + route-surface guard clean). Committed only backend- and types-owned paths;
   mocks/screens/CI wiring remains a follow-up.
