@@ -305,6 +305,11 @@ import { workspaceExtensionsBoardQueryParams } from "./workspaceExtensions";
 import type { WorkspaceExtensionsBoardOptions } from "./workspaceExtensions";
 import { workspaceProvidersBoardQueryParams } from "./workspaceProviders";
 import type { WorkspaceProvidersBoardOptions } from "./workspaceProviders";
+import { workspaceCapabilityBoardQueryParams } from "./workspaceCapabilities";
+import type {
+  WorkspaceCapabilityBoard,
+  WorkspaceCapabilityBoardOptions,
+} from "./workspaceCapabilities";
 import { workspaceUsersBoardQueryParams } from "./workspaceUsers";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type {
@@ -897,6 +902,16 @@ export function createHttpApiClient(
       return request<WorkspaceProviderBoard>(
         "/workspace/providers",
         workspaceProvidersBoardQueryParams(options),
+      );
+    },
+
+    /** Authoritative workspace capability board from `/workspace/capabilities` (C652). */
+    getWorkspaceCapabilities(
+      options?: WorkspaceCapabilityBoardOptions,
+    ): Promise<WorkspaceCapabilityBoard> {
+      return request<WorkspaceCapabilityBoard>(
+        "/workspace/capabilities",
+        workspaceCapabilityBoardQueryParams(options),
       );
     },
 

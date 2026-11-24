@@ -176,6 +176,11 @@ import {
 } from "./workspaceProviders";
 import type { WorkspaceProvidersBoardOptions } from "./workspaceProviders";
 import {
+  deriveWorkspaceCapabilities,
+  validateWorkspaceCapabilityBoardArgs,
+} from "./workspaceCapabilities";
+import type { WorkspaceCapabilityBoardOptions } from "./workspaceCapabilities";
+import {
   deriveWorkspaceUsers,
   validateWorkspaceUsersBoardArgs,
 } from "./workspaceUsers";
@@ -2193,6 +2198,40 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       throw cause;
     }
     return deriveWorkspaceProviders(
+      { providers: PROVIDERS, catalog: OPERATION_CATALOG, now: REFERENCE_NOW },
+      options,
+    );
+  }
+
+  // Authoritative workspace capability board reuses the canonical capability-feed,
+  // single-capability-overview and capability-stats derivations over the same
+  // static registry/catalog; filters narrow only the breakdowns and the router's
+  // 422 validation is reproduced so both transports agree (C652).
+  if (path === "/workspace/capabilities") {
+    const locationRaw = params.get("location");
+    const statusRaw = params.get("status");
+    const limitRaw = params.get("limit");
+    const options: WorkspaceCapabilityBoardOptions = {
+      ...(locationRaw !== null
+        ? { location: locationRaw as WorkspaceCapabilityBoardOptions["location"] }
+        : {}),
+      ...(statusRaw !== null
+        ? { status: statusRaw as WorkspaceCapabilityBoardOptions["status"] }
+        : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceCapabilityBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveWorkspaceCapabilities(
       { providers: PROVIDERS, catalog: OPERATION_CATALOG, now: REFERENCE_NOW },
       options,
     );
@@ -5478,6 +5517,20 @@ describe("live vs mock transport parity", () => {
       [
         "getWorkspaceExtensions type, status and limited",
         (api) => api.getWorkspaceExtensions({ type: "provider", status: "enabled", limit: 1 }),
+      ],
+      ["getWorkspaceCapabilities", (api) => api.getWorkspaceCapabilities()],
+      [
+        "getWorkspaceCapabilities location",
+        (api) => api.getWorkspaceCapabilities({ location: "cloud" }),
+      ],
+      [
+        "getWorkspaceCapabilities status",
+        (api) => api.getWorkspaceCapabilities({ status: "available" }),
+      ],
+      ["getWorkspaceCapabilities limited", (api) => api.getWorkspaceCapabilities({ limit: 2 })],
+      [
+        "getWorkspaceCapabilities location, status and limited",
+        (api) => api.getWorkspaceCapabilities({ location: "cloud", status: "degraded", limit: 1 }),
       ],
       ["getWorkspaceProviders", (api) => api.getWorkspaceProviders()],
       ["getWorkspaceProviders location", (api) => api.getWorkspaceProviders({ location: "cloud" })],
@@ -9976,6 +10029,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceRetries).toBe("function");
     expect(typeof typed.getWorkspaceExtensions).toBe("function");
     expect(typeof typed.getWorkspaceProviders).toBe("function");
+    expect(typeof typed.getWorkspaceCapabilities).toBe("function");
     expect(typeof typed.getWorkspaceUsers).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");

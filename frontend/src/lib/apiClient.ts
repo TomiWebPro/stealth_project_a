@@ -42,6 +42,7 @@ import type { ExtensionDomainOverviewOptions } from "./extensionDomainOverview";
 import type { ExtensionFeedOptions } from "./extensionFeed";
 import type { ExtensionStatsOptions } from "./extensionStats";
 import type { ExportRow } from "./exports";
+import type { WorkspaceCapabilityBoard } from "./workspaceCapabilities";
 import type { HomeSummary } from "./homeSummary";
 import type { LineageCalendarOptions } from "./lineageCalendar";
 import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
@@ -150,6 +151,7 @@ import type { WorkspaceMessagesBoardOptions } from "./workspaceMessages";
 import type { WorkspaceRetriesBoardOptions } from "./workspaceRetries";
 import type { WorkspaceExtensionsBoardOptions } from "./workspaceExtensions";
 import type { WorkspaceProvidersBoardOptions } from "./workspaceProviders";
+import type { WorkspaceCapabilityBoardOptions } from "./workspaceCapabilities";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
@@ -576,6 +578,18 @@ export interface ApiClient {
    * normalized 422 `ApiError` on both transports (C647).
    */
   getWorkspaceUsers(options?: WorkspaceUsersBoardOptions): Promise<WorkspaceUserBoard>;
+  /**
+   * Authoritative workspace capability board from `/workspace/capabilities`: a
+   * bounded page of per-capability snapshots ordered by ascending `operation_id`
+   * whose whole-scope `total` and zero-filled `by_status`/`by_location`
+   * breakdowns are never bounded by `limit`. Each row reuses the canonical
+   * single-capability overview derivation. An optional `location`/`status`
+   * narrows only the breakdowns; an invalid filter or out-of-range `limit`
+   * surfaces a normalized 422 `ApiError` on both transports (C652).
+   */
+  getWorkspaceCapabilities(
+    options?: WorkspaceCapabilityBoardOptions,
+  ): Promise<WorkspaceCapabilityBoard>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1349,6 +1363,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceRetries: mockApi.fetchWorkspaceRetries,
   getWorkspaceExtensions: mockApi.fetchWorkspaceExtensions,
   getWorkspaceProviders: mockApi.fetchWorkspaceProviders,
+  getWorkspaceCapabilities: mockApi.fetchWorkspaceCapabilities,
   getWorkspaceUsers: mockApi.fetchWorkspaceUsers,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,

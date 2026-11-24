@@ -198,6 +198,7 @@ import {
   fetchWorkspaceRetries,
   fetchWorkspaceExtensions,
   fetchWorkspaceProviders,
+  fetchWorkspaceCapabilities,
   fetchWorkspaceUsers,
   fetchWorkspaceJobBoard,
   fetchWorkflowTemplates,
@@ -340,6 +341,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchConversations(projectId)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrchestrationRun("missing")).rejects.toBeInstanceOf(ApiError);
     // Newly guarded domains must honour the wildcard too.
+    await expect(fetchWorkspaceCapabilities()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchJobEventFrame(JOBS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchWorkspaceCommentBoard()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchWorkspaceUploadBoard()).rejects.toBeInstanceOf(ApiError);
@@ -391,6 +393,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchCapabilityFeed()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the workspace capability board domain", async () => {
+    setMockFailure("workspaceCapabilities");
+
+    await expect(fetchWorkspaceCapabilities()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchWorkspaceCapabilities()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the capability-domain overview domain", async () => {
@@ -1982,6 +1996,7 @@ describe("mock error-state fakes", () => {
         ["workspaceRetries", () => fetchWorkspaceRetries()],
         ["workspaceExtensions", () => fetchWorkspaceExtensions()],
         ["workspaceProviders", () => fetchWorkspaceProviders()],
+        ["workspaceCapabilities", () => fetchWorkspaceCapabilities()],
         ["workspaceUsers", () => fetchWorkspaceUsers()],
         ["tagDomainOverview", () => fetchTagDomainOverview()],
         ["tagFeed", () => fetchTagFeed()],
