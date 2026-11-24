@@ -77,6 +77,7 @@ from .routers import (
     workspace_retries,
     workspace_extensions,
     workspace_providers,
+    workspace_capabilities,
     workspace_users,
     events,
     event_feed,
@@ -778,6 +779,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/workspace/providers" is a literal per-provider board reusing the canonical
     # single-provider overview derivation; mount it beside the other workspace boards.
     app.include_router(workspace_providers.router, prefix=API_PREFIX)
+    # "/workspace/capabilities" is a literal per-capability board reusing the
+    # canonical capability feed/overview/stats derivations; mount it beside the
+    # other workspace boards.
+    app.include_router(workspace_capabilities.router, prefix=API_PREFIX)
     # "/workspace/users" is a literal per-user board reusing the canonical
     # single-user overview derivation; mount it beside the other workspace boards.
     app.include_router(workspace_users.router, prefix=API_PREFIX)

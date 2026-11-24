@@ -225,6 +225,16 @@ All paths are prefixed with `/api/v1`.
   provider_id)` order), and optional `location`/`status` filters narrow it (invalid
   filter or out-of-range limit → shared 422 `validation_error`) with the request-id
   header on every response
+- **Workspace capability board:** `GET /workspace/capabilities?location=&status=&limit=`
+  — authoritative deterministic page of per-capability snapshots, each reusing the
+  `/capabilities/{operation_id}/overview` catalog-binding/provider-id/counts
+  derivation (no second index; the board cannot drift from that view); rows follow
+  the `/capabilities/feed` ascending `operation_id` order, `total` counts every
+  capability in scope before the bounded `limit` page and the zero-filled
+  `by_status`/`by_location` breakdowns reuse `/capabilities/stats` (an optional
+  `location`/`status` narrows only those breakdowns; rows and total stay unfiltered
+  → invalid filter or out-of-range limit → shared 422 `validation_error`) with the
+  request-id header on every response
 - **Workspace user board:** `GET /workspace/users?org_id=&limit=` — authoritative
   deterministic page of per-account snapshots, each reusing the
   `/users/{user_id}/overview` identity/counts/memberships derivation (no second
