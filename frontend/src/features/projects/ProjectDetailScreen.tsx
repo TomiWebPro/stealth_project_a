@@ -103,6 +103,7 @@ import { PipelineCalendarPanel } from "./PipelineCalendarPanel";
 import { PipelineFeedPanel } from "./PipelineFeedPanel";
 import { PipelineOverviewPanel } from "./PipelineOverviewPanel";
 import { PipelineStatsPanel } from "./PipelineStatsPanel";
+import { WorkspacePipelineBoardPanel } from "./WorkspacePipelineBoardPanel";
 import { ProjectFeedPanel } from "./ProjectFeedPanel";
 import { ProjectOverviewPanel } from "./ProjectOverviewPanel";
 import { SearchCalendarPanel } from "../search/SearchCalendarPanel";
@@ -633,6 +634,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project pipeline feed"
         description="Newest-first training, shot and splat chains from the authoritative stores, scoped to this project."
+      />
+      <WorkspacePipelineBoardPanel
+        projectId={projectId}
+        title="Project pipeline board"
+        description="Bounded newest-first chains in this project with authoritative overview counts and zero-filled breakdowns."
       />
       <PipelineCalendarPanel
         projectId={projectId}

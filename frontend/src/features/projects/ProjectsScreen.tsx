@@ -13,6 +13,7 @@ import { PipelineCalendarPanel } from "./PipelineCalendarPanel";
 import { PipelineFeedPanel } from "./PipelineFeedPanel";
 import { PipelineOverviewPanel } from "./PipelineOverviewPanel";
 import { PipelineStatsPanel } from "./PipelineStatsPanel";
+import { WorkspacePipelineBoardPanel } from "./WorkspacePipelineBoardPanel";
 import { LineageCalendarPanel } from "../lineage/LineageCalendarPanel";
 import { LineageDomainOverviewPanel } from "../lineage/LineageDomainOverviewPanel";
 import { LineageFeedPanel } from "../lineage/LineageFeedPanel";
@@ -118,6 +119,11 @@ export function ProjectsScreen() {
       <PipelineFeedPanel
         title="Global production pipeline feed"
         description="Newest-first training, shot and splat chains from the authoritative chain stores, with kind filters."
+      />
+
+      <WorkspacePipelineBoardPanel
+        title="Workspace pipeline board"
+        description="Bounded newest-first chains with authoritative overview counts and zero-filled kind/project breakdowns."
       />
 
       <PipelineCalendarPanel
