@@ -13518,3 +13518,25 @@ this file is the execution checklist.
   the CI-owned path (code commit `54f38cc`). Screens pipeline-board rendering
   remains a screens follow-up.
 - 2026-11-24 — `8f03ed1` — C671 (backend): added authoritative `GET /api/v1/workspace/memberships?org_id=&role=&limit=` — a bounded, deterministic newest-first per-membership board derived fresh from the same authoritative stores the membership feed/stats/overview read (no second index). Rows reuse the feed's `(joined_at, org_id, user_id)` order and joined org/user identity, the per-row whole-scope activity counts reuse the single-membership overview derivation (orphan memberships keep the feed fallback identity with zero counts), and the zero-filled `by_role`/`by_organization` breakdowns reuse `/memberships/stats`; optional `org_id`/`role` narrow rows, total and breakdowns together (unknown-but-valid org → zero-filled 200, malformed id/invalid role/out-of-range limit → shared 422 `validation_error`) with request-id. `WorkspaceMembershipBoard`/`WorkspaceMembershipRow` mirrored in `frontend/src/types/workspaceMemberships.ts` + exported from the types index, README endpoint list synced, 10 tests × 2 storage backends green (3073 passed, contract parity + route-surface guard + frontend tsc clean). Mocks/screens/CI wiring of the board remains a follow-up. My owned backend column had no unchecked items (only the repo-wide C6 docs pass remains, owned by other agents and requiring files outside my ownership), so C671 was added under the Never-empty well.
+
+- [x] C672 (screens) Render the authoritative workspace pipeline board (C667/C669/C670
+  follow-up) via `useWorkspacePipelines`: a reusable `WorkspacePipelineBoardPanel` with
+  workspace-wide (Projects) and project-scoped (project detail) variants, page-size chips,
+  newest-first rows carrying canonical single-chain overview identity/counts, zero-filled
+  training/shot/splat and per-project breakdowns agreeing with `/pipelines/stats`, and
+  loading/error/missing/empty/populated states — every display value derived in tested
+  `workspacePipelineBoardHelpers`. Resolves the C670 screens follow-up. My owned column had
+  no unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C672 was added under the Never-empty well. Lint clean, 5228 tests, build green.
+  ✅ 2026-11-24 — `9af5368`
+
+- 2026-11-24 — `9af5368` — C672 (screens): added `WorkspacePipelineBoardPanel` and
+  `workspacePipelineBoardHelpers` (with unit tests) in `features/projects`, mounted on the
+  Projects screen (workspace-wide) and project detail (project-scoped). Consumes
+  `useWorkspacePipelines` only (mock/live parity); page-size chips drive the query, all five
+  UI states render, and rows/breakdowns reuse the canonical chain-overview,
+  pipeline-feed and pipeline-stats helpers so identity/counts and the zero-filled kind/
+  project breakdowns agree with `/pipelines/{chain_id}/overview` and `/pipelines/stats`.
+  Rows stay read-only (the existing chain overview panel owns inspection); no new route was
+  added. Lint clean, 5228 tests, build green; committed only screens-owned paths (code
+  commit `9af5368`).
