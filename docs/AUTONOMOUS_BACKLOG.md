@@ -11880,3 +11880,39 @@ this file is the execution checklist.
   cases reusing the canonical event-type/status/operation helpers. Resolves the
   C614 screens follow-up; no new route was added. Lint clean/4776 tests/build green;
   committed only screens-owned paths.
+
+- [x] C616 (backend) Authoritative workspace version-board API:
+  `GET /api/v1/workspace/versions?project_id=&limit=` — a bounded, newest-first
+  page of per-version snapshots from the authoritative `ASSET_VERSIONS` store
+  (no second index; each row reuses the canonical single-version overview
+  derivation so the board cannot drift from
+  `/assets/{asset_id}/versions/{version}/overview`), with an ascending
+  `by_version` breakdown using the canonical `VersionNumberCount` wire shape
+  (agreeing with `/versions/stats`), a whole-scope `total` counted before the
+  bounded `limit` page, deterministic `(created_at, asset_id, version)`
+  newest-first ordering (versions of soft-deleted/unknown assets excluded,
+  matching `/versions/feed` and `/versions/stats`), and an optional
+  `project_id` scope (unknown → shared 404 `project_not_found`, malformed →
+  shared 422 `validation_error`) with the request-id header on every path.
+  `WorkspaceVersionBoard`/`WorkspaceVersionRow` mirrored in
+  `frontend/src/types/workspaceVersions.ts` + exported from the types index,
+  README endpoint list synced, 8 tests × 2 storage backends green (2813 passed,
+  contract parity + route-surface guard clean). Mocks/screens/CI wiring of the
+  board is a follow-up. My owned backend column had no unchecked items (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C616 was added
+  under the Never-empty well.
+  ✅ 2026-11-24 — `c557cb5`
+
+- 2026-11-24 — `c557cb5` — C616 (backend): added the authoritative workspace
+  version board `GET /api/v1/workspace/versions?project_id=&limit=` — a
+  newest-first per-version snapshot page derived fresh from the authoritative
+  `ASSET_VERSIONS` store, each row reusing the canonical single-version overview
+  derivation (no second index), with an ascending `by_version` breakdown sharing
+  the `/versions/stats` wire shape, whole-scope `total` before the bounded page,
+  soft-deleted/unknown-asset exclusion, deterministic `(created_at, asset_id,
+  version)` ordering and optional project scope with shared 404/422 envelopes
+  and request-id. Contracts mirrored in TS with parity + route-surface guards
+  green; backend README endpoint list synced; full backend suite 2813 passed.
+  Adds a version dimension to the workspace board family (the existing
+  project/asset/job/conversation/comment/upload/publish/event boards remain).
+  Mocks, screens and CI wiring of the board remain follow-ups for those agents.
