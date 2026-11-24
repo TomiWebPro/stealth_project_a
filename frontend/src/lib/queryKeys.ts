@@ -148,6 +148,7 @@ import type { WorkspaceCapabilityBoardOptions } from "./workspaceCapabilities";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
+import type { WorkspacePipelinesBoardOptions } from "./workspacePipelines";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type { WorkspaceLineageBoardOptions } from "./workspaceLineage";
@@ -431,6 +432,15 @@ export const queryKeys = {
         "board",
         options.streaming ?? "all",
         options.providerId ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  workspacePipelines: {
+    board: (options: WorkspacePipelinesBoardOptions = {}) =>
+      [
+        "workspace-pipelines",
+        "board",
+        options.projectId ?? "all",
         options.limit ?? "all",
       ] as const,
   },

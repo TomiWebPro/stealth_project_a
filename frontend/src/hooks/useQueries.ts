@@ -159,6 +159,7 @@ import type {
 import type { WorkspaceUsersBoardOptions } from "../lib/workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "../lib/workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "../lib/workspaceOperations";
+import type { WorkspacePipelinesBoardOptions } from "../lib/workspacePipelines";
 import type { WorkspaceEventBoardOptions } from "../lib/workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "../lib/workspaceVersions";
 import type { WorkspaceLineageBoardOptions } from "../lib/workspaceLineage";
@@ -333,6 +334,7 @@ import type {
   WorkspaceUserBoard,
   WorkspaceOrganizationBoard,
   WorkspaceOperationBoard,
+  WorkspacePipelineBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -701,6 +703,17 @@ export function useWorkspaceOperations(
   return useQuery({
     queryKey: queryKeys.workspaceOperations.board(options),
     queryFn: () => api.getWorkspaceOperations(options),
+  });
+}
+
+/** Authoritative workspace pipeline board from `/workspace/pipelines`, optionally project/limit filtered (C667). */
+export function useWorkspacePipelines(
+  options?: WorkspacePipelinesBoardOptions,
+): UseQueryResult<WorkspacePipelineBoard> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspacePipelines.board(options),
+    queryFn: () => api.getWorkspacePipelines(options),
   });
 }
 

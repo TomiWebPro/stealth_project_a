@@ -537,6 +537,11 @@ import {
   validateWorkspaceOperationsBoardArgs,
 } from "../workspaceOperations";
 import type { WorkspaceOperationsBoardOptions } from "../workspaceOperations";
+import {
+  deriveWorkspacePipelines,
+  validateWorkspacePipelinesBoardArgs,
+} from "../workspacePipelines";
+import type { WorkspacePipelinesBoardOptions } from "../workspacePipelines";
 import type {
   Asset,
   AssetCalendar,
@@ -704,6 +709,7 @@ import type {
   WorkspaceUserBoard,
   WorkspaceOrganizationBoard,
   WorkspaceOperationBoard,
+  WorkspacePipelineBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -768,7 +774,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1506,6 +1512,44 @@ export async function fetchWorkspaceOperations(
   return delay(
     deriveWorkspaceOperations(
       { catalog: OPERATION_CATALOG, providers: PROVIDERS, now: REFERENCE_NOW },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace pipeline board derived from the same chain/job/asset/
+ * project seeds as the live `/workspace/pipelines` endpoint. Every row reuses the
+ * canonical single-chain overview derivation so it cannot drift from
+ * `/pipelines/{chain_id}/overview`; the whole-scope total and zero-filled
+ * `by_kind`/`by_project` buckets agree with `/pipelines/feed` and
+ * `/pipelines/stats`. An optional `project_id` narrows rows, total and
+ * breakdowns together; a malformed project id or out-of-range limit surfaces a
+ * router-style 422, an unknown project a normalized 404, and the injectable
+ * `workspacePipelines` failure domain keeps error and empty states at parity
+ * with live mode (C667).
+ */
+export async function fetchWorkspacePipelines(
+  options?: WorkspacePipelinesBoardOptions,
+): Promise<WorkspacePipelineBoard> {
+  failIfEnabled("workspacePipelines");
+  validateWorkspacePipelinesBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveWorkspacePipelines(
+      {
+        chains: PIPELINE_CHAINS,
+        jobs: JOBS,
+        assets: ASSETS,
+        projects: PROJECTS,
+        now: REFERENCE_NOW,
+      },
       options,
     ),
   );

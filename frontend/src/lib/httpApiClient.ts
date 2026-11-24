@@ -318,6 +318,8 @@ import { workspaceOrganizationsBoardQueryParams } from "./workspaceOrganizations
 import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
 import { workspaceOperationsBoardQueryParams } from "./workspaceOperations";
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
+import { workspacePipelinesBoardQueryParams } from "./workspacePipelines";
+import type { WorkspacePipelinesBoardOptions } from "./workspacePipelines";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -490,6 +492,7 @@ import type {
   WorkspaceUserBoard,
   WorkspaceOrganizationBoard,
   WorkspaceOperationBoard,
+  WorkspacePipelineBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -961,6 +964,16 @@ export function createHttpApiClient(
       return request<WorkspaceOperationBoard>(
         "/workspace/operations",
         workspaceOperationsBoardQueryParams(options),
+      );
+    },
+
+    /** Authoritative workspace pipeline board from `/workspace/pipelines` (C667). */
+    getWorkspacePipelines(
+      options?: WorkspacePipelinesBoardOptions,
+    ): Promise<WorkspacePipelineBoard> {
+      return request<WorkspacePipelineBoard>(
+        "/workspace/pipelines",
+        workspacePipelinesBoardQueryParams(options),
       );
     },
 

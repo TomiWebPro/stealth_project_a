@@ -392,6 +392,8 @@ export type {
   WorkspaceOrganizationRow,
   WorkspaceOperationBoard,
   WorkspaceOperationRow,
+  WorkspacePipelineBoard,
+  WorkspacePipelineRow,
   WorkspaceRetryBoard,
   WorkspaceRetryRow,
   WorkspaceEventBoard,

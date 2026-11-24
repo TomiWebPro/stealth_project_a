@@ -1731,6 +1731,23 @@ describe("queryKeys", () => {
     expect(
       queryKeys.workspaceOperations.board({ streaming: true, providerId: "prov-a", limit: 5 }),
     ).toEqual(["workspace-operations", "board", true, "prov-a", 5]);
+    expect(queryKeys.workspacePipelines.board()).toEqual([
+      "workspace-pipelines",
+      "board",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.workspacePipelines.board({
+        projectId: "0b5c1e2a-1000-4000-8000-000000000001",
+        limit: 5,
+      }),
+    ).toEqual([
+      "workspace-pipelines",
+      "board",
+      "0b5c1e2a-1000-4000-8000-000000000001",
+      5,
+    ]);
     expect(queryKeys.operationDomainOverview.overview()).toEqual([
       "operation-domain-overview",
       "overview",

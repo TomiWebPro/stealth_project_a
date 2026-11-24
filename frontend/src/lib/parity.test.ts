@@ -200,6 +200,11 @@ import {
   validateWorkspaceOperationsBoardArgs,
 } from "./workspaceOperations";
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
+import {
+  deriveWorkspacePipelines,
+  validateWorkspacePipelinesBoardArgs,
+} from "./workspacePipelines";
+import type { WorkspacePipelinesBoardOptions } from "./workspacePipelines";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -2388,6 +2393,41 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     return deriveWorkspaceOperations(
       { catalog: OPERATION_CATALOG, providers: PROVIDERS, now: REFERENCE_NOW },
+      options,
+    );
+  }
+
+  // Authoritative workspace pipeline board reuses the canonical pipeline-feed,
+  // single-chain-overview and pipeline-stats derivations over the shared
+  // chain/job/asset/project seeds; reproduce the router's 422 validation and
+  // unknown-project 404 so both transports agree (C667).
+  if (path === "/workspace/pipelines") {
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: WorkspacePipelinesBoardOptions = {
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspacePipelinesBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveWorkspacePipelines(
+      {
+        chains: PIPELINE_CHAINS,
+        jobs: JOBS,
+        assets: ASSETS,
+        projects: PROJECTS,
+        now: REFERENCE_NOW,
+      },
       options,
     );
   }
@@ -5707,6 +5747,9 @@ describe("live vs mock transport parity", () => {
         "getWorkspaceOperations filtered and limited",
         (api) => api.getWorkspaceOperations({ streaming: true, providerId: "prov_comfy", limit: 1 }),
       ],
+      ["getWorkspacePipelines", (api) => api.getWorkspacePipelines()],
+      ["getWorkspacePipelines scoped", (api) => api.getWorkspacePipelines({ projectId: filmId })],
+      ["getWorkspacePipelines limited", (api) => api.getWorkspacePipelines({ limit: 1 })],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
       ["getJobQueue", (api) => api.getJobQueue()],
@@ -9275,6 +9318,34 @@ describe("live vs mock transport parity", () => {
     expect(mockOperationBoardFilter422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveOperationBoardFilter422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // The workspace pipeline board narrows rows/total/breakdowns identically on
+    // both transports and rejects an invalid scope/page with the same 422/404.
+    expect(await live.getWorkspacePipelines()).toEqual(
+      await mockApiClient.getWorkspacePipelines(),
+    );
+    expect(await live.getWorkspacePipelines({ projectId: filmId })).toEqual(
+      await mockApiClient.getWorkspacePipelines({ projectId: filmId }),
+    );
+    const unknownProject = "0b5c1e2a-1000-4000-8000-000000000099";
+    const [mockPipelineBoard404, livePipelineBoard404] = await Promise.all([
+      mockApiClient.getWorkspacePipelines({ projectId: unknownProject }).catch((cause) => cause),
+      live.getWorkspacePipelines({ projectId: unknownProject }).catch((cause) => cause),
+    ]);
+    expect(mockPipelineBoard404).toMatchObject({ status: 404, code: "not_found" });
+    expect(livePipelineBoard404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockPipelineBoard422, livePipelineBoard422] = await Promise.all([
+      mockApiClient.getWorkspacePipelines({ limit: 0 }).catch((cause) => cause),
+      live.getWorkspacePipelines({ limit: 0 }).catch((cause) => cause),
+    ]);
+    expect(mockPipelineBoard422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(livePipelineBoard422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockPipelineBoardId422, livePipelineBoardId422] = await Promise.all([
+      mockApiClient.getWorkspacePipelines({ projectId: "not-a-uuid" }).catch((cause) => cause),
+      live.getWorkspacePipelines({ projectId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockPipelineBoardId422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(livePipelineBoardId422).toMatchObject({ status: 422, code: "validation_error" });
+
     // The operation-domain overview narrows the whole snapshot identically on
     // both transports and rejects invalid filters/page bounds with the same 422.
     expect(await live.getOperationDomainOverview({ streaming: true })).toEqual(
@@ -10231,6 +10302,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceUsers).toBe("function");
     expect(typeof typed.getWorkspaceOrganizations).toBe("function");
     expect(typeof typed.getWorkspaceOperations).toBe("function");
+    expect(typeof typed.getWorkspacePipelines).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");
