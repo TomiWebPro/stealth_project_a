@@ -56,6 +56,7 @@ from .workspace_versions import WorkspaceVersionsRepository
 from .workspace_lineage import WorkspaceLineageRepository
 from .workspace_activity import WorkspaceActivityRepository
 from .workspace_messages import WorkspaceMessagesRepository
+from .workspace_retries import WorkspaceRetriesRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -316,6 +317,7 @@ class Repositories:
     workspace_lineage: WorkspaceLineageRepository
     workspace_activity: WorkspaceActivityRepository
     workspace_messages: WorkspaceMessagesRepository
+    workspace_retries: WorkspaceRetriesRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -580,6 +582,11 @@ class Repositories:
         workspace_messages = WorkspaceMessagesRepository(
             store, message_feed, message_overview, clock=clock
         )
+        # Built after the canonical retry feed/overview so the per-retried-job board
+        # can reuse both derivations for each of its rows.
+        workspace_retries = WorkspaceRetriesRepository(
+            store, retry_feed, retry_overview, clock=clock
+        )
         tags = TagRepository(store, projects, clock=clock)
         tag_stats = TagStatsRepository(store, projects, clock=clock)
         tag_feed = TagFeedRepository(store, projects, clock=clock)
@@ -753,6 +760,7 @@ class Repositories:
             workspace_lineage=workspace_lineage,
             workspace_activity=workspace_activity,
             workspace_messages=workspace_messages,
+            workspace_retries=workspace_retries,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,
