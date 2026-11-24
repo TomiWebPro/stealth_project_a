@@ -17429,6 +17429,187 @@ jobs:
                     and bool(wcbbbody.get("error", {}).get("request_id")),
                     wc_bad.text)
 
+          # Authoritative workspace comment board (C599 backend / C601 mocks) is
+          # the newest /api/v1 URL the live client calls
+          # (getWorkspaceCommentBoard): GET /workspace/comments?reference=&project_id=&limit=
+          # pages over the authoritative COMMENTS store, composing each row from
+          # the canonical /comments/{id}/overview derivation so the board cannot
+          # drift from the single-comment view (no second index). Seed one
+          # asset-scoped and one project-level comment on demand (dev-local
+          # identity is used by default) so both canonical reference buckets are
+          # real, then probe the full snapshot shape, zero-filled reference
+          # breakdown + whole-scope total, row shapes, cross-endpoint agreement
+          # with /comments/{id}/overview, newest-first ordering, the
+          # reference/project/limit filters, the request-id header and the shared
+          # 404/422 envelopes, keeping CI aligned with the exact /api/v1 URLs the
+          # VITE_API_MODE=live client calls.
+          wcm_references = ("asset", "project")
+          wcm_comment_ids = {}
+          if project_id:
+              for wcm_ref, wcm_asset in (("asset", asset_id), ("project", None)):
+                  wcm_created = httpx.post(
+                      f"{base}/comments",
+                      json={"project_id": project_id,
+                            "body": f"CI smoke board {wcm_ref} comment",
+                            "asset_id": wcm_asset}, timeout=5)
+                  wcm_comment_ids[wcm_ref] = (
+                      wcm_created.json().get("id")
+                      if wcm_created.status_code == 201 else None)
+          else:
+              check("workspace/comments seed setup", False, "no project id available")
+          wcm_seeded_id = next((v for v in wcm_comment_ids.values() if v), None)
+
+          wcm_res = httpx.get(f"{base}/workspace/comments", timeout=5)
+          wcm_body = wcm_res.json() if wcm_res.status_code == 200 else {}
+          check("workspace/comments 200 snapshot shape",
+                wcm_res.status_code == 200
+                and all(k in wcm_body for k in ("comments", "total", "by_reference",
+                        "generated_at"))
+                and isinstance(wcm_body.get("comments"), list)
+                and isinstance(wcm_body.get("total"), int)
+                and isinstance(wcm_body.get("by_reference"), list)
+                and isinstance(wcm_body.get("generated_at"), str),
+                wcm_res.text)
+          wcm_rows = wcm_body.get("comments", [])
+          wcm_row_keys = {"comment_id", "project_id", "project_name", "asset_id",
+                          "author_id", "body", "created_at", "reference", "counts"}
+          wcm_count_keys = {"project_comments", "project_authors", "project_assets",
+                            "thread_comments"}
+          check("workspace/comments row shape",
+                wcm_res.status_code == 200 and len(wcm_rows) >= 1
+                and all(set(r) == wcm_row_keys
+                        and isinstance(r.get("comment_id"), str)
+                        and isinstance(r.get("project_id"), str)
+                        and isinstance(r.get("project_name"), str)
+                        and (r.get("asset_id") is None or isinstance(r["asset_id"], str))
+                        and isinstance(r.get("author_id"), str)
+                        and isinstance(r.get("body"), str)
+                        and isinstance(r.get("created_at"), str)
+                        and r.get("reference") in wcm_references
+                        and set(r.get("counts", {})) == wcm_count_keys
+                        and all(isinstance(r["counts"].get(k), int)
+                                and r["counts"][k] >= 0 for k in wcm_count_keys)
+                        for r in wcm_rows),
+                wcm_res.text)
+          check("workspace/comments whole-scope counters",
+                wcm_res.status_code == 200
+                and wcm_body.get("total", 0) >= 2
+                and [rc.get("reference") for rc in wcm_body.get("by_reference", [])]
+                    == list(wcm_references)
+                and all(isinstance(rc.get("count"), int) and rc["count"] >= 0
+                        for rc in wcm_body["by_reference"])
+                and sum(rc["count"] for rc in wcm_body["by_reference"])
+                    == wcm_body["total"]
+                and all(rc["count"] >= 1 for rc in wcm_body["by_reference"]),
+                wcm_res.text)
+          wcm_times = [(r.get("created_at"), str(r.get("comment_id")))
+                       for r in wcm_rows]
+          check("workspace/comments newest-first order",
+                wcm_res.status_code == 200 and len(wcm_times) >= 1
+                and wcm_times == sorted(wcm_times, reverse=True),
+                wcm_res.text)
+          check("workspace/comments request-id header",
+                "x-request-id" in {k.lower() for k in wcm_res.headers},
+                str(dict(wcm_res.headers)))
+          # Each row reuses the canonical single-comment overview, so the seeded
+          # comment's board row agrees with /comments/{id}/overview.
+          if wcm_seeded_id:
+              wcm_row = next((r for r in wcm_rows
+                              if r.get("comment_id") == wcm_seeded_id), None)
+              wcm_ov = httpx.get(
+                  f"{base}/comments/{wcm_seeded_id}/overview", timeout=5)
+              wcm_ov_body = wcm_ov.json() if wcm_ov.status_code == 200 else {}
+              check("workspace/comments row agrees with /comments/{id}/overview",
+                    wcm_res.status_code == 200 and wcm_ov.status_code == 200
+                    and wcm_row is not None
+                    and all(wcm_row.get(k) == wcm_ov_body.get(k) for k in wcm_row_keys),
+                    wcm_res.text + " | " + wcm_ov.text)
+          else:
+              check("workspace/comments row agreement setup", False,
+                    "no comment id available")
+          wcm_asset_res = httpx.get(
+              f"{base}/workspace/comments", params={"reference": "asset"}, timeout=5)
+          wcmabody = wcm_asset_res.json() if wcm_asset_res.status_code == 200 else {}
+          check("workspace/comments reference=asset filter",
+                wcm_asset_res.status_code == 200
+                and len(wcmabody.get("comments", [])) >= 1
+                and all(r.get("reference") == "asset"
+                        for r in wcmabody.get("comments", []))
+                and next((rc["count"] for rc in wcmabody.get("by_reference", [])
+                          if rc["reference"] == "asset"), -1) == wcmabody.get("total")
+                and sum(rc["count"] for rc in wcmabody.get("by_reference", [])
+                        if rc["reference"] != "asset") == 0,
+                wcm_asset_res.text)
+          wcm_project_res = httpx.get(
+              f"{base}/workspace/comments", params={"reference": "project"}, timeout=5)
+          wcmprbody = wcm_project_res.json() if wcm_project_res.status_code == 200 else {}
+          check("workspace/comments reference=project filter",
+                wcm_project_res.status_code == 200
+                and len(wcmprbody.get("comments", [])) >= 1
+                and all(r.get("reference") == "project"
+                        for r in wcmprbody.get("comments", []))
+                and next((rc["count"] for rc in wcmprbody.get("by_reference", [])
+                          if rc["reference"] == "project"), -1) == wcmprbody.get("total")
+                and sum(rc["count"] for rc in wcmprbody.get("by_reference", [])
+                        if rc["reference"] != "project") == 0,
+                wcm_project_res.text)
+          if project_id:
+              wcm_scoped = httpx.get(
+                  f"{base}/workspace/comments",
+                  params={"project_id": project_id}, timeout=5)
+              wcmsbody = wcm_scoped.json() if wcm_scoped.status_code == 200 else {}
+              check("workspace/comments project_id filter",
+                    wcm_scoped.status_code == 200
+                    and len(wcmsbody.get("comments", [])) >= 1
+                    and all(r.get("project_id") == project_id
+                            for r in wcmsbody.get("comments", []))
+                    and (not wcm_comment_ids.get("asset")
+                         or any(r.get("comment_id") == wcm_comment_ids["asset"]
+                                for r in wcmsbody.get("comments", []))),
+                    wcm_scoped.text)
+          else:
+              check("workspace/comments project scope setup", False,
+                    "no project id available")
+          wcm_unknown = httpx.get(
+              f"{base}/workspace/comments",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wcm404body = wcm_unknown.json() if wcm_unknown.status_code == 404 else {}
+          check("workspace/comments 404 unknown project envelope",
+                wcm_unknown.status_code == 404
+                and wcm404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wcm404body.get("error", {}).get("request_id")),
+                wcm_unknown.text)
+          wcm_limited = httpx.get(
+              f"{base}/workspace/comments", params={"limit": 1}, timeout=5)
+          wcmlbody = wcm_limited.json() if wcm_limited.status_code == 200 else {}
+          check("workspace/comments limit bounds page only",
+                wcm_limited.status_code == 200
+                and len(wcmlbody.get("comments", [])) <= 1
+                and wcmlbody.get("total") == wcm_body.get("total")
+                and wcmlbody.get("by_reference") == wcm_body.get("by_reference"),
+                wcm_limited.text)
+          for wcm_bad_limit in (0, 101):
+              wcm_bad = httpx.get(f"{base}/workspace/comments",
+                                  params={"limit": wcm_bad_limit}, timeout=5)
+              wcmlbody = wcm_bad.json() if wcm_bad.status_code == 422 else {}
+              check(f"workspace/comments 422 invalid limit {wcm_bad_limit}",
+                    wcm_bad.status_code == 422
+                    and wcmlbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wcmlbody.get("error", {}).get("request_id")),
+                    wcm_bad.text)
+          for wcm_bad_filter in (("reference", "bogus"),
+                                 ("project_id", "not-a-uuid")):
+              wcm_bad = httpx.get(
+                  f"{base}/workspace/comments",
+                  params={wcm_bad_filter[0]: wcm_bad_filter[1]}, timeout=5)
+              wcmbbbody = wcm_bad.json() if wcm_bad.status_code == 422 else {}
+              check(f"workspace/comments 422 invalid {wcm_bad_filter[0]} envelope",
+                    wcm_bad.status_code == 422
+                    and wcmbbbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wcmbbbody.get("error", {}).get("request_id")),
+                    wcm_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
