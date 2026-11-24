@@ -11996,3 +11996,40 @@ this file is the execution checklist.
   five UI states. Display values live in 16 tested `jobEventStreamHelpers`
   cases reusing the canonical event feed/stats view models. Lint clean/4804
   tests/build green; committed only screens-owned paths.
+
+- [x] C619 (backend) Authoritative workspace lineage-board API:
+  `GET /api/v1/workspace/lineage?project_id=&limit=` derives a bounded,
+  newest-first page of per-relationship snapshots from the authoritative
+  `ASSET_RELATIONSHIPS` store (no second index; each row reuses the canonical
+  `GET /lineage/{relationship_id}/overview` derivation so the board cannot drift
+  from that view), with a zero-filled `by_type` breakdown using the same
+  `LineageTypeCount` wire shape `/lineage/stats` uses, a whole-scope `total`
+  counted before the bounded `limit` page, deterministic `(created_at, id)`
+  newest-first ordering (links from soft-deleted/unknown source assets excluded,
+  matching `/lineage/feed` and `/lineage/stats`, while a soft-deleted target keeps
+  the link with stable "Unknown asset"/null-type fallbacks), and an optional
+  `project_id` scope (unknown → shared 404 `project_not_found`, malformed → shared
+  422 `validation_error`) with the request-id header on every path.
+  `WorkspaceLineageBoard`/`WorkspaceLineageRow` mirrored in
+  `frontend/src/types/workspaceLineage.ts` + exported from the types index, README
+  endpoint list synced, 8 tests × 2 storage backends green (2829 passed, contract
+  parity + route-surface guard + frontend tsc clean). Mocks/screens/CI wiring of
+  the board is a follow-up for those agents. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C619 was added under the Never-empty well.
+  ✅ 2026-11-24 — `008d187`
+
+- 2026-11-24 — `008d187` — C619 (backend): added the authoritative workspace
+  lineage board `GET /api/v1/workspace/lineage?project_id=&limit=` — a newest-first
+  per-relationship snapshot page derived fresh from the authoritative
+  `ASSET_RELATIONSHIPS` store, each row reusing the canonical single-relationship
+  overview derivation (no second index), with a zero-filled `by_type` breakdown
+  sharing the `/lineage/stats` wire shape, whole-scope `total` before the bounded
+  page, soft-deleted-source exclusion with stable deleted-target fallbacks,
+  deterministic `(created_at, id)` ordering and optional project scope with shared
+  404/422 envelopes and request-id. Contracts mirrored in TS with parity +
+  route-surface guards green; backend README endpoint list synced; frontend
+  `tsc -b` clean; full backend suite 2829 passed. Adds a lineage dimension to the
+  workspace board family (the existing project/asset/job/conversation/comment/
+  upload/publish/event/version boards remain). Mocks, screens and CI wiring of the
+  board remain follow-ups for those agents.
