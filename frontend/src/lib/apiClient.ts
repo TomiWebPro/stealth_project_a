@@ -150,6 +150,7 @@ import type { WorkspaceMessagesBoardOptions } from "./workspaceMessages";
 import type { WorkspaceRetriesBoardOptions } from "./workspaceRetries";
 import type { WorkspaceExtensionsBoardOptions } from "./workspaceExtensions";
 import type { WorkspaceProvidersBoardOptions } from "./workspaceProviders";
+import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type {
@@ -321,6 +322,7 @@ import type {
   WorkspaceMessageBoard,
   WorkspaceExtensionBoard,
   WorkspaceProviderBoard,
+  WorkspaceUserBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -565,6 +567,15 @@ export interface ApiClient {
   getWorkspaceProviders(
     options?: WorkspaceProvidersBoardOptions,
   ): Promise<WorkspaceProviderBoard>;
+  /**
+   * Authoritative workspace user board from `/workspace/users`: a bounded
+   * newest-first page of per-account snapshots whose whole-scope `total` and
+   * zero-filled `by_role` breakdown are never bounded by `limit`. Each row reuses
+   * the canonical single-user overview derivation. An optional `org_id` narrows
+   * only `by_role`; a malformed org id or out-of-range `limit` surfaces a
+   * normalized 422 `ApiError` on both transports (C647).
+   */
+  getWorkspaceUsers(options?: WorkspaceUsersBoardOptions): Promise<WorkspaceUserBoard>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1338,6 +1349,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceRetries: mockApi.fetchWorkspaceRetries,
   getWorkspaceExtensions: mockApi.fetchWorkspaceExtensions,
   getWorkspaceProviders: mockApi.fetchWorkspaceProviders,
+  getWorkspaceUsers: mockApi.fetchWorkspaceUsers,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

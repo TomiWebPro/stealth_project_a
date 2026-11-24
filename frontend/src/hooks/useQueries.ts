@@ -152,6 +152,7 @@ import type { WorkspaceMessagesBoardOptions } from "../lib/workspaceMessages";
 import type { WorkspaceRetriesBoardOptions } from "../lib/workspaceRetries";
 import type { WorkspaceExtensionsBoardOptions } from "../lib/workspaceExtensions";
 import type { WorkspaceProvidersBoardOptions } from "../lib/workspaceProviders";
+import type { WorkspaceUsersBoardOptions } from "../lib/workspaceUsers";
 import type { WorkspaceEventBoardOptions } from "../lib/workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "../lib/workspaceVersions";
 import type {
@@ -322,6 +323,7 @@ import type {
   WorkspaceMessageBoard,
   WorkspaceExtensionBoard,
   WorkspaceProviderBoard,
+  WorkspaceUserBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -634,6 +636,17 @@ export function useWorkspaceProviders(
   return useQuery({
     queryKey: queryKeys.workspaceProviders.board(options),
     queryFn: () => api.getWorkspaceProviders(options),
+  });
+}
+
+/** Authoritative workspace user board from `/workspace/users`, optionally org/limit filtered (C647). */
+export function useWorkspaceUsers(
+  options?: WorkspaceUsersBoardOptions,
+): UseQueryResult<WorkspaceUserBoard> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceUsers.board(options),
+    queryFn: () => api.getWorkspaceUsers(options),
   });
 }
 

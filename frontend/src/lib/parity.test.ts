@@ -175,6 +175,11 @@ import {
   validateWorkspaceProvidersBoardArgs,
 } from "./workspaceProviders";
 import type { WorkspaceProvidersBoardOptions } from "./workspaceProviders";
+import {
+  deriveWorkspaceUsers,
+  validateWorkspaceUsersBoardArgs,
+} from "./workspaceUsers";
+import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -2189,6 +2194,42 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     return deriveWorkspaceProviders(
       { providers: PROVIDERS, catalog: OPERATION_CATALOG, now: REFERENCE_NOW },
+      options,
+    );
+  }
+
+  // Authoritative workspace user board reuses the canonical user-feed,
+  // single-user-overview and user-stats derivations over the shared auth/project
+  // seeds; reproduce the router's 422 validation so both transports agree (C647).
+  if (path === "/workspace/users") {
+    const org = params.get("org_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: WorkspaceUsersBoardOptions = {
+      ...(org ? { orgId: org } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceUsersBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveWorkspaceUsers(
+      {
+        users: USERS,
+        organizations: ORGANIZATIONS,
+        members: ORGANIZATION_MEMBERS,
+        projects: PROJECTS,
+        conversations: CONVERSATIONS,
+        comments: COMMENTS,
+        presence: PRESENCE,
+        now: REFERENCE_NOW,
+      },
       options,
     );
   }
@@ -5445,6 +5486,17 @@ describe("live vs mock transport parity", () => {
       [
         "getWorkspaceProviders location, status and limited",
         (api) => api.getWorkspaceProviders({ location: "cloud", status: "degraded", limit: 1 }),
+      ],
+      ["getWorkspaceUsers", (api) => api.getWorkspaceUsers()],
+      [
+        "getWorkspaceUsers scoped",
+        (api) => api.getWorkspaceUsers({ orgId: "0b5c1e2a-0000-4000-8000-000000000001" }),
+      ],
+      ["getWorkspaceUsers limited", (api) => api.getWorkspaceUsers({ limit: 2 })],
+      [
+        "getWorkspaceUsers scoped and limited",
+        (api) =>
+          api.getWorkspaceUsers({ orgId: "0b5c1e2a-0000-4000-8000-000000000001", limit: 1 }),
       ],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
@@ -9924,6 +9976,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceRetries).toBe("function");
     expect(typeof typed.getWorkspaceExtensions).toBe("function");
     expect(typeof typed.getWorkspaceProviders).toBe("function");
+    expect(typeof typed.getWorkspaceUsers).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

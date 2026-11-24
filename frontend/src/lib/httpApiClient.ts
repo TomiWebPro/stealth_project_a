@@ -305,6 +305,8 @@ import { workspaceExtensionsBoardQueryParams } from "./workspaceExtensions";
 import type { WorkspaceExtensionsBoardOptions } from "./workspaceExtensions";
 import { workspaceProvidersBoardQueryParams } from "./workspaceProviders";
 import type { WorkspaceProvidersBoardOptions } from "./workspaceProviders";
+import { workspaceUsersBoardQueryParams } from "./workspaceUsers";
+import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -474,6 +476,7 @@ import type {
   WorkspaceMessageBoard,
   WorkspaceExtensionBoard,
   WorkspaceProviderBoard,
+  WorkspaceUserBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -894,6 +897,16 @@ export function createHttpApiClient(
       return request<WorkspaceProviderBoard>(
         "/workspace/providers",
         workspaceProvidersBoardQueryParams(options),
+      );
+    },
+
+    /** Authoritative workspace user board from `/workspace/users` (C647). */
+    getWorkspaceUsers(
+      options?: WorkspaceUsersBoardOptions,
+    ): Promise<WorkspaceUserBoard> {
+      return request<WorkspaceUserBoard>(
+        "/workspace/users",
+        workspaceUsersBoardQueryParams(options),
       );
     },
 
