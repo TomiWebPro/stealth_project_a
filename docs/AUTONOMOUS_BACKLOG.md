@@ -11930,9 +11930,9 @@ this file is the execution checklist.
   My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
   owned by other agents), so C617 was added under the Never-empty well.
   Lint clean, 4788 tests, build green.
-  ✅ 2026-11-24 — `cbb8bbd`
+  ✅ 2026-11-24 — `6086127`
 
-- 2026-11-24 — `cbb8bbd` — C617 (mocks): wired the recoverable job-event stream
+- 2026-11-24 — `6086127` — C617 (mocks): wired the recoverable job-event stream
   (`GET /api/v1/jobs/{job_id}/events?since=`) end to end across
   `lib/jobEventFrame` (canonical event-frame derivation + resume cursor +
   router-style validation), `mockApi` (seed-derived + injectable
