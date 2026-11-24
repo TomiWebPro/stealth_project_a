@@ -159,3 +159,4 @@ export * from "./workspaceConversations";
 export * from "./workspaceComments";
 export * from "./workspaceUploads";
 export * from "./workspacePublishes";
+export * from "./workspaceEvents";

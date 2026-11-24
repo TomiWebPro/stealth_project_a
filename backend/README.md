@@ -151,6 +151,15 @@ All paths are prefixed with `/api/v1`.
   page, and optional `type`/`project_id` filters narrow it (unknown project →
   shared 404 `project_not_found`, invalid type or out-of-range limit → shared 422
   `validation_error`) with the request-id header on every response
+- **Workspace event board:** `GET /workspace/events?type=&project_id=&limit=`
+  — authoritative newest-first page of per-event snapshots, each reusing the
+  `/jobs/{job_id}/events/{seq}/overview` identity/context/counts derivation
+  (no second index; the board cannot drift from that view); `total` and the
+  zero-filled `by_type` breakdown describe the whole filtered scope before the
+  bounded `limit` page, and optional `type`/`project_id` filters narrow it
+  (unknown project → shared 404 `project_not_found`, invalid type or
+  out-of-range limit → shared 422 `validation_error`) with the request-id header
+  on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the

@@ -756,6 +756,10 @@ from .workspace_publishes import (
     WorkspacePublishBoard,
     WorkspacePublishRow,
 )
+from .workspace_events import (
+    WorkspaceEventBoard,
+    WorkspaceEventRow,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1354,4 +1358,7 @@ __all__ = [
     # workspace publish board
     "WorkspacePublishBoard",
     "WorkspacePublishRow",
+    # workspace event board
+    "WorkspaceEventBoard",
+    "WorkspaceEventRow",
 ]
