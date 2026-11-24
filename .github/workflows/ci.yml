@@ -17610,6 +17610,185 @@ jobs:
                     and bool(wcmbbbody.get("error", {}).get("request_id")),
                     wcm_bad.text)
 
+          # Authoritative workspace upload board (C603 backend / C605 mocks) is
+          # the newest /api/v1 URL the live client calls
+          # (getWorkspaceUploadBoard): GET /workspace/uploads?status=&project_id=&limit=
+          # pages over the authoritative UPLOADS store, composing each row from
+          # the canonical /uploads/{id}/overview derivation so the board cannot
+          # drift from the single-upload view (no second index). Reuse the
+          # on-demand ticket issued in the uploads/feed probe so a real row is
+          # derived, then probe the snapshot shape, row shape, zero-filled
+          # status breakdown + whole-scope total (agreeing with /uploads/stats),
+          # cross-endpoint agreement with /uploads/{id}/overview, newest-first
+          # ordering, the status/project/limit filters, the request-id header and
+          # the shared 404/422 envelopes, keeping CI aligned with the exact
+          # /api/v1 URLs the VITE_API_MODE=live client calls.
+          wup_statuses = ("pending", "complete")
+          wup_res = httpx.get(f"{base}/workspace/uploads", timeout=5)
+          wup_body = wup_res.json() if wup_res.status_code == 200 else {}
+          check("workspace/uploads 200 snapshot shape",
+                wup_res.status_code == 200
+                and set(wup_body) == {"uploads", "total", "by_status", "generated_at"}
+                and isinstance(wup_body.get("uploads"), list)
+                and isinstance(wup_body.get("total"), int)
+                and isinstance(wup_body.get("by_status"), list)
+                and isinstance(wup_body.get("generated_at"), str),
+                wup_res.text)
+          wup_rows = wup_body.get("uploads", [])
+          wup_row_keys = {"upload_id", "project_id", "project_name", "filename",
+                          "content_type", "status", "declared_size", "size_bytes",
+                          "bytes_remaining", "progress", "expired", "created_at",
+                          "expires_at", "counts"}
+          wup_count_keys = {"project_tickets", "project_completed",
+                            "project_bytes_uploaded"}
+          check("workspace/uploads row shape",
+                wup_res.status_code == 200 and len(wup_rows) >= 1
+                and all(set(r) == wup_row_keys
+                        and isinstance(r.get("upload_id"), str)
+                        and isinstance(r.get("project_id"), str)
+                        and isinstance(r.get("project_name"), str)
+                        and isinstance(r.get("filename"), str)
+                        and isinstance(r.get("content_type"), str)
+                        and r.get("status") in wup_statuses
+                        and isinstance(r.get("declared_size"), int)
+                        and isinstance(r.get("size_bytes"), int)
+                        and isinstance(r.get("bytes_remaining"), int)
+                        and isinstance(r.get("progress"), (int, float))
+                        and isinstance(r.get("expired"), bool)
+                        and isinstance(r.get("created_at"), str)
+                        and isinstance(r.get("expires_at"), str)
+                        and set(r.get("counts", {})) == wup_count_keys
+                        and all(isinstance(r["counts"].get(k), int)
+                                and r["counts"][k] >= 0 for k in wup_count_keys)
+                        for r in wup_rows),
+                wup_res.text)
+          check("workspace/uploads whole-scope counters",
+                wup_res.status_code == 200
+                and wup_body.get("total", 0) >= 1
+                and [b.get("status") for b in wup_body.get("by_status", [])]
+                    == list(wup_statuses)
+                and all(isinstance(b.get("count"), int) and b["count"] >= 0
+                        for b in wup_body["by_status"])
+                and sum(b["count"] for b in wup_body["by_status"])
+                    == wup_body["total"],
+                wup_res.text)
+          # The board reuses /uploads/stats' canonical status buckets, so the
+          # unfiltered breakdown agrees with the snapshot (no second index).
+          wup_stats = httpx.get(f"{base}/uploads/stats", timeout=5)
+          wup_stats_body = wup_stats.json() if wup_stats.status_code == 200 else {}
+          check("workspace/uploads breakdown agrees with /uploads/stats",
+                wup_res.status_code == 200 and wup_stats.status_code == 200
+                and wup_body.get("total") == wup_stats_body.get("total_tickets")
+                and wup_body.get("by_status") == wup_stats_body.get("by_status"),
+                wup_res.text + " | " + wup_stats.text)
+          wup_times = [(r.get("created_at"), str(r.get("upload_id")))
+                       for r in wup_rows]
+          check("workspace/uploads newest-first order",
+                wup_res.status_code == 200 and len(wup_times) >= 1
+                and wup_times == sorted(wup_times, reverse=True),
+                wup_res.text)
+          check("workspace/uploads request-id header",
+                "x-request-id" in {k.lower() for k in wup_res.headers},
+                str(dict(wup_res.headers)))
+          # Each row reuses the canonical single-upload overview, so the seeded
+          # ticket's board row agrees with /uploads/{id}/overview.
+          if upload_ticket:
+              wup_row = next((r for r in wup_rows
+                              if r.get("upload_id") == upload_ticket), None)
+              wup_ov = httpx.get(
+                  f"{base}/uploads/{upload_ticket}/overview", timeout=5)
+              wup_ov_body = wup_ov.json() if wup_ov.status_code == 200 else {}
+              check("workspace/uploads row agrees with /uploads/{id}/overview",
+                    wup_res.status_code == 200 and wup_ov.status_code == 200
+                    and wup_row is not None
+                    and wup_row.get("filename") == "ci-smoke.bin"
+                    and wup_row.get("status") == "pending"
+                    and all(wup_row.get(k) == wup_ov_body.get(k)
+                            for k in wup_row_keys),
+                    wup_res.text + " | " + wup_ov.text)
+          else:
+              check("workspace/uploads row agreement setup", False,
+                    "no upload ticket id available")
+          wup_pending = httpx.get(
+              f"{base}/workspace/uploads", params={"status": "pending"}, timeout=5)
+          wup_pbody = wup_pending.json() if wup_pending.status_code == 200 else {}
+          check("workspace/uploads status=pending filter",
+                wup_pending.status_code == 200
+                and len(wup_pbody.get("uploads", [])) >= 1
+                and all(r.get("status") == "pending"
+                        for r in wup_pbody.get("uploads", []))
+                and next((b["count"] for b in wup_pbody.get("by_status", [])
+                          if b["status"] == "complete"), -1) == 0
+                and next((b["count"] for b in wup_pbody.get("by_status", [])
+                          if b["status"] == "pending"), -1) == wup_pbody.get("total"),
+                wup_pending.text)
+          wup_complete = httpx.get(
+              f"{base}/workspace/uploads", params={"status": "complete"}, timeout=5)
+          wup_cbody = wup_complete.json() if wup_complete.status_code == 200 else {}
+          check("workspace/uploads status=complete filter",
+                wup_complete.status_code == 200
+                and all(r.get("status") == "complete"
+                        for r in wup_cbody.get("uploads", []))
+                and next((b["count"] for b in wup_cbody.get("by_status", [])
+                          if b["status"] == "pending"), -1) == 0
+                and next((b["count"] for b in wup_cbody.get("by_status", [])
+                          if b["status"] == "complete"), -1) == wup_cbody.get("total"),
+                wup_complete.text)
+          if project_id:
+              wup_scoped = httpx.get(
+                  f"{base}/workspace/uploads", params={"project_id": project_id}, timeout=5)
+              wupsbody = wup_scoped.json() if wup_scoped.status_code == 200 else {}
+              check("workspace/uploads project_id filter",
+                    wup_scoped.status_code == 200
+                    and len(wupsbody.get("uploads", [])) >= 1
+                    and all(r.get("project_id") == project_id
+                            for r in wupsbody.get("uploads", []))
+                    and (not upload_ticket
+                         or any(r.get("upload_id") == upload_ticket
+                                for r in wupsbody.get("uploads", []))),
+                    wup_scoped.text)
+          else:
+              check("workspace/uploads project scope setup", False,
+                    "no project id available")
+          wup_unknown = httpx.get(
+              f"{base}/workspace/uploads",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          wup404body = wup_unknown.json() if wup_unknown.status_code == 404 else {}
+          check("workspace/uploads 404 unknown project envelope",
+                wup_unknown.status_code == 404
+                and wup404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wup404body.get("error", {}).get("request_id")),
+                wup_unknown.text)
+          wup_limited = httpx.get(
+              f"{base}/workspace/uploads", params={"limit": 1}, timeout=5)
+          wuplbody = wup_limited.json() if wup_limited.status_code == 200 else {}
+          check("workspace/uploads limit bounds page only",
+                wup_limited.status_code == 200
+                and len(wuplbody.get("uploads", [])) <= 1
+                and wuplbody.get("total") == wup_body.get("total")
+                and wuplbody.get("by_status") == wup_body.get("by_status"),
+                wup_limited.text)
+          for wup_bad_limit in (0, 101):
+              wup_bad = httpx.get(f"{base}/workspace/uploads",
+                                  params={"limit": wup_bad_limit}, timeout=5)
+              wuplbody = wup_bad.json() if wup_bad.status_code == 422 else {}
+              check(f"workspace/uploads 422 invalid limit {wup_bad_limit}",
+                    wup_bad.status_code == 422
+                    and wuplbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wuplbody.get("error", {}).get("request_id")),
+                    wup_bad.text)
+          for wup_bad_filter in (("status", "bogus"),
+                                 ("project_id", "not-a-uuid")):
+              wup_bad = httpx.get(
+                  f"{base}/workspace/uploads",
+                  params={wup_bad_filter[0]: wup_bad_filter[1]}, timeout=5)
+              wupbbbody = wup_bad.json() if wup_bad.status_code == 422 else {}
+              check(f"workspace/uploads 422 invalid {wup_bad_filter[0]} envelope",
+                    wup_bad.status_code == 422
+                    and wupbbbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wupbbbody.get("error", {}).get("request_id")),
+                    wup_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
