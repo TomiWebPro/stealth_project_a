@@ -6822,6 +6822,30 @@ this file is the execution checklist.
   docs pass remains, owned by other agents), so C466 was added under the Never-empty
   well. ✅ 2026-11-22 — `dbc15f3`
 
+- [x] C671 (backend) Authoritative workspace membership board API:
+  `GET /api/v1/workspace/memberships?org_id=&role=&limit=` derives a bounded,
+  deterministic newest-first page of per-membership snapshots from the same
+  authoritative `MEMBERS`/`ORGANIZATIONS`/`USERS`/`PROJECTS`/`CONVERSATIONS`/
+  `COMMENTS`/`PRESENCE` stores the canonical membership feed/stats/overview read
+  (no second index) — each row carries joined org/user identity, role, join date
+  and whole-scope activity counts reused from `/orgs/{org}/members/{user}/overview`
+  (orphan memberships keep the feed's fallback identity with zero counts), rows
+  follow the `/memberships/feed` `(joined_at, org_id, user_id)` newest-first order,
+  `total` counts every membership in scope before the bounded `limit` page and the
+  zero-filled `by_role`/`by_organization` breakdowns reuse `/memberships/stats`
+  (optional `org_id`/`role` narrow rows, total and breakdowns together →
+  unknown-but-valid org → zero-filled 200, malformed id/invalid role/out-of-range
+  limit → shared 422 `validation_error`) with request-id; literal path mounted
+  before the other workspace boards. `WorkspaceMembershipBoard`/
+  `WorkspaceMembershipRow` mirrored in `frontend/src/types/workspaceMemberships.ts`
+  + exported from the types index, README endpoint list synced, 10 tests × 2
+  storage backends green (3073 passed total, contract parity + route-surface guard
+  + frontend tsc clean). Mocks/screens/CI wiring of the board is a follow-up. My
+  owned backend column had no unchecked items (only the repo-wide C6 docs pass
+  remains, owned by other agents and requiring files outside my ownership), so
+  C671 was added under the Never-empty well.
+  ✅ 2026-11-24 — `8f03ed1`
+
 ## Log (append one line per completed item)
 
 - 2026-11-17 — backlog created; Phase 2 declared open; backend agent revived.
@@ -13493,3 +13517,4 @@ this file is the execution checklist.
   exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`). Committed only
   the CI-owned path (code commit `54f38cc`). Screens pipeline-board rendering
   remains a screens follow-up.
+- 2026-11-24 — `8f03ed1` — C671 (backend): added authoritative `GET /api/v1/workspace/memberships?org_id=&role=&limit=` — a bounded, deterministic newest-first per-membership board derived fresh from the same authoritative stores the membership feed/stats/overview read (no second index). Rows reuse the feed's `(joined_at, org_id, user_id)` order and joined org/user identity, the per-row whole-scope activity counts reuse the single-membership overview derivation (orphan memberships keep the feed fallback identity with zero counts), and the zero-filled `by_role`/`by_organization` breakdowns reuse `/memberships/stats`; optional `org_id`/`role` narrow rows, total and breakdowns together (unknown-but-valid org → zero-filled 200, malformed id/invalid role/out-of-range limit → shared 422 `validation_error`) with request-id. `WorkspaceMembershipBoard`/`WorkspaceMembershipRow` mirrored in `frontend/src/types/workspaceMemberships.ts` + exported from the types index, README endpoint list synced, 10 tests × 2 storage backends green (3073 passed, contract parity + route-surface guard + frontend tsc clean). Mocks/screens/CI wiring of the board remains a follow-up. My owned backend column had no unchecked items (only the repo-wide C6 docs pass remains, owned by other agents and requiring files outside my ownership), so C671 was added under the Never-empty well.
