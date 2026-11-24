@@ -13421,3 +13421,38 @@ this file is the execution checklist.
   zero-filled asset-type breakdowns reuse the canonical operation-feed/overview/stats helpers
   so identity and counts agree with `/operations/feed`, `/operations/{operation_id}/overview`
   and `/operations/stats`. Committed only screens-owned paths (code commit `ee6205c`).
+
+- [x] C669 (mocks) Wire the authoritative workspace pipeline board API (C667
+  follow-up) end to end: expose `getWorkspacePipelines` / `useWorkspacePipelines`
+  atomically across mockApi (seed-derived newest-first `(created_at, chain_id)`
+  chain page where every row reuses the canonical single-chain overview
+  identity/counts, the whole-scope `total` and zero-filled `by_kind`/`by_project`
+  breakdowns agree with `/pipelines/feed` and `/pipelines/stats`, an optional
+  `project_id` narrows rows, total and breakdowns together, router-style 422 for
+  a malformed project id or out-of-range limit, unknown-project 404 + injectable
+  `workspacePipelines` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /workspace/pipelines?project_id=&limit=`), `queryKeys`
+  and `useQueries`, with a shared `lib/workspacePipelines` derivation/validation
+  helper and populated/scoped/limited/empty/error tests; parity guard extended to
+  both transports. Resolves the C667 mocks-transport follow-up. My owned column
+  had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C669 was added under the Never-empty well. Lint clean, 5211 tests,
+  build green.
+  ✅ 2026-11-24 — `5ab2007`
+  Screens board rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `5ab2007` — C669 (mocks): wired the authoritative workspace
+  pipeline board (`GET /api/v1/workspace/pipelines`, C667 backend follow-up) end
+  to end. New `lib/workspacePipelines` derivation reuses the canonical
+  pipeline-feed, single-chain-overview and pipeline-stats helpers so board rows
+  agree with `/pipelines/{id}/overview` and the whole-scope total plus zero-filled
+  `by_kind`/`by_project` breakdowns agree with `/pipelines/feed` and
+  `/pipelines/stats` (an optional `project_id` narrows rows, total and
+  breakdowns together). Added `getWorkspacePipelines` to the ApiClient, mock
+  facade, live httpApiClient and queryKeys plus a `useWorkspacePipelines` hook,
+  registered the `workspacePipelines` failure domain and extended the
+  mock-failure, live-vs-mock parity and surface-guard suites (dedicated
+  derivation/validation/query-param + live HTTP tests included). Verified
+  `npm run lint`, `npm test` (5211 passed) and `npm run build` all green from
+  `frontend/`. Committed only mocks-owned paths (code commit `5ab2007`).
+  Screens board rendering and the CI live-smoke probe remain follow-ups.
