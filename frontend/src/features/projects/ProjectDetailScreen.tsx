@@ -92,6 +92,7 @@ import { VersionDomainOverviewPanel } from "../assets/VersionDomainOverviewPanel
 import { VersionFeedPanel } from "../assets/VersionFeedPanel";
 import { VersionOverviewPanel } from "../assets/VersionOverviewPanel";
 import { VersionStatsPanel } from "../assets/VersionStatsPanel";
+import { WorkspaceVersionBoardPanel } from "../assets/WorkspaceVersionBoardPanel";
 import { formatAssetMeta, isPublishAsset, assetTypeTone, assetPreviewUrl } from "../assets/helpers";
 import { ChainOverviewPanel } from "./ChainOverviewPanel";
 import { PipelineCalendarPanel } from "./PipelineCalendarPanel";
@@ -376,6 +377,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project version feed"
         description="Newest-first asset version records scoped to this project."
+      />
+      <WorkspaceVersionBoardPanel
+        projectId={projectId}
+        title="Project version board"
+        description="Newest-first asset versions in this project with authoritative overview counts and an ascending version-number breakdown."
       />
       <VersionCalendarPanel
         projectId={projectId}

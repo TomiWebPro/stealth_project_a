@@ -44,6 +44,7 @@ import { VersionDomainOverviewPanel } from "../assets/VersionDomainOverviewPanel
 import { VersionFeedPanel } from "../assets/VersionFeedPanel";
 import { VersionOverviewPanel } from "../assets/VersionOverviewPanel";
 import { VersionStatsPanel } from "../assets/VersionStatsPanel";
+import { WorkspaceVersionBoardPanel } from "../assets/WorkspaceVersionBoardPanel";
 import { ConversationCalendarPanel } from "../chat/ConversationCalendarPanel";
 import { ConversationDomainOverviewPanel } from "../chat/ConversationDomainOverviewPanel";
 import { ConversationFeedPanel } from "../chat/ConversationFeedPanel";
@@ -373,6 +374,10 @@ export function HomeScreen() {
         <VersionFeedPanel
           title="Workspace asset versions"
           description="Newest-first asset version records across every project in the workspace."
+        />
+        <WorkspaceVersionBoardPanel
+          title="Workspace version board"
+          description="Newest-first asset versions across every project with authoritative overview counts and an ascending version-number breakdown."
         />
         <VersionCalendarPanel
           title="Workspace version calendar"
