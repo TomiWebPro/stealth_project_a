@@ -12929,3 +12929,37 @@ this file is the execution checklist.
   in TS + index, README endpoint list synced, router mounted under `/api/v1`, 12 new
   tests green on memory+sqlite (2971 passed, contract parity + tsc clean). Committed
   only backend- and types-owned paths; mocks/screens/CI wiring remains a follow-up.
+
+- [x] C654 (mocks) Wire the authoritative workspace capability board (C653
+  follow-up) end to end: expose `getWorkspaceCapabilities` / `useWorkspaceCapabilities`
+  atomically across mockApi (ascending `operation_id` board over the same provider
+  registry + operation catalog seeds as `/capabilities/feed`, each row reusing the
+  canonical single-capability overview derivation so identity/provider ids/counts
+  cannot drift, whole-scope `total` plus zero-filled `by_status`/`by_location`
+  breakdowns from the capability-stats derivation before the bounded `limit` page;
+  router-style 422 for an invalid location/status or out-of-range limit + injectable
+  `workspaceCapabilities` failure), the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /workspace/capabilities?location=&status=&limit=`), `queryKeys` and `useQueries`,
+  with a shared `lib/workspaceCapabilities` derivation/validation helper (wire shape
+  declared in `lib` per the `lib/exports` precedent so the transport stays self-contained)
+  and populated/empty/error/scoped/limited/filtered tests; parity guard extended to
+  both transports. Resolves the C653 mocks-transport follow-up. My owned column had no
+  unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C654 was added under the Never-empty well. ✅ 2026-11-24 — `8b20fd7`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `8b20fd7` — C654 (mocks): wired the authoritative workspace capability
+  board (`GET /api/v1/workspace/capabilities`, C653 backend follow-up) end to end. New
+  `lib/workspaceCapabilities` derivation reuses the canonical capability-feed,
+  single-capability-overview and capability-stats helpers so board rows agree with
+  `/capabilities/{id}/overview` and the whole-scope total + zero-filled breakdowns agree
+  with `/capabilities/feed` and `/capabilities/stats`; the optional filters narrow only
+  the breakdowns. Added `getWorkspaceCapabilities` to the ApiClient, mock facade, live
+  httpApiClient and queryKeys plus a `useWorkspaceCapabilities` hook, registered the
+  `workspaceCapabilities` failure domain and extended the mock-failure and live-vs-mock
+  parity suites (new dedicated derivation/validation/query-param tests included). Verified
+  `npm run lint`, `npm test` (5069 passed) and `npm run build` all green from `frontend/`
+  on a clean worktree of HEAD + only my changes (a sibling's committed
+  `types/workspaceCapabilities.ts` still fails tsc with TS6192, owner: studio-backend-core).
+  Committed only mocks-owned paths. Screens rendering + CI live-smoke probe remain
+  follow-ups.
