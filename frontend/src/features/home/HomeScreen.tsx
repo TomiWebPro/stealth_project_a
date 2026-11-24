@@ -62,6 +62,7 @@ import { UploadFeedPanel } from "../uploads/UploadFeedPanel";
 import { UploadOverviewPanel } from "../uploads/UploadOverviewPanel";
 import { UploadStatsPanel } from "../uploads/UploadStatsPanel";
 import { UploadDomainOverviewPanel } from "../uploads/UploadDomainOverviewPanel";
+import { WorkspaceUploadBoardPanel } from "../uploads/WorkspaceUploadBoardPanel";
 import { OrganizationStatsPanel } from "../workspaces/OrganizationStatsPanel";
 import { UserFeedPanel } from "../workspaces/UserFeedPanel";
 import { UserStatsPanel } from "../workspaces/UserStatsPanel";
@@ -423,6 +424,10 @@ export function HomeScreen() {
         <UploadFeedPanel
           title="Workspace upload tickets"
           description="Newest-first upload tickets across every project in the workspace."
+        />
+        <WorkspaceUploadBoardPanel
+          title="Workspace upload board"
+          description="Newest-first upload tickets across every project with authoritative overview counts and a zero-filled status breakdown."
         />
         <UploadStatsPanel
           title="Workspace upload stats"

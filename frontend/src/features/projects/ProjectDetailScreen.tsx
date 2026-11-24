@@ -107,6 +107,7 @@ import { UploadFeedPanel } from "../uploads/UploadFeedPanel";
 import { UploadOverviewPanel } from "../uploads/UploadOverviewPanel";
 import { UploadStatsPanel } from "../uploads/UploadStatsPanel";
 import { UploadDomainOverviewPanel } from "../uploads/UploadDomainOverviewPanel";
+import { WorkspaceUploadBoardPanel } from "../uploads/WorkspaceUploadBoardPanel";
 import { CollaborationCalendarPanel } from "../workspaces/CollaborationCalendarPanel";
 import { CollaborationDomainOverviewPanel } from "../workspaces/CollaborationDomainOverviewPanel";
 import { CollaborationFeedPanel } from "../workspaces/CollaborationFeedPanel";
@@ -437,6 +438,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project upload tickets"
         description="Newest-first upload tickets scoped to this project."
+      />
+      <WorkspaceUploadBoardPanel
+        projectId={projectId}
+        title="Project upload board"
+        description="Newest-first upload tickets in this project with authoritative overview counts and a zero-filled status breakdown."
       />
       <UploadStatsPanel
         projectId={projectId}
