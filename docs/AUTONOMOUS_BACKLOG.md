@@ -11767,3 +11767,27 @@ this file is the execution checklist.
   clean. Completes the workspace board family
   (project/asset/job/conversation/comment/upload/publish/event). Mocks, screens
   and CI wiring of the board remain follow-ups for those agents.
+
+- [x] C612 (screens) Render the authoritative workspace publish board (C609/C608/
+  C610 follow-up) via `useWorkspacePublishBoard`: a reusable
+  `WorkspacePublishBoardPanel` on Home (workspace-wide) and project detail
+  (project-scoped) with asset-type and page-size filter chips, a zero-filled
+  canonical asset-type breakdown, newest-first rows showing asset/project names,
+  type/version/size labels and the canonical single-publication overview counts,
+  and Open buttons that scope the assets browser to the row's project before
+  selecting the asset — with loading/error/missing/empty/populated states — every
+  display value derived in tested `workspacePublishBoardHelpers` that reuse the
+  canonical asset-type, byte-size, version and relative-time helpers. Resolves the
+  C610 screens follow-up. No new route was added. My owned column had no unchecked
+  rows (only the repo-wide C6 docs pass remains, owned by other agents), so C612
+  was added under the Never-empty well. Lint clean, 4739 tests, build green.
+  ✅ 2026-11-24 — `a41b339`
+
+- 2026-11-24 — `a41b339` — C612 (screens): rendered the authoritative workspace
+  publish board (`GET /workspace/publishes`) via `useWorkspacePublishBoard` on
+  Home and project detail — a reusable `WorkspacePublishBoardPanel` with
+  type/page-size filters, zero-filled asset-type composition, newest-first rows
+  with canonical publication-overview counts and asset deep links (scoping the
+  assets browser first), and all five UI states, with display values derived in
+  15 tested `workspacePublishBoardHelpers` cases. Lint clean/4739 tests/build
+  green; committed only screens-owned paths.
