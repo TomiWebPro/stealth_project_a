@@ -12366,3 +12366,40 @@ this file is the execution checklist.
   and counts helpers so the board cannot drift from `/messages/feed`,
   `/messages/stats` or `/messages/{id}/overview`. Lint clean, 4910 tests, build
   green; committed only screens-owned paths.
+
+- [x] C631 (backend) Authoritative workspace retry-board API:
+  `GET /api/v1/workspace/retries?status=&project_id=&limit=` derives a bounded,
+  newest-first page of retried jobs from the same authoritative `JOB_RETRIES`
+  idempotency ledger `/retries/feed` projects and `/retries/stats` aggregates (no
+  second index) — each row reuses the canonical `/retries/{job_id}/overview`
+  identity, joined project context, lifecycle status/attempt/retry count,
+  joined-job recency and whole-project/whole-workspace counts so the board cannot
+  drift from that view; orphan ledger entries are excluded, rows sort by a
+  deterministic `(retried_at, job_id)` newest-first tie-break, and `total` plus a
+  zero-filled canonical `by_status` breakdown (reusing `RetryStatusCount`) count
+  the whole filtered scope before the bounded `limit` page. Optional `status`
+  and `project_id` filters narrow it with shared 404 `project_not_found` /
+  422 `validation_error` envelopes; `WorkspaceRetryRow`/`WorkspaceRetryBoard`
+  mirrored in `frontend/src/types/workspaceRetries.ts` + exported from the types
+  index, README endpoint list synced, 8 tests × 2 storage backends green (16 new;
+  2877 passed, contract parity + route-surface guard clean). Mocks/screens/CI
+  wiring of the board is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so C631
+  was added under the Never-empty well.
+  ✅ 2026-11-24 — `aeade52`
+
+- 2026-11-24 — `aeade52` — C631 (backend): added the authoritative workspace
+  retry board `GET /api/v1/workspace/retries?status=&project_id=&limit=` — a
+  bounded newest-first page of per-retried-job snapshots derived fresh from the
+  authoritative `JOB_RETRIES` ledger joined to `JOBS`/`PROJECTS`, each row
+  reusing the canonical `/retries/{job_id}/overview` derivation (identity,
+  project context, lifecycle/attempt/retries, recency and stats-shared counts)
+  so it cannot drift; orphan ledger entries excluded, deterministic
+  `(retried_at, job_id)` order, whole-scope `total` + zero-filled `by_status`
+  before the `limit` page, and optional `status`/`project_id` filters with the
+  shared 404/422 envelopes. New `WorkspaceRetryRow`/`WorkspaceRetryBoard`
+  contracts mirrored atomically in `frontend/src/types/workspaceRetries.ts` +
+  index, README endpoint list synced, router mounted under `/api/v1` beside the
+  other workspace boards, 16 new tests green on memory+sqlite (2877 passed,
+  contract parity + route-surface guard clean). Committed only backend- and
+  types-owned paths; mocks/screens/CI wiring remains a follow-up.
