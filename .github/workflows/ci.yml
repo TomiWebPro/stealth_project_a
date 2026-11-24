@@ -18250,6 +18250,154 @@ jobs:
                 and bool(wsvbbbody.get("error", {}).get("request_id")),
                 wsvb_bad_filter.text)
 
+          # Authoritative workspace lineage board (C619 backend) is the newest
+          # /api/v1 URL the live client calls for per-relationship management views:
+          # GET /workspace/lineage?project_id=&limit= pages over the authoritative
+          # ASSET_RELATIONSHIPS store, composing each row from the canonical
+          # /lineage/{relationship_id}/overview derivation so the board cannot drift
+          # from the single-relationship view (no second index). Reuse the on-demand
+          # child relationship registered in the lineage/feed probe so real rows are
+          # derived, then probe the snapshot shape, zero-filled by_type breakdown +
+          # whole-scope total (agreeing with /lineage/stats), row shape, cross-endpoint
+          # agreement with the single-relationship overview, newest-first
+          # (created_at, id) order, the project_id/limit filters, the request-id header
+          # and the shared 404/422 envelopes, keeping CI aligned with the exact
+          # /api/v1 URLs the VITE_API_MODE=live client calls.
+          wslb_types = ("derived_from", "variant_of", "uses_input",
+                        "related_to", "duplicate_of")
+          wslb_res = httpx.get(f"{base}/workspace/lineage", timeout=5)
+          wslb_body = wslb_res.json() if wslb_res.status_code == 200 else {}
+          check("workspace/lineage 200 snapshot shape",
+                wslb_res.status_code == 200
+                and set(wslb_body) == {"relationships", "total", "by_type", "generated_at"}
+                and isinstance(wslb_body.get("relationships"), list)
+                and isinstance(wslb_body.get("total"), int)
+                and isinstance(wslb_body.get("by_type"), list)
+                and isinstance(wslb_body.get("generated_at"), str),
+                wslb_res.text)
+          wslb_rows = wslb_body.get("relationships", [])
+          wslb_row_keys = {"id", "from_asset_id", "to_asset_id", "from_asset_name",
+                           "to_asset_name", "from_asset_type", "to_asset_type",
+                           "project_id", "project_name", "type", "created_at", "counts"}
+          wslb_count_keys = {"source_upstream", "source_downstream", "source_types",
+                             "project_relationships"}
+          check("workspace/lineage row shape",
+                wslb_res.status_code == 200 and len(wslb_rows) >= 1
+                and all(set(r) == wslb_row_keys
+                        and isinstance(r.get("id"), str)
+                        and isinstance(r.get("from_asset_id"), str)
+                        and isinstance(r.get("to_asset_id"), str)
+                        and isinstance(r.get("from_asset_name"), str)
+                        and bool(r.get("from_asset_name"))
+                        and isinstance(r.get("to_asset_name"), str)
+                        and isinstance(r.get("from_asset_type"), str)
+                        and (r.get("to_asset_type") is None
+                             or isinstance(r.get("to_asset_type"), str))
+                        and isinstance(r.get("project_id"), str)
+                        and isinstance(r.get("project_name"), str)
+                        and bool(r.get("project_name"))
+                        and r.get("type") in wslb_types
+                        and isinstance(r.get("created_at"), str)
+                        and set(r.get("counts", {})) == wslb_count_keys
+                        and all(isinstance(r["counts"].get(k), int)
+                                and r["counts"][k] >= 0 for k in wslb_count_keys)
+                        for r in wslb_rows),
+                wslb_res.text)
+          wslb_bt = wslb_body.get("by_type", [])
+          check("workspace/lineage zero-filled by_type breakdown",
+                wslb_res.status_code == 200
+                and {b.get("type") for b in wslb_bt} >= set(wslb_types)
+                and all(set(b) == {"type", "count"}
+                        and b.get("type") in wslb_types
+                        and isinstance(b.get("count"), int) and b["count"] >= 0
+                        for b in wslb_bt)
+                and sum(b["count"] for b in wslb_bt) == wslb_body["total"],
+                wslb_res.text)
+          # The board's whole-scope total + by_type reuse /lineage/stats' canonical
+          # derivation, so the two cannot drift (no second index).
+          wslb_stats = httpx.get(f"{base}/lineage/stats", timeout=5)
+          wslbstbody = wslb_stats.json() if wslb_stats.status_code == 200 else {}
+          check("workspace/lineage total + breakdown agree with /lineage/stats",
+                wslb_res.status_code == 200 and wslb_stats.status_code == 200
+                and wslb_body.get("total") == wslbstbody.get("total_relationships")
+                and wslb_body.get("by_type") == wslbstbody.get("by_type"),
+                wslb_res.text + " | " + wslb_stats.text)
+          wslb_times = [(r.get("created_at"), str(r.get("id"))) for r in wslb_rows]
+          check("workspace/lineage newest-first order",
+                wslb_res.status_code == 200 and len(wslb_times) >= 1
+                and wslb_times == sorted(wslb_times, reverse=True),
+                wslb_res.text)
+          check("workspace/lineage request-id header",
+                "x-request-id" in {k.lower() for k in wslb_res.headers},
+                str(dict(wslb_res.headers)))
+          # Each row reuses the canonical single-relationship overview, so a board
+          # row agrees with that relationship's overview for every projected field.
+          wslb_row = next(
+              (r for r in wslb_rows if r.get("id") == lineage_rel_id), None)
+          if wslb_row:
+              wslb_ov = httpx.get(
+                  f"{base}/lineage/{wslb_row['id']}/overview", timeout=5)
+              wslb_ov_body = wslb_ov.json() if wslb_ov.status_code == 200 else {}
+              check("workspace/lineage row agrees with single-relationship overview",
+                    wslb_ov.status_code == 200
+                    and all(wslb_row.get(k) == wslb_ov_body.get(k)
+                            for k in wslb_row_keys),
+                    wslb_res.text + " | " + wslb_ov.text)
+          else:
+              check("workspace/lineage row agreement setup", False,
+                    "no board row for the on-demand child relationship")
+          if project_id:
+              wslb_scoped = httpx.get(
+                  f"{base}/workspace/lineage",
+                  params={"project_id": project_id}, timeout=5)
+              wslbscbody = wslb_scoped.json() if wslb_scoped.status_code == 200 else {}
+              check("workspace/lineage project_id filter",
+                    wslb_scoped.status_code == 200
+                    and wslbscbody.get("total", 0) <= wslb_body.get("total", 0)
+                    and all(r.get("project_id") == project_id
+                            for r in wslbscbody.get("relationships", [])),
+                    wslb_scoped.text)
+          else:
+              check("workspace/lineage project scope setup", False,
+                    "no project id available")
+          wslb_unknown = httpx.get(
+              f"{base}/workspace/lineage",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wslb404body = wslb_unknown.json() if wslb_unknown.status_code == 404 else {}
+          check("workspace/lineage 404 unknown project envelope",
+                wslb_unknown.status_code == 404
+                and wslb404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wslb404body.get("error", {}).get("request_id")),
+                wslb_unknown.text)
+          wslb_limited = httpx.get(
+              f"{base}/workspace/lineage", params={"limit": 1}, timeout=5)
+          wslblbody = wslb_limited.json() if wslb_limited.status_code == 200 else {}
+          check("workspace/lineage limit bounds page only",
+                wslb_limited.status_code == 200
+                and len(wslblbody.get("relationships", [])) <= 1
+                and wslblbody.get("total") == wslb_body.get("total")
+                and wslblbody.get("by_type") == wslb_body.get("by_type"),
+                wslb_limited.text)
+          for wslb_bad_limit in (0, 101):
+              wslb_bad = httpx.get(f"{base}/workspace/lineage",
+                                   params={"limit": wslb_bad_limit}, timeout=5)
+              wslblbody = wslb_bad.json() if wslb_bad.status_code == 422 else {}
+              check(f"workspace/lineage 422 invalid limit {wslb_bad_limit}",
+                    wslb_bad.status_code == 422
+                    and wslblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wslblbody.get("error", {}).get("request_id")),
+                    wslb_bad.text)
+          wslb_bad_filter = httpx.get(
+              f"{base}/workspace/lineage", params={"project_id": "not-a-uuid"},
+              timeout=5)
+          wslbbbody = wslb_bad_filter.json() if wslb_bad_filter.status_code == 422 else {}
+          check("workspace/lineage 422 invalid project_id envelope",
+                wslb_bad_filter.status_code == 422
+                and wslbbbody.get("error", {}).get("code") == "validation_error"
+                and bool(wslbbbody.get("error", {}).get("request_id")),
+                wslb_bad_filter.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
