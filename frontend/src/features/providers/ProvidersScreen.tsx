@@ -27,6 +27,7 @@ import { ProviderDomainOverviewPanel } from "./ProviderDomainOverviewPanel";
 import { ProviderFeedPanel } from "./ProviderFeedPanel";
 import { ProviderOverviewPanel } from "./ProviderOverviewPanel";
 import { ProviderStatsPanel } from "./ProviderStatsPanel";
+import { WorkspaceCapabilityBoardPanel } from "./WorkspaceCapabilityBoardPanel";
 import { WorkspaceProviderBoardPanel } from "./WorkspaceProviderBoardPanel";
 
 function HealthOverview({ providers }: { readonly providers: readonly Provider[] }) {
@@ -168,6 +169,8 @@ export function ProvidersScreen() {
           <ProviderOverviewPanel providers={providers} />
 
           <WorkspaceProviderBoardPanel />
+
+          <WorkspaceCapabilityBoardPanel />
 
           <CapabilityStatsPanel />
 
