@@ -18,6 +18,7 @@ import { CommentDomainOverviewPanel } from "../comments/CommentDomainOverviewPan
 import { CommentFeedPanel } from "../comments/CommentFeedPanel";
 import { CommentOverviewPanel } from "../comments/CommentOverviewPanel";
 import { CommentStatsPanel } from "../comments/CommentStatsPanel";
+import { WorkspaceCommentBoardPanel } from "../comments/WorkspaceCommentBoardPanel";
 import { AssetCalendarPanel } from "../assets/AssetCalendarPanel";
 import { AssetDomainOverviewPanel } from "../assets/AssetDomainOverviewPanel";
 import { AssetFeedPanel } from "../assets/AssetFeedPanel";
@@ -302,6 +303,10 @@ export function HomeScreen() {
         <CommentFeedPanel
           title="Workspace comments"
           description="Newest-first collaboration comments across every project in the workspace."
+        />
+        <WorkspaceCommentBoardPanel
+          title="Workspace comment board"
+          description="Newest-first comments across every project with authoritative overview counts and a zero-filled asset/project reference breakdown."
         />
         <CommentStatsPanel
           title="Workspace comment stats"

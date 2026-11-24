@@ -15,6 +15,7 @@ import { CommentDomainOverviewPanel } from "../comments/CommentDomainOverviewPan
 import { CommentFeedPanel } from "../comments/CommentFeedPanel";
 import { CommentOverviewPanel } from "../comments/CommentOverviewPanel";
 import { CommentStatsPanel } from "../comments/CommentStatsPanel";
+import { WorkspaceCommentBoardPanel } from "../comments/WorkspaceCommentBoardPanel";
 import { ExportPanel } from "../export/ExportPanel";
 import { EventCalendarPanel } from "../jobs/EventCalendarPanel";
 import { EventDomainOverviewPanel } from "../jobs/EventDomainOverviewPanel";
@@ -558,6 +559,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project comments"
         description="Newest-first collaboration comments scoped to this project."
+      />
+      <WorkspaceCommentBoardPanel
+        projectId={projectId}
+        title="Project comment board"
+        description="Newest-first comments in this project with authoritative overview counts and a zero-filled asset/project reference breakdown."
       />
       <CommentStatsPanel
         projectId={projectId}
