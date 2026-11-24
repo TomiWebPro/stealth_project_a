@@ -146,6 +146,7 @@ import type { WorkspaceExtensionsBoardOptions } from "./workspaceExtensions";
 import type { WorkspaceProvidersBoardOptions } from "./workspaceProviders";
 import type { WorkspaceCapabilityBoardOptions } from "./workspaceCapabilities";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
+import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type { WorkspaceLineageBoardOptions } from "./workspaceLineage";
@@ -408,6 +409,15 @@ export const queryKeys = {
     board: (options: WorkspaceUsersBoardOptions = {}) =>
       [
         "workspace-users",
+        "board",
+        options.orgId ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  workspaceOrganizations: {
+    board: (options: WorkspaceOrganizationsBoardOptions = {}) =>
+      [
+        "workspace-organizations",
         "board",
         options.orgId ?? "all",
         options.limit ?? "all",

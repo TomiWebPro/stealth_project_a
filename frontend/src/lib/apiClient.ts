@@ -153,6 +153,7 @@ import type { WorkspaceExtensionsBoardOptions } from "./workspaceExtensions";
 import type { WorkspaceProvidersBoardOptions } from "./workspaceProviders";
 import type { WorkspaceCapabilityBoardOptions } from "./workspaceCapabilities";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
+import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type { WorkspaceLineageBoardOptions } from "./workspaceLineage";
@@ -326,6 +327,7 @@ import type {
   WorkspaceExtensionBoard,
   WorkspaceProviderBoard,
   WorkspaceUserBoard,
+  WorkspaceOrganizationBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -591,6 +593,17 @@ export interface ApiClient {
    * normalized 422 `ApiError` on both transports (C647).
    */
   getWorkspaceUsers(options?: WorkspaceUsersBoardOptions): Promise<WorkspaceUserBoard>;
+  /**
+   * Authoritative workspace organization board from `/workspace/organizations`: a
+   * bounded newest-first page of per-organization snapshots whose whole-scope
+   * `total` and zero-filled `by_role` breakdown are never bounded by `limit`.
+   * Each row reuses the canonical single-organization overview derivation. An
+   * optional `org_id` narrows only `by_role`; a malformed org id or out-of-range
+   * `limit` surfaces a normalized 422 `ApiError` on both transports (C659).
+   */
+  getWorkspaceOrganizations(
+    options?: WorkspaceOrganizationsBoardOptions,
+  ): Promise<WorkspaceOrganizationBoard>;
   /**
    * Authoritative workspace capability board from `/workspace/capabilities`: a
    * bounded page of per-capability snapshots ordered by ascending `operation_id`
@@ -1379,6 +1392,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceProviders: mockApi.fetchWorkspaceProviders,
   getWorkspaceCapabilities: mockApi.fetchWorkspaceCapabilities,
   getWorkspaceUsers: mockApi.fetchWorkspaceUsers,
+  getWorkspaceOrganizations: mockApi.fetchWorkspaceOrganizations,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

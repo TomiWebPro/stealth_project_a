@@ -527,6 +527,11 @@ import {
   validateWorkspaceUsersBoardArgs,
 } from "../workspaceUsers";
 import type { WorkspaceUsersBoardOptions } from "../workspaceUsers";
+import {
+  deriveWorkspaceOrganizations,
+  validateWorkspaceOrganizationsBoardArgs,
+} from "../workspaceOrganizations";
+import type { WorkspaceOrganizationsBoardOptions } from "../workspaceOrganizations";
 import type {
   Asset,
   AssetCalendar,
@@ -692,6 +697,7 @@ import type {
   WorkspaceExtensionBoard,
   WorkspaceProviderBoard,
   WorkspaceUserBoard,
+  WorkspaceOrganizationBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -756,7 +762,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1438,6 +1444,36 @@ export async function fetchWorkspaceUsers(
         conversations: CONVERSATIONS,
         comments: COMMENTS,
         presence: PRESENCE,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace organization board derived from the same organization/
+ * member/user/project seeds as the live `/workspace/organizations` endpoint.
+ * Every row reuses the canonical single-organization overview derivation so it
+ * cannot drift from `/orgs/{org_id}/overview`; the whole-scope total and
+ * zero-filled `by_role` buckets agree with `/orgs/feed` and `/orgs/stats`. The
+ * `org_id` scope narrows only the top-level `by_role`, a malformed id or
+ * out-of-range limit surfaces a router-style 422, and the injectable
+ * `workspaceOrganizations` failure domain keeps error and empty states at parity
+ * with live mode (C659).
+ */
+export async function fetchWorkspaceOrganizations(
+  options?: WorkspaceOrganizationsBoardOptions,
+): Promise<WorkspaceOrganizationBoard> {
+  failIfEnabled("workspaceOrganizations");
+  validateWorkspaceOrganizationsBoardArgs(options);
+  return delay(
+    deriveWorkspaceOrganizations(
+      {
+        organizations: ORGANIZATIONS,
+        members: ORGANIZATION_MEMBERS,
+        users: USERS,
+        projects: PROJECTS,
         now: REFERENCE_NOW,
       },
       options,

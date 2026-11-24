@@ -388,6 +388,8 @@ export type {
   WorkspaceProviderRow,
   WorkspaceUserBoard,
   WorkspaceUserRow,
+  WorkspaceOrganizationBoard,
+  WorkspaceOrganizationRow,
   WorkspaceRetryBoard,
   WorkspaceRetryRow,
   WorkspaceEventBoard,
