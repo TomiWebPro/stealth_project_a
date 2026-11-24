@@ -12472,3 +12472,28 @@ this file is the execution checklist.
   frontend lint clean/4928 tests/build green and backend pytest (2877) green.
   Committed only CI-owned config paths. Screens retry-board rendering remains a
   follow-up.
+
+- [x] C640 (screens) Render the authoritative workspace retry board (C631/C632/C633
+  follow-up) via `useWorkspaceRetries`: a reusable `WorkspaceRetryBoardPanel` with
+  workspace-wide (Jobs) and project-scoped (project detail) variants, canonical
+  status and page-size filter chips, newest-first rows reusing the single-retry
+  overview identity/attempt/retry/whole-scope counts, a zero-filled whole-scope
+  `by_status` breakdown and a generated-at footer, plus explicit loading/error/
+  missing/empty/populated states — every display value derived in tested
+  `workspaceRetryBoardHelpers`. Resolves the C631/C632/C633 screens follow-up. My
+  owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C640 was added under the Never-empty well. Lint clean,
+  4947 tests, build green.
+  ✅ 2026-11-24 — `384f99d`
+
+- 2026-11-24 — `384f99d` — C640 (screens): added `WorkspaceRetryBoardPanel` and
+  `workspaceRetryBoardHelpers` (+ unit tests) in `features/jobs`, mounted
+  workspace-wide on Jobs and project-scoped on project detail. The panel consumes
+  `useWorkspaceRetries` only (mock/live parity), drives status/page-size filters
+  through tested option builders and chips, renders explicit loading/error/
+  missing/empty/populated states, shows a zero-filled whole-scope `by_status`
+  breakdown and deep-links rows to the existing project-detail route. Rows reuse
+  the canonical single-retry overview identity, attempt/retry labels and
+  project/workspace counts so the board cannot drift from `/retries/feed`,
+  `/retries/stats` or `/retries/{job_id}/overview`. Lint clean, 4947 tests, build
+  green; committed only screens-owned paths.
