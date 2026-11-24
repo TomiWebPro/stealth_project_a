@@ -12700,3 +12700,41 @@ this file is the execution checklist.
   validation tests included). Verified `npm run lint`, `npm test` (4997 passed)
   and `npm run build` all green from `frontend/`; committed only mocks-owned
   paths. Screens rendering + CI live-smoke probe remain follow-ups.
+
+- [x] C646 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace provider board endpoint from C643/C645
+  (`GET /api/v1/workspace/providers?location=&status=&limit=`): no on-demand setup
+  is needed (the in-memory store is seeded with providers); probe the snapshot
+  shape (`providers`/`total`/`by_status`/`by_location`/`generated_at`), the row
+  shape (provider id/name/location/status, advertised operation ids and the four
+  coverage counts), the zero-filled canonical `by_status`/`by_location`
+  breakdowns with a whole-scope `total` agreeing with `/providers/stats` and
+  `/providers/feed`, per-row agreement with the canonical single-provider
+  overview, the deterministic ascending `(name, provider_id)` order, the
+  `location`/`status`/`limit` filters and the shared 422 `validation_error`
+  envelopes (invalid location/status, invalid limit 0/101) with request-id,
+  keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live`
+  client calls as the repo grows. No unchecked CI row remained, so C646 was
+  added under the Never-empty well; resolves the C645 CI live-smoke follow-up.
+  Verified the exact embedded smoke script against a real ASGI server on a
+  dynamically chosen free port (1968 checks OK, 17 new workspace/providers
+  probes OK) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend
+  lint clean/4997 tests/build green and backend pytest (2923) green.
+  ✅ 2026-11-24 — `c52265b`
+  Screens provider-board rendering remains a screens follow-up.
+
+- 2026-11-24 — `c52265b` — C646 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace provider board
+  endpoint from C643/C645
+  (`GET /api/v1/workspace/providers?location=&status=&limit=`), adding 17 probes
+  for the snapshot/row/coverage-count shapes, zero-filled `by_status`/
+  `by_location` breakdowns with whole-scope `total` agreeing with
+  `/providers/stats` and `/providers/feed`, per-row agreement with the canonical
+  single-provider overview, deterministic ascending `(name, provider_id)` order,
+  request-id, the `location`/`status`/`limit` filters and the shared 422
+  envelopes (invalid location/status and invalid limit 0/101). Verified the
+  exact embedded smoke script against a real ASGI server on a dynamically chosen
+  free port (all new probes OK, full smoke OK, 1968 checks) with YAML parse +
+  actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/4997 tests/build
+  green and backend pytest (2923) green. Committed only CI-owned config paths.
+  Screens provider-board rendering remains a follow-up.
