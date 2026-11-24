@@ -748,6 +748,10 @@ from .workspace_comments import (
     WorkspaceCommentBoard,
     WorkspaceCommentRow,
 )
+from .workspace_uploads import (
+    WorkspaceUploadBoard,
+    WorkspaceUploadRow,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1340,4 +1344,7 @@ __all__ = [
     # workspace comment board
     "WorkspaceCommentBoard",
     "WorkspaceCommentRow",
+    # workspace upload board
+    "WorkspaceUploadBoard",
+    "WorkspaceUploadRow",
 ]
