@@ -180,6 +180,14 @@ All paths are prefixed with `/api/v1`.
   filter narrows it (unknown project → shared 404 `project_not_found`, malformed
   id or out-of-range limit → shared 422 `validation_error`) with the request-id
   header on every response
+- **Workspace activity board:** `GET /workspace/activity?kind=&project_id=&limit=`
+  — authoritative newest-first page of per-event activity snapshots, each reusing
+  the `/activity/{event_id}/overview` identity/context/counts derivation (no second
+  index; the board cannot drift from that view); `total` and the zero-filled
+  `by_kind` breakdown describe the whole filtered scope before the bounded `limit`
+  page, and optional `kind`/`project_id` filters narrow it (unknown project →
+  shared 404 `project_not_found`, invalid kind or out-of-range limit → shared 422
+  `validation_error`) with the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the

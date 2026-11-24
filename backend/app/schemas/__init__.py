@@ -768,6 +768,10 @@ from .workspace_lineage import (
     WorkspaceLineageBoard,
     WorkspaceLineageRow,
 )
+from .workspace_activity import (
+    WorkspaceActivityBoard,
+    WorkspaceActivityRow,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1375,4 +1379,7 @@ __all__ = [
     # workspace lineage board
     "WorkspaceLineageBoard",
     "WorkspaceLineageRow",
+    # workspace activity board
+    "WorkspaceActivityBoard",
+    "WorkspaceActivityRow",
 ]
