@@ -12867,3 +12867,32 @@ this file is the execution checklist.
   frontend lint clean/5030 tests/build green and backend pytest (2947) green.
   Committed only the CI-owned config path. Screens user-board rendering remains
   a follow-up.
+
+- [x] C651 (screens) Render the authoritative workspace user board (C647/C649/
+  C650 follow-up) via `useWorkspaceUsers`: a reusable `WorkspaceUserBoardPanel`
+  on the Workspaces screen with organization-scope and page-size filter chips,
+  newest-first rows reusing the canonical single-user overview identity, counts
+  and memberships, a zero-filled whole-scope owner/admin/member/viewer role
+  breakdown and a generated-at footer — plus explicit loading/error/missing/
+  empty/populated states, every display value derived in tested
+  `workspaceUserBoardHelpers` that reuse the canonical user-feed/overview/role
+  helpers so the board cannot drift from `/users/feed`, `/users/stats` or
+  `/users/{id}/overview`. Resolves the C650 screens follow-up. Rows stay read-only
+  (no user-detail route); no new route was added. My owned column had no unchecked
+  rows (only the repo-wide C6 docs pass remains, owned by other agents), so C651
+  was added under the Never-empty well. Lint clean, 5053 tests, build green on a
+  clean worktree of HEAD + only my changes (the shared tree carried a sibling's
+  uncommitted `frontend/src/types/workspaceCapabilities.ts` with unused imports,
+  owner: studio-backend-core).
+  ✅ 2026-11-24 — `db51265`
+
+- 2026-11-24 — `db51265` — C651 (screens): added `WorkspaceUserBoardPanel` and
+  `workspaceUserBoardHelpers` (+ 23 unit tests) in `features/workspaces`, mounted
+  on the Workspaces screen. The panel consumes `useWorkspaceUsers` only
+  (mock/live parity), drives org-scope and page-size chips through tested option
+  builders, renders all five UI states, reuses canonical single-user overview
+  identity/counts/membership and role labels plus the canonical `MEMBER_ROLES`
+  order for its zero-filled role breakdown, so the board agrees with `/users/feed`,
+  `/users/stats` and `/users/{id}/overview`. Lint clean, 5053 tests, build green
+  (verified on a clean worktree of HEAD + only my changes because a sibling's
+  uncommitted `types` file fails tsc); committed only screens-owned paths.
