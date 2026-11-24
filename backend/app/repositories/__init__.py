@@ -59,6 +59,7 @@ from .workspace_messages import WorkspaceMessagesRepository
 from .workspace_retries import WorkspaceRetriesRepository
 from .workspace_extensions import WorkspaceExtensionsRepository
 from .workspace_providers import WorkspaceProvidersRepository
+from .workspace_users import WorkspaceUsersRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -322,6 +323,7 @@ class Repositories:
     workspace_retries: WorkspaceRetriesRepository
     workspace_extensions: WorkspaceExtensionsRepository
     workspace_providers: WorkspaceProvidersRepository
+    workspace_users: WorkspaceUsersRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -413,6 +415,11 @@ class Repositories:
         )
         user_calendar = UserCalendarRepository(user_feed, user_stats, clock=clock)
         user_overview = UserOverviewRepository(store, clock=clock)
+        # Built after the canonical user feed/overview/stats so the per-user board
+        # can reuse all three derivations for its rows and role breakdown.
+        workspace_users = WorkspaceUsersRepository(
+            store, user_feed, user_overview, user_stats, clock=clock
+        )
         membership_feed = MembershipFeedRepository(store, clock=clock)
         membership_stats = MembershipStatsRepository(store, clock=clock)
         membership_calendar = MembershipCalendarRepository(membership_feed, clock=clock)
@@ -777,6 +784,7 @@ class Repositories:
             workspace_retries=workspace_retries,
             workspace_extensions=workspace_extensions,
             workspace_providers=workspace_providers,
+            workspace_users=workspace_users,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,

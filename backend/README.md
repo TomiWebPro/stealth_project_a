@@ -225,6 +225,15 @@ All paths are prefixed with `/api/v1`.
   provider_id)` order), and optional `location`/`status` filters narrow it (invalid
   filter or out-of-range limit → shared 422 `validation_error`) with the request-id
   header on every response
+- **Workspace user board:** `GET /workspace/users?org_id=&limit=` — authoritative
+  deterministic page of per-account snapshots, each reusing the
+  `/users/{user_id}/overview` identity/counts/memberships derivation (no second
+  index; the board cannot drift from that view); rows follow the `/users/feed`
+  newest-first `(created_at, user_id)` order, `total` counts every account before
+  the bounded `limit` page and the zero-filled `by_role` breakdown reuses
+  `/users/stats` (an optional `org_id` narrows only that breakdown, matching that
+  endpoint → malformed id or out-of-range limit → shared 422 `validation_error`)
+  with the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the
