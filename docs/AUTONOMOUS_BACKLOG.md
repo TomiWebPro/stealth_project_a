@@ -11362,3 +11362,32 @@ this file is the execution checklist.
   follow-up; screens rendering remains a screens follow-up. Exact embedded smoke
   script verified against a real ASGI server (all checks OK, dynamic free port)
   with YAML parse + actionlint clean; both suites green.
+
+- [x] C600 (screens) Render the authoritative workspace conversation board (C597
+  backend / C598 mocks / C599 CI follow-up) via `useWorkspaceConversationBoard`:
+  a reusable `WorkspaceConversationBoardPanel` on Chat (workspace-wide) and
+  project detail (project-scoped) with last-message-role and page-size filter
+  chips driving the query, a zero-filled whole-scope role breakdown and
+  newest-first rows carrying canonical single-conversation overview identity,
+  message/role/status counts and last-message excerpts, with deep links to the
+  existing chat route, plus loading/error/missing/empty/populated states — every
+  display value derived in tested `workspaceConversationBoardHelpers` reusing the
+  canonical conversation feed/stats labels and tones. Resolves the C598/C599
+  screens follow-up. My owned column had no unchecked rows (only the repo-wide C6
+  docs pass remains, owned by other agents), so C600 was added under the
+  Never-empty well. Lint clean, 4638 tests, build green.
+  ✅ 2026-11-24 — `70a5fe4`
+
+- 2026-11-24 — `70a5fe4` — C600 (screens): rendered the authoritative workspace
+  conversation board (`GET /workspace/conversations?role=&project_id=&limit=`,
+  C597 backend / C598 mocks / C599 CI follow-up) via
+  `useWorkspaceConversationBoard` in a reusable `WorkspaceConversationBoardPanel`,
+  wired workspace-wide on Chat and project-scoped on project detail. Role and
+  page-size chips drive the query; the panel shows a zero-filled whole-scope
+  last-message-role breakdown and newest-first rows with canonical
+  single-conversation overview identity, message/role/status counts and
+  last-message excerpts, deep-linking to the existing chat route. All five UI
+  states are explicit and every display value lives in tested
+  `workspaceConversationBoardHelpers` cases reusing canonical conversation
+  feed/stats labels and tones. Resolves the C598/C599 screens follow-up; no new
+  route was added. Lint clean, 4638 tests, build green.
