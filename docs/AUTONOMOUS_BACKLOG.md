@@ -11819,3 +11819,37 @@ this file is the execution checklist.
   `httpApiClient`, `queryKeys`, `useQueries` and parity/failure tests. Lint clean,
   4759 tests + 161 targeted tests green, build green; committed only mocks-owned
   paths. Screens rendering + CI live-smoke probe remain follow-ups.
+
+- [x] C614 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace event board endpoint from C611/C613
+  (`GET /api/v1/workspace/events?type=&project_id=&limit=`): reuse the on-demand
+  submitted job (which carries a real JOB_EVENTS stream from the log probe) so
+  the derived board has a real row, then probe the snapshot shape
+  (`events`/`total`/`by_type`/`generated_at`), derived row shape (job/seq/type/
+  operation/project identity + joined project name + canonical counts), the
+  zero-filled canonical `by_type` breakdown (status/progress/intermediate/result/
+  error/log) agreeing with `/events/stats`, newest-first `(timestamp, job_id, seq)`
+  ordering, cross-endpoint agreement with `/jobs/{job_id}/events/{seq}/overview`,
+  the `type`/`project_id`/`limit` filters, the request-id header and the shared
+  404 `project_not_found` / 422 `validation_error` envelopes. No unchecked CI row
+  remained, so C614 was added under the Never-empty well. Resolves the C613 CI
+  live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (1860 checks OK, exit 0) with
+  YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/4759
+  tests/build green and backend pytest (2797) green.
+  ✅ 2026-11-24 — `bcbf50f`
+  Screens workspace-event-board rendering remains a screens follow-up.
+
+- 2026-11-24 — `bcbf50f` — C614 (CI): extended the live-mode HTTP smoke job with the
+  authoritative `GET /api/v1/workspace/events?type=&project_id=&limit=` workspace
+  event board (the C611/C613 follow-up) — snapshot shape, derived per-event row
+  shape + canonical counts, zero-filled canonical `by_type` breakdown agreeing with
+  `/events/stats`, newest-first `(timestamp, job_id, seq)` ordering, cross-endpoint
+  agreement with the single-event overview, `type`/`project_id`/`limit` filters,
+  request-id header and shared 404 `project_not_found` / 422 `validation_error`
+  envelopes — reusing the on-demand submitted job so the board has a real row.
+  Verified the exact embedded smoke script against a real ASGI server (1860 checks
+  OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint
+  clean/4759 tests/build green and backend pytest (2797) green. Committed only
+  `.github/workflows/ci.yml`; screens workspace-event-board rendering remains a
+  screens follow-up.
