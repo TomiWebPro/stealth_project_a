@@ -11496,3 +11496,35 @@ this file is the execution checklist.
   follow-up. Exact embedded smoke script verified against a real ASGI server
   (1814 checks OK, dynamic free port) with YAML parse + actionlint clean; both
   suites green.
+
+- [x] C603 (backend) Authoritative workspace upload board API:
+  `GET /api/v1/workspace/uploads?status=&project_id=&limit=` derives a bounded,
+  newest-first page of per-ticket snapshots from the authoritative `UPLOADS`
+  store (no second index; each row reuses `/uploads/{id}/overview` so the board
+  cannot drift), with a zero-filled `by_status` breakdown using the canonical
+  `UploadStatus`/`UploadStatusCount` from `/uploads/stats`, a whole-scope `total`
+  counted before the bounded `limit` page and a deterministic
+  `(created_at, upload_id)` newest-first tie-break across both storage adapters.
+  Optional `status`/`project_id` filters use shared 404 `project_not_found` /
+  422 `validation_error` envelopes and the request-id header.
+  `WorkspaceUploadBoard`/`WorkspaceUploadRow` mirrored in
+  `frontend/src/types/workspaceUploads.ts` + exported from the types index,
+  README endpoint list synced, 9 tests × 2 storage backends green (18 new;
+  2765 passed, contract parity + route-surface guard clean). Mocks/screens/CI
+  wiring of the board is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C603 was added under the Never-empty well.
+  ✅ 2026-11-24 — `c89bee9`
+  Screens/mocks/CI wiring of the board is a follow-up for those agents.
+
+- 2026-11-24 — `c89bee9` — C603 (backend): added authoritative
+  `GET /api/v1/workspace/uploads?status=&project_id=&limit=` — a newest-first
+  workspace upload board whose rows reuse the canonical single-ticket overview
+  (so it cannot drift from `/uploads/{id}/overview`), with a zero-filled
+  canonical `by_status` bucket shared with `/uploads/stats`, whole-scope `total`
+  before the bounded page, `status`/`project_id` filters, deterministic
+  `(created_at, upload_id)` ordering and shared 404/422 envelopes. Contracts
+  mirrored in TS + README synced; 18 new tests green on memory+sqlite (2765
+  passed), contract parity + route-surface guard clean. Completes the workspace
+  project/asset/job/conversation/comment/upload board family. Mocks/screens/CI
+  wiring is a follow-up for those agents.
