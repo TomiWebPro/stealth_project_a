@@ -151,6 +151,7 @@ import type { WorkspaceActivityBoardOptions } from "../lib/workspaceActivity";
 import type { WorkspaceMessagesBoardOptions } from "../lib/workspaceMessages";
 import type { WorkspaceRetriesBoardOptions } from "../lib/workspaceRetries";
 import type { WorkspaceExtensionsBoardOptions } from "../lib/workspaceExtensions";
+import type { WorkspaceProvidersBoardOptions } from "../lib/workspaceProviders";
 import type { WorkspaceEventBoardOptions } from "../lib/workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "../lib/workspaceVersions";
 import type {
@@ -320,6 +321,7 @@ import type {
   WorkspaceActivityBoard,
   WorkspaceMessageBoard,
   WorkspaceExtensionBoard,
+  WorkspaceProviderBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -621,6 +623,17 @@ export function useWorkspaceExtensions(
   return useQuery({
     queryKey: queryKeys.workspaceExtensions.board(options),
     queryFn: () => api.getWorkspaceExtensions(options),
+  });
+}
+
+/** Authoritative workspace provider board from `/workspace/providers`, optionally location/status/limit filtered (C643). */
+export function useWorkspaceProviders(
+  options?: WorkspaceProvidersBoardOptions,
+): UseQueryResult<WorkspaceProviderBoard> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceProviders.board(options),
+    queryFn: () => api.getWorkspaceProviders(options),
   });
 }
 

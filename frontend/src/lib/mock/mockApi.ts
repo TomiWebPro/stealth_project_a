@@ -504,6 +504,11 @@ import {
   validateWorkspaceExtensionsBoardArgs,
 } from "../workspaceExtensions";
 import type { WorkspaceExtensionsBoardOptions } from "../workspaceExtensions";
+import {
+  deriveWorkspaceProviders,
+  validateWorkspaceProvidersBoardArgs,
+} from "../workspaceProviders";
+import type { WorkspaceProvidersBoardOptions } from "../workspaceProviders";
 import type {
   Asset,
   AssetCalendar,
@@ -667,6 +672,7 @@ import type {
   WorkspaceActivityBoard,
   WorkspaceMessageBoard,
   WorkspaceExtensionBoard,
+  WorkspaceProviderBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -730,7 +736,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1289,6 +1295,33 @@ export async function fetchWorkspaceExtensions(
     deriveWorkspaceExtensions(
       {
         extensions: EXTENSIONS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace provider board derived from the same static provider
+ * registry and operation catalog as the live `/workspace/providers` endpoint.
+ * Every row reuses the canonical single-provider overview derivation so it cannot
+ * drift from `/providers/{provider_id}/overview`; the whole-scope total and
+ * zero-filled `by_status`/`by_location` buckets agree with `/providers/feed` and
+ * `/providers/stats`. Router-style 422 validation for an invalid location/status
+ * or out-of-range limit and the injectable `workspaceProviders` failure domain
+ * keep error and empty states at parity with live mode (C643).
+ */
+export async function fetchWorkspaceProviders(
+  options?: WorkspaceProvidersBoardOptions,
+): Promise<WorkspaceProviderBoard> {
+  failIfEnabled("workspaceProviders");
+  validateWorkspaceProvidersBoardArgs(options);
+  return delay(
+    deriveWorkspaceProviders(
+      {
+        providers: PROVIDERS,
+        catalog: OPERATION_CATALOG,
         now: REFERENCE_NOW,
       },
       options,

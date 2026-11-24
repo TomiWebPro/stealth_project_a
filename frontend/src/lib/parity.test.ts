@@ -170,6 +170,11 @@ import {
   validateWorkspaceExtensionsBoardArgs,
 } from "./workspaceExtensions";
 import type { WorkspaceExtensionsBoardOptions } from "./workspaceExtensions";
+import {
+  deriveWorkspaceProviders,
+  validateWorkspaceProvidersBoardArgs,
+} from "./workspaceProviders";
+import type { WorkspaceProvidersBoardOptions } from "./workspaceProviders";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -2156,6 +2161,36 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       throw cause;
     }
     return deriveWorkspaceExtensions({ extensions: EXTENSIONS, now: REFERENCE_NOW }, options);
+  }
+
+  // Authoritative workspace provider board reuses the canonical provider-feed
+  // and single-provider-overview derivations over the same static registry and
+  // operation catalog; reproduce the router's 422 validation so both transports
+  // agree (C643).
+  if (path === "/workspace/providers") {
+    const locationRaw = params.get("location");
+    const statusRaw = params.get("status");
+    const limitRaw = params.get("limit");
+    const options: WorkspaceProvidersBoardOptions = {
+      ...(locationRaw !== null ? { location: locationRaw as WorkspaceProvidersBoardOptions["location"] } : {}),
+      ...(statusRaw !== null ? { status: statusRaw as WorkspaceProvidersBoardOptions["status"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceProvidersBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveWorkspaceProviders(
+      { providers: PROVIDERS, catalog: OPERATION_CATALOG, now: REFERENCE_NOW },
+      options,
+    );
   }
 
   // Authoritative workspace operational-health snapshot is derived fresh from
@@ -5402,6 +5437,14 @@ describe("live vs mock transport parity", () => {
       [
         "getWorkspaceExtensions type, status and limited",
         (api) => api.getWorkspaceExtensions({ type: "provider", status: "enabled", limit: 1 }),
+      ],
+      ["getWorkspaceProviders", (api) => api.getWorkspaceProviders()],
+      ["getWorkspaceProviders location", (api) => api.getWorkspaceProviders({ location: "cloud" })],
+      ["getWorkspaceProviders status", (api) => api.getWorkspaceProviders({ status: "available" })],
+      ["getWorkspaceProviders limited", (api) => api.getWorkspaceProviders({ limit: 2 })],
+      [
+        "getWorkspaceProviders location, status and limited",
+        (api) => api.getWorkspaceProviders({ location: "cloud", status: "degraded", limit: 1 }),
       ],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
@@ -9880,6 +9923,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceMessages).toBe("function");
     expect(typeof typed.getWorkspaceRetries).toBe("function");
     expect(typeof typed.getWorkspaceExtensions).toBe("function");
+    expect(typeof typed.getWorkspaceProviders).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

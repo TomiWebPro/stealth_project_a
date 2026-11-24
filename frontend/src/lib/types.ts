@@ -384,6 +384,8 @@ export type {
   WorkspaceMessageRow,
   WorkspaceExtensionBoard,
   WorkspaceExtensionRow,
+  WorkspaceProviderBoard,
+  WorkspaceProviderRow,
   WorkspaceRetryBoard,
   WorkspaceRetryRow,
   WorkspaceEventBoard,
