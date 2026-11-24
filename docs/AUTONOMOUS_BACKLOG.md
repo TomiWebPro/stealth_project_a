@@ -11329,6 +11329,41 @@ this file is the execution checklist.
   failure test. All three checks green: lint clean, 4623 tests, build OK. Resolves
   the C597 mocks-transport follow-up; screens/CI wiring remains for those agents.
 
+- [x] C599 (backend) Authoritative workspace comment board API:
+  `GET /api/v1/workspace/comments?reference=&project_id=&limit=` derives a
+  bounded, newest-first page of per-comment snapshots from the authoritative
+  `COMMENTS` store (no second index; the same store `/comments/feed`,
+  `/comments/stats` and `/comments/{id}/overview` read) — each row reuses the
+  canonical single-comment overview derivation (identity, joined project name,
+  asset/project reference and whole-project/thread counts) so the board cannot
+  drift from the single-comment view; a zero-filled `by_reference` breakdown over
+  the canonical `CommentReference` order and a whole-scope `total` are counted
+  before the bounded `limit` page. Optional `reference` and `project_id` filters
+  narrow the same derivation with shared 404 `project_not_found` / 422
+  `validation_error` envelopes and the request-id header; ordering is a
+  deterministic `(created_at, comment_id)` newest-first tie-break across both
+  storage adapters. `WorkspaceCommentBoard`/`WorkspaceCommentRow` mirrored in
+  `frontend/src/types/workspaceComments.ts` + exported from the types index,
+  README endpoint list synced, 9 tests × 2 storage backends green (18 new;
+  2747 passed, contract parity + route-surface guard + tsc clean). Mocks/screens/
+  CI wiring of the board is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so C599
+  was added under the Never-empty well.
+  ✅ 2026-11-24 — `353d5bc`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `353d5bc` — C599 (backend): added authoritative
+  `GET /api/v1/workspace/comments?reference=&project_id=&limit=` — a newest-first
+  workspace comment board that reuses the canonical single-comment overview
+  derivation for every row (so it cannot drift from `/comments/{id}/overview`),
+  with a zero-filled canonical `by_reference` bucket, whole-scope `total` before
+  the bounded page, `reference`/`project_id` filters, deterministic
+  `(created_at, id)` ordering and shared 404/422 envelopes. Contracts mirrored in
+  TS + README synced; 18 new tests green on memory+sqlite (2747 passed), contract
+  parity + route-surface guard + tsc clean. Completes the workspace
+  project/asset/job/conversation/comment board family. Mocks/screens/CI wiring
+  is a follow-up for those agents.
+
 - [x] C599 (CI) Extend the live-mode HTTP smoke job with the authoritative
   workspace conversation board endpoint from C597/C598
   (`GET /api/v1/workspace/conversations?role=&project_id=&limit=`): reuse the
