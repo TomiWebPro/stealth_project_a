@@ -12568,3 +12568,42 @@ this file is the execution checklist.
   tests included). Verified `npm run lint`, `npm test` (4963 passed) and
   `npm run build` all green from `frontend/`; committed only mocks-owned paths.
   Screens rendering + CI live-smoke probe remain follow-ups.
+
+- [x] C642 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace extension board endpoint from C633/C641
+  (`GET /api/v1/workspace/extensions?type=&status=&limit=`): reuse the extension
+  installed in the extensions/feed probe so the derived board has a real row, then
+  probe the snapshot shape (`extensions`/`total`/`by_status`/`by_type`/
+  `generated_at`), the full row shape (extension identity, manifest id, name/
+  version/publisher, canonical type/status, trust flags, install time and the
+  declaration-counts block), the zero-filled canonical `by_status`/`by_type`
+  breakdowns with whole-scope `total` (agreeing with `/extensions/stats`'s
+  `total_installed`/`by_status` and `/extensions/feed`'s `total`), per-row agreement
+  with the canonical single-extension overview, newest-first `(installed_at,
+  extension_id)` ordering, request-id, the `type`/`status`/`limit` filters and the
+  shared 422 `validation_error` envelopes (invalid type/status, invalid limit
+  0/101) — keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C642 was added under the Never-empty well; resolves the C641 CI live-smoke
+  follow-up. Verified the exact embedded smoke script against a real ASGI server
+  on a dynamically chosen free port (17 new workspace/extensions probes OK, 1951
+  checks total, full smoke OK) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`); frontend lint clean/4963 tests/build green and backend pytest
+  (2899) green.
+  ✅ 2026-11-24 — `371d415`
+  Screens extension-board rendering remains a screens follow-up.
+
+- 2026-11-24 — `371d415` — C642 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace extension board
+  endpoint from C633/C641 (`GET /api/v1/workspace/extensions?type=&status=&limit=`),
+  adding 17 probes for the snapshot/row/declaration-counts shapes, zero-filled
+  `by_status`/`by_type` breakdowns with whole-scope total agreement with
+  `/extensions/stats` and `/extensions/feed`, per-row agreement with the canonical
+  single-extension overview, newest-first order, request-id, the
+  `type`/`status`/`limit` filters and the shared 422 envelopes (invalid type/status
+  and invalid limit). Verified the exact embedded smoke script against a real ASGI
+  server on a dynamically chosen free port (all new probes OK, full smoke OK) with
+  YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/4963 tests/
+  build green and backend pytest (2899) green. Committed only CI-owned config
+  paths. Screens extension-board rendering remains a follow-up.
