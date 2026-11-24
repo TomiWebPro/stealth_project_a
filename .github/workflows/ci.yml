@@ -17789,6 +17789,166 @@ jobs:
                     and bool(wupbbbody.get("error", {}).get("request_id")),
                     wup_bad.text)
 
+          # Authoritative workspace publish board (C609 backend / C608 mocks) is
+          # the newest /api/v1 URL the live client calls
+          # (getWorkspacePublishBoard): GET /workspace/publishes?type=&project_id=&limit=
+          # pages over the authoritative ASSETS store's publish receipts, composing
+          # each row from the canonical /publishes/{asset_id}/overview derivation so
+          # the board cannot drift from the single-publication view (no second index).
+          # Reuse the on-demand asset already published with a receipt in the
+          # publishes/stats probe so a real row is derived, then probe the snapshot
+          # shape, zero-filled type breakdown + whole-scope total (agreeing with
+          # /publishes/stats), row shape, cross-endpoint agreement with
+          # /publishes/{asset_id}/overview, newest-first ordering, the
+          # type/project/limit filters, the request-id header and the shared
+          # 404/422 envelopes, keeping CI aligned with the exact /api/v1 URLs the
+          # VITE_API_MODE=live client calls.
+          wpb_types = ("image", "video", "audio", "model3d", "splat",
+                       "texture", "dataset", "lora", "scene", "resource")
+          wpb_res = httpx.get(f"{base}/workspace/publishes", timeout=5)
+          wpb_body = wpb_res.json() if wpb_res.status_code == 200 else {}
+          check("workspace/publishes 200 snapshot shape",
+                wpb_res.status_code == 200
+                and set(wpb_body) == {"publishes", "total", "by_type", "generated_at"}
+                and isinstance(wpb_body.get("publishes"), list)
+                and isinstance(wpb_body.get("total"), int)
+                and isinstance(wpb_body.get("by_type"), list)
+                and isinstance(wpb_body.get("generated_at"), str),
+                wpb_res.text)
+          wpb_rows = wpb_body.get("publishes", [])
+          wpb_row_keys = {"asset_id", "asset_name", "asset_type", "project_id",
+                          "project_name", "version", "size_bytes", "published_at",
+                          "counts"}
+          wpb_count_keys = {"project_published", "project_bytes", "total_published"}
+          check("workspace/publishes row shape",
+                wpb_res.status_code == 200 and len(wpb_rows) >= 1
+                and all(set(r) == wpb_row_keys
+                        and isinstance(r.get("asset_id"), str)
+                        and isinstance(r.get("asset_name"), str)
+                        and r.get("asset_type") in wpb_types
+                        and isinstance(r.get("project_id"), str)
+                        and isinstance(r.get("project_name"), str)
+                        and isinstance(r.get("version"), int)
+                        and isinstance(r.get("size_bytes"), int)
+                        and isinstance(r.get("published_at"), str)
+                        and set(r.get("counts", {})) == wpb_count_keys
+                        and all(isinstance(r["counts"].get(k), int)
+                                and r["counts"][k] >= 0 for k in wpb_count_keys)
+                        for r in wpb_rows),
+                wpb_res.text)
+          check("workspace/publishes whole-scope counters",
+                wpb_res.status_code == 200
+                and wpb_body.get("total", 0) >= 1
+                and [b.get("type") for b in wpb_body.get("by_type", [])]
+                    == list(wpb_types)
+                and all(isinstance(b.get("count"), int) and b["count"] >= 0
+                        for b in wpb_body["by_type"])
+                and sum(b["count"] for b in wpb_body["by_type"])
+                    == wpb_body["total"],
+                wpb_res.text)
+          # The board's whole-scope total reuses /publishes/stats' canonical
+          # published-asset count, so the two cannot drift (no second index).
+          wpb_stats = httpx.get(f"{base}/publishes/stats", timeout=5)
+          wpbstbody = wpb_stats.json() if wpb_stats.status_code == 200 else {}
+          check("workspace/publishes total agrees with /publishes/stats",
+                wpb_res.status_code == 200 and wpb_stats.status_code == 200
+                and wpb_body.get("total") == wpbstbody.get("total_published"),
+                wpb_res.text + " | " + wpb_stats.text)
+          wpb_times = [(r.get("published_at"), str(r.get("asset_id")))
+                       for r in wpb_rows]
+          check("workspace/publishes newest-first order",
+                wpb_res.status_code == 200 and len(wpb_times) >= 1
+                and wpb_times == sorted(wpb_times, reverse=True),
+                wpb_res.text)
+          check("workspace/publishes request-id header",
+                "x-request-id" in {k.lower() for k in wpb_res.headers},
+                str(dict(wpb_res.headers)))
+          # Each row reuses the canonical single-publication overview, so the
+          # published on-demand asset's board row agrees with its overview.
+          if asset_id:
+              wpb_row = next((r for r in wpb_rows
+                              if r.get("asset_id") == asset_id), None)
+              wpb_ov = httpx.get(
+                  f"{base}/publishes/{asset_id}/overview", timeout=5)
+              wpb_ov_body = wpb_ov.json() if wpb_ov.status_code == 200 else {}
+              check("workspace/publishes row agrees with /publishes/{id}/overview",
+                    wpb_res.status_code == 200 and wpb_ov.status_code == 200
+                    and wpb_row is not None
+                    and all(wpb_row.get(k) == wpb_ov_body.get(k) for k in wpb_row_keys),
+                    wpb_res.text + " | " + wpb_ov.text)
+          else:
+              check("workspace/publishes row agreement setup", False,
+                    "no published asset id available")
+          wpb_image = httpx.get(
+              f"{base}/workspace/publishes", params={"type": "image"}, timeout=5)
+          wpbibody = wpb_image.json() if wpb_image.status_code == 200 else {}
+          check("workspace/publishes type=image filter",
+                wpb_image.status_code == 200
+                and len(wpbibody.get("publishes", [])) >= 1
+                and all(r.get("asset_type") == "image"
+                        for r in wpbibody.get("publishes", []))
+                and next((b["count"] for b in wpbibody.get("by_type", [])
+                          if b["type"] == "image"), -1) == wpbibody.get("total")
+                and sum(b["count"] for b in wpbibody.get("by_type", [])
+                        if b["type"] != "image") == 0,
+                wpb_image.text)
+          if project_id:
+              wpb_scoped = httpx.get(
+                  f"{base}/workspace/publishes",
+                  params={"project_id": project_id}, timeout=5)
+              wpbsbody = wpb_scoped.json() if wpb_scoped.status_code == 200 else {}
+              check("workspace/publishes project_id filter",
+                    wpb_scoped.status_code == 200
+                    and len(wpbsbody.get("publishes", [])) >= 1
+                    and all(r.get("project_id") == project_id
+                            for r in wpbsbody.get("publishes", []))
+                    and (not asset_id
+                         or any(r.get("asset_id") == asset_id
+                                for r in wpbsbody.get("publishes", []))),
+                    wpb_scoped.text)
+          else:
+              check("workspace/publishes project scope setup", False,
+                    "no project id available")
+          wpb_unknown = httpx.get(
+              f"{base}/workspace/publishes",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wpb404body = wpb_unknown.json() if wpb_unknown.status_code == 404 else {}
+          check("workspace/publishes 404 unknown project envelope",
+                wpb_unknown.status_code == 404
+                and wpb404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wpb404body.get("error", {}).get("request_id")),
+                wpb_unknown.text)
+          wpb_limited = httpx.get(
+              f"{base}/workspace/publishes", params={"limit": 1}, timeout=5)
+          wpblbody = wpb_limited.json() if wpb_limited.status_code == 200 else {}
+          check("workspace/publishes limit bounds page only",
+                wpb_limited.status_code == 200
+                and len(wpblbody.get("publishes", [])) <= 1
+                and wpblbody.get("total") == wpb_body.get("total")
+                and wpblbody.get("by_type") == wpb_body.get("by_type"),
+                wpb_limited.text)
+          for wpb_bad_limit in (0, 101):
+              wpb_bad = httpx.get(f"{base}/workspace/publishes",
+                                  params={"limit": wpb_bad_limit}, timeout=5)
+              wpblbody = wpb_bad.json() if wpb_bad.status_code == 422 else {}
+              check(f"workspace/publishes 422 invalid limit {wpb_bad_limit}",
+                    wpb_bad.status_code == 422
+                    and wpblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wpblbody.get("error", {}).get("request_id")),
+                    wpb_bad.text)
+          for wpb_bad_filter in (("type", "bogus"),
+                                 ("project_id", "not-a-uuid")):
+              wpb_bad = httpx.get(
+                  f"{base}/workspace/publishes",
+                  params={wpb_bad_filter[0]: wpb_bad_filter[1]}, timeout=5)
+              wpbbbbody = wpb_bad.json() if wpb_bad.status_code == 422 else {}
+              check(f"workspace/publishes 422 invalid {wpb_bad_filter[0]} envelope",
+                    wpb_bad.status_code == 422
+                    and wpbbbbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wpbbbbody.get("error", {}).get("request_id")),
+                    wpb_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
