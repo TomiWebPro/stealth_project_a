@@ -11426,3 +11426,35 @@ this file is the execution checklist.
   `workspaceConversationBoardHelpers` cases reusing canonical conversation
   feed/stats labels and tones. Resolves the C598/C599 screens follow-up; no new
   route was added. Lint clean, 4638 tests, build green.
+
+- [x] C601 (mocks) Wire the authoritative workspace comment board (C599 backend
+  follow-up: `GET /workspace/comments?reference=&project_id=&limit=`) end to end:
+  expose `getWorkspaceCommentBoard` / `useWorkspaceCommentBoard` atomically across
+  mockApi (seed-derived newest-first `(created_at, id)` page whose rows reuse the
+  canonical single-comment overview derivation so they cannot drift from
+  `/comments/{id}/overview`; whole-scope `total` + zero-filled canonical
+  `by_reference` buckets never bounded by `limit`; router-style 422 for an invalid
+  reference / malformed project id / out-of-range limit, unknown-project 404 and
+  injectable `workspaceComments` failure), the stable `ApiClient` facade, live
+  `httpApiClient`, `queryKeys` and `useQueries`, with a shared
+  `lib/workspaceComments` derivation/validation helper and populated/empty/error
+  tests; parity guard extended to both transports. Resolves the C599 backend
+  workspace-comment-board mocks-transport follow-up. My owned column had no
+  unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents),
+  so C601 was added under the Never-empty well. Lint clean, 4654 tests, build green.
+  ✅ 2026-11-24 — `4d654cb`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `4d654cb` — C601 (mocks): wired the authoritative workspace comment
+  board (`GET /workspace/comments?reference=&project_id=&limit=`, C599 backend
+  follow-up) end to end — `getWorkspaceCommentBoard` on the stable `ApiClient`
+  facade, `useWorkspaceCommentBoard` hook, live `httpApiClient` request,
+  `queryKeys.workspaceComments.board` and a mock fetch with a seed-derived
+  newest-first page built from the canonical single-comment overview derivation.
+  The shared `lib/workspaceComments` helper mirrors the backend repository's
+  reference bucketing, whole-scope counters, deterministic ordering and 422/404
+  envelopes; populated/empty/error derivation tests and the extended parity
+  guard cover both transports, and the `workspaceComments` injectable failure is
+  covered for wildcard and targeted recovery. Resolves the C599 mocks-transport
+  follow-up; screens rendering + CI live-smoke probe remain follow-ups. Lint
+  clean, 4654 tests, build green.
