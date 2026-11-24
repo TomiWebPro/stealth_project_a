@@ -19634,6 +19634,163 @@ jobs:
                     and bool(wcabbadbody.get("error", {}).get("request_id")),
                     wcab_bad.text)
 
+          # Authoritative workspace organization board (C659 backend / C661 mocks
+          # follow-up) is the newest /api/v1 URL the live client calls for the
+          # Workspaces management table: GET
+          # /workspace/organizations?org_id=&limit= pages over the canonical
+          # /orgs/feed derivation, composes each row from the canonical
+          # /orgs/{org_id}/overview derivation and reuses the /orgs/stats wire
+          # shape for its zero-filled role breakdown (no second index), so the
+          # board cannot drift from those endpoints. Only `organizations` is
+          # bounded by `limit`; rows, `total` and the breakdown stay whole-scope,
+          # with the optional org_id narrowing only the breakdown. Probe the
+          # snapshot/row/breakdown shapes, agreement with feed/stats/overview, the
+          # newest-first order, the request-id header, the page-only limit bound,
+          # the org_id filter and the shared 422 envelopes, keeping CI aligned
+          # with the exact /api/v1 URLs the live client calls as the repo grows.
+          wob_roles = ("owner", "admin", "member", "viewer")
+          wob_res = httpx.get(
+              f"{base}/workspace/organizations", params={"limit": 100}, timeout=5)
+          wob_body = wob_res.json() if wob_res.status_code == 200 else {}
+          check("workspace/organizations 200 snapshot shape",
+                wob_res.status_code == 200
+                and set(wob_body) == {"organizations", "total", "by_role",
+                                      "generated_at"}
+                and isinstance(wob_body.get("organizations"), list)
+                and isinstance(wob_body.get("total"), int)
+                and wob_body.get("total", -1) >= 0
+                and isinstance(wob_body.get("by_role"), list)
+                and isinstance(wob_body.get("generated_at"), str),
+                wob_res.text)
+          wob_rows = wob_body.get("organizations", [])
+          wob_row_keys = {"org_id", "name", "slug", "created_at", "counts",
+                          "by_role"}
+          check("workspace/organizations row shape",
+                wob_res.status_code == 200 and len(wob_rows) >= 1
+                and all(set(r) == wob_row_keys
+                        and isinstance(r.get("org_id"), str) and bool(r["org_id"])
+                        and isinstance(r.get("name"), str) and bool(r["name"])
+                        and isinstance(r.get("slug"), str)
+                        and isinstance(r.get("created_at"), str)
+                        and isinstance(r.get("counts"), dict)
+                        and set(r["counts"]) == {"members", "projects"}
+                        and all(isinstance(r["counts"].get(k), int)
+                                and r["counts"][k] >= 0
+                                for k in ("members", "projects"))
+                        and isinstance(r.get("by_role"), list)
+                        and all(set(b) == {"role", "members"}
+                                and b.get("role") in wob_roles
+                                and isinstance(b.get("members"), int)
+                                and b["members"] >= 0
+                                for b in r["by_role"])
+                        for r in wob_rows),
+                wob_res.text)
+          wob_by_role = wob_body.get("by_role", [])
+          check("workspace/organizations zero-filled by_role breakdown",
+                wob_res.status_code == 200
+                and [b.get("role") for b in wob_by_role] == list(wob_roles)
+                and all(set(b) == {"role", "members"}
+                        and isinstance(b.get("members"), int) and b["members"] >= 0
+                        for b in wob_by_role),
+                wob_res.text)
+          # The board's rows, whole-scope total and unfiltered breakdown reuse the
+          # canonical feed/stats derivations, so the three cannot drift.
+          worg_feed = httpx.get(f"{base}/orgs/feed", params={"limit": 100}, timeout=5)
+          wfbbody = worg_feed.json() if worg_feed.status_code == 200 else {}
+          worg_stats = httpx.get(f"{base}/orgs/stats", timeout=5)
+          wstbody = worg_stats.json() if worg_stats.status_code == 200 else {}
+          check("workspace/organizations total agrees with /orgs/feed",
+                wob_res.status_code == 200 and worg_feed.status_code == 200
+                and wob_body.get("total") == wfbbody.get("total"),
+                wob_res.text + " | " + worg_feed.text)
+          check("workspace/organizations by_role agrees with /orgs/stats",
+                wob_res.status_code == 200 and worg_stats.status_code == 200
+                and wob_body.get("by_role") == wstbody.get("by_role"),
+                wob_res.text + " | " + worg_stats.text)
+          wob_order = [(r.get("created_at"), r.get("org_id")) for r in wob_rows]
+          check("workspace/organizations newest-first created_at/org_id order",
+                wob_res.status_code == 200 and len(wob_order) >= 1
+                and wob_order == sorted(wob_order, reverse=True),
+                wob_res.text)
+          # Each row reuses the canonical single-organization overview, so the
+          # on-demand org's board row agrees with that overview for every field.
+          wob_row = next((r for r in wob_rows
+                          if r.get("org_id") == created_org_id), None) if created_org_id else None
+          if wob_row:
+              wob_ov = httpx.get(
+                  f"{base}/orgs/{wob_row['org_id']}/overview", timeout=5)
+              wob_ov_body = wob_ov.json() if wob_ov.status_code == 200 else {}
+              check("workspace/organizations row agrees with single-org overview",
+                    wob_ov.status_code == 200
+                    and all(wob_row.get(k) == wob_ov_body.get(k) for k in wob_row_keys),
+                    wob_res.text + " | " + wob_ov.text)
+          else:
+              check("workspace/organizations row agreement setup", False,
+                    "no created org row in the board page")
+          check("workspace/organizations request-id header",
+                "x-request-id" in {k.lower() for k in wob_res.headers},
+                str(dict(wob_res.headers)))
+          wob_limited = httpx.get(
+              f"{base}/workspace/organizations", params={"limit": 1}, timeout=5)
+          wobllbody = wob_limited.json() if wob_limited.status_code == 200 else {}
+          check("workspace/organizations limit bounds page only",
+                wob_limited.status_code == 200
+                and len(wobllbody.get("organizations", [])) == 1
+                and wobllbody.get("total") == wob_body.get("total")
+                and wobllbody.get("by_role") == wob_body.get("by_role"),
+                wob_limited.text)
+          # The optional org_id narrows only by_role (matching the user board's
+          # precedent): rows and total stay whole-scope.
+          if created_org_id:
+              wob_scoped = httpx.get(
+                  f"{base}/workspace/organizations",
+                  params={"org_id": created_org_id}, timeout=5)
+              wobscbody = wob_scoped.json() if wob_scoped.status_code == 200 else {}
+              wob_stats = httpx.get(
+                  f"{base}/orgs/stats", params={"org_id": created_org_id}, timeout=5)
+              wobstbody = wob_stats.json() if wob_stats.status_code == 200 else {}
+              check("workspace/organizations org_id narrows only by_role",
+                    wob_scoped.status_code == 200 and wob_stats.status_code == 200
+                    and wobscbody.get("total") == wob_body.get("total")
+                    and wobscbody.get("organizations") == wob_body.get("organizations")
+                    and wobscbody.get("by_role") == wobstbody.get("by_role"),
+                    wob_scoped.text + " | " + wob_stats.text)
+          else:
+              check("workspace/organizations org_id scope setup", False,
+                    "no organization available for the scope probe")
+          wob_unknown = httpx.get(
+              f"{base}/workspace/organizations",
+              params={"org_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          wobubody = wob_unknown.json() if wob_unknown.status_code == 200 else {}
+          check("workspace/organizations unknown org zero-fills by_role only",
+                wob_unknown.status_code == 200
+                and wobubody.get("total") == wob_body.get("total")
+                and wobubody.get("organizations") == wob_body.get("organizations")
+                and [b.get("role") for b in wobubody.get("by_role", [])]
+                    == list(wob_roles)
+                and all(b.get("members") == 0
+                        for b in wobubody.get("by_role", [])),
+                wob_unknown.text)
+          for wob_bad_limit in (0, 101):
+              wob_bad = httpx.get(
+                  f"{base}/workspace/organizations",
+                  params={"limit": wob_bad_limit}, timeout=5)
+              wobblbody = wob_bad.json() if wob_bad.status_code == 422 else {}
+              check(f"workspace/organizations 422 invalid limit {wob_bad_limit}",
+                    wob_bad.status_code == 422
+                    and wobblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wobblbody.get("error", {}).get("request_id")),
+                    wob_bad.text)
+          wob_bad_org = httpx.get(
+              f"{base}/workspace/organizations",
+              params={"org_id": "not-a-uuid"}, timeout=5)
+          wobbadbody = wob_bad_org.json() if wob_bad_org.status_code == 422 else {}
+          check("workspace/organizations 422 malformed org id envelope",
+                wob_bad_org.status_code == 422
+                and wobbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(wobbadbody.get("error", {}).get("request_id")),
+                wob_bad_org.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
