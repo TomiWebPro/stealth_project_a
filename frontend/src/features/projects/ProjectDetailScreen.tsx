@@ -34,6 +34,7 @@ import { JobQueuePanel } from "../jobs/JobQueuePanel";
 import { JobStatsPanel } from "../jobs/JobStatsPanel";
 import { JobsPanel } from "../jobs/JobsPanel";
 import { WorkspaceJobBoardPanel } from "../jobs/WorkspaceJobBoardPanel";
+import { WorkspaceRetryBoardPanel } from "../jobs/WorkspaceRetryBoardPanel";
 import { OrchestrationCalendarPanel } from "../jobs/OrchestrationCalendarPanel";
 import { OrchestrationFeedPanel } from "../jobs/OrchestrationFeedPanel";
 import { OrchestrationOverviewPanel } from "../jobs/OrchestrationOverviewPanel";
@@ -746,6 +747,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project job retry feed"
         description="Newest-first retried jobs from the authoritative retry ledger, scoped to this project."
+      />
+      <WorkspaceRetryBoardPanel
+        projectId={projectId}
+        title="Project retry board"
+        description="Newest-first retried jobs in this project with canonical overview counts and a zero-filled status breakdown."
       />
       <RetryOverviewPanel
         projectId={projectId}

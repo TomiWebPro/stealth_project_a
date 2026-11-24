@@ -22,6 +22,7 @@ import { JobStatsPanel } from "./JobStatsPanel";
 import { JobsPanel } from "./JobsPanel";
 import { WorkspaceEventBoardPanel } from "./WorkspaceEventBoardPanel";
 import { WorkspaceJobBoardPanel } from "./WorkspaceJobBoardPanel";
+import { WorkspaceRetryBoardPanel } from "./WorkspaceRetryBoardPanel";
 import { OrchestrationCalendarPanel } from "./OrchestrationCalendarPanel";
 import { OrchestrationFeedPanel } from "./OrchestrationFeedPanel";
 import { OrchestrationOverviewPanel } from "./OrchestrationOverviewPanel";
@@ -210,6 +211,11 @@ export function JobsScreen() {
       <RetryFeedPanel
         title="Global job retry feed"
         description="Newest-first retried jobs from the authoritative retry ledger."
+      />
+
+      <WorkspaceRetryBoardPanel
+        title="Global workspace retry board"
+        description="Newest-first retried jobs with canonical overview counts and a zero-filled status breakdown."
       />
 
       <RetryOverviewPanel
