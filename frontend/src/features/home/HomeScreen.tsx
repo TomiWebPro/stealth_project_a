@@ -13,6 +13,7 @@ import { ActivityDomainOverviewPanel } from "../activity/ActivityDomainOverviewP
 import { ActivityFeedPanel } from "../activity/ActivityFeedPanel";
 import { ActivityOverviewPanel } from "../activity/ActivityOverviewPanel";
 import { ActivityStatsPanel } from "../activity/ActivityStatsPanel";
+import { WorkspaceActivityBoardPanel } from "../activity/WorkspaceActivityBoardPanel";
 import { CommentCalendarPanel } from "../comments/CommentCalendarPanel";
 import { CommentDomainOverviewPanel } from "../comments/CommentDomainOverviewPanel";
 import { CommentFeedPanel } from "../comments/CommentFeedPanel";
@@ -239,6 +240,10 @@ export function HomeScreen() {
           description="Authoritative entry counts, breakdowns and newest events across the unified workspace timeline."
         />
         <ActivityFeedPanel />
+        <WorkspaceActivityBoardPanel
+          title="Workspace activity board"
+          description="Newest-first activity events across every project with authoritative overview counts and a zero-filled asset/publish/job/comment breakdown."
+        />
         <ActivityStatsPanel
           title="Workspace activity stats"
           description="Authoritative event metrics across every project in the workspace."

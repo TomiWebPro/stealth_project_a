@@ -10,6 +10,7 @@ import { ActivityCalendarPanel } from "../activity/ActivityCalendarPanel";
 import { ActivityDomainOverviewPanel } from "../activity/ActivityDomainOverviewPanel";
 import { ActivityOverviewPanel } from "../activity/ActivityOverviewPanel";
 import { ActivityStatsPanel } from "../activity/ActivityStatsPanel";
+import { WorkspaceActivityBoardPanel } from "../activity/WorkspaceActivityBoardPanel";
 import { CommentCalendarPanel } from "../comments/CommentCalendarPanel";
 import { CommentDomainOverviewPanel } from "../comments/CommentDomainOverviewPanel";
 import { CommentFeedPanel } from "../comments/CommentFeedPanel";
@@ -297,6 +298,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project command center"
         description="Authoritative entity counts, readiness and recent activity scoped to this project."
+      />
+      <WorkspaceActivityBoardPanel
+        projectId={projectId}
+        title="Project activity board"
+        description="Newest-first activity events in this project with authoritative overview counts and a zero-filled asset/publish/job/comment breakdown."
       />
       <ActivityStatsPanel
         projectId={projectId}
