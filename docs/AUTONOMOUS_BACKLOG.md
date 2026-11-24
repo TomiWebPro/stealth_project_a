@@ -12436,3 +12436,39 @@ this file is the execution checklist.
   the injectable failure domain is covered. Lint clean/4928 tests/build green;
   committed only mocks-owned paths. Screens rendering + CI live-smoke probe remain
   follow-ups.
+
+- [x] C633 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace retry board endpoint from C631/C632
+  (`GET /api/v1/workspace/retries?status=&project_id=&limit=`): reuse the retried
+  job created in the retries/feed + retries/{id}/overview probes so the derived
+  board has a real row, then probe the snapshot shape
+  (`retries`/`total`/`by_status`/`generated_at`), the full row shape (job/project
+  identity, operation, lifecycle status/attempt/retries, retried-at and the
+  stats-shared counts block), the zero-filled canonical `by_status` breakdown with
+  whole-scope `total` (agreeing with `/retries/stats`), per-row agreement with the
+  canonical single-retry overview, newest-first `(retried_at, job_id)` ordering,
+  the `status`/`project_id`/`limit` filters and the shared 404 `project_not_found`
+  / 422 `validation_error` envelopes (invalid status, invalid limit 0/101,
+  malformed id) with request-id, keeping CI aligned with the exact `/api/v1` URLs
+  the `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained, so C633 was added under the Never-empty well; resolves the C632
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (all 17 new workspace/retries
+  probes OK, full smoke OK) with YAML parse + actionlint v1.7.12 (`-shellcheck=`);
+  frontend lint clean/4928 tests/build green and backend pytest (2877) green.
+  ✅ 2026-11-24 — `7bda2f0`
+  Screens retry-board rendering remains a screens follow-up.
+
+- 2026-11-24 — `7bda2f0` — C633 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace retry board endpoint
+  from C631/C632 (`GET /api/v1/workspace/retries?status=&project_id=&limit=`),
+  adding 17 probes for the snapshot/row/counts shapes, zero-filled `by_status` +
+  whole-scope total agreement with `/retries/stats`, per-row agreement with the
+  canonical single-retry overview, newest-first order, request-id, the
+  `status`/`project_id`/`limit` filters and the shared 404/422 envelopes (invalid
+  status, invalid limit, malformed project id). Verified the exact embedded smoke
+  script against a real ASGI server on a dynamically chosen free port (all new
+  probes OK, full smoke OK) with YAML parse + actionlint v1.7.12 (`-shellcheck=`);
+  frontend lint clean/4928 tests/build green and backend pytest (2877) green.
+  Committed only CI-owned config paths. Screens retry-board rendering remains a
+  follow-up.
