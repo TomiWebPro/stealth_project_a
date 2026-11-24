@@ -161,3 +161,4 @@ export * from "./workspaceUploads";
 export * from "./workspacePublishes";
 export * from "./workspaceEvents";
 export * from "./workspaceVersions";
+export * from "./workspaceLineage";

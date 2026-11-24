@@ -170,6 +170,16 @@ All paths are prefixed with `/api/v1`.
   `project_id` filter narrows it (unknown project → shared 404
   `project_not_found`, malformed id or out-of-range limit → shared 422
   `validation_error`) with the request-id header on every response
+- **Workspace lineage board:** `GET /workspace/lineage?project_id=&limit=`
+  — authoritative newest-first page of per-relationship snapshots, each reusing
+  the `/lineage/{relationship_id}/overview` endpoints/context/counts derivation
+  (no second index; the board cannot drift from that view); `total` and the
+  zero-filled `by_type` breakdown describe the whole filtered scope before the
+  bounded `limit` page, links from soft-deleted/unknown source assets are excluded
+  (matching `/lineage/feed` and `/lineage/stats`), and an optional `project_id`
+  filter narrows it (unknown project → shared 404 `project_not_found`, malformed
+  id or out-of-range limit → shared 422 `validation_error`) with the request-id
+  header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the

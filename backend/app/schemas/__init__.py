@@ -764,6 +764,10 @@ from .workspace_versions import (
     WorkspaceVersionBoard,
     WorkspaceVersionRow,
 )
+from .workspace_lineage import (
+    WorkspaceLineageBoard,
+    WorkspaceLineageRow,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1368,4 +1372,7 @@ __all__ = [
     # workspace version board
     "WorkspaceVersionBoard",
     "WorkspaceVersionRow",
+    # workspace lineage board
+    "WorkspaceLineageBoard",
+    "WorkspaceLineageRow",
 ]

@@ -53,6 +53,7 @@ from .workspace_uploads import WorkspaceUploadsRepository
 from .workspace_publishes import WorkspacePublishesRepository
 from .workspace_events import WorkspaceEventsRepository
 from .workspace_versions import WorkspaceVersionsRepository
+from .workspace_lineage import WorkspaceLineageRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -310,6 +311,7 @@ class Repositories:
     workspace_publishes: WorkspacePublishesRepository
     workspace_events: WorkspaceEventsRepository
     workspace_versions: WorkspaceVersionsRepository
+    workspace_lineage: WorkspaceLineageRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -423,6 +425,11 @@ class Repositories:
         )
         lineage_calendar = LineageCalendarRepository(lineage_feed, clock=clock)
         lineage_overview = LineageOverviewRepository(store, projects, clock=clock)
+        # Built once lineage_overview exists so the per-relationship board can
+        # reuse the canonical single-relationship derivation for each of its rows.
+        workspace_lineage = WorkspaceLineageRepository(
+            store, projects, lineage_overview, clock=clock
+        )
         operation_feed = OperationFeedRepository(store, clock=clock)
         operation_stats = OperationStatsRepository(store, clock=clock)
         operation_domain_overview = OperationDomainOverviewRepository(
@@ -729,6 +736,7 @@ class Repositories:
             workspace_publishes=workspace_publishes,
             workspace_events=workspace_events,
             workspace_versions=workspace_versions,
+            workspace_lineage=workspace_lineage,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,

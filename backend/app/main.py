@@ -71,6 +71,7 @@ from .routers import (
     workspace_publishes,
     workspace_events,
     workspace_versions,
+    workspace_lineage,
     events,
     event_feed,
     event_calendar,
@@ -753,6 +754,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/workspace/versions" is a literal per-version board reusing the canonical
     # single-version overview view; mount it beside the other workspace boards.
     app.include_router(workspace_versions.router, prefix=API_PREFIX)
+    # "/workspace/lineage" is a literal per-relationship board reusing the canonical
+    # single-relationship overview view; mount it beside the other workspace boards.
+    app.include_router(workspace_lineage.router, prefix=API_PREFIX)
     # "/timeline/stats" is a literal aggregate path; register it beside the
     # timeline feed so the snapshot stays explicit against the stream endpoint.
     app.include_router(timeline_stats.router, prefix=API_PREFIX)
