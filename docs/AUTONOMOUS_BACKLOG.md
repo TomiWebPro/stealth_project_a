@@ -12797,3 +12797,35 @@ this file is the execution checklist.
   labels plus single-provider overview coverage counts so the board agrees with
   `/providers/feed`, `/providers/stats` and `/providers/{id}/overview`. Lint clean, 5016
   tests, build green; committed only screens-owned paths.
+
+- [x] C649 (mocks) Wire the authoritative workspace user board (C647 follow-up)
+  end to end: expose `getWorkspaceUsers` / `useWorkspaceUsers` atomically across
+  mockApi (newest-first `(created_at, user_id)` board over the same user/
+  organization/member/project/conversation/comment/presence seeds as `/users/feed`,
+  `/users/stats` and `/users/{id}/overview`, each row reusing the canonical
+  single-user overview derivation so identity/counts/memberships cannot drift,
+  whole-scope `total` plus zero-filled `by_role` before the bounded `limit` page,
+  router-style 422 for a malformed org id or out-of-range limit + injectable
+  `workspaceUsers` failure), the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /workspace/users?org_id=&limit=`), `queryKeys` and `useQueries`, with a
+  shared `lib/workspaceUsers` derivation/validation helper and populated/empty/
+  error/scoped/limited tests; parity guard extended to both transports. My owned
+  column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C649 was added under the Never-empty well. Lint clean, 5030
+  tests, build green.
+  ✅ 2026-11-24 — `21ea65d`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `21ea65d` — C649 (mocks): wired the authoritative workspace user
+  board (`GET /api/v1/workspace/users`, C647 backend follow-up) end to end. New
+  `lib/workspaceUsers` derivation reuses the canonical user-feed, single-user-
+  overview and user-stats helpers (board rows agree with `/users/{id}/overview`,
+  and the whole-scope total + zero-filled `by_role` agree with `/users/feed` and
+  `/users/stats`), with router-style 422 validation and query-param mapping. Added
+  `getWorkspaceUsers` to `ApiClient`, the mock facade, the live `httpApiClient`,
+  `queryKeys`, `useQueries` and the contract re-export surface; registered the
+  `workspaceUsers` failure domain and extended the mock failure and live-vs-mock
+  parity test suites (new dedicated derivation/validation tests included). Verified
+  `npm run lint`, `npm test` (5030 passed) and `npm run build` all green from
+  `frontend/`; committed only mocks-owned paths. Screens rendering + CI live-smoke
+  probe remain follow-ups.
