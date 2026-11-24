@@ -20104,6 +20104,201 @@ jobs:
                     and bool(wopbblbody.get("error", {}).get("request_id")),
                     wopb_bad_l.text)
 
+          # Authoritative workspace membership board (C671 backend + C673 mocks)
+          # is the newest /api/v1 URL the live client calls via
+          # getWorkspaceMemberships (GET /workspace/memberships?org_id=&role=&limit=):
+          # a bounded, newest-first page of per-membership snapshots derived fresh
+          # from the same authoritative stores /memberships/feed pages,
+          # /memberships/stats aggregates and /orgs/{org}/members/{user}/overview
+          # profiles (no second index). Reuse the on-demand org/project/comment
+          # from earlier probes plus the dev user's seeded owner membership so a
+          # board row has real identity and activity counts. Probe the snapshot
+          # shape, row shapes with stats-shared counts, the
+          # (joined_at, org_id, user_id) newest-first order, agreement with the
+          # feed (total) and stats (by_role/by_organization), a row's agreement
+          # with the single-membership overview, the request-id header, the
+          # limit page bound, the org/role scopes (an unknown-but-valid org
+          # zero-fills 200) and the shared 422 envelopes (malformed id + invalid
+          # role + invalid limit 0/101).
+          wmb = httpx.get(f"{base}/workspace/memberships", timeout=5)
+          wmbb = wmb.json() if wmb.status_code == 200 else {}
+          check("workspace/memberships 200 snapshot shape",
+                wmb.status_code == 200
+                and isinstance(wmbb.get("memberships"), list)
+                and isinstance(wmbb.get("total"), int) and wmbb.get("total", -1) >= 0
+                and isinstance(wmbb.get("by_role"), list)
+                and isinstance(wmbb.get("by_organization"), list)
+                and bool(wmbb.get("generated_at")),
+                wmb.text)
+          check("workspace/memberships row shapes",
+                wmb.status_code == 200
+                and all(all(k in r for k in (
+                        "org_id", "org_name", "org_slug", "user_id", "email",
+                        "display_name", "avatar_url", "role", "joined_at", "counts"))
+                        and r.get("role") in {"owner", "admin", "member", "viewer"}
+                        and isinstance(r.get("org_name"), str) and r.get("org_name")
+                        and isinstance(r.get("org_slug"), str)
+                        and isinstance(r.get("user_id"), str) and r.get("user_id")
+                        and isinstance(r.get("email"), str)
+                        and isinstance(r.get("display_name"), str) and r.get("display_name")
+                        and isinstance(r.get("counts"), dict)
+                        and all(isinstance(r["counts"].get(k), int)
+                                and r["counts"][k] >= 0
+                                for k in ("projects", "conversations", "comments", "presence"))
+                        for r in wmbb.get("memberships", [])),
+                wmb.text)
+          check("workspace/memberships derives seeded memberships",
+                wmb.status_code == 200
+                and wmbb.get("total", 0) >= 1
+                and len(wmbb.get("memberships", [])) >= 1
+                and any(r.get("role") == "owner"
+                        for r in wmbb.get("memberships", [])),
+                wmb.text)
+          wmb_order = [(r.get("joined_at"), r.get("org_id"), r.get("user_id"))
+                       for r in wmbb.get("memberships", [])]
+          check("workspace/memberships newest-first order",
+                wmb.status_code == 200 and len(wmb_order) >= 1
+                and wmb_order == sorted(wmb_order, reverse=True), wmb.text)
+          # Both views read the same authoritative MEMBERS store.
+          wmb_feed = httpx.get(
+              f"{base}/memberships/feed", params={"limit": 200}, timeout=5)
+          wmbfbody = wmb_feed.json() if wmb_feed.status_code == 200 else {}
+          check("workspace/memberships total agrees with memberships/feed",
+                wmb.status_code == 200 and wmb_feed.status_code == 200
+                and wmbb.get("total") == wmbfbody.get("total"), wmb.text)
+          check("workspace/memberships breakdowns agree with memberships/stats",
+                wmb.status_code == 200
+                and wmbb.get("by_role") == mstb.get("by_role")
+                and wmbb.get("by_organization") == mstb.get("by_organization"),
+                wmb.text)
+          check("workspace/memberships breakdowns partition total",
+                wmb.status_code == 200
+                and sum(r.get("members", 0) for r in wmbb.get("by_role", []))
+                    == wmbb.get("total")
+                and sum(o.get("members", 0) for o in wmbb.get("by_organization", []))
+                    == wmbb.get("total"),
+                wmb.text)
+          # Each board row reuses the canonical single-membership overview verbatim.
+          wmb_first = wmbb["memberships"][0] if wmbb.get("memberships") else {}
+          wmb_org, wmb_user = wmb_first.get("org_id"), wmb_first.get("user_id")
+          if wmb_org and wmb_user:
+              wmb_ov = httpx.get(
+                  f"{base}/orgs/{wmb_org}/members/{wmb_user}/overview",
+                  params={"recent_limit": 1}, timeout=5)
+              wmbovb = wmb_ov.json() if wmb_ov.status_code == 200 else {}
+              wmb_row_keys = ("org_id", "org_name", "org_slug", "user_id", "email",
+                              "display_name", "role", "joined_at", "counts")
+              check("workspace/memberships derived row shape",
+                    all(k in wmb_first for k in wmb_row_keys)
+                    and wmb_first.get("role") in {"owner", "admin", "member", "viewer"},
+                    str(wmb_first))
+              check("workspace/memberships row agrees with single-membership overview",
+                    wmb_ov.status_code == 200
+                    and all(wmb_first.get(k) == wmbovb.get(k) for k in wmb_row_keys),
+                    str(wmb_first) + " | " + wmb_ov.text)
+          else:
+              check("workspace/memberships derived row setup", False,
+                    "no resolvable membership row on the board page")
+          check("workspace/memberships request-id header",
+                "x-request-id" in {k.lower() for k in wmb.headers},
+                str(dict(wmb.headers)))
+          wmb_limited = httpx.get(
+              f"{base}/workspace/memberships", params={"limit": 1}, timeout=5)
+          wmblbody = wmb_limited.json() if wmb_limited.status_code == 200 else {}
+          check("workspace/memberships limit bounds page only",
+                wmb_limited.status_code == 200
+                and len(wmblbody.get("memberships", [])) == 1
+                and wmblbody.get("total") == wmbb.get("total")
+                and wmblbody.get("by_role") == wmbb.get("by_role")
+                and wmblbody.get("by_organization") == wmbb.get("by_organization"),
+                wmb_limited.text)
+          if us_org_id:
+              wmb_scoped = httpx.get(
+                  f"{base}/workspace/memberships",
+                  params={"org_id": us_org_id}, timeout=5)
+              wmbsbody = wmb_scoped.json() if wmb_scoped.status_code == 200 else {}
+              wmb_scoped_feed = httpx.get(
+                  f"{base}/memberships/feed",
+                  params={"org_id": us_org_id, "limit": 200}, timeout=5)
+              wmbsfbody = (wmb_scoped_feed.json()
+                           if wmb_scoped_feed.status_code == 200 else {})
+              wmb_scoped_stats = httpx.get(
+                  f"{base}/memberships/stats",
+                  params={"org_id": us_org_id}, timeout=5)
+              wmbsstbody = (wmb_scoped_stats.json()
+                            if wmb_scoped_stats.status_code == 200 else {})
+              check("workspace/memberships org scope narrows rows",
+                    wmb_scoped.status_code == 200
+                    and 0 <= wmbsbody.get("total", -1) <= wmbb.get("total", 0)
+                    and all(r.get("org_id") == us_org_id
+                            for r in wmbsbody.get("memberships", [])),
+                    wmb_scoped.text)
+              check("workspace/memberships org scope agrees with feed/stats",
+                    wmb_scoped.status_code == 200
+                    and wmb_scoped_feed.status_code == 200
+                    and wmb_scoped_stats.status_code == 200
+                    and wmbsbody.get("total") == wmbsfbody.get("total")
+                    and wmbsbody.get("by_role") == wmbsstbody.get("by_role")
+                    and wmbsbody.get("by_organization")
+                        == wmbsstbody.get("by_organization"),
+                    wmb_scoped.text)
+          else:
+              check("workspace/memberships org scope setup", False,
+                    "could not obtain an org id")
+          wmb_role = httpx.get(
+              f"{base}/workspace/memberships", params={"role": "owner"}, timeout=5)
+          wmbrbody = wmb_role.json() if wmb_role.status_code == 200 else {}
+          check("workspace/memberships role filter narrows rows",
+                wmb_role.status_code == 200
+                and all(r.get("role") == "owner"
+                        for r in wmbrbody.get("memberships", []))
+                and 0 <= wmbrbody.get("total", -1) <= wmbb.get("total", 0)
+                and mrb.get("total_memberships") == wmbrbody.get("total"),
+                wmb_role.text)
+          check("workspace/memberships role filter breakdowns agree with stats",
+                wmb_role.status_code == 200
+                and wmbrbody.get("by_role") == mrb.get("by_role")
+                and wmbrbody.get("by_organization") == mrb.get("by_organization"),
+                wmb_role.text)
+          wmb_unknown = httpx.get(
+              f"{base}/workspace/memberships",
+              params={"org_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          wmbub = wmb_unknown.json() if wmb_unknown.status_code == 200 else {}
+          check("workspace/memberships unknown org zero-fills 200",
+                wmb_unknown.status_code == 200
+                and wmbub.get("total") == 0
+                and wmbub.get("memberships") == []
+                and all(r.get("members", 0) == 0 for r in wmbub.get("by_role", [])),
+                wmb_unknown.text)
+          wmb_bad_org = httpx.get(
+              f"{base}/workspace/memberships",
+              params={"org_id": "not-a-uuid"}, timeout=5)
+          wmb_bad_org_body = wmb_bad_org.json() if wmb_bad_org.status_code == 422 else {}
+          check("workspace/memberships 422 malformed org id envelope",
+                wmb_bad_org.status_code == 422
+                and wmb_bad_org_body.get("error", {}).get("code") == "validation_error"
+                and bool(wmb_bad_org_body.get("error", {}).get("request_id")),
+                wmb_bad_org.text)
+          wmb_bad_role = httpx.get(
+              f"{base}/workspace/memberships", params={"role": "mystery"}, timeout=5)
+          wmb_bad_role_body = wmb_bad_role.json() if wmb_bad_role.status_code == 422 else {}
+          check("workspace/memberships 422 invalid role envelope",
+                wmb_bad_role.status_code == 422
+                and wmb_bad_role_body.get("error", {}).get("code") == "validation_error"
+                and bool(wmb_bad_role_body.get("error", {}).get("request_id")),
+                wmb_bad_role.text)
+          for wmb_bad_limit in (0, 101):
+              wmb_bad_limit_res = httpx.get(
+                  f"{base}/workspace/memberships",
+                  params={"limit": wmb_bad_limit}, timeout=5)
+              wmbblbody = (wmb_bad_limit_res.json()
+                           if wmb_bad_limit_res.status_code == 422 else {})
+              check(f"workspace/memberships 422 invalid limit {wmb_bad_limit} envelope",
+                    wmb_bad_limit_res.status_code == 422
+                    and wmbblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wmbblbody.get("error", {}).get("request_id")),
+                    wmb_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
