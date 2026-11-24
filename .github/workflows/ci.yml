@@ -18104,6 +18104,152 @@ jobs:
                     and bool(wsebbbody.get("error", {}).get("request_id")),
                     wseb_bad.text)
 
+          # Authoritative workspace version board (C616 backend) is the newest
+          # /api/v1 URL the live client calls for per-version management views:
+          # GET /workspace/versions?project_id=&limit= pages over the authoritative
+          # ASSET_VERSIONS store, composing each row from the canonical
+          # /assets/{asset_id}/versions/{version}/overview derivation so the board
+          # cannot drift from the single-version view (no second index). Reuse the
+          # on-demand registered asset (v1 + appended v2) so real rows are derived,
+          # then probe the snapshot shape, ascending by_version breakdown + whole-
+          # scope total (agreeing with /versions/stats), row shape, cross-endpoint
+          # agreement with the single-version overview, newest-first
+          # (created_at, asset_id, version) order, the project_id/limit filters,
+          # the request-id header and the shared 404/422 envelopes, keeping CI
+          # aligned with the exact /api/v1 URLs the VITE_API_MODE=live client calls.
+          wsvb_types = ("image", "video", "audio", "model3d", "splat",
+                        "texture", "dataset", "lora", "scene", "resource")
+          wsvb_res = httpx.get(f"{base}/workspace/versions", timeout=5)
+          wsvb_body = wsvb_res.json() if wsvb_res.status_code == 200 else {}
+          check("workspace/versions 200 snapshot shape",
+                wsvb_res.status_code == 200
+                and set(wsvb_body) == {"versions", "total", "by_version", "generated_at"}
+                and isinstance(wsvb_body.get("versions"), list)
+                and isinstance(wsvb_body.get("total"), int)
+                and isinstance(wsvb_body.get("by_version"), list)
+                and isinstance(wsvb_body.get("generated_at"), str),
+                wsvb_res.text)
+          wsvb_rows = wsvb_body.get("versions", [])
+          wsvb_row_keys = {"asset_id", "project_id", "project_name", "asset_name",
+                           "asset_type", "version", "created_by", "created_at",
+                           "is_latest", "counts"}
+          wsvb_count_keys = {"asset_versions", "revisions"}
+          check("workspace/versions row shape",
+                wsvb_res.status_code == 200 and len(wsvb_rows) >= 1
+                and all(set(r) == wsvb_row_keys
+                        and isinstance(r.get("asset_id"), str)
+                        and isinstance(r.get("project_id"), str)
+                        and isinstance(r.get("project_name"), str)
+                        and bool(r.get("project_name"))
+                        and isinstance(r.get("asset_name"), str)
+                        and bool(r.get("asset_name"))
+                        and r.get("asset_type") in wsvb_types
+                        and isinstance(r.get("version"), int) and r["version"] >= 1
+                        and isinstance(r.get("created_by"), str)
+                        and isinstance(r.get("created_at"), str)
+                        and isinstance(r.get("is_latest"), bool)
+                        and set(r.get("counts", {})) == wsvb_count_keys
+                        and all(isinstance(r["counts"].get(k), int)
+                                and r["counts"][k] >= 0 for k in wsvb_count_keys)
+                        for r in wsvb_rows),
+                wsvb_res.text)
+          wsvb_bv = wsvb_body.get("by_version", [])
+          check("workspace/versions ascending by_version breakdown",
+                wsvb_res.status_code == 200
+                and all(set(b) == {"version", "count"}
+                        and isinstance(b.get("version"), int) and b["version"] >= 1
+                        and isinstance(b.get("count"), int) and b["count"] >= 0
+                        for b in wsvb_bv)
+                and [b["version"] for b in wsvb_bv]
+                    == sorted(b["version"] for b in wsvb_bv)
+                and sum(b["count"] for b in wsvb_bv) == wsvb_body["total"],
+                wsvb_res.text)
+          # The board's whole-scope total + by_version reuse /versions/stats'
+          # canonical derivation, so the two cannot drift (no second index).
+          wsvb_stats = httpx.get(f"{base}/versions/stats", timeout=5)
+          wsvbstbody = wsvb_stats.json() if wsvb_stats.status_code == 200 else {}
+          check("workspace/versions total + breakdown agree with /versions/stats",
+                wsvb_res.status_code == 200 and wsvb_stats.status_code == 200
+                and wsvb_body.get("total") == wsvbstbody.get("total_versions")
+                and wsvb_body.get("by_version") == wsvbstbody.get("by_version"),
+                wsvb_res.text + " | " + wsvb_stats.text)
+          wsvb_times = [(r.get("created_at"), str(r.get("asset_id")), r.get("version"))
+                        for r in wsvb_rows]
+          check("workspace/versions newest-first order",
+                wsvb_res.status_code == 200 and len(wsvb_times) >= 1
+                and wsvb_times == sorted(wsvb_times, reverse=True),
+                wsvb_res.text)
+          check("workspace/versions request-id header",
+                "x-request-id" in {k.lower() for k in wsvb_res.headers},
+                str(dict(wsvb_res.headers)))
+          # Each row reuses the canonical single-version overview, so a board row
+          # agrees with that version's overview for every projected field.
+          wsvb_row = wsvb_rows[0] if wsvb_rows else None
+          if wsvb_row:
+              wsvb_ov = httpx.get(
+                  f"{base}/assets/{wsvb_row['asset_id']}/versions/{wsvb_row['version']}/overview",
+                  timeout=5)
+              wsvb_ov_body = wsvb_ov.json() if wsvb_ov.status_code == 200 else {}
+              check("workspace/versions row agrees with single-version overview",
+                    wsvb_ov.status_code == 200
+                    and all(wsvb_row.get(k) == wsvb_ov_body.get(k)
+                            for k in wsvb_row_keys),
+                    wsvb_res.text + " | " + wsvb_ov.text)
+          else:
+              check("workspace/versions row agreement setup", False,
+                    "no workspace version row available")
+          if project_id:
+              wsvb_scoped = httpx.get(
+                  f"{base}/workspace/versions",
+                  params={"project_id": project_id}, timeout=5)
+              wsvbscbody = wsvb_scoped.json() if wsvb_scoped.status_code == 200 else {}
+              check("workspace/versions project_id filter",
+                    wsvb_scoped.status_code == 200
+                    and wsvbscbody.get("total", 0) <= wsvb_body.get("total", 0)
+                    and all(r.get("project_id") == project_id
+                            for r in wsvbscbody.get("versions", [])),
+                    wsvb_scoped.text)
+          else:
+              check("workspace/versions project scope setup", False,
+                    "no project id available")
+          wsvb_unknown = httpx.get(
+              f"{base}/workspace/versions",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wsvb404body = wsvb_unknown.json() if wsvb_unknown.status_code == 404 else {}
+          check("workspace/versions 404 unknown project envelope",
+                wsvb_unknown.status_code == 404
+                and wsvb404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wsvb404body.get("error", {}).get("request_id")),
+                wsvb_unknown.text)
+          wsvb_limited = httpx.get(
+              f"{base}/workspace/versions", params={"limit": 1}, timeout=5)
+          wsvblbody = wsvb_limited.json() if wsvb_limited.status_code == 200 else {}
+          check("workspace/versions limit bounds page only",
+                wsvb_limited.status_code == 200
+                and len(wsvblbody.get("versions", [])) <= 1
+                and wsvblbody.get("total") == wsvb_body.get("total")
+                and wsvblbody.get("by_version") == wsvb_body.get("by_version"),
+                wsvb_limited.text)
+          for wsvb_bad_limit in (0, 101):
+              wsvb_bad = httpx.get(f"{base}/workspace/versions",
+                                   params={"limit": wsvb_bad_limit}, timeout=5)
+              wsvblbody = wsvb_bad.json() if wsvb_bad.status_code == 422 else {}
+              check(f"workspace/versions 422 invalid limit {wsvb_bad_limit}",
+                    wsvb_bad.status_code == 422
+                    and wsvblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wsvblbody.get("error", {}).get("request_id")),
+                    wsvb_bad.text)
+          wsvb_bad_filter = httpx.get(
+              f"{base}/workspace/versions", params={"project_id": "not-a-uuid"},
+              timeout=5)
+          wsvbbbody = wsvb_bad_filter.json() if wsvb_bad_filter.status_code == 422 else {}
+          check("workspace/versions 422 invalid project_id envelope",
+                wsvb_bad_filter.status_code == 422
+                and wsvbbbody.get("error", {}).get("code") == "validation_error"
+                and bool(wsvbbbody.get("error", {}).get("request_id")),
+                wsvb_bad_filter.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
