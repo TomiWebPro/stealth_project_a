@@ -156,3 +156,4 @@ export * from "./workspaceProjects";
 export * from "./workspaceAssets";
 export * from "./workspaceJobs";
 export * from "./workspaceConversations";
+export * from "./workspaceComments";

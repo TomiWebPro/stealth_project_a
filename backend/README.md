@@ -125,6 +125,15 @@ All paths are prefixed with `/api/v1`.
   page, and optional `role`/`project_id` filters narrow it (unknown project →
   shared 404 `project_not_found`, invalid role or out-of-range limit → shared 422
   `validation_error`) with the request-id header on every response
+- **Workspace comment board:** `GET /workspace/comments?reference=&project_id=&limit=`
+  — authoritative newest-first page of per-comment snapshots, each reusing the
+  `/comments/{id}/overview` identity/context/activity derivation (no second index;
+  the board cannot drift from that view); `total` and the zero-filled
+  `by_reference` breakdown (comments bucketed by asset/project reference)
+  describe the whole filtered scope before the bounded `limit` page, and optional
+  `reference`/`project_id` filters narrow it (unknown project → shared 404
+  `project_not_found`, invalid reference or out-of-range limit → shared 422
+  `validation_error`) with the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the
