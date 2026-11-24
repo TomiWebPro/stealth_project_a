@@ -159,6 +159,7 @@ import type {
 import type { WorkspaceUsersBoardOptions } from "../lib/workspaceUsers";
 import type { WorkspaceEventBoardOptions } from "../lib/workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "../lib/workspaceVersions";
+import type { WorkspaceLineageBoardOptions } from "../lib/workspaceLineage";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -331,6 +332,7 @@ import type {
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
+  WorkspaceLineageBoard,
 } from "../lib/types";
 import { queryKeys } from "../lib/queryKeys";
 
@@ -585,6 +587,17 @@ export function useWorkspaceVersions(
   return useQuery({
     queryKey: queryKeys.workspaceVersions.board(options),
     queryFn: () => api.getWorkspaceVersions(options),
+  });
+}
+
+/** Authoritative workspace lineage board from `/workspace/lineage`, optionally project/limit filtered. */
+export function useWorkspaceLineage(
+  options?: WorkspaceLineageBoardOptions,
+): UseQueryResult<WorkspaceLineageBoard> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceLineage.board(options),
+    queryFn: () => api.getWorkspaceLineage(options),
   });
 }
 

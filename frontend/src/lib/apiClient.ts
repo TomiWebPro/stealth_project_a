@@ -155,6 +155,7 @@ import type { WorkspaceCapabilityBoardOptions } from "./workspaceCapabilities";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
+import type { WorkspaceLineageBoardOptions } from "./workspaceLineage";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -328,6 +329,7 @@ import type {
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
+  WorkspaceLineageBoard,
 } from "./types";
 import * as mockApi from "./mock/mockApi";
 
@@ -517,6 +519,17 @@ export interface ApiClient {
   getWorkspaceVersions(
     options?: WorkspaceVersionBoardOptions,
   ): Promise<WorkspaceVersionBoard>;
+  /**
+   * Authoritative workspace lineage board from `/workspace/lineage`: a bounded
+   * newest-first page of per-relationship snapshots whose whole-scope `total` and
+   * zero-filled `by_type` breakdown are never bounded by `limit`. Each row reuses
+   * the canonical single-relationship overview derivation. A malformed project id
+   * or out-of-range limit surfaces a normalized 422 `ApiError` and an unknown
+   * project a 404 on both transports (C619).
+   */
+  getWorkspaceLineage(
+    options?: WorkspaceLineageBoardOptions,
+  ): Promise<WorkspaceLineageBoard>;
   /**
    * Authoritative workspace activity board from `/workspace/activity`: a bounded
    * newest-first page of per-event snapshots whose whole-scope `total` and
@@ -1358,6 +1371,7 @@ export const mockApiClient: ApiClient = {
   getWorkspacePublishBoard: mockApi.fetchWorkspacePublishBoard,
   getWorkspaceEvents: mockApi.fetchWorkspaceEvents,
   getWorkspaceVersions: mockApi.fetchWorkspaceVersions,
+  getWorkspaceLineage: mockApi.fetchWorkspaceLineage,
   getWorkspaceActivity: mockApi.fetchWorkspaceActivity,
   getWorkspaceMessages: mockApi.fetchWorkspaceMessages,
   getWorkspaceRetries: mockApi.fetchWorkspaceRetries,

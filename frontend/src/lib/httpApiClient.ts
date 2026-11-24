@@ -295,6 +295,8 @@ import { workspaceEventBoardQueryParams } from "./workspaceEvents";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import { workspaceVersionBoardQueryParams } from "./workspaceVersions";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
+import { workspaceLineageBoardQueryParams } from "./workspaceLineage";
+import type { WorkspaceLineageBoardOptions } from "./workspaceLineage";
 import { workspaceActivityBoardQueryParams } from "./workspaceActivity";
 import type { WorkspaceActivityBoardOptions } from "./workspaceActivity";
 import { workspaceMessagesBoardQueryParams } from "./workspaceMessages";
@@ -485,6 +487,7 @@ import type {
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
+  WorkspaceLineageBoard,
 } from "./types";
 
 /**
@@ -852,6 +855,16 @@ export function createHttpApiClient(
       return request<WorkspaceVersionBoard>(
         "/workspace/versions",
         workspaceVersionBoardQueryParams(options),
+      );
+    },
+
+    /** Authoritative workspace lineage board from `/workspace/lineage`. */
+    getWorkspaceLineage(
+      options?: WorkspaceLineageBoardOptions,
+    ): Promise<WorkspaceLineageBoard> {
+      return request<WorkspaceLineageBoard>(
+        "/workspace/lineage",
+        workspaceLineageBoardQueryParams(options),
       );
     },
 

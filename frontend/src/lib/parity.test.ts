@@ -151,6 +151,11 @@ import {
 } from "./workspaceVersions";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import {
+  deriveWorkspaceLineageBoard,
+  validateWorkspaceLineageBoardArgs,
+} from "./workspaceLineage";
+import type { WorkspaceLineageBoardOptions } from "./workspaceLineage";
+import {
   deriveWorkspaceActivity,
   validateWorkspaceActivityBoardArgs,
 } from "./workspaceActivity";
@@ -2042,6 +2047,39 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       ASSETS,
       PROJECTS,
       REFERENCE_NOW,
+      options,
+    );
+  }
+
+  // Authoritative workspace lineage board reuses the canonical single-relationship
+  // overview derivation over the same relationship/asset/project stores; reproduce
+  // the router's 422 validation and unknown-project 404 so both transports agree.
+  if (path === "/workspace/lineage") {
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: WorkspaceLineageBoardOptions = {
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceLineageBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveWorkspaceLineageBoard(
+      {
+        relationships: ASSET_RELATIONSHIPS,
+        assets: ASSETS,
+        projects: PROJECTS,
+        now: REFERENCE_NOW,
+      },
       options,
     );
   }
@@ -5476,6 +5514,16 @@ describe("live vs mock transport parity", () => {
       [
         "getWorkspaceVersions scoped and limited",
         (api) => api.getWorkspaceVersions({ projectId: filmId, limit: 1 }),
+      ],
+      ["getWorkspaceLineage", (api) => api.getWorkspaceLineage()],
+      [
+        "getWorkspaceLineage scoped",
+        (api) => api.getWorkspaceLineage({ projectId: filmId }),
+      ],
+      ["getWorkspaceLineage limited", (api) => api.getWorkspaceLineage({ limit: 2 })],
+      [
+        "getWorkspaceLineage scoped and limited",
+        (api) => api.getWorkspaceLineage({ projectId: filmId, limit: 1 }),
       ],
       ["getWorkspaceActivity", (api) => api.getWorkspaceActivity()],
       ["getWorkspaceActivity kind", (api) => api.getWorkspaceActivity({ kind: "job" })],
@@ -9454,6 +9502,26 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockVersionBoard404).toMatchObject({ status: 404, code: "not_found" });
     expect(liveVersionBoard404).toMatchObject({ status: 404, code: "not_found" });
+    // Both reject a malformed lineage-board project id/out-of-range limit with the
+    // same 422 envelope and an unknown project with the same 404.
+    for (const bad of [{ projectId: "not-a-uuid" }, { limit: 0 }, { limit: 101 }, { limit: 1.5 }]) {
+      const [mockLineageBoard422, liveLineageBoard422] = await Promise.all([
+        mockApiClient.getWorkspaceLineage(bad).catch((cause) => cause),
+        live.getWorkspaceLineage(bad).catch((cause) => cause),
+      ]);
+      expect(mockLineageBoard422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveLineageBoard422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    const [mockLineageBoard404, liveLineageBoard404] = await Promise.all([
+      mockApiClient
+        .getWorkspaceLineage({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+      live
+        .getWorkspaceLineage({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+    ]);
+    expect(mockLineageBoard404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveLineageBoard404).toMatchObject({ status: 404, code: "not_found" });
     // Both reject a malformed activity-board kind/project id/out-of-range limit
     // with the same 422 envelope and an unknown project with the same 404.
     for (const bad of [
@@ -10024,6 +10092,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspacePublishBoard).toBe("function");
     expect(typeof typed.getWorkspaceEvents).toBe("function");
     expect(typeof typed.getWorkspaceVersions).toBe("function");
+    expect(typeof typed.getWorkspaceLineage).toBe("function");
     expect(typeof typed.getWorkspaceActivity).toBe("function");
     expect(typeof typed.getWorkspaceMessages).toBe("function");
     expect(typeof typed.getWorkspaceRetries).toBe("function");

@@ -148,6 +148,7 @@ import type { WorkspaceCapabilityBoardOptions } from "./workspaceCapabilities";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
+import type { WorkspaceLineageBoardOptions } from "./workspaceLineage";
 
 /**
  * Centralised TanStack Query keys.
@@ -329,6 +330,15 @@ export const queryKeys = {
     board: (options: WorkspaceVersionBoardOptions = {}) =>
       [
         "workspace-versions",
+        "board",
+        options.projectId ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  workspaceLineage: {
+    board: (options: WorkspaceLineageBoardOptions = {}) =>
+      [
+        "workspace-lineage",
         "board",
         options.projectId ?? "all",
         options.limit ?? "all",

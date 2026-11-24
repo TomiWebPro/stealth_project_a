@@ -485,6 +485,11 @@ import {
 } from "../workspaceVersions";
 import type { WorkspaceVersionBoardOptions } from "../workspaceVersions";
 import {
+  deriveWorkspaceLineageBoard,
+  validateWorkspaceLineageBoardArgs,
+} from "../workspaceLineage";
+import type { WorkspaceLineageBoardOptions } from "../workspaceLineage";
+import {
   deriveWorkspaceActivity,
   validateWorkspaceActivityBoardArgs,
 } from "../workspaceActivity";
@@ -690,6 +695,7 @@ import type {
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
+  WorkspaceLineageBoard,
 } from "../types";
 import {
   ASSETS,
@@ -749,7 +755,7 @@ function delay<T>(value: T): Promise<T> {
  * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationDomainOverview`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
- * `workspaceAssets`, `workspaceVersions`, `workspaceActivity`, `workspaceMessages`,
+ * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
  * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
@@ -1180,6 +1186,41 @@ export async function fetchWorkspaceVersions(
   }
   return delay(
     deriveWorkspaceVersions(ASSET_VERSIONS, ASSETS, PROJECTS, REFERENCE_NOW, options),
+  );
+}
+
+/**
+ * Authoritative workspace lineage board derived from the same relationship, asset
+ * and project stores as the live `/workspace/lineage` endpoint. Each row reuses
+ * the canonical single-relationship overview derivation so it cannot drift from
+ * `/lineage/{relationship_id}/overview`; the whole-scope total and zero-filled
+ * `by_type` buckets agree with `/lineage/feed` and `/lineage/stats`. Router-style
+ * 422 validation for a malformed project id or out-of-range limit, a normalized
+ * 404 for an unknown project and the injectable `"workspaceLineage"` failure
+ * domain keep error and empty states at parity with live mode.
+ */
+export async function fetchWorkspaceLineage(
+  options?: WorkspaceLineageBoardOptions,
+): Promise<WorkspaceLineageBoard> {
+  failIfEnabled("workspaceLineage");
+  validateWorkspaceLineageBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveWorkspaceLineageBoard(
+      {
+        relationships: ASSET_RELATIONSHIPS,
+        assets: ASSETS,
+        projects: PROJECTS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
   );
 }
 

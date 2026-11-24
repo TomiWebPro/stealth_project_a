@@ -394,6 +394,8 @@ export type {
   WorkspaceEventRow,
   WorkspaceVersionBoard,
   WorkspaceVersionRow,
+  WorkspaceLineageBoard,
+  WorkspaceLineageRow,
   WorkspaceAssetBoard,
   WorkspaceAssetRow,
   WorkspaceCommentBoard,
