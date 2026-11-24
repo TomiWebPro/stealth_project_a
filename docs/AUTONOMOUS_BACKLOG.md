@@ -11969,3 +11969,30 @@ this file is the execution checklist.
   dynamically chosen free port) with YAML parse + actionlint v1.7.12
   (`-shellcheck=`); frontend lint clean/4788 tests/build green and backend
   pytest (2813) green. Committed only CI-owned paths.
+
+- [x] C617b (screens) Render the authoritative recoverable job-event stream
+  (C117 backend / C617 mocks follow-up) via `useJobEventFrame`: a reusable
+  `JobEventStreamPanel` on Jobs (workspace-wide) and project detail
+  (project-scoped) with a job picker and resume cursor driving the query,
+  refresh/resume/back/reset cursor controls, a zero-filled canonical event-type
+  breakdown and ascending sequence rows carrying type/status badges, progress,
+  asset and message details with relative recency — with loading/error/missing/
+  empty/populated states, every display value derived in 16 tested
+  `jobEventStreamHelpers` cases reusing the canonical event feed/stats helpers so
+  the view cannot drift from the other event panels. Rows stay read-only (no
+  job-detail route); no new route was added. My owned column had no unchecked
+  rows (only the repo-wide C6 docs pass remains, owned by other agents), so C617b
+  was added under the Never-empty well. Lint clean, 4804 tests, build green.
+  ✅ 2026-11-24 — `561cc76`
+
+- 2026-11-24 — `561cc76` — C617b (screens): rendered the authoritative
+  recoverable job-event stream (`GET /api/v1/jobs/{id}/events?since=`, C117
+  backend / C617 mocks follow-up) via `useJobEventFrame` in a reusable
+  `JobEventStreamPanel`, wired workspace-wide on Jobs and project-scoped on
+  project detail. The job picker and resume cursor drive the hook; refresh/
+  resume/back/reset controls navigate the cursor, and the panel shows a
+  zero-filled event-type breakdown plus ascending sequence rows with canonical
+  type/status badges, progress, asset/message details and recency across all
+  five UI states. Display values live in 16 tested `jobEventStreamHelpers`
+  cases reusing the canonical event feed/stats view models. Lint clean/4804
+  tests/build green; committed only screens-owned paths.
