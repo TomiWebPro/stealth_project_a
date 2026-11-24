@@ -11533,3 +11533,35 @@ this file is the execution checklist.
   ✅ 2026-11-24 — `1be5221`
 
 - 2026-11-24 — `1be5221` — C604 (screens): rendered the authoritative workspace comment board (`GET /workspace/comments?reference=&project_id=&limit=`, C599 backend / C601 mocks / C602 CI follow-up) via `useWorkspaceCommentBoard` in a reusable `WorkspaceCommentBoardPanel`, wired workspace-wide on Home and project-scoped on project detail. Reference and page-size chips drive the query; the panel shows a zero-filled whole-scope reference breakdown and newest-first rows with canonical single-comment overview counts, body previews and project/asset deep links across all five UI states. Display values live in 15 tested `workspaceCommentBoardHelpers` cases reusing the canonical comment feed/stats/overview helpers. Resolves the C602 screens follow-up; no new route was added. Lint clean, 4669 tests, build green.
+
+- [x] C605 (mocks) Wire the authoritative workspace upload board API (C603
+  follow-up: `GET /workspace/uploads?status=&project_id=&limit=`) end to end:
+  expose `getWorkspaceUploadBoard` / `useWorkspaceUploadBoard` atomically across
+  mockApi (seed-derived newest-first `(created_at, upload_id)` page whose rows
+  reuse the canonical single-upload overview derivation so they cannot drift from
+  `/uploads/{id}/overview`; whole-scope `total` + zero-filled canonical status
+  buckets never bounded by `limit`; router-style 422 for an invalid status /
+  malformed project id / out-of-range limit, unknown-project 404 and injectable
+  `workspaceUploads` failure), the stable `ApiClient` facade, live
+  `httpApiClient`, `queryKeys` and `useQueries`, with a shared
+  `lib/workspaceUploads` derivation/validation helper and populated/empty/error
+  tests; parity guard extended to both transports. Resolves the C603 mocks-
+  transport follow-up. My owned column had no unchecked rows (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C605 was added under the
+  Never-empty well. Lint clean, 4689 tests, build green.
+  ✅ 2026-11-24 — `77ee62d`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `77ee62d` — C605 (mocks): wired the authoritative workspace upload
+  board (`GET /workspace/uploads?status=&project_id=&limit=`, C603 backend
+  follow-up) end to end — `getWorkspaceUploadBoard` on the stable `ApiClient`
+  facade, `useWorkspaceUploadBoard` hook, live `httpApiClient` request,
+  `queryKeys.workspaceUploads.board` and a mock fetch with a seed-derived
+  newest-first `(created_at, upload_id)` page built from the canonical
+  single-upload overview derivation. The shared `lib/workspaceUploads` helper
+  mirrors the backend repository's canonical status buckets, whole-scope total,
+  deterministic ordering and 422/404 envelopes; 20 derivation/validation tests
+  and the extended parity guard cover both transports, and the
+  `workspaceUploads` injectable failure is covered for wildcard and targeted
+  recovery. Resolves the C603 mocks-transport follow-up; screens rendering + CI
+  live-smoke probe remain follow-ups. Lint clean, 4689 tests, build green.
