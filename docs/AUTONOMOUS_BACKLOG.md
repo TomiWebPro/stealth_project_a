@@ -13540,3 +13540,39 @@ this file is the execution checklist.
   Rows stay read-only (the existing chain overview panel owns inspection); no new route was
   added. Lint clean, 5228 tests, build green; committed only screens-owned paths (code
   commit `9af5368`).
+
+- [x] C673 (mocks) Wire the authoritative workspace membership board API (C671
+  follow-up) end to end: expose `getWorkspaceMemberships` / `useWorkspaceMemberships`
+  atomically across mockApi (seed-derived newest-first `(joined_at, org_id, user_id)`
+  membership page where every row reuses the canonical single-membership overview
+  counts, the whole-scope `total` and zero-filled `by_role`/`by_organization`
+  breakdowns agree with `/memberships/feed` and `/memberships/stats`, an optional
+  `org_id`/`role` narrows rows, total and breakdowns together, orphan memberships
+  keep feed identity with zero activity counts, router-style 422 for a malformed
+  org id / invalid role / out-of-range limit, unknown org yields a zero-filled
+  board + injectable `workspaceMemberships` failure), the stable `ApiClient` facade,
+  live `httpApiClient` (`GET /workspace/memberships?org_id=&role=&limit=`), `queryKeys`
+  and `useQueries`, with a shared `lib/workspaceMemberships` derivation/validation
+  helper and populated/scoped/limited/empty/error tests; parity guard extended to
+  both transports. Resolves the C671 mocks-transport follow-up. My owned column had
+  no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C673 was added under the Never-empty well. Lint clean, 5248 tests,
+  build green. ✅ 2026-11-24 — `02abb38`
+  Screens board rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `02abb38` — C673 (mocks): wired the authoritative workspace
+  membership board (`GET /api/v1/workspace/memberships`, C671 backend follow-up) end
+  to end. New `lib/workspaceMemberships` derivation reuses the canonical
+  membership-feed, single-membership-overview and membership-stats helpers so board
+  rows agree with `/orgs/{org_id}/members/{user_id}/overview` and the whole-scope
+  total plus zero-filled `by_role`/`by_organization` breakdowns agree with
+  `/memberships/feed` and `/memberships/stats` (optional `org_id`/`role` narrows rows,
+  total and breakdowns together; orphan memberships keep feed identity with zero
+  counts). Added `getWorkspaceMemberships` to the ApiClient, mock facade, live
+  httpApiClient and queryKeys plus a `useWorkspaceMemberships` hook, registered the
+  `workspaceMemberships` failure domain and extended the mock-failure, live-vs-mock
+  parity, query-key, live HTTP and surface-guard suites (dedicated
+  derivation/validation/query-param tests included). Verified `npm run lint`,
+  `npm test` (5248 passed) and `npm run build` all green from `frontend/`. Committed
+  only mocks-owned paths (code commit `02abb38`). Screens board rendering and the CI
+  live-smoke probe remain follow-ups.
