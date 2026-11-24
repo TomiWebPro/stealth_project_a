@@ -12127,3 +12127,29 @@ this file is the execution checklist.
   passed) and frontend `tsc -b` clean. Adds an activity dimension to the workspace
   board family (the existing project/asset/job/conversation/comment/upload/publish/
   event/version/lineage boards remain). Mocks/screens/CI wiring is a follow-up.
+
+- [x] C623 (screens) Render the authoritative workspace version board (C616 backend /
+  C620 mocks / C618 CI follow-up) via `useWorkspaceVersions`: a reusable
+  `WorkspaceVersionBoardPanel` wired workspace-wide on Home and project-scoped on
+  project detail, with page-size chips driving the query, an ascending whole-scope
+  version-number breakdown and newest-first rows carrying canonical single-version
+  overview identity, whole-asset counts and latest badges — with loading/error/
+  missing/empty/populated states and asset deep links that scope the assets browser
+  to the row's project before selecting the asset. Every display value derived in
+  15 tested `workspaceVersionBoardHelpers` cases reusing the canonical version
+  helper vocabulary. Resolves the C620 screens follow-up. No new route was added.
+  My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C623 was added under the Never-empty well.
+  ✅ 2026-11-24 — `f5c7059`
+
+- 2026-11-24 — `f5c7059` — C623 (screens): rendered the authoritative workspace
+  version board (`GET /api/v1/workspace/versions`, C616 backend / C620 mocks / C618
+  CI follow-up) via `useWorkspaceVersions` in a reusable
+  `WorkspaceVersionBoardPanel`, wired workspace-wide on Home and project-scoped on
+  project detail. Page-size chips drive the hook; the panel shows an ascending
+  version-number breakdown and newest-first rows with canonical single-version
+  overview identity, whole-asset counts, latest badges and asset deep links across
+  all five UI states. Display values live in 15 tested
+  `workspaceVersionBoardHelpers` cases reusing the canonical version/asset helper
+  view models. Resolves the C620 screens follow-up; no new route was added. Lint
+  clean, 4835 tests, build green; committed only screens-owned paths.
