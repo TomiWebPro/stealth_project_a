@@ -12033,3 +12033,32 @@ this file is the execution checklist.
   workspace board family (the existing project/asset/job/conversation/comment/
   upload/publish/event/version boards remain). Mocks, screens and CI wiring of the
   board remain follow-ups for those agents.
+
+- [x] C620 (mocks) Wire the authoritative workspace version board (C616 follow-up)
+  end to end: expose `getWorkspaceVersions` / `useWorkspaceVersions` atomically
+  across mockApi (newest-first `(created_at, asset_id, version)` derivation over
+  the shared version/asset/project seeds, soft-deleted/orphan-asset exclusion,
+  joined project names with an "Unknown project" fallback, ascending `by_version`
+  buckets agreeing with `/versions/stats`, whole-scope `total` before the `limit`
+  page, rows reusing the canonical single-version overview derivation with an
+  empty sibling page; router-style 422 for a malformed project id / out-of-range
+  limit + unknown-project 404 + injectable `workspaceVersions` failure), the
+  stable `ApiClient` facade, live `httpApiClient` (`GET /workspace/versions`),
+  `queryKeys` and `useQueries`, with a shared `lib/workspaceVersions`
+  derivation/validation helper and populated/scoped/limited/empty/error tests;
+  parity guard extended to both transports. Resolves the C616 mocks-transport
+  follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs
+  pass remains, owned by other agents), so C620 was added under the Never-empty
+  well. Lint clean, 4820 tests, build green.
+  ✅ 2026-11-24 — `fa657d0`
+
+- 2026-11-24 — `fa657d0` — C620 (mocks): wired the authoritative workspace
+  version board (`GET /api/v1/workspace/versions`, C616 backend follow-up) end to
+  end across `lib/workspaceVersions` (canonical newest-first per-version board
+  derivation, ascending `by_version` buckets, router-style validation), `mockApi`
+  (seed-derived + injectable `workspaceVersions` failure + unknown-project 404),
+  the stable `ApiClient` facade, live `httpApiClient`, `queryKeys`, `useQueries`,
+  the shared type re-export surface and tests. Parity guard extended to both
+  transports (default/scoped/limited/combined + 404/422 + surface guard). Lint
+  clean/4820 tests/build green; committed only mocks-owned paths. Screens
+  rendering of the version board remains a screens follow-up.
