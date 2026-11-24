@@ -11604,3 +11604,32 @@ this file is the execution checklist.
   follow-up. Exact embedded smoke script verified against a real ASGI server
   (1830 checks OK, 16 new workspace/uploads checks, dynamic free port) with YAML
   parse + actionlint clean; both suites green.
+
+- [x] C607 (screens) Render the authoritative workspace upload board (C603 backend
+  / C605 mocks / C606 CI follow-up) via `useWorkspaceUploadBoard`: a reusable
+  `WorkspaceUploadBoardPanel` on Home (workspace-wide) and project detail
+  (project-scoped) with status/page-size filter chips driving the query, a
+  zero-filled whole-scope lifecycle breakdown and newest-first rows carrying
+  canonical single-upload overview identity, joined project name, byte accounting,
+  determinate progress and whole-project counts, with project-detail deep links,
+  plus loading/error/missing/empty/populated states — every display value derived
+  in tested `workspaceUploadBoardHelpers` reusing the canonical upload stats/
+  feed/overview view models so the board cannot drift from `/uploads/stats` or
+  `/uploads/{id}/overview`. Resolves the C606 screens follow-up. Rows stay
+  read-only (no upload-detail route); no new route was added. My owned column had
+  no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C607 was added under the Never-empty well. Lint clean, 4704 tests,
+  build green.
+  ✅ 2026-11-24 — `25c142c`
+
+- 2026-11-24 — `25c142c` — C607 (screens): rendered the authoritative workspace
+  upload board (`GET /workspace/uploads?status=&project_id=&limit=`, C603 backend /
+  C605 mocks / C606 CI follow-up) via `useWorkspaceUploadBoard` in a reusable
+  `WorkspaceUploadBoardPanel`, wired workspace-wide on Home and project-scoped on
+  project detail. Status and page-size chips drive the query; the panel shows a
+  zero-filled whole-scope status breakdown and newest-first rows with canonical
+  single-upload overview byte accounting, determinate progress and whole-project
+  counts with project deep links across all five UI states. Display values live in
+  tested `workspaceUploadBoardHelpers` reusing the canonical upload stats/feed/
+  overview helpers, 15 new tests green. Resolves the C606 screens follow-up; no
+  new route was added. Lint clean, 4704 tests, build green.
