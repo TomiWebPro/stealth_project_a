@@ -190,6 +190,7 @@ import {
   fetchWorkspaceCommentBoard,
   fetchWorkspaceUploadBoard,
   fetchWorkspacePublishBoard,
+  fetchWorkspaceEvents,
   fetchWorkspaceJobBoard,
   fetchWorkflowTemplates,
   setMockFailure,
@@ -334,6 +335,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchWorkspaceCommentBoard()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchWorkspaceUploadBoard()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchWorkspacePublishBoard()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchWorkspaceEvents()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCapabilities()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchExtensions()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchEventFeed()).rejects.toBeInstanceOf(ApiError);
@@ -1951,6 +1953,7 @@ describe("mock error-state fakes", () => {
         ["workspaceComments", () => fetchWorkspaceCommentBoard()],
         ["workspaceUploads", () => fetchWorkspaceUploadBoard()],
         ["workspacePublishes", () => fetchWorkspacePublishBoard()],
+        ["workspaceEvents", () => fetchWorkspaceEvents()],
         ["tagDomainOverview", () => fetchTagDomainOverview()],
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],

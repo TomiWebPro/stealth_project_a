@@ -144,6 +144,7 @@ import type { WorkspaceConversationBoardOptions } from "./workspaceConversations
 import type { WorkspaceCommentBoardOptions } from "./workspaceComments";
 import type { WorkspaceUploadBoardOptions } from "./workspaceUploads";
 import type { WorkspacePublishBoardOptions } from "./workspacePublishes";
+import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -308,6 +309,7 @@ import type {
   WorkspaceProjectBoard,
   WorkspaceUploadBoard,
   WorkspacePublishBoard,
+  WorkspaceEventBoard,
 } from "./types";
 import * as mockApi from "./mock/mockApi";
 
@@ -479,6 +481,14 @@ export interface ApiClient {
   getWorkspacePublishBoard(
     options?: WorkspacePublishBoardOptions,
   ): Promise<WorkspacePublishBoard>;
+  /**
+   * Authoritative workspace event board from `/workspace/events`: a bounded
+   * newest-first page of per-event snapshots whose whole-scope `total` and
+   * zero-filled type breakdown are never bounded by `limit`. An invalid
+   * type/limit or malformed project id surfaces a normalized 422 `ApiError`
+   * and an unknown project a 404 on both transports.
+   */
+  getWorkspaceEvents(options?: WorkspaceEventBoardOptions): Promise<WorkspaceEventBoard>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1240,6 +1250,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceCommentBoard: mockApi.fetchWorkspaceCommentBoard,
   getWorkspaceUploadBoard: mockApi.fetchWorkspaceUploadBoard,
   getWorkspacePublishBoard: mockApi.fetchWorkspacePublishBoard,
+  getWorkspaceEvents: mockApi.fetchWorkspaceEvents,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

@@ -475,6 +475,8 @@ import {
   validateWorkspacePublishBoardArgs,
 } from "../workspacePublishes";
 import type { WorkspacePublishBoardOptions } from "../workspacePublishes";
+import { deriveWorkspaceEvents, validateWorkspaceEventBoardArgs } from "../workspaceEvents";
+import type { WorkspaceEventBoardOptions } from "../workspaceEvents";
 import type {
   Asset,
   AssetCalendar,
@@ -634,6 +636,7 @@ import type {
   WorkspaceProjectBoard,
   WorkspaceUploadBoard,
   WorkspacePublishBoard,
+  WorkspaceEventBoard,
 } from "../types";
 import {
   ASSETS,
@@ -1072,6 +1075,31 @@ export async function fetchWorkspacePublishBoard(
     });
   }
   return delay(deriveWorkspacePublishBoard(ASSETS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative workspace event board derived from the same event, job and project
+ * stores as the live `/workspace/events` endpoint. Each row reuses the canonical
+ * single-event overview derivation so it cannot drift from
+ * `/jobs/{id}/events/{seq}/overview`; the whole-scope total and zero-filled type
+ * buckets agree with `/events/feed` and `/events/stats`. Router-style 422
+ * validation for an invalid type, malformed project id or out-of-range limit, a
+ * normalized 404 for an unknown project and the injectable `"workspaceEvents"`
+ * failure domain keep error and empty states at parity with live mode.
+ */
+export async function fetchWorkspaceEvents(
+  options?: WorkspaceEventBoardOptions,
+): Promise<WorkspaceEventBoard> {
+  failIfEnabled("workspaceEvents");
+  validateWorkspaceEventBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(deriveWorkspaceEvents(JOB_EVENTS, JOBS, PROJECTS, REFERENCE_NOW, options));
 }
 
 /**
