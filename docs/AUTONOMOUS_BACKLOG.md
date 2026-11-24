@@ -11328,3 +11328,37 @@ this file is the execution checklist.
   guard (populated/filtered/paged/404/422 + query-surface check) and the injectable
   failure test. All three checks green: lint clean, 4623 tests, build OK. Resolves
   the C597 mocks-transport follow-up; screens/CI wiring remains for those agents.
+
+- [x] C599 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace conversation board endpoint from C597/C598
+  (`GET /api/v1/workspace/conversations?role=&project_id=&limit=`): reuse the
+  conversation seeded for the conversations/feed probe (user seed + assistant
+  reply) so the derived page has a real row, then probe the full snapshot shape
+  (`conversations`/`total`/`by_role`/`generated_at`), row shapes with identity +
+  message-count + last-message role/excerpt + canonical overview count buckets,
+  the zero-filled canonical `by_role` breakdown and whole-scope total (assistant
+  bucket non-empty), cross-endpoint agreement with `/conversations/{id}/overview`
+  (so each row cannot drift from the single-conversation view), newest-first
+  `(updated_at, conversation_id)` ordering, the `role`/`project_id` filters, the
+  `limit` page bound (counters unchanged), the request-id header and the shared
+  404 `project_not_found` / 422 `validation_error` envelopes, keeping CI aligned
+  with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo
+  grows. No unchecked CI row remained, so C599 was added under the Never-empty
+  well; resolves the C598 CI live-smoke follow-up. Verified the exact embedded
+  smoke script against a real ASGI server (all checks OK, dynamically chosen free
+  port) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint
+  clean/4623 tests/build green and backend pytest (2747) green.
+  ✅ 2026-11-24 — `dc44632`
+  Screens workspace-conversation-board rendering remains a screens follow-up.
+
+- 2026-11-24 — `dc44632` — C599 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace conversation board
+  (`GET /workspace/conversations?role=&project_id=&limit=`, C597 backend / C598
+  mocks follow-up) — full snapshot + zero-filled `by_role`/whole-scope total
+  shapes, row shape with identity/last-message preview + canonical overview
+  count buckets, cross-endpoint agreement with `/conversations/{id}/overview`,
+  newest-first ordering, role/project filters, limit page bound, request-id
+  header and the shared 404/422 envelopes. Resolves the C598 CI live-smoke
+  follow-up; screens rendering remains a screens follow-up. Exact embedded smoke
+  script verified against a real ASGI server (all checks OK, dynamic free port)
+  with YAML parse + actionlint clean; both suites green.
