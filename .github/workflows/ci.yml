@@ -19472,6 +19472,168 @@ jobs:
                 and bool(wuubadbody.get("error", {}).get("request_id")),
                 wuu_bad_org.text)
 
+          # Authoritative workspace capability board (C653 backend / C654 mocks
+          # follow-up) is the newest /api/v1 URL the live client calls for the
+          # Providers management table: GET
+          # /workspace/capabilities?location=&status=&limit= pages over the
+          # canonical /capabilities/feed, composes each row from the canonical
+          # /capabilities/{operation_id}/overview derivation and reuses the
+          # /capabilities/stats wire shapes for its zero-filled breakdowns (no
+          # second index), so the board cannot drift from those endpoints. Only
+          # `capabilities` is bounded by `limit`; rows, `total` and the breakdowns
+          # stay whole-scope, with the optional filters narrowing only the
+          # breakdowns. Probe the snapshot/row/count/breakdown shapes, agreement
+          # with stats/feed/overview, the ascending operation_id order, the
+          # request-id header, the page-only limit bound, both filters and the
+          # shared 422 envelopes, keeping CI aligned with the exact /api/v1 URLs
+          # the VITE_API_MODE=live client calls as the repo grows.
+          wcab_statuses = ("available", "unavailable", "degraded")
+          wcab_locations = ("local", "studio", "cloud")
+          wcab_res = httpx.get(
+              f"{base}/workspace/capabilities", params={"limit": 100}, timeout=5)
+          wcab_body = wcab_res.json() if wcab_res.status_code == 200 else {}
+          check("workspace/capabilities 200 snapshot shape",
+                wcab_res.status_code == 200
+                and set(wcab_body) == {"capabilities", "total", "by_status",
+                                       "by_location", "generated_at"}
+                and isinstance(wcab_body.get("capabilities"), list)
+                and isinstance(wcab_body.get("total"), int)
+                and wcab_body.get("total", -1) >= 0
+                and isinstance(wcab_body.get("by_status"), list)
+                and isinstance(wcab_body.get("by_location"), list)
+                and isinstance(wcab_body.get("generated_at"), str),
+                wcab_res.text)
+          wcab_rows = wcab_body.get("capabilities", [])
+          wcab_count_keys = {"total_providers", "available", "degraded",
+                             "unavailable", "locations", "schema_versions"}
+          check("workspace/capabilities row shape",
+                wcab_res.status_code == 200 and len(wcab_rows) >= 1
+                and all(set(r) == {"operation_id", "in_catalog", "catalog_title",
+                                   "catalog_version", "provider_ids", "counts"}
+                        and isinstance(r.get("operation_id"), str)
+                        and bool(r.get("operation_id"))
+                        and isinstance(r.get("in_catalog"), bool)
+                        and (r.get("catalog_title") is None
+                             or isinstance(r.get("catalog_title"), str))
+                        and (r.get("catalog_version") is None
+                             or isinstance(r.get("catalog_version"), str))
+                        and isinstance(r.get("provider_ids"), list)
+                        and r["provider_ids"] == sorted(set(r["provider_ids"]))
+                        and isinstance(r.get("counts"), dict)
+                        and set(r["counts"]) == wcab_count_keys
+                        and all(isinstance(r["counts"].get(k), int)
+                                and r["counts"][k] >= 0 for k in wcab_count_keys)
+                        and r["counts"]["total_providers"]
+                            == r["counts"]["available"] + r["counts"]["degraded"]
+                                + r["counts"]["unavailable"]
+                        for r in wcab_rows),
+                wcab_res.text)
+          check("workspace/capabilities zero-filled breakdown shapes",
+                wcab_res.status_code == 200
+                and [b.get("status") for b in wcab_body.get("by_status", [])]
+                    == list(wcab_statuses)
+                and [b.get("location") for b in wcab_body.get("by_location", [])]
+                    == list(wcab_locations)
+                and all(set(b) == {"status", "count"}
+                        and isinstance(b.get("count"), int) and b["count"] >= 0
+                        for b in wcab_body["by_status"])
+                and all(set(b) == {"location", "count"}
+                        and isinstance(b.get("count"), int) and b["count"] >= 0
+                        for b in wcab_body["by_location"]),
+                wcab_res.text)
+          # The board's rows, whole-scope total and unfiltered breakdowns reuse the
+          # canonical feed/stats derivations, so the three cannot drift.
+          check("workspace/capabilities total agrees with /capabilities/feed",
+                wcab_res.status_code == 200
+                and wcab_body.get("total") == cfbody.get("total"),
+                wcab_res.text + " | " + cap_feed.text)
+          check("workspace/capabilities breakdowns agree with /capabilities/stats",
+                wcab_res.status_code == 200
+                and wcab_body.get("by_status") == capbody.get("by_status")
+                and wcab_body.get("by_location") == capbody.get("by_location"),
+                wcab_res.text + " | " + cap_stats.text)
+          wcab_order = [r["operation_id"] for r in wcab_rows]
+          check("workspace/capabilities ascending operation_id order",
+                wcab_res.status_code == 200 and len(wcab_order) >= 1
+                and wcab_order == sorted(wcab_order),
+                wcab_res.text)
+          wcab_row = next((r for r in wcab_rows
+                           if r.get("operation_id") == "text-to-image"), None)
+          if wcab_row:
+              check("workspace/capabilities row agrees with single-capability overview",
+                    all(wcab_row.get(k) == cabovbody.get(k) for k in (
+                        "operation_id", "in_catalog", "catalog_title",
+                        "catalog_version", "counts"))
+                    and (wcab_row.get("provider_ids") or []) == sorted(set(
+                        p["provider_id"] for p in cabovbody.get("providers", []))),
+                    wcab_res.text + " | " + cabov.text)
+          else:
+              check("workspace/capabilities row agreement setup", False,
+                    "no text-to-image row in the board page")
+          check("workspace/capabilities request-id header",
+                "x-request-id" in {k.lower() for k in wcab_res.headers},
+                str(dict(wcab_res.headers)))
+          wcab_limited = httpx.get(
+              f"{base}/workspace/capabilities", params={"limit": 1}, timeout=5)
+          wcablbody = wcab_limited.json() if wcab_limited.status_code == 200 else {}
+          check("workspace/capabilities limit bounds page only",
+                wcab_limited.status_code == 200
+                and len(wcablbody.get("capabilities", [])) == 1
+                and wcablbody.get("total") == wcab_body.get("total")
+                and wcablbody.get("by_status") == wcab_body.get("by_status")
+                and wcablbody.get("by_location") == wcab_body.get("by_location"),
+                wcab_limited.text)
+          # The optional filters narrow only the breakdowns (the org_id precedent
+          # on the user board); rows and total stay canonical.
+          wcab_local = httpx.get(
+              f"{base}/workspace/capabilities",
+              params={"location": "local", "limit": 100}, timeout=5)
+          wcablbody2 = wcab_local.json() if wcab_local.status_code == 200 else {}
+          wcbl_stat = {b.get("status"): b.get("count")
+                       for b in wcablbody2.get("by_status", [])}
+          wcbl_loc = {b.get("location"): b.get("count")
+                      for b in wcablbody2.get("by_location", [])}
+          check("workspace/capabilities location filter narrows only breakdowns",
+                wcab_local.status_code == 200
+                and wcablbody2.get("capabilities") == wcab_rows
+                and wcablbody2.get("total") == wcab_body.get("total")
+                and set(wcbl_stat) == set(wcab_statuses)
+                and set(wcbl_loc) == set(wcab_locations)
+                and wcbl_loc.get("local", 0) >= 1
+                and all(v == 0 for k, v in wcbl_loc.items() if k != "local")
+                and sum(wcbl_stat.values()) == sum(wcbl_loc.values()),
+                wcab_local.text)
+          wcab_degraded = httpx.get(
+              f"{base}/workspace/capabilities",
+              params={"status": "degraded", "limit": 100}, timeout=5)
+          wcabdegbody = wcab_degraded.json() if wcab_degraded.status_code == 200 else {}
+          wcbd_stat = {b.get("status"): b.get("count")
+                       for b in wcabdegbody.get("by_status", [])}
+          wcbd_loc = {b.get("location"): b.get("count")
+                      for b in wcabdegbody.get("by_location", [])}
+          check("workspace/capabilities status filter narrows only breakdowns",
+                wcab_degraded.status_code == 200
+                and wcabdegbody.get("capabilities") == wcab_rows
+                and wcabdegbody.get("total") == wcab_body.get("total")
+                and set(wcbd_stat) == set(wcab_statuses)
+                and set(wcbd_loc) == set(wcab_locations)
+                and all(v == 0 for k, v in wcbd_stat.items() if k != "degraded")
+                and sum(wcbd_stat.values()) == sum(wcbd_loc.values()),
+                wcab_degraded.text)
+          for wcab_bad_filter, wcab_bad_value in (("location", "mars"),
+                                                  ("status", "mystery"),
+                                                  ("limit", 0), ("limit", 101)):
+              wcab_bad = httpx.get(
+                  f"{base}/workspace/capabilities",
+                  params={wcab_bad_filter: wcab_bad_value}, timeout=5)
+              wcabbadbody = wcab_bad.json() if wcab_bad.status_code == 422 else {}
+              check(f"workspace/capabilities 422 invalid "
+                    f"{wcab_bad_filter}={wcab_bad_value} envelope",
+                    wcab_bad.status_code == 422
+                    and wcabbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wcabbadbody.get("error", {}).get("request_id")),
+                    wcab_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
