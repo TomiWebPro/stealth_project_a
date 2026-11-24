@@ -12403,3 +12403,36 @@ this file is the execution checklist.
   other workspace boards, 16 new tests green on memory+sqlite (2877 passed,
   contract parity + route-surface guard clean). Committed only backend- and
   types-owned paths; mocks/screens/CI wiring remains a follow-up.
+
+- [x] C632 (mocks) Wire the authoritative workspace retry board (C631 follow-up)
+  end to end: expose `getWorkspaceRetries` / `useWorkspaceRetries` atomically
+  across mockApi (newest-first `(retried_at, job_id)` board derived over the same
+  retry-ledger/job/project seeds as `/retries/feed`, each row reusing the canonical
+  single-retry overview derivation so it cannot drift from
+  `/retries/{job_id}/overview`; whole-scope `total` and zero-filled canonical
+  `by_status` buckets never bounded by `limit`, orphan-ledger exclusion, stable
+  "Unknown project" fallback, status/project/limit scopes, router-style 422 for an
+  invalid status / malformed project id / out-of-range limit, unknown-project 404
+  + injectable `workspaceRetries` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /workspace/retries?status=&project_id=&limit=`), `queryKeys`
+  and `useQueries`, with a shared `lib/workspaceRetries` derivation/validation
+  helper and populated/scoped/filtered/limited/empty/404/422/error tests; parity
+  guard extended to both transports (shape/status/scoped/limited/combined +
+  404/422 + surface guard), plus dedicated derivation, failure-domain coverage
+  and the 18 new tests. My owned column had no unchecked rows (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C632 was added under the
+  Never-empty well. Lint clean, 4928 tests, build green.
+  ✅ 2026-11-24 — `b32be48`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `b32be48` — C632 (mocks): wired the authoritative workspace retry
+  board (`GET /api/v1/workspace/retries`, C631 backend follow-up) end to end across
+  `lib/workspaceRetries` (canonical newest-first per-job board derivation with
+  zero-filled `by_status` buckets, router-style validation and query params),
+  `mockApi` (seed-derived + injectable `workspaceRetries` failure + unknown-project
+  404), the stable `ApiClient` facade, live `httpApiClient`, `queryKeys`, `useQueries`,
+  the shared lib type re-export surface and tests. Parity guard extended to both
+  transports (default/status/scoped/limited/combined + 404/422 + surface guard);
+  the injectable failure domain is covered. Lint clean/4928 tests/build green;
+  committed only mocks-owned paths. Screens rendering + CI live-smoke probe remain
+  follow-ups.
