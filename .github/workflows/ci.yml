@@ -19130,6 +19130,200 @@ jobs:
                 and bool(wsebstbody.get("error", {}).get("request_id")),
                 wse_bad_status.text)
 
+          # Authoritative workspace provider board (C643 backend / C645 mocks
+          # follow-up) is the newest /api/v1 URL the live client calls for a
+          # Providers management table: GET /workspace/providers?location=&status=&limit=
+          # pages over the same authoritative provider derivation /providers/feed
+          # and /providers/stats read, composing each row from the canonical
+          # /providers/{provider_id}/overview derivation so the board cannot drift
+          # from the single-provider view (no second index). The in-memory store is
+          # seeded with providers, so no setup is needed. Probe the snapshot shape,
+          # row shape (identity + advertised operation ids + coverage counts), the
+          # zero-filled by_status/by_location breakdowns + whole-scope total (agreeing
+          # with /providers/stats and /providers/feed), cross-endpoint agreement with
+          # the canonical single-provider overview, the deterministic ascending
+          # (name, provider_id) order, the location/status/limit filters, the
+          # request-id header and the shared 422 envelopes, keeping CI aligned with
+          # the exact /api/v1 URLs the VITE_API_MODE=live client calls as the repo grows.
+          wpb_locations = ("local", "studio", "cloud")
+          wpb_statuses = ("available", "unavailable", "degraded")
+          wpb_res = httpx.get(f"{base}/workspace/providers", timeout=5)
+          wpb_body = wpb_res.json() if wpb_res.status_code == 200 else {}
+          check("workspace/providers 200 snapshot shape",
+                wpb_res.status_code == 200
+                and set(wpb_body) == {"providers", "total", "by_status", "by_location",
+                                      "generated_at"}
+                and isinstance(wpb_body.get("providers"), list)
+                and isinstance(wpb_body.get("total"), int)
+                and isinstance(wpb_body.get("by_status"), list)
+                and isinstance(wpb_body.get("by_location"), list)
+                and isinstance(wpb_body.get("generated_at"), str),
+                wpb_res.text)
+          wpb_rows = wpb_body.get("providers", [])
+          wpb_row_keys = {"provider_id", "name", "location", "status",
+                          "operation_ids", "counts"}
+          check("workspace/providers row shape",
+                wpb_res.status_code == 200 and len(wpb_rows) >= 1
+                and all(set(r) == wpb_row_keys
+                        and isinstance(r.get("provider_id"), str) and bool(r.get("provider_id"))
+                        and isinstance(r.get("name"), str) and bool(r.get("name"))
+                        and r.get("location") in wpb_locations
+                        and r.get("status") in wpb_statuses
+                        and isinstance(r.get("operation_ids"), list)
+                        and all(isinstance(o, str) and o for o in r.get("operation_ids", []))
+                        and isinstance(r.get("counts"), dict)
+                        for r in wpb_rows),
+                wpb_res.text)
+          wpb_count_keys = {"capabilities", "advertised_operations",
+                            "catalog_operations", "schema_versions"}
+          check("workspace/providers row coverage counts",
+                wpb_res.status_code == 200
+                and all(set(r["counts"]) == wpb_count_keys
+                        and all(isinstance(r["counts"].get(k), int) and r["counts"][k] >= 0
+                                for k in wpb_count_keys)
+                        for r in wpb_rows),
+                wpb_res.text)
+          wpb_by_status = wpb_body.get("by_status", [])
+          check("workspace/providers zero-filled by_status breakdown",
+                wpb_res.status_code == 200
+                and {b.get("status") for b in wpb_by_status} >= set(wpb_statuses)
+                and all(set(b) == {"status", "count"}
+                        and b.get("status") in wpb_statuses
+                        and isinstance(b.get("count"), int) and b["count"] >= 0
+                        for b in wpb_by_status)
+                and sum(b["count"] for b in wpb_by_status) == wpb_body["total"],
+                wpb_res.text)
+          wpb_by_location = wpb_body.get("by_location", [])
+          check("workspace/providers zero-filled by_location breakdown",
+                wpb_res.status_code == 200
+                and {b.get("location") for b in wpb_by_location} >= set(wpb_locations)
+                and all(set(b) == {"location", "count"}
+                        and b.get("location") in wpb_locations
+                        and isinstance(b.get("count"), int) and b["count"] >= 0
+                        for b in wpb_by_location)
+                and sum(b["count"] for b in wpb_by_location) == wpb_body["total"],
+                wpb_res.text)
+          # The board's whole-scope total + status/location breakdowns reuse
+          # /providers/stats' canonical derivation, so the two cannot drift.
+          wpb_stats = httpx.get(f"{base}/providers/stats", timeout=5)
+          wpb_stats_body = wpb_stats.json() if wpb_stats.status_code == 200 else {}
+          check("workspace/providers total + breakdowns agree with /providers/stats",
+                wpb_res.status_code == 200 and wpb_stats.status_code == 200
+                and wpb_body.get("total") == wpb_stats_body.get("total")
+                and wpb_body.get("by_status") == wpb_stats_body.get("by_status")
+                and wpb_body.get("by_location") == wpb_stats_body.get("by_location"),
+                wpb_res.text + " | " + wpb_stats.text)
+          wpb_feed = httpx.get(f"{base}/providers/feed", params={"limit": 200}, timeout=5)
+          wpb_feed_body = wpb_feed.json() if wpb_feed.status_code == 200 else {}
+          check("workspace/providers total agrees with /providers/feed",
+                wpb_res.status_code == 200 and wpb_feed.status_code == 200
+                and wpb_body.get("total") == wpb_feed_body.get("total"),
+                wpb_res.text + " | " + wpb_feed.text)
+          wpb_order = [(r.get("name"), r.get("provider_id")) for r in wpb_rows]
+          check("workspace/providers deterministic (name, provider_id) order",
+                wpb_res.status_code == 200 and len(wpb_order) >= 1
+                and wpb_order == sorted(wpb_order),
+                wpb_res.text)
+          check("workspace/providers request-id header",
+                "x-request-id" in {k.lower() for k in wpb_res.headers},
+                str(dict(wpb_res.headers)))
+          # Each row reuses the canonical single-provider overview, so the first
+          # board row agrees with that provider's overview for every projected field.
+          wpb_row = wpb_rows[0] if wpb_rows else None
+          if wpb_row:
+              wpb_ov = httpx.get(
+                  f"{base}/providers/{wpb_row['provider_id']}/overview", timeout=5)
+              wpb_ov_body = wpb_ov.json() if wpb_ov.status_code == 200 else {}
+              check("workspace/providers row agrees with single-provider overview",
+                    wpb_ov.status_code == 200
+                    and all(wpb_row.get(k) == wpb_ov_body.get(k) for k in wpb_row_keys),
+                    wpb_res.text + " | " + wpb_ov.text)
+          else:
+              check("workspace/providers row agreement setup", False,
+                    "no board rows for the overview agreement probe")
+          wpb_location = wpb_row.get("location") if wpb_row else None
+          if wpb_location:
+              wpb_filtered = httpx.get(
+                  f"{base}/workspace/providers", params={"location": wpb_location}, timeout=5)
+              wpbfbody = wpb_filtered.json() if wpb_filtered.status_code == 200 else {}
+              wpbf_stats = httpx.get(
+                  f"{base}/providers/stats", params={"location": wpb_location}, timeout=5)
+              wpbf_stats_body = wpbf_stats.json() if wpbf_stats.status_code == 200 else {}
+              check("workspace/providers location filter",
+                    wpb_filtered.status_code == 200 and wpbf_stats.status_code == 200
+                    and wpbfbody.get("total", 0) <= wpb_body.get("total", 0)
+                    and len(wpbfbody.get("providers", [])) >= 1
+                    and all(r.get("location") == wpb_location
+                            for r in wpbfbody.get("providers", []))
+                    and {b.get("location") for b in wpbfbody.get("by_location", [])}
+                        >= set(wpb_locations)
+                    and sum(b["count"] for b in wpbfbody.get("by_location", []))
+                        == wpbfbody.get("total", -1)
+                    and wpbfbody.get("by_location") == wpbf_stats_body.get("by_location"),
+                    wpb_filtered.text + " | " + wpbf_stats.text)
+          else:
+              check("workspace/providers location filter setup", False,
+                    "no board row to derive a location filter value")
+          wpb_status = wpb_row.get("status") if wpb_row else None
+          if wpb_status:
+              wpb_status_filtered = httpx.get(
+                  f"{base}/workspace/providers", params={"status": wpb_status}, timeout=5)
+              wpbsbody = (wpb_status_filtered.json()
+                          if wpb_status_filtered.status_code == 200 else {})
+              wpbs_stats = httpx.get(
+                  f"{base}/providers/stats", params={"status": wpb_status}, timeout=5)
+              wpbs_stats_body = wpbs_stats.json() if wpbs_stats.status_code == 200 else {}
+              check("workspace/providers status filter",
+                    wpb_status_filtered.status_code == 200 and wpbs_stats.status_code == 200
+                    and wpbsbody.get("total", 0) <= wpb_body.get("total", 0)
+                    and len(wpbsbody.get("providers", [])) >= 1
+                    and all(r.get("status") == wpb_status
+                            for r in wpbsbody.get("providers", []))
+                    and {b.get("status") for b in wpbsbody.get("by_status", [])}
+                        >= set(wpb_statuses)
+                    and sum(b["count"] for b in wpbsbody.get("by_status", []))
+                        == wpbsbody.get("total", -1)
+                    and wpbsbody.get("by_status") == wpbs_stats_body.get("by_status"),
+                    wpb_status_filtered.text + " | " + wpbs_stats.text)
+          else:
+              check("workspace/providers status filter setup", False,
+                    "no board row to derive a status filter value")
+          wpb_limited = httpx.get(
+              f"{base}/workspace/providers", params={"limit": 1}, timeout=5)
+          wpblbody = wpb_limited.json() if wpb_limited.status_code == 200 else {}
+          check("workspace/providers limit bounds page only",
+                wpb_limited.status_code == 200
+                and len(wpblbody.get("providers", [])) <= 1
+                and wpblbody.get("total") == wpb_body.get("total")
+                and wpblbody.get("by_status") == wpb_body.get("by_status")
+                and wpblbody.get("by_location") == wpb_body.get("by_location"),
+                wpb_limited.text)
+          for wpb_bad_limit in (0, 101):
+              wpb_bad = httpx.get(f"{base}/workspace/providers",
+                                  params={"limit": wpb_bad_limit}, timeout=5)
+              wpblbody = wpb_bad.json() if wpb_bad.status_code == 422 else {}
+              check(f"workspace/providers 422 invalid limit {wpb_bad_limit}",
+                    wpb_bad.status_code == 422
+                    and wpblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wpblbody.get("error", {}).get("request_id")),
+                    wpb_bad.text)
+          wpb_bad_location = httpx.get(
+              f"{base}/workspace/providers", params={"location": "moon"}, timeout=5)
+          wpbntbody = wpb_bad_location.json() if wpb_bad_location.status_code == 422 else {}
+          check("workspace/providers 422 invalid location envelope",
+                wpb_bad_location.status_code == 422
+                and wpbntbody.get("error", {}).get("code") == "validation_error"
+                and bool(wpbntbody.get("error", {}).get("request_id")),
+                wpb_bad_location.text)
+          wpb_bad_status = httpx.get(
+              f"{base}/workspace/providers", params={"status": "sleeping"}, timeout=5)
+          wpbstbody = wpb_bad_status.json() if wpb_bad_status.status_code == 422 else {}
+          check("workspace/providers 422 invalid status envelope",
+                wpb_bad_status.status_code == 422
+                and wpbstbody.get("error", {}).get("code") == "validation_error"
+                and bool(wpbstbody.get("error", {}).get("request_id")),
+                wpb_bad_status.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
