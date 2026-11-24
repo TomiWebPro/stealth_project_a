@@ -18576,6 +18576,195 @@ jobs:
                 and bool(wsabbbody.get("error", {}).get("request_id")),
                 wsab_bad_filter.text)
 
+          # Authoritative workspace message board (C626 backend / C628 mocks
+          # follow-up) is the newest /api/v1 URL the live client calls for
+          # per-message management views: GET /workspace/messages?role=&project_id=&limit=
+          # pages over the same authoritative message derivation /messages/feed and
+          # /messages/stats read, composing each row from the canonical
+          # /conversations/{conversation_id}/messages/{message_id}/overview derivation
+          # so the board cannot drift from the single-message view (no second index).
+          # Probe the snapshot shape, row shape (identity + joined conversation/project
+          # context + stats-shared counts), the zero-filled by_role breakdown + whole-
+          # scope total (agreeing with /messages/stats), cross-endpoint agreement with
+          # the canonical single-message overview, newest-first (created_at, message_id)
+          # order, the role/project_id/limit filters, the request-id header and the
+          # shared 404/422 envelopes, keeping CI aligned with the exact /api/v1 URLs
+          # the VITE_API_MODE=live client calls as the repo grows.
+          wsmb_roles = ("system", "user", "assistant", "tool")
+          wsmb_statuses = ("pending", "streaming", "complete", "error")
+          wsmb_res = httpx.get(f"{base}/workspace/messages", timeout=5)
+          wsmb_body = wsmb_res.json() if wsmb_res.status_code == 200 else {}
+          check("workspace/messages 200 snapshot shape",
+                wsmb_res.status_code == 200
+                and set(wsmb_body) == {"messages", "total", "by_role", "generated_at"}
+                and isinstance(wsmb_body.get("messages"), list)
+                and isinstance(wsmb_body.get("total"), int)
+                and isinstance(wsmb_body.get("by_role"), list)
+                and isinstance(wsmb_body.get("generated_at"), str),
+                wsmb_res.text)
+          wsmb_rows = wsmb_body.get("messages", [])
+          wsmb_row_keys = {"message_id", "conversation_id", "conversation_title",
+                           "project_id", "project_name", "role", "content", "status",
+                           "position", "attachments", "operation_id", "created_at",
+                           "counts"}
+          check("workspace/messages row shape",
+                wsmb_res.status_code == 200 and len(wsmb_rows) >= 1
+                and all(set(r) == wsmb_row_keys
+                        and isinstance(r.get("message_id"), str) and bool(r.get("message_id"))
+                        and isinstance(r.get("conversation_id"), str)
+                        and bool(r.get("conversation_id"))
+                        and isinstance(r.get("conversation_title"), str)
+                        and bool(r.get("conversation_title"))
+                        and isinstance(r.get("project_id"), str) and bool(r.get("project_id"))
+                        and isinstance(r.get("project_name"), str)
+                        and r.get("role") in wsmb_roles
+                        and isinstance(r.get("content"), str)
+                        and r.get("status") in wsmb_statuses
+                        and isinstance(r.get("position"), int) and r["position"] >= 1
+                        and isinstance(r.get("attachments"), list)
+                        and (r.get("operation_id") is None
+                             or isinstance(r.get("operation_id"), str))
+                        and isinstance(r.get("created_at"), str)
+                        and isinstance(r.get("counts"), dict)
+                        for r in wsmb_rows),
+                wsmb_res.text)
+          check("workspace/messages row counts stats-shared breakdown",
+                wsmb_res.status_code == 200
+                and all(
+                    set(r["counts"]) == {"total", "by_role", "by_status"}
+                    and isinstance(r["counts"].get("total"), int)
+                    and r["counts"]["total"] >= 0
+                    and {b.get("role") for b in r["counts"]["by_role"]} >= set(wsmb_roles)
+                    and all(set(b) == {"role", "count"} and b.get("role") in wsmb_roles
+                            and isinstance(b.get("count"), int) and b["count"] >= 0
+                            for b in r["counts"]["by_role"])
+                    and {s.get("status") for s in r["counts"]["by_status"]}
+                        >= set(wsmb_statuses)
+                    and all(set(s) == {"status", "count"}
+                            and s.get("status") in wsmb_statuses
+                            and isinstance(s.get("count"), int) and s["count"] >= 0
+                            for s in r["counts"]["by_status"])
+                    and sum(b["count"] for b in r["counts"]["by_role"])
+                        == r["counts"]["total"]
+                    and sum(s["count"] for s in r["counts"]["by_status"])
+                        == r["counts"]["total"]
+                    for r in wsmb_rows),
+                wsmb_res.text)
+          wsmb_by_role = wsmb_body.get("by_role", [])
+          check("workspace/messages zero-filled by_role breakdown",
+                wsmb_res.status_code == 200
+                and {b.get("role") for b in wsmb_by_role} >= set(wsmb_roles)
+                and all(set(b) == {"role", "count"}
+                        and b.get("role") in wsmb_roles
+                        and isinstance(b.get("count"), int) and b["count"] >= 0
+                        for b in wsmb_by_role)
+                and sum(b["count"] for b in wsmb_by_role) == wsmb_body["total"],
+                wsmb_res.text)
+          # The board's whole-scope total + by_role reuse /messages/stats' canonical
+          # derivation, so the two cannot drift (no second index).
+          wsmb_stats = httpx.get(f"{base}/messages/stats", timeout=5)
+          wsmbstbody = wsmb_stats.json() if wsmb_stats.status_code == 200 else {}
+          check("workspace/messages total + by_role agree with /messages/stats",
+                wsmb_res.status_code == 200 and wsmb_stats.status_code == 200
+                and wsmb_body.get("total") == wsmbstbody.get("total")
+                and wsmb_body.get("by_role") == wsmbstbody.get("by_role"),
+                wsmb_res.text + " | " + wsmb_stats.text)
+          wsmb_times = [(r.get("created_at"), str(r.get("message_id"))) for r in wsmb_rows]
+          check("workspace/messages newest-first order",
+                wsmb_res.status_code == 200 and len(wsmb_times) >= 1
+                and wsmb_times == sorted(wsmb_times, reverse=True),
+                wsmb_res.text)
+          check("workspace/messages request-id header",
+                "x-request-id" in {k.lower() for k in wsmb_res.headers},
+                str(dict(wsmb_res.headers)))
+          # Each row reuses the canonical single-message overview, so the newest
+          # board row agrees with that message's overview for every projected field.
+          wsmb_row = wsmb_rows[0] if wsmb_rows else None
+          if wsmb_row:
+              wsmb_ov = httpx.get(
+                  f"{base}/conversations/{wsmb_row['conversation_id']}"
+                  f"/messages/{wsmb_row['message_id']}/overview", timeout=5)
+              wsmb_ov_body = wsmb_ov.json() if wsmb_ov.status_code == 200 else {}
+              check("workspace/messages row agrees with single-message overview",
+                    wsmb_ov.status_code == 200
+                    and all(wsmb_row.get(k) == wsmb_ov_body.get(k)
+                            for k in wsmb_row_keys),
+                    wsmb_res.text + " | " + wsmb_ov.text)
+          else:
+              check("workspace/messages row agreement setup", False,
+                    "no board rows for the overview agreement probe")
+          wsmb_role = httpx.get(
+              f"{base}/workspace/messages", params={"role": "assistant"}, timeout=5)
+          wsmbrbody = wsmb_role.json() if wsmb_role.status_code == 200 else {}
+          check("workspace/messages role=assistant filter",
+                wsmb_role.status_code == 200
+                and wsmbrbody.get("total", 0) <= wsmb_body.get("total", 0)
+                and len(wsmbrbody.get("messages", [])) >= 1
+                and all(r.get("role") == "assistant"
+                        for r in wsmbrbody.get("messages", []))
+                and {b.get("role") for b in wsmbrbody.get("by_role", [])} >= set(wsmb_roles)
+                and sum(b["count"] for b in wsmbrbody.get("by_role", []))
+                    == wsmbrbody.get("total", -1),
+                wsmb_role.text)
+          if project_id:
+              wsmb_scoped = httpx.get(
+                  f"{base}/workspace/messages",
+                  params={"project_id": project_id}, timeout=5)
+              wsmbsbody = wsmb_scoped.json() if wsmb_scoped.status_code == 200 else {}
+              check("workspace/messages project_id filter",
+                    wsmb_scoped.status_code == 200
+                    and wsmbsbody.get("total", 0) <= wsmb_body.get("total", 0)
+                    and all(r.get("project_id") == project_id
+                            for r in wsmbsbody.get("messages", [])),
+                    wsmb_scoped.text)
+          else:
+              check("workspace/messages project scope setup", False,
+                    "no project id available")
+          wsmb_unknown = httpx.get(
+              f"{base}/workspace/messages",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          wsmb404body = wsmb_unknown.json() if wsmb_unknown.status_code == 404 else {}
+          check("workspace/messages 404 unknown project envelope",
+                wsmb_unknown.status_code == 404
+                and wsmb404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wsmb404body.get("error", {}).get("request_id")),
+                wsmb_unknown.text)
+          wsmb_limited = httpx.get(
+              f"{base}/workspace/messages", params={"limit": 1}, timeout=5)
+          wsmblbody = wsmb_limited.json() if wsmb_limited.status_code == 200 else {}
+          check("workspace/messages limit bounds page only",
+                wsmb_limited.status_code == 200
+                and len(wsmblbody.get("messages", [])) <= 1
+                and wsmblbody.get("total") == wsmb_body.get("total")
+                and wsmblbody.get("by_role") == wsmb_body.get("by_role"),
+                wsmb_limited.text)
+          for wsmb_bad_limit in (0, 101):
+              wsmb_bad = httpx.get(f"{base}/workspace/messages",
+                                   params={"limit": wsmb_bad_limit}, timeout=5)
+              wsmblbody = wsmb_bad.json() if wsmb_bad.status_code == 422 else {}
+              check(f"workspace/messages 422 invalid limit {wsmb_bad_limit}",
+                    wsmb_bad.status_code == 422
+                    and wsmblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wsmblbody.get("error", {}).get("request_id")),
+                    wsmb_bad.text)
+          wsmb_bad_role = httpx.get(
+              f"{base}/workspace/messages", params={"role": "mystery"}, timeout=5)
+          wsmbbrbody = wsmb_bad_role.json() if wsmb_bad_role.status_code == 422 else {}
+          check("workspace/messages 422 invalid role envelope",
+                wsmb_bad_role.status_code == 422
+                and wsmbbrbody.get("error", {}).get("code") == "validation_error"
+                and bool(wsmbbrbody.get("error", {}).get("request_id")),
+                wsmb_bad_role.text)
+          wsmb_bad_filter = httpx.get(
+              f"{base}/workspace/messages", params={"project_id": "not-a-uuid"},
+              timeout=5)
+          wsmbbbody = wsmb_bad_filter.json() if wsmb_bad_filter.status_code == 422 else {}
+          check("workspace/messages 422 invalid project_id envelope",
+                wsmb_bad_filter.status_code == 422
+                and wsmbbbody.get("error", {}).get("code") == "validation_error"
+                and bool(wsmbbbody.get("error", {}).get("request_id")),
+                wsmb_bad_filter.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
