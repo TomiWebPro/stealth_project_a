@@ -13197,3 +13197,40 @@ this file is the execution checklist.
   `npm test` (5130 passed) and `npm run build` all green from `frontend/`.
   Committed only mocks-owned paths. Screens board rendering and the CI live-smoke
   probe remain follow-ups for those agents.
+
+- [x] C662 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace organization board endpoint from C659/C661
+  (`GET /api/v1/workspace/organizations?org_id=&limit=`): page the board at
+  `limit=100` (reusing the on-demand org created in the `/orgs/feed` probe) and
+  probe the snapshot shape (`organizations`/`total`/`by_role`/`generated_at`), the
+  row shape (org identity + `counts` + zero-filled per-row `by_role`), the
+  zero-filled canonical owner/admin/member/viewer `by_role` breakdown, agreement
+  of `total` with `/orgs/feed` and `by_role` with `/orgs/stats`, the per-row
+  agreement with the canonical single-organization overview, the newest-first
+  `(created_at, org_id)` order, the request-id header, the page-only `limit`
+  bound, the `org_id` filter (rows and `total` stay whole-scope; only `by_role`
+  narrows, matching the user board precedent), the zero-filled unknown-org
+  breakdown and the shared 422 `validation_error` envelopes (malformed id +
+  limit 0/101) with request-id. No unchecked CI row remained (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C662 was added under the
+  Never-empty well; resolves the C659/C661 CI live-smoke follow-up. Verified the
+  exact embedded smoke script against a real ASGI server on a dynamically chosen
+  free port (all 1996 checks OK, 14 new workspace/organizations probes OK) with
+  YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/5130
+  tests/build green and backend pytest (3015) green.
+  ✅ 2026-11-24 — `b9ced5a`
+  Screens organization-board rendering remains a screens follow-up.
+
+- 2026-11-24 — `b9ced5a` — C662 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace organization board
+  endpoint from C659/C661 (`GET /api/v1/workspace/organizations`), adding 14 probes
+  for the snapshot/row/breakdown shapes, whole-scope total agreement with
+  `/orgs/feed`, breakdown agreement with `/orgs/stats`, per-row agreement with the
+  single-org overview, newest-first order, request-id header, page-only limit
+  bound, the org_id filter (breakdown-only narrowing), the zero-filled unknown-org
+  case and the shared 422 envelopes. Verified the exact embedded smoke script
+  against a real ASGI server on a dynamically chosen free port (1996 checks OK,
+  full smoke exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`);
+  frontend lint clean/5130 tests/build green and backend pytest (3015) green.
+  Committed only the CI-owned config path. Screens organization-board rendering
+  remains a screens follow-up.
