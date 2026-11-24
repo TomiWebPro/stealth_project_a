@@ -65,6 +65,7 @@ import { LineageFeedPanel } from "../lineage/LineageFeedPanel";
 import { LineageGraph } from "../lineage/LineageGraph";
 import { LineageOverviewPanel } from "../lineage/LineageOverviewPanel";
 import { LineageStatsPanel } from "../lineage/LineageStatsPanel";
+import { WorkspaceLineageBoardPanel } from "../lineage/WorkspaceLineageBoardPanel";
 import { StoragePanel } from "../storage/StoragePanel";
 import { WorkspaceHealthPanel } from "../workspaces/WorkspaceHealthPanel";
 import { WorkspaceOverviewPanel } from "../workspaces/WorkspaceOverviewPanel";
@@ -495,6 +496,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project lineage feed"
         description="Newest-first typed asset relationships scoped to this project."
+      />
+      <WorkspaceLineageBoardPanel
+        projectId={projectId}
+        title="Project lineage board"
+        description="Newest-first typed relationships in this project with authoritative overview counts and a zero-filled type breakdown."
       />
       <LineageCalendarPanel
         projectId={projectId}

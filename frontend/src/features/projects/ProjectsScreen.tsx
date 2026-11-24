@@ -18,6 +18,7 @@ import { LineageDomainOverviewPanel } from "../lineage/LineageDomainOverviewPane
 import { LineageFeedPanel } from "../lineage/LineageFeedPanel";
 import { LineageOverviewPanel } from "../lineage/LineageOverviewPanel";
 import { LineageStatsPanel } from "../lineage/LineageStatsPanel";
+import { WorkspaceLineageBoardPanel } from "../lineage/WorkspaceLineageBoardPanel";
 import { ProjectCalendarPanel } from "./ProjectCalendarPanel";
 import { ProjectDetailScreen } from "./ProjectDetailScreen";
 import { ProjectDomainOverviewPanel } from "./ProjectDomainOverviewPanel";
@@ -142,6 +143,11 @@ export function ProjectsScreen() {
       <LineageFeedPanel
         title="Workspace asset lineage"
         description="Newest-first typed asset relationships across every project in the workspace."
+      />
+
+      <WorkspaceLineageBoardPanel
+        title="Workspace lineage board"
+        description="Newest-first typed relationships with authoritative overview counts and a zero-filled relationship-type breakdown."
       />
 
       <LineageCalendarPanel
