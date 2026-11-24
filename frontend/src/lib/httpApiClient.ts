@@ -285,6 +285,8 @@ import { workspaceConversationBoardQueryParams } from "./workspaceConversations"
 import type { WorkspaceConversationBoardOptions } from "./workspaceConversations";
 import { workspaceCommentBoardQueryParams } from "./workspaceComments";
 import type { WorkspaceCommentBoardOptions } from "./workspaceComments";
+import { workspaceUploadBoardQueryParams } from "./workspaceUploads";
+import type { WorkspaceUploadBoardOptions } from "./workspaceUploads";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -447,6 +449,7 @@ import type {
   WorkspaceConversationBoard,
   WorkspaceJobBoard,
   WorkspaceProjectBoard,
+  WorkspaceUploadBoard,
 } from "./types";
 
 /**
@@ -776,6 +779,16 @@ export function createHttpApiClient(
       return request<WorkspaceCommentBoard>(
         "/workspace/comments",
         workspaceCommentBoardQueryParams(options),
+      );
+    },
+
+    /** Authoritative workspace upload board from `/workspace/uploads`. */
+    getWorkspaceUploadBoard(
+      options?: WorkspaceUploadBoardOptions,
+    ): Promise<WorkspaceUploadBoard> {
+      return request<WorkspaceUploadBoard>(
+        "/workspace/uploads",
+        workspaceUploadBoardQueryParams(options),
       );
     },
 

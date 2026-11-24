@@ -465,6 +465,11 @@ import {
   validateWorkspaceCommentBoardArgs,
 } from "../workspaceComments";
 import type { WorkspaceCommentBoardOptions } from "../workspaceComments";
+import {
+  deriveWorkspaceUploadBoard,
+  validateWorkspaceUploadBoardArgs,
+} from "../workspaceUploads";
+import type { WorkspaceUploadBoardOptions } from "../workspaceUploads";
 import type {
   Asset,
   AssetCalendar,
@@ -622,6 +627,7 @@ import type {
   WorkspaceConversationBoard,
   WorkspaceJobBoard,
   WorkspaceProjectBoard,
+  WorkspaceUploadBoard,
 } from "../types";
 import {
   ASSETS,
@@ -1011,6 +1017,30 @@ export async function fetchWorkspaceCommentBoard(
       options,
     ),
   );
+}
+
+/**
+ * Authoritative workspace upload board derived from the same upload and project
+ * stores as the live `/workspace/uploads` endpoint. Each row reuses the canonical
+ * single-upload overview derivation so it cannot drift from
+ * `/uploads/{id}/overview`. Router-style 422 validation for an invalid status,
+ * malformed project id or out-of-range limit, a normalized 404 for an unknown
+ * project and the injectable `"workspaceUploads"` failure domain keep error and
+ * empty states at parity with live mode.
+ */
+export async function fetchWorkspaceUploadBoard(
+  options?: WorkspaceUploadBoardOptions,
+): Promise<WorkspaceUploadBoard> {
+  failIfEnabled("workspaceUploads");
+  validateWorkspaceUploadBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(deriveWorkspaceUploadBoard(UPLOADS, PROJECTS, REFERENCE_NOW, options));
 }
 
 /**

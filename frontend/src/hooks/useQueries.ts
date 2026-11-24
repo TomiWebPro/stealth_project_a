@@ -144,6 +144,7 @@ import type { WorkspaceAssetBoardOptions } from "../lib/workspaceAssets";
 import type { WorkspaceJobBoardOptions } from "../lib/workspaceJobs";
 import type { WorkspaceConversationBoardOptions } from "../lib/workspaceConversations";
 import type { WorkspaceCommentBoardOptions } from "../lib/workspaceComments";
+import type { WorkspaceUploadBoardOptions } from "../lib/workspaceUploads";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -305,6 +306,7 @@ import type {
   WorkspaceConversationBoard,
   WorkspaceJobBoard,
   WorkspaceProjectBoard,
+  WorkspaceUploadBoard,
 } from "../lib/types";
 import { queryKeys } from "../lib/queryKeys";
 
@@ -515,6 +517,17 @@ export function useWorkspaceCommentBoard(
   return useQuery({
     queryKey: queryKeys.workspaceComments.board(options),
     queryFn: () => api.getWorkspaceCommentBoard(options),
+  });
+}
+
+/** Authoritative workspace upload board from `/workspace/uploads`, optionally status/project/limit filtered. */
+export function useWorkspaceUploadBoard(
+  options?: WorkspaceUploadBoardOptions,
+): UseQueryResult<WorkspaceUploadBoard> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceUploads.board(options),
+    queryFn: () => api.getWorkspaceUploadBoard(options),
   });
 }
 

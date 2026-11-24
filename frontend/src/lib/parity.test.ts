@@ -133,6 +133,11 @@ import {
   validateWorkspaceCommentBoardArgs,
 } from "./workspaceComments";
 import type { WorkspaceCommentBoardOptions } from "./workspaceComments";
+import {
+  deriveWorkspaceUploadBoard,
+  validateWorkspaceUploadBoardArgs,
+} from "./workspaceUploads";
+import type { WorkspaceUploadBoardOptions } from "./workspaceUploads";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -1874,6 +1879,35 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       },
       options,
     );
+  }
+
+  // Authoritative workspace upload board reuses the canonical single-upload
+  // overview derivation over the same upload/project stores; reproduce the
+  // router's 422 validation and unknown-project 404 so both transports agree.
+  if (path === "/workspace/uploads") {
+    const statusRaw = params.get("status");
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: WorkspaceUploadBoardOptions = {
+      ...(statusRaw !== null
+        ? { status: statusRaw as WorkspaceUploadBoardOptions["status"] }
+        : {}),
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceUploadBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveWorkspaceUploadBoard(UPLOADS, PROJECTS, REFERENCE_NOW, options);
   }
 
   // Authoritative workspace operational-health snapshot is derived fresh from
@@ -4997,6 +5031,23 @@ describe("live vs mock transport parity", () => {
       [
         "getWorkspaceCommentBoard reference, scoped and limited",
         (api) => api.getWorkspaceCommentBoard({ reference: "project", projectId: filmId, limit: 1 }),
+      ],
+      ["getWorkspaceUploadBoard", (api) => api.getWorkspaceUploadBoard()],
+      [
+        "getWorkspaceUploadBoard status",
+        (api) => api.getWorkspaceUploadBoard({ status: "complete" }),
+      ],
+      [
+        "getWorkspaceUploadBoard scoped",
+        (api) => api.getWorkspaceUploadBoard({ projectId: filmId }),
+      ],
+      [
+        "getWorkspaceUploadBoard limited",
+        (api) => api.getWorkspaceUploadBoard({ limit: 2 }),
+      ],
+      [
+        "getWorkspaceUploadBoard status, scoped and limited",
+        (api) => api.getWorkspaceUploadBoard({ status: "pending", projectId: filmId, limit: 1 }),
       ],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
@@ -8782,6 +8833,33 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockCommentBoard404).toMatchObject({ status: 404, code: "not_found" });
     expect(liveCommentBoard404).toMatchObject({ status: 404, code: "not_found" });
+    // Both reject an invalid workspace-upload-board status, malformed project id
+    // or out-of-range limit with the same 422 envelope, and an unknown project
+    // with the same 404.
+    for (const bad of [
+      { status: "archived" as "complete" },
+      { projectId: "not-a-uuid" },
+      { limit: 0 },
+      { limit: 101 },
+      { limit: 1.5 },
+    ]) {
+      const [mockUploadBoard422, liveUploadBoard422] = await Promise.all([
+        mockApiClient.getWorkspaceUploadBoard(bad).catch((cause) => cause),
+        live.getWorkspaceUploadBoard(bad).catch((cause) => cause),
+      ]);
+      expect(mockUploadBoard422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveUploadBoard422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    const [mockUploadBoard404, liveUploadBoard404] = await Promise.all([
+      mockApiClient
+        .getWorkspaceUploadBoard({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+      live
+        .getWorkspaceUploadBoard({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+    ]);
+    expect(mockUploadBoard404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveUploadBoard404).toMatchObject({ status: 404, code: "not_found" });
     // Both reject a malformed tag-feed project id / out-of-range limit with the
     // same 422 envelope, and an unknown project with the same 404 (C325).
     for (const bad of [
@@ -9269,6 +9347,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceJobBoard).toBe("function");
     expect(typeof typed.getWorkspaceConversationBoard).toBe("function");
     expect(typeof typed.getWorkspaceCommentBoard).toBe("function");
+    expect(typeof typed.getWorkspaceUploadBoard).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

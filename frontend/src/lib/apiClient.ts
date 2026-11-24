@@ -142,6 +142,7 @@ import type { WorkspaceAssetBoardOptions } from "./workspaceAssets";
 import type { WorkspaceJobBoardOptions } from "./workspaceJobs";
 import type { WorkspaceConversationBoardOptions } from "./workspaceConversations";
 import type { WorkspaceCommentBoardOptions } from "./workspaceComments";
+import type { WorkspaceUploadBoardOptions } from "./workspaceUploads";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -304,6 +305,7 @@ import type {
   WorkspaceConversationBoard,
   WorkspaceJobBoard,
   WorkspaceProjectBoard,
+  WorkspaceUploadBoard,
 } from "./types";
 import * as mockApi from "./mock/mockApi";
 
@@ -455,6 +457,16 @@ export interface ApiClient {
   getWorkspaceCommentBoard(
     options?: WorkspaceCommentBoardOptions,
   ): Promise<WorkspaceCommentBoard>;
+  /**
+   * Authoritative workspace upload board from `/workspace/uploads`: a bounded
+   * newest-first page of per-ticket overview snapshots whose whole-scope `total`
+   * and zero-filled status breakdown are never bounded by `limit`. An invalid
+   * status/limit or malformed project id surfaces a normalized 422 `ApiError`
+   * and an unknown project a 404 on both transports.
+   */
+  getWorkspaceUploadBoard(
+    options?: WorkspaceUploadBoardOptions,
+  ): Promise<WorkspaceUploadBoard>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1214,6 +1226,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceJobBoard: mockApi.fetchWorkspaceJobBoard,
   getWorkspaceConversationBoard: mockApi.fetchWorkspaceConversationBoard,
   getWorkspaceCommentBoard: mockApi.fetchWorkspaceCommentBoard,
+  getWorkspaceUploadBoard: mockApi.fetchWorkspaceUploadBoard,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,
