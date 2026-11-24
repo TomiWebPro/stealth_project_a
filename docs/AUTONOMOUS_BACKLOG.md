@@ -11605,7 +11605,7 @@ this file is the execution checklist.
   (1830 checks OK, 16 new workspace/uploads checks, dynamic free port) with YAML
   parse + actionlint clean; both suites green.
 
-- [x] C607 (backend) Authoritative workspace publish-board API:
+- [x] C609 (backend) Authoritative workspace publish-board API:
   `GET /api/v1/workspace/publishes?type=&project_id=&limit=` — a bounded,
   newest-first page of per-publication snapshots from the authoritative `ASSETS`
   publish receipts (no second index; each row reuses the canonical
@@ -11620,10 +11620,10 @@ this file is the execution checklist.
   × 2 storage backends green (2781 passed, contract parity + route-surface guard
   + tsc clean). Mocks/screens/CI wiring of the board is a follow-up. My owned
   backend column had no unchecked items (only the repo-wide C6 docs pass remains,
-  owned by other agents), so C607 was added under the Never-empty well.
+  owned by other agents), so C609 was added under the Never-empty well.
   ✅ 2026-11-24 — `edf9217`
 
-- 2026-11-24 — `edf9217` — C607 (backend): added the authoritative workspace
+- 2026-11-24 — `edf9217` — C609 (backend): added the authoritative workspace
   publish board `GET /api/v1/workspace/publishes?type=&project_id=&limit=` — a
   newest-first per-publication snapshot page derived fresh from the authoritative
   publish receipts, each row reusing the canonical
