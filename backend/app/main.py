@@ -78,6 +78,7 @@ from .routers import (
     workspace_extensions,
     workspace_providers,
     workspace_capabilities,
+    workspace_operations,
     workspace_tags,
     workspace_users,
     workspace_organizations,
@@ -785,6 +786,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # canonical capability feed/overview/stats derivations; mount it beside the
     # other workspace boards.
     app.include_router(workspace_capabilities.router, prefix=API_PREFIX)
+    # "/workspace/operations" is a literal per-operation board reusing the
+    # canonical operation feed/overview/stats derivations; mount it beside the
+    # other workspace boards.
+    app.include_router(workspace_operations.router, prefix=API_PREFIX)
     # "/workspace/tags" is a literal per-tag board reusing the canonical
     # tag feed/overview/stats derivations; mount it beside the other boards.
     app.include_router(workspace_tags.router, prefix=API_PREFIX)

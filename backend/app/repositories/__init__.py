@@ -60,6 +60,7 @@ from .workspace_retries import WorkspaceRetriesRepository
 from .workspace_extensions import WorkspaceExtensionsRepository
 from .workspace_providers import WorkspaceProvidersRepository
 from .workspace_capabilities import WorkspaceCapabilitiesRepository
+from .workspace_operations import WorkspaceOperationsRepository
 from .workspace_tags import WorkspaceTagsRepository
 from .workspace_users import WorkspaceUsersRepository
 from .workspace_organizations import WorkspaceOrganizationsRepository
@@ -327,6 +328,7 @@ class Repositories:
     workspace_extensions: WorkspaceExtensionsRepository
     workspace_providers: WorkspaceProvidersRepository
     workspace_capabilities: WorkspaceCapabilitiesRepository
+    workspace_operations: WorkspaceOperationsRepository
     workspace_tags: WorkspaceTagsRepository
     workspace_users: WorkspaceUsersRepository
     workspace_organizations: WorkspaceOrganizationsRepository
@@ -630,6 +632,12 @@ class Repositories:
         workspace_capabilities = WorkspaceCapabilitiesRepository(
             store, capability_feed, capability_overview, capability_stats, clock=clock
         )
+        # Built after the canonical operation feed/overview/stats so the
+        # per-operation board can reuse all three derivations (rows, order and
+        # breakdowns) without a second index.
+        workspace_operations = WorkspaceOperationsRepository(
+            store, operation_feed, operation_overview, operation_stats, clock=clock
+        )
         tags = TagRepository(store, projects, clock=clock)
         tag_stats = TagStatsRepository(store, projects, clock=clock)
         tag_feed = TagFeedRepository(store, projects, clock=clock)
@@ -813,6 +821,7 @@ class Repositories:
             workspace_extensions=workspace_extensions,
             workspace_providers=workspace_providers,
             workspace_capabilities=workspace_capabilities,
+            workspace_operations=workspace_operations,
             workspace_tags=workspace_tags,
             workspace_users=workspace_users,
             workspace_organizations=workspace_organizations,

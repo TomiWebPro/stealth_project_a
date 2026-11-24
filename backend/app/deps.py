@@ -71,6 +71,7 @@ from .repositories.workspace_retries import WorkspaceRetriesRepository
 from .repositories.workspace_extensions import WorkspaceExtensionsRepository
 from .repositories.workspace_providers import WorkspaceProvidersRepository
 from .repositories.workspace_capabilities import WorkspaceCapabilitiesRepository
+from .repositories.workspace_operations import WorkspaceOperationsRepository
 from .repositories.workspace_tags import WorkspaceTagsRepository
 from .repositories.workspace_users import WorkspaceUsersRepository
 from .repositories.workspace_organizations import WorkspaceOrganizationsRepository
@@ -1153,6 +1154,12 @@ def get_workspace_capabilities_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> WorkspaceCapabilitiesRepository:
     return repositories.workspace_capabilities
+
+
+def get_workspace_operations_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> WorkspaceOperationsRepository:
+    return repositories.workspace_operations
 
 
 def get_workspace_tags_repository(

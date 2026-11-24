@@ -235,6 +235,16 @@ All paths are prefixed with `/api/v1`.
   `location`/`status` narrows only those breakdowns; rows and total stay unfiltered
   → invalid filter or out-of-range limit → shared 422 `validation_error`) with the
   request-id header on every response
+- **Workspace operation board:** `GET /workspace/operations?streaming=&provider_id=&limit=`
+  — authoritative deterministic page of per-operation snapshots, each reusing the
+  `/operations/{operation_id}/overview` catalog-identity/shape/binding/counts
+  derivation (no second index; the board cannot drift from that view); rows follow
+  the `/operations/feed` ascending `(title, operation_id)` order, `total` counts
+  every catalog operation in the filtered scope before the bounded `limit` page and
+  the zero-filled `by_output_type`/`by_input_type` breakdowns reuse `/operations/stats`
+  (an optional `streaming`/`provider_id` narrows rows, total and breakdowns together →
+  invalid filter or out-of-range limit → shared 422 `validation_error`) with the
+  request-id header on every response
 - **Workspace tag board:** `GET /workspace/tags?project_id=&limit=` — authoritative
   deterministic page of per-tag snapshots, each reusing the
   `/tags/{tag}/overview` count derivation (no second index; the board cannot
