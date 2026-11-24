@@ -12304,3 +12304,38 @@ this file is the execution checklist.
   (default/role/scoped/limited/combined + 404/422 + surface guard); injectable
   failure domain covered. Lint clean/4887 tests/build green; committed only
   mocks-owned paths. Screens rendering + CI live-smoke probe remain follow-ups.
+
+- [x] C629 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace message board endpoint from C626/C628
+  (`GET /api/v1/workspace/messages?role=&project_id=&limit=`): probe the snapshot
+  shape (`messages`/`total`/`by_role`/`generated_at`), the full row shape (message,
+  conversation and joined project identity/context, canonical role/status, 1-based
+  position, attachments/operation id, created-at and stats-shared counts block),
+  the zero-filled canonical `by_role` breakdown with whole-scope `total` (agreeing
+  with `/messages/stats`), per-row agreement with the canonical single-message
+  overview, newest-first `(created_at, message_id)` ordering, the
+  `role`/`project_id`/`limit` filters and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes (invalid role/limit + malformed project id) with
+  request-id, keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C629 was added under the Never-empty well; resolves the C626/C628 CI
+  live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (1918 checks OK) with YAML parse
+  + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/4887 tests/build
+  green and backend pytest (2861) green.
+  ✅ 2026-11-24 — `2777b18`
+  Screens message-board rendering remains a screens follow-up.
+
+- 2026-11-24 — `2777b18` — C629 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace message board
+  endpoint from C626/C628 (`GET /api/v1/workspace/messages?role=&project_id=&limit=`),
+  adding 16 probes for the snapshot/row/counts shapes, zero-filled `by_role` +
+  whole-scope total agreement with `/messages/stats`, per-row agreement with the
+  canonical single-message overview, newest-first order, request-id, the
+  `role`/`project_id`/`limit` filters and the shared 404/422 envelopes (invalid
+  role, invalid limit, malformed project id). Verified the exact embedded smoke
+  script against a real ASGI server on a dynamically chosen free port (1918 checks
+  OK) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint
+  clean/4887 tests/build green and backend pytest (2861) green. Committed only
+  CI-owned config paths. Screens message-board rendering remains a follow-up.
