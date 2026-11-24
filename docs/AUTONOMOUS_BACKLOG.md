@@ -13034,3 +13034,35 @@ this file is the execution checklist.
   `ProviderLocation`/`ProviderStatus` import from backend-core-owned
   `frontend/src/types/workspaceCapabilities.ts` (tsc now exits 0). Committed only
   backend- and types-owned paths; mocks/screens/CI wiring remains a follow-up.
+
+- [x] C657 (mocks) Wire the authoritative workspace lineage board (C619 follow-up)
+  end to end: expose `getWorkspaceLineage` / `useWorkspaceLineage` atomically across
+  mockApi (newest-first `(created_at, id)` derivation over the same relationship/asset/
+  project seeds as `/lineage/feed` and `/lineage/stats`, each row reusing the canonical
+  single-relationship overview derivation so identity/counts cannot drift, zero-filled
+  `by_type` buckets agreeing with `/lineage/stats`, soft-deleted/unknown-source
+  exclusion, stable "Unknown asset"/"Unknown project" fallbacks, whole-scope `total`
+  before the bounded `limit` page; router-style 422 for a malformed project id or
+  out-of-range limit + unknown-project 404 + injectable `workspaceLineage` failure),
+  the stable `ApiClient` facade, live `httpApiClient` (`GET /workspace/lineage`),
+  `queryKeys` and `useQueries`, with a shared `lib/workspaceLineage`
+  derivation/validation helper and populated/scoped/limited/empty/error tests;
+  parity guard extended to both transports. Resolves the C619 mocks-transport
+  follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C657 was added under the Never-empty well.
+  ✅ 2026-11-24 — `3fcc07a`
+  Screens rendering of the lineage board remains a screens follow-up; the CI
+  live-smoke probe (C621) already ships.
+
+- 2026-11-24 — `3fcc07a` — C657 (mocks): wired the authoritative workspace lineage
+  board (`GET /api/v1/workspace/lineage`, C619 backend follow-up) end to end. New
+  `lib/workspaceLineage` derivation reuses the canonical lineage-feed, single-
+  relationship-overview and lineage-stats helpers so board rows agree with
+  `/lineage/{id}/overview` and the whole-scope total + zero-filled `by_type` breakdown
+  agree with `/lineage/feed` and `/lineage/stats`. Added `getWorkspaceLineage` to the
+  ApiClient, mock facade, live httpApiClient and queryKeys plus a
+  `useWorkspaceLineage` hook, registered the `workspaceLineage` failure domain and
+  extended the mock-failure and live-vs-mock parity suites (new dedicated
+  derivation/validation/query-param tests included). Verified `npm run lint`,
+  `npm test` (5101 passed) and `npm run build` all green from `frontend/`.
+  Committed only mocks-owned paths. Screens board rendering remains a follow-up.
