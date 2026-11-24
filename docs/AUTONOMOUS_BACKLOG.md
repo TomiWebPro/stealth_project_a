@@ -13398,3 +13398,26 @@ this file is the execution checklist.
   18 new tests green on memory+sqlite (3053 passed, contract parity + route-surface
   guard + frontend tsc clean). Committed only backend- and types-owned paths;
   mocks/screens/CI wiring remains a follow-up.
+
+- [x] C668 (screens) Render the authoritative workspace operation board (C663/C665/C666
+  follow-up) via `useWorkspaceOperations`: a reusable `WorkspaceOperationBoardPanel` on the
+  Jobs screen with streaming/provider-id/page-size filters, title-ordered rows showing
+  operation id/title, description, input/output asset-type previews and streaming/version/
+  settings/provider badges, canonical overview shape counts, zero-filled output/input
+  asset-type breakdowns agreeing with `/operations/stats`, a generated-at footer, and explicit
+  loading/error/missing/empty/populated states — every display value derived in tested
+  `workspaceOperationBoardHelpers` that reuse the canonical operation feed, single-operation
+  overview and operation-stats helpers so the board cannot drift from `/operations/feed`,
+  `/operations/{operation_id}/overview` or `/operations/stats`. Rows stay read-only (no
+  operation-detail route); no new route was added. My owned column had no unchecked rows
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C668 was added under
+  the Never-empty well. Lint clean, 5192 tests, build green.
+  ✅ 2026-11-24 — `ee6205c`
+
+- 2026-11-24 — `ee6205c` — C668 (screens): added `WorkspaceOperationBoardPanel` and
+  `workspaceOperationBoardHelpers` (+ 20 unit tests) in `features/operations`, mounted on the
+  Jobs screen. Consumes `useWorkspaceOperations` only (mock/live parity); streaming/provider/
+  page-size chips drive the query, all five UI states render, and rows, shape labels and the
+  zero-filled asset-type breakdowns reuse the canonical operation-feed/overview/stats helpers
+  so identity and counts agree with `/operations/feed`, `/operations/{operation_id}/overview`
+  and `/operations/stats`. Committed only screens-owned paths (code commit `ee6205c`).
