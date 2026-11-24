@@ -13576,3 +13576,39 @@ this file is the execution checklist.
   `npm test` (5248 passed) and `npm run build` all green from `frontend/`. Committed
   only mocks-owned paths (code commit `02abb38`). Screens board rendering and the CI
   live-smoke probe remain follow-ups.
+
+- [x] C674 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace membership board endpoint from C671/C673
+  (`GET /api/v1/workspace/memberships?org_id=&role=&limit=`): probe the snapshot
+  shape (`memberships`/`total`/`by_role`/`by_organization`/`generated_at`), full
+  row shapes (joined org/user identity, canonical role, joined_at and the
+  overview-shared `counts` block), the `(joined_at, org_id, user_id)` newest-first
+  order, agreement with `/memberships/feed` (`total`) and `/memberships/stats`
+  (`by_role`/`by_organization`, both partitioning the whole-scope total), a row's
+  agreement with `/orgs/{org}/members/{user}/overview` (identity + counts), the
+  request-id header, the `limit` page bound, the `org_id`/`role` scopes (an
+  unknown-but-valid org zero-fills 200) and the shared 422 `validation_error`
+  envelopes (malformed id + invalid role + invalid limit 0/101), keeping CI aligned
+  with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo
+  grows. No unchecked CI row remained (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C674 was added under the Never-empty well; resolves
+  the C671/C673 CI live-smoke follow-up. Verified the exact embedded smoke script
+  against a real ASGI server on a dynamically chosen free port (2062 checks OK,
+  exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint
+  clean/5248 tests/build green. Screens membership-board rendering remains a
+  screens follow-up. ✅ 2026-11-24 — `815f6d4`
+
+- 2026-11-24 — `815f6d4` — C674 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace membership board
+  (`GET /api/v1/workspace/memberships`, C671 backend + C673 mocks follow-up). Added
+  20 probes covering the snapshot/row shapes, the stats-shared zero-filled
+  `by_role`/`by_organization` breakdowns and their partition invariant, agreement
+  with `/memberships/feed` total and `/memberships/stats` breakdowns, a board row's
+  agreement with the canonical single-membership overview, newest-first
+  `(joined_at, org_id, user_id)` ordering, the request-id header, the `limit`
+  page-only bound, `org_id`/`role` scopes (unknown org zero-fills) and the shared
+  422 envelopes (malformed id/invalid role/limit 0/101). Replayed the exact embedded
+  script against a live ASGI server on a dynamic port (2062 checks OK, exit 0) with
+  YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/5248
+  tests/build green. Committed only the CI-owned path (code commit `815f6d4`).
+  Screens membership-board rendering remains a screens follow-up.
