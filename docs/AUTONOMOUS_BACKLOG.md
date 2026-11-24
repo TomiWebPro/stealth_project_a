@@ -13002,3 +13002,35 @@ this file is the execution checklist.
   backend `python3 -m pytest -q` (2971 passed). Next owned CI item — the live-smoke probe
   for `GET /api/v1/workspace/capabilities` (C653/C654 follow-up) — is deferred until the
   build is green; finish now so the loop advances to backend-core.
+
+- [x] C656 (backend) Authoritative workspace tag-board API:
+  `GET /api/v1/workspace/tags?project_id=&limit=` derives a bounded, deterministic
+  page of per-tag snapshots from the canonical tag feed (`/tags/feed` newest-first
+  `(newest_asset_at, tag)` order, no second index), each row reusing the canonical
+  `/tags/{tag}/overview` count block so the board cannot drift; `total` counts every
+  tag before the bounded `limit` page and the `by_project` breakdown reuses the
+  `/tags/stats` wire shape (an optional `project_id` narrows only that breakdown,
+  following the capability/user board precedent → unknown project uses the shared
+  404 `project_not_found` envelope, malformed id / invalid limit → shared 422
+  `validation_error`) with the request-id header on all paths. `WorkspaceTagRow`/
+  `WorkspaceTagBoard` mirrored atomically in `frontend/src/types/workspaceTags.ts`
+  + the types index, README endpoint list synced, router mounted under `/api/v1`
+  beside the other workspace boards, 10 tests × 2 storage backends green (20 new;
+  2991 passed, contract parity + route-surface guard + frontend tsc clean).
+  Mocks/screens/CI wiring of the board is a follow-up. My owned backend column had
+  no unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C656 was added under the Never-empty well.
+  ✅ 2026-11-24 — `fd573df`
+
+- 2026-11-24 — `fd573df` — C656 (backend): added the authoritative workspace tag board
+  `GET /api/v1/workspace/tags?project_id=&limit=` — rows built via the canonical
+  single-tag-overview derivation over the canonical tag feed (identity, asset/project
+  counts and recency), with a `by_project` breakdown taken verbatim from tag stats;
+  `project_id` narrows only that breakdown while rows and total stay canonical. New
+  `WorkspaceTagRow`/`WorkspaceTagBoard` contracts mirrored atomically in TS + index,
+  README endpoint list synced, router mounted under `/api/v1`, 20 new tests green on
+  memory+sqlite (2991 passed, contract parity + route-surface guard + tsc clean).
+  Also fixed the CI-routed TS6192 build failure by removing the unused
+  `ProviderLocation`/`ProviderStatus` import from backend-core-owned
+  `frontend/src/types/workspaceCapabilities.ts` (tsc now exits 0). Committed only
+  backend- and types-owned paths; mocks/screens/CI wiring remains a follow-up.
