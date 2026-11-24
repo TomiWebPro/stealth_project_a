@@ -12643,3 +12643,28 @@ this file is the execution checklist.
   boards, 12 new tests green on memory+sqlite (24 collected, 2923 passed, contract
   parity + route-surface guard clean). Committed only backend- and types-owned paths;
   mocks/screens/CI wiring remains a follow-up.
+
+- [x] C644 (screens) Render the authoritative workspace extension board (C633/C641/C642
+   follow-up) via `useWorkspaceExtensions`: a reusable `WorkspaceExtensionBoardPanel` on
+   the Extensions screen with type/status/page-size filter chips, newest-first rows
+   reusing the canonical single-extension overview identity, trust flags and declaration
+   counts, zero-filled whole-scope `by_status`/`by_type` breakdowns and a generated-at
+   footer, plus explicit loading/error/missing/empty/populated states — every display
+   value derived in tested `workspaceExtensionBoardHelpers` that reuse the canonical
+   extension feed/status/type helpers so the board cannot drift from `/extensions/feed`,
+   `/extensions/stats` or `/extensions/{id}/overview`. Rows stay read-only (no
+   extension-detail route); no new route was added. Resolves the C633/C641/C642 screens
+   follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass
+   remains, owned by other agents), so C644 was added under the Never-empty well. Lint
+   clean, 4982 tests, build green.
+   ✅ 2026-11-24 — `1faabb8`
+
+- 2026-11-24 — `1faabb8` — C644 (screens): added `WorkspaceExtensionBoardPanel` and
+   `workspaceExtensionBoardHelpers` (+ 19 unit tests) in `features/extensions`, mounted on
+   the Extensions screen. The panel consumes `useWorkspaceExtensions` only (mock/live
+   parity), drives type/status/page-size filters through tested option builders and
+   chips, renders all five UI states, shows zero-filled whole-scope status/type breakdowns
+   and a generated-at footer, and reuses canonical extension feed identity/trust/count
+   labels so the board agrees with `/extensions/feed`, `/extensions/stats` and the
+   single-extension overview. Lint clean, 4982 tests, build green; committed only
+   screens-owned paths.
