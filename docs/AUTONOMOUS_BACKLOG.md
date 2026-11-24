@@ -13136,3 +13136,30 @@ this file is the execution checklist.
   (3015 passed, contract parity + route-surface guard + tsc clean). Committed
   only backend/** and frontend/src/types/** paths. Mocks, screens and CI
   wiring of the board are follow-ups for those agents.
+
+- [x] C660 (screens) Render the authoritative workspace lineage board (C619/C657
+  follow-up) via `useWorkspaceLineage`: a reusable `WorkspaceLineageBoardPanel`
+  on Projects (workspace-wide) and project detail (project-scoped) with page-size
+  chips, newest-first typed relationship rows reusing the canonical single-
+  relationship overview identity/overview counts, source/target asset deep links
+  that scope the assets browser to the row's project first, a zero-filled
+  derived_from/variant_of/uses_input/related_to/duplicate_of breakdown agreeing
+  with `/lineage/stats`, a generated-at footer, and explicit loading/error/missing/
+  empty/populated states — every display value derived in tested
+  `workspaceLineageBoardHelpers` that reuse the canonical lineage feed/stats
+  helpers so the board cannot drift from `/lineage/feed`, `/lineage/stats` or
+  `/lineage/{relationship_id}/overview`. Resolves the C657 screens follow-up.
+  My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C660 was added under the Never-empty well. Lint clean,
+  5116 tests, build green. ✅ 2026-11-24 — `91f5f1f`
+
+- 2026-11-24 — `91f5f1f` — C660 (screens): added `WorkspaceLineageBoardPanel` and
+  `workspaceLineageBoardHelpers` (+ 15 unit tests) in `features/lineage`, mounted on
+  the Projects screen (workspace-wide) and project detail (project-scoped). The
+  panel consumes `useWorkspaceLineage` only (mock/live parity); page-size chips
+  drive the hook, all five UI states render, and rows reuse the canonical lineage
+  feed/stats/overview helpers so identity, counts and the zero-filled type
+  breakdown agree with `/lineage/feed`, `/lineage/stats` and
+  `/lineage/{id}/overview`. Source/target links scope the assets browser to the
+  row's project first (removed targets offer only a source link); no new route.
+  Lint clean, 5116 tests, build green; committed only screens-owned paths.
