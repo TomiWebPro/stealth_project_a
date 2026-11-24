@@ -796,6 +796,10 @@ from .workspace_operations import (
     WorkspaceOperationBoard,
     WorkspaceOperationRow,
 )
+from .workspace_pipelines import (
+    WorkspacePipelineBoard,
+    WorkspacePipelineRow,
+)
 from .workspace_tags import (
     WorkspaceTagBoard,
     WorkspaceTagRow,
@@ -1436,6 +1440,9 @@ __all__ = [
     # workspace operation board
     "WorkspaceOperationBoard",
     "WorkspaceOperationRow",
+    # workspace pipeline board
+    "WorkspacePipelineBoard",
+    "WorkspacePipelineRow",
     "WorkspaceTagBoard",
     "WorkspaceTagRow",
     # workspace user board

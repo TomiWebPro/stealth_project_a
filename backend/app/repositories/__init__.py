@@ -61,6 +61,7 @@ from .workspace_extensions import WorkspaceExtensionsRepository
 from .workspace_providers import WorkspaceProvidersRepository
 from .workspace_capabilities import WorkspaceCapabilitiesRepository
 from .workspace_operations import WorkspaceOperationsRepository
+from .workspace_pipelines import WorkspacePipelinesRepository
 from .workspace_tags import WorkspaceTagsRepository
 from .workspace_users import WorkspaceUsersRepository
 from .workspace_organizations import WorkspaceOrganizationsRepository
@@ -329,6 +330,7 @@ class Repositories:
     workspace_providers: WorkspaceProvidersRepository
     workspace_capabilities: WorkspaceCapabilitiesRepository
     workspace_operations: WorkspaceOperationsRepository
+    workspace_pipelines: WorkspacePipelinesRepository
     workspace_tags: WorkspaceTagsRepository
     workspace_users: WorkspaceUsersRepository
     workspace_organizations: WorkspaceOrganizationsRepository
@@ -467,6 +469,12 @@ class Repositories:
         pipeline_calendar = PipelineCalendarRepository(pipeline_feed, clock=clock)
         pipeline_overview = PipelineOverviewRepository(pipeline_stats, pipeline_feed, clock=clock)
         chain_overview = ChainOverviewRepository(store, projects, clock=clock)
+        # Built after the canonical pipeline feed/stats/chain overview so the
+        # per-chain board can reuse all three derivations (rows, order and
+        # breakdowns) without a second index.
+        workspace_pipelines = WorkspacePipelinesRepository(
+            store, pipeline_feed, pipeline_stats, chain_overview, clock=clock
+        )
         organization_feed = OrganizationFeedRepository(store, clock=clock)
         organization_calendar = OrganizationCalendarRepository(organization_feed, clock=clock)
         organization_stats = OrganizationStatsRepository(store, clock=clock)
@@ -822,6 +830,7 @@ class Repositories:
             workspace_providers=workspace_providers,
             workspace_capabilities=workspace_capabilities,
             workspace_operations=workspace_operations,
+            workspace_pipelines=workspace_pipelines,
             workspace_tags=workspace_tags,
             workspace_users=workspace_users,
             workspace_organizations=workspace_organizations,

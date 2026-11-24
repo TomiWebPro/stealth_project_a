@@ -245,6 +245,16 @@ All paths are prefixed with `/api/v1`.
   (an optional `streaming`/`provider_id` narrows rows, total and breakdowns together →
   invalid filter or out-of-range limit → shared 422 `validation_error`) with the
   request-id header on every response
+- **Workspace pipeline board:** `GET /workspace/pipelines?project_id=&limit=` —
+  authoritative deterministic page of per-chain snapshots, each reusing the
+  `/pipelines/{chain_id}/overview` identity/counts derivation (no second index;
+  the board cannot drift from that view); rows follow the `/pipelines/feed`
+  newest-first `(created_at, chain_id)` order, `total` counts every chain in the
+  filtered scope before the bounded `limit` page and the `by_kind`/`by_project`
+  breakdowns reuse `/pipelines/stats` (an optional `project_id` narrows rows,
+  total and breakdowns together → unknown project → shared 404
+  `project_not_found`, malformed id or out-of-range limit → shared 422
+  `validation_error`) with the request-id header on every response
 - **Workspace tag board:** `GET /workspace/tags?project_id=&limit=` — authoritative
   deterministic page of per-tag snapshots, each reusing the
   `/tags/{tag}/overview` count derivation (no second index; the board cannot
