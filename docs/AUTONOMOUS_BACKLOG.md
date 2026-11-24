@@ -13234,3 +13234,41 @@ this file is the execution checklist.
   frontend lint clean/5130 tests/build green and backend pytest (3015) green.
   Committed only the CI-owned config path. Screens organization-board rendering
   remains a screens follow-up.
+
+- [x] C663 (backend) Authoritative workspace operation board API:
+  `GET /api/v1/workspace/operations?streaming=&provider_id=&limit=` derives a
+  bounded, deterministic page of per-operation snapshots from the canonical
+  versioned operation catalog (no second index; the same registry `POST /jobs`
+  validates against and `/operations/feed`, `/operations/{id}/overview` and
+  `/operations/stats` read) — each row reusing the canonical single-operation
+  overview derivation (catalog identity/shape, sorted provider bindings and
+  coverage counts) so the board cannot drift from that view; rows follow the
+  `/operations/feed` ascending `(title, operation_id)` order, `total` counts every
+  operation in the filtered scope before the bounded `limit` page and the
+  zero-filled `by_output_type`/`by_input_type` breakdowns reuse the
+  `/operations/stats` `OperationTypeCount` wire shape (optional `streaming`/
+  `provider_id` narrow rows, total and breakdowns together → invalid filter or
+  out-of-range limit → shared 422 `validation_error`) with the request-id header
+  on every response. `WorkspaceOperationBoard`/`WorkspaceOperationRow` mirrored
+  atomically in `frontend/src/types/workspaceOperations.ts` + exported from the
+  types index, README endpoint list synced, router mounted under `/api/v1` beside
+  the other workspace boards, 10 tests × 2 storage backends green (3035 passed,
+  contract parity + route-surface guard clean). Mocks/screens/CI wiring of the
+  board is a follow-up. My owned backend column had no unchecked items (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C663 was added under
+  the Never-empty well.
+  ✅ 2026-11-24 — `a142bca`
+
+- 2026-11-24 — `a142bca` — C663 (backend): added the authoritative workspace
+  operation board `GET /api/v1/workspace/operations?streaming=&provider_id=&limit=`
+  — a bounded, deterministic `(title, operation_id)` page reusing the canonical
+  `/operations/feed`, `/operations/{id}/overview` and `/operations/stats`
+  derivations so rows, totals and the zero-filled asset-type breakdowns cannot
+  drift; optional `streaming`/`provider_id` narrow the whole scope (matching the
+  job-board precedent, since `/operations/stats` itself takes no filters). New
+  `WorkspaceOperationBoard`/`WorkspaceOperationRow` contracts mirrored atomically
+  in TS + exported from the types index, README endpoint list synced, router
+  mounted under `/api/v1`, 10 success/failure tests green on memory+sqlite (3035
+  passed, contract parity + route-surface guard clean). Committed only
+  backend/** and frontend/src/types/** paths. Mocks, screens and CI wiring of
+  the board are follow-ups for those agents.
