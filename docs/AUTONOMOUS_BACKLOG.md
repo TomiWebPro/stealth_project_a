@@ -12181,3 +12181,37 @@ this file is the execution checklist.
   (default/kind/scoped/limited/combined + 404/422 + surface guard); injectable
   failure domain covered. Lint clean/4853 tests/build green; committed only
   mocks-owned paths. Screens rendering + CI live-smoke probe remain follow-ups.
+
+- [x] C625 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace activity board endpoint from C622/C624
+  (`GET /api/v1/workspace/activity?kind=&project_id=&limit=`): probe the snapshot
+  shape (`activities`/`total`/`by_kind`/`generated_at`), the full row shape (event
+  identity, joined project context, tone and stats-shared counts block), the
+  zero-filled `by_kind` breakdown with whole-scope `total` (agreeing with
+  `/activity/stats`), cross-endpoint agreement with the canonical
+  `/activity/{event_id}/overview`, newest-first `(timestamp, id)` ordering, the
+  `kind`/`project_id`/`limit` filters and the shared 404 `project_not_found` /
+  422 `validation_error` envelopes (invalid kind/limit + malformed project id)
+  with request-id, keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C625 was added under the Never-empty well; resolves the C622/C624 CI
+  live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (1902 checks OK) with YAML parse
+  + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/4853 tests/build
+  green and backend pytest (2861) green.
+  ✅ 2026-11-24 — `851064a`
+  Screens activity-board rendering remains a screens follow-up.
+
+- 2026-11-24 — `851064a` — C625 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace activity board
+  endpoint from C622/C624 (`GET /api/v1/workspace/activity?kind=&project_id=&limit=`),
+  adding 16 probes for the snapshot/row/counts shapes, zero-filled `by_kind` +
+  whole-scope total agreement with `/activity/stats`, per-row agreement with the
+  canonical single-event overview, newest-first order, request-id, the
+  `kind`/`project_id`/`limit` filters and the shared 404/422 envelopes (invalid
+  kind, invalid limit, malformed project id). Verified the exact embedded smoke
+  script against a real ASGI server on a dynamically chosen free port (1902 checks
+  OK) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint
+  clean/4853 tests/build green and backend pytest (2861) green. Committed only
+  CI-owned config paths. Screens activity-board rendering remains a follow-up.
