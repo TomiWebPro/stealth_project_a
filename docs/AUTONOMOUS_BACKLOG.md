@@ -13294,3 +13294,38 @@ this file is the execution checklist.
   breakdown agree with `/orgs/{id}/overview`, `/orgs/stats` and `/workspace/organizations`.
   Rows stay read-only (no organization-detail route); no new route was added. Lint clean,
   5152 tests, build green; committed only screens-owned paths (screens code commit `5d3e070`).
+
+- [x] C665 (mocks) Wire the authoritative workspace operation board API (C663
+  follow-up) end to end: expose `getWorkspaceOperations` /
+  `useWorkspaceOperations` atomically across mockApi (seed-derived ascending
+  `(title, operation_id)` operation page where every row reuses the canonical
+  single-operation overview identity/shape/provider bindings/counts, the whole-
+  scope `total` and zero-filled `by_output_type`/`by_input_type` breakdowns agree
+  with `/operations/feed` and `/operations/stats`, optional `streaming`/
+  `provider_id` narrow rows, total and breakdowns together, router-style 422 for
+  an invalid filter or out-of-range limit + injectable `workspaceOperations`
+  failure), the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /workspace/operations?streaming=&provider_id=&limit=`), `queryKeys` and
+  `useQueries`, with a shared `lib/workspaceOperations` derivation/validation
+  helper and populated/filtered/limited/empty/error tests; parity guard extended
+  to both transports. Resolves the C663 mocks-transport follow-up. My owned column
+  had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C665 was added under the Never-empty well. Lint clean, 5172 tests,
+  build green. ✅ 2026-11-24 — `62a7f89`
+  Screens board rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `62a7f89` — C665 (mocks): wired the authoritative workspace
+  operation board (`GET /api/v1/workspace/operations`, C663 backend follow-up) end
+  to end. New `lib/workspaceOperations` derivation reuses the canonical
+  operation-feed, single-operation-overview and operation-stats helpers so board
+  rows agree with `/operations/{id}/overview` and the whole-scope total plus
+  zero-filled asset-type breakdowns agree with `/operations/feed` and
+  `/operations/stats` (optional `streaming`/`provider_id` narrow rows, total and
+  breakdowns together). Added `getWorkspaceOperations` to the ApiClient, mock
+  facade, live httpApiClient and queryKeys plus a `useWorkspaceOperations` hook,
+  registered the `workspaceOperations` failure domain and extended the
+  mock-failure and live-vs-mock parity suites (new dedicated
+  derivation/validation/query-param and live HTTP tests included). Verified
+  `npm run lint`, `npm test` (5172 passed) and `npm run build` all green from
+  `frontend/`. Committed only mocks-owned paths. Screens board rendering and the
+  CI live-smoke probe remain follow-ups for those agents.
