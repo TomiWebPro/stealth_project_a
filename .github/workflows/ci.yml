@@ -17949,6 +17949,161 @@ jobs:
                     and bool(wpbbbbody.get("error", {}).get("request_id")),
                     wpb_bad.text)
 
+          # Authoritative workspace event board (C611 backend / C613 mocks) is
+          # the newest /api/v1 URL the live client calls (getWorkspaceEvents):
+          # GET /workspace/events?type=&project_id=&limit= pages over the
+          # authoritative JOB_EVENTS store, composing each row from the canonical
+          # /jobs/{job_id}/events/{seq}/overview derivation so the board cannot
+          # drift from the single-event view (no second index). Reuse the
+          # on-demand submitted job (which carries a real JOB_EVENTS stream from
+          # the log probe) so a real row is derived, then probe the snapshot
+          # shape, zero-filled type breakdown + whole-scope total (agreeing with
+          # /events/stats), row shape, cross-endpoint agreement with the
+          # single-event overview, newest-first (timestamp, job_id, seq) order,
+          # the type/project/limit filters, the request-id header and the shared
+          # 404/422 envelopes, keeping CI aligned with the exact /api/v1 URLs the
+          # VITE_API_MODE=live client calls.
+          wseb_types = ("status", "progress", "intermediate", "result", "error", "log")
+          wseb_res = httpx.get(f"{base}/workspace/events", timeout=5)
+          wseb_body = wseb_res.json() if wseb_res.status_code == 200 else {}
+          check("workspace/events 200 snapshot shape",
+                wseb_res.status_code == 200
+                and set(wseb_body) == {"events", "total", "by_type", "generated_at"}
+                and isinstance(wseb_body.get("events"), list)
+                and isinstance(wseb_body.get("total"), int)
+                and isinstance(wseb_body.get("by_type"), list)
+                and isinstance(wseb_body.get("generated_at"), str),
+                wseb_res.text)
+          wseb_rows = wseb_body.get("events", [])
+          wseb_row_keys = {"job_id", "seq", "type", "operation_id", "project_id",
+                           "project_name", "status", "progress", "message",
+                           "asset_id", "error", "timestamp", "counts"}
+          wseb_count_keys = {"total", "by_type"}
+          check("workspace/events row shape",
+                wseb_res.status_code == 200 and len(wseb_rows) >= 1
+                and all(set(r) == wseb_row_keys
+                        and isinstance(r.get("job_id"), str)
+                        and isinstance(r.get("seq"), int)
+                        and r.get("type") in wseb_types
+                        and isinstance(r.get("operation_id"), str)
+                        and isinstance(r.get("project_id"), str)
+                        and isinstance(r.get("project_name"), str)
+                        and isinstance(r.get("timestamp"), str)
+                        and set(r.get("counts", {})) == wseb_count_keys
+                        and isinstance(r["counts"].get("total"), int)
+                        and all(set(b) == {"type", "count"}
+                                and b.get("type") in wseb_types
+                                and isinstance(b.get("count"), int) and b["count"] >= 0
+                                for b in r["counts"]["by_type"])
+                        for r in wseb_rows),
+                wseb_res.text)
+          check("workspace/events zero-filled type breakdown",
+                wseb_res.status_code == 200
+                and [b.get("type") for b in wseb_body.get("by_type", [])]
+                    == list(wseb_types)
+                and all(isinstance(b.get("count"), int) and b["count"] >= 0
+                        for b in wseb_body["by_type"])
+                and sum(b["count"] for b in wseb_body["by_type"])
+                    == wseb_body["total"],
+                wseb_res.text)
+          # The board's whole-scope total reuses /events/stats' canonical event
+          # count, so the two cannot drift (no second index).
+          wseb_stats = httpx.get(f"{base}/events/stats", timeout=5)
+          wsebstbody = wseb_stats.json() if wseb_stats.status_code == 200 else {}
+          check("workspace/events total agrees with /events/stats",
+                wseb_res.status_code == 200 and wseb_stats.status_code == 200
+                and wseb_body.get("total") == wsebstbody.get("total_events"),
+                wseb_res.text + " | " + wseb_stats.text)
+          wseb_times = [(r.get("timestamp"), str(r.get("job_id")), r.get("seq"))
+                        for r in wseb_rows]
+          check("workspace/events newest-first order",
+                wseb_res.status_code == 200 and len(wseb_times) >= 1
+                and wseb_times == sorted(wseb_times, reverse=True),
+                wseb_res.text)
+          check("workspace/events request-id header",
+                "x-request-id" in {k.lower() for k in wseb_res.headers},
+                str(dict(wseb_res.headers)))
+          # Each row reuses the canonical single-event overview, so a board row
+          # agrees with that event's overview for every projected field.
+          wseb_row = wseb_rows[0] if wseb_rows else None
+          if wseb_row:
+              wseb_ov = httpx.get(
+                  f"{base}/jobs/{wseb_row['job_id']}/events/{wseb_row['seq']}/overview",
+                  timeout=5)
+              wseb_ov_body = wseb_ov.json() if wseb_ov.status_code == 200 else {}
+              check("workspace/events row agrees with single-event overview",
+                    wseb_ov.status_code == 200
+                    and all(wseb_row.get(k) == wseb_ov_body.get(k)
+                            for k in wseb_row_keys),
+                    wseb_res.text + " | " + wseb_ov.text)
+          else:
+              check("workspace/events row agreement setup", False,
+                    "no workspace event row available")
+          wseb_status = httpx.get(
+              f"{base}/workspace/events", params={"type": "status"}, timeout=5)
+          wsebsbody = wseb_status.json() if wseb_status.status_code == 200 else {}
+          check("workspace/events type=status filter",
+                wseb_status.status_code == 200
+                and wsebsbody.get("total", 0) <= wseb_body.get("total", 0)
+                and all(r.get("type") == "status" for r in wsebsbody.get("events", []))
+                and next((b["count"] for b in wsebsbody.get("by_type", [])
+                          if b["type"] == "status"), -1) == wsebsbody.get("total")
+                and sum(b["count"] for b in wsebsbody.get("by_type", [])
+                        if b["type"] != "status") == 0,
+                wseb_status.text)
+          if project_id:
+              wseb_scoped = httpx.get(
+                  f"{base}/workspace/events",
+                  params={"project_id": project_id}, timeout=5)
+              wsebscbody = wseb_scoped.json() if wseb_scoped.status_code == 200 else {}
+              check("workspace/events project_id filter",
+                    wseb_scoped.status_code == 200
+                    and all(r.get("project_id") == project_id
+                            for r in wsebscbody.get("events", [])),
+                    wseb_scoped.text)
+          else:
+              check("workspace/events project scope setup", False,
+                    "no project id available")
+          wseb_unknown = httpx.get(
+              f"{base}/workspace/events",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wseb404body = wseb_unknown.json() if wseb_unknown.status_code == 404 else {}
+          check("workspace/events 404 unknown project envelope",
+                wseb_unknown.status_code == 404
+                and wseb404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wseb404body.get("error", {}).get("request_id")),
+                wseb_unknown.text)
+          wseb_limited = httpx.get(
+              f"{base}/workspace/events", params={"limit": 1}, timeout=5)
+          wseblbody = wseb_limited.json() if wseb_limited.status_code == 200 else {}
+          check("workspace/events limit bounds page only",
+                wseb_limited.status_code == 200
+                and len(wseblbody.get("events", [])) <= 1
+                and wseblbody.get("total") == wseb_body.get("total")
+                and wseblbody.get("by_type") == wseb_body.get("by_type"),
+                wseb_limited.text)
+          for wseb_bad_limit in (0, 101):
+              wseb_bad = httpx.get(f"{base}/workspace/events",
+                                   params={"limit": wseb_bad_limit}, timeout=5)
+              wseblbody = wseb_bad.json() if wseb_bad.status_code == 422 else {}
+              check(f"workspace/events 422 invalid limit {wseb_bad_limit}",
+                    wseb_bad.status_code == 422
+                    and wseblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wseblbody.get("error", {}).get("request_id")),
+                    wseb_bad.text)
+          for wseb_bad_filter in (("type", "bogus"),
+                                  ("project_id", "not-a-uuid")):
+              wseb_bad = httpx.get(
+                  f"{base}/workspace/events",
+                  params={wseb_bad_filter[0]: wseb_bad_filter[1]}, timeout=5)
+              wsebbbody = wseb_bad.json() if wseb_bad.status_code == 422 else {}
+              check(f"workspace/events 422 invalid {wseb_bad_filter[0]} envelope",
+                    wseb_bad.status_code == 422
+                    and wsebbbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wsebbbody.get("error", {}).get("request_id")),
+                    wseb_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
