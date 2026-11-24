@@ -12062,3 +12062,35 @@ this file is the execution checklist.
   transports (default/scoped/limited/combined + 404/422 + surface guard). Lint
   clean/4820 tests/build green; committed only mocks-owned paths. Screens
   rendering of the version board remains a screens follow-up.
+
+- [x] C621 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace lineage board endpoint from C619
+  (`GET /api/v1/workspace/lineage?project_id=&limit=`): reuse the on-demand child
+  relationship registered in the lineage/feed probe so the derived board has a
+  real row, then probe the snapshot shape, row shape (endpoints + joined project
+  context + canonical counts), the zero-filled `by_type` breakdown with whole-scope
+  `total` (agreeing with `/lineage/stats`), cross-endpoint agreement with
+  `/lineage/{relationship_id}/overview`, newest-first `(created_at, id)` ordering,
+  the `project_id`/`limit` filters and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes with request-id, keeping CI aligned with the exact
+  `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No
+  unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C621 was added under the Never-empty well; resolves the C619
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server (1886 checks OK, dynamically chosen free port) with YAML parse +
+  actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/4820 tests/build green
+  and backend pytest (2829) green.
+  ✅ 2026-11-24 — `3800bc3`
+  Screens/mocks board rendering remains a follow-up for those agents.
+
+- 2026-11-24 — `3800bc3` — C621 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace lineage board
+  endpoint from C619 (`GET /api/v1/workspace/lineage?project_id=&limit=`), adding
+  13 probes for the snapshot/row/breakdown shapes, whole-scope total + `by_type`
+  agreement with `/lineage/stats`, cross-endpoint agreement with the canonical
+  single-relationship overview, newest-first order, request-id, the `project_id`/
+  `limit` filters and the shared 404/422 envelopes (malformed id + invalid limit).
+  Verified the exact embedded smoke script against a real ASGI server (1886 checks
+  OK, dynamically chosen free port) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`); frontend lint clean/4820 tests/build green and backend pytest
+  (2829) green. Committed only CI-owned config paths.
