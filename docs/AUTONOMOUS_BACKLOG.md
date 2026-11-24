@@ -12339,3 +12339,30 @@ this file is the execution checklist.
   OK) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint
   clean/4887 tests/build green and backend pytest (2861) green. Committed only
   CI-owned config paths. Screens message-board rendering remains a follow-up.
+
+- [x] C630 (screens) Render the authoritative workspace message board (C626/C628/
+  C629 follow-up) via `useWorkspaceMessages`: a reusable `WorkspaceMessageBoardPanel`
+  with workspace-wide (Home) and project-scoped (Chat, project detail) variants,
+  role and page-size filter chips, newest-first rows showing canonical
+  single-message overview identity (role/status/position), whitespace-normalized
+  content previews, attachment/operation badges, joined project name and whole-
+  conversation counts, plus loading/error/missing/empty/populated states — every
+  display value derived in tested `workspaceMessageBoardHelpers`, with role labels/
+  tones and counts reused from the canonical message feed/overview/stats helpers.
+  Rows deep-link to the existing chat route with the selected conversation and
+  project scope (no new route). Resolves the C629 screens follow-up. My owned
+  column had no unchecked rows (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C630 was added under the Never-empty well. Lint clean, 4910
+  tests, build green.
+  ✅ 2026-11-24 — `56d4cef`
+
+- 2026-11-24 — `56d4cef` — C630 (screens): added `WorkspaceMessageBoardPanel` and
+  `workspaceMessageBoardHelpers` (+ unit tests) in `features/chat`, mounted
+  workspace-wide on Home and project-scoped on Chat and project detail. The panel
+  consumes `useWorkspaceMessages` only (mock/live parity), drives role/page-size
+  filters through tested option builders, renders explicit loading/error/missing/
+  empty/populated states and deep-links rows to the chat route with conversation
+  and project scope. Reuses canonical message role/status tones, content preview
+  and counts helpers so the board cannot drift from `/messages/feed`,
+  `/messages/stats` or `/messages/{id}/overview`. Lint clean, 4910 tests, build
+  green; committed only screens-owned paths.
