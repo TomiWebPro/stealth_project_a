@@ -12772,3 +12772,28 @@ this file is the execution checklist.
   12 new tests green on memory+sqlite (24 collected, contract parity + tsc clean).
   Committed only backend- and types-owned paths; mocks/screens/CI wiring remains a
   follow-up.
+
+- [x] C648 (screens) Render the authoritative workspace provider board (C643/C645/
+  C646 follow-up) via `useWorkspaceProviders`: a reusable `WorkspaceProviderBoardPanel`
+  on the Providers screen with location/status/page-size filter chips, ascending
+  `(name, provider_id)` rows reusing the canonical single-provider overview identity,
+  advertised-operation preview and coverage counts, zero-filled whole-scope
+  `by_status`/`by_location` breakdowns and a generated-at footer — plus explicit
+  loading/error/missing/empty/populated states, every display value derived in tested
+  `workspaceProviderBoardHelpers` that reuse the canonical provider feed/status/location
+  helpers so the board cannot drift from `/providers/feed`, `/providers/stats` or
+  `/providers/{id}/overview`. Resolves the C646 screens follow-up. Rows stay read-only
+  (no provider-detail route); no new route was added. My owned column had no unchecked
+  rows (only the repo-wide C6 docs pass remains, owned by other agents), so C648 was
+  added under the Never-empty well. Lint clean, 5016 tests, build green.
+  ✅ 2026-11-24 — `56b3061`
+
+- 2026-11-24 — `56b3061` — C648 (screens): added `WorkspaceProviderBoardPanel` and
+  `workspaceProviderBoardHelpers` (+ unit tests) in `features/providers`, mounted on the
+  Providers screen. The panel consumes `useWorkspaceProviders` only (mock/live parity),
+  drives location/status/page-size filters through tested option builders and chips,
+  renders all five UI states, shows zero-filled whole-scope status/location breakdowns
+  and a generated-at footer, and reuses canonical provider feed identity/status/location
+  labels plus single-provider overview coverage counts so the board agrees with
+  `/providers/feed`, `/providers/stats` and `/providers/{id}/overview`. Lint clean, 5016
+  tests, build green; committed only screens-owned paths.
