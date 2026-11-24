@@ -460,6 +460,11 @@ import {
   validateWorkspaceConversationBoardArgs,
 } from "../workspaceConversations";
 import type { WorkspaceConversationBoardOptions } from "../workspaceConversations";
+import {
+  deriveWorkspaceCommentBoard,
+  validateWorkspaceCommentBoardArgs,
+} from "../workspaceComments";
+import type { WorkspaceCommentBoardOptions } from "../workspaceComments";
 import type {
   Asset,
   AssetCalendar,
@@ -613,6 +618,7 @@ import type {
   WorkspaceHealth,
   WorkspaceOverview,
   WorkspaceAssetBoard,
+  WorkspaceCommentBoard,
   WorkspaceConversationBoard,
   WorkspaceJobBoard,
   WorkspaceProjectBoard,
@@ -966,6 +972,39 @@ export async function fetchWorkspaceConversationBoard(
       {
         conversations: CONVERSATIONS,
         messages: MESSAGES,
+        projects: PROJECTS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace comment board derived from the same comment and project
+ * stores as the live `/workspace/comments` endpoint. Each row reuses the canonical
+ * single-comment overview derivation so it cannot drift from
+ * `/comments/{id}/overview`. Router-style 422 validation for an invalid reference,
+ * malformed project id or out-of-range limit, a normalized 404 for an unknown
+ * project and the injectable `"workspaceComments"` failure domain keep error and
+ * empty states at parity with live mode.
+ */
+export async function fetchWorkspaceCommentBoard(
+  options?: WorkspaceCommentBoardOptions,
+): Promise<WorkspaceCommentBoard> {
+  failIfEnabled("workspaceComments");
+  validateWorkspaceCommentBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveWorkspaceCommentBoard(
+      {
+        comments: COMMENTS,
         projects: PROJECTS,
         now: REFERENCE_NOW,
       },

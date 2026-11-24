@@ -141,6 +141,7 @@ import type { WorkspaceProjectBoardOptions } from "./workspaceProjects";
 import type { WorkspaceAssetBoardOptions } from "./workspaceAssets";
 import type { WorkspaceJobBoardOptions } from "./workspaceJobs";
 import type { WorkspaceConversationBoardOptions } from "./workspaceConversations";
+import type { WorkspaceCommentBoardOptions } from "./workspaceComments";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -299,6 +300,7 @@ import type {
   WorkspaceHealth,
   WorkspaceOverview,
   WorkspaceAssetBoard,
+  WorkspaceCommentBoard,
   WorkspaceConversationBoard,
   WorkspaceJobBoard,
   WorkspaceProjectBoard,
@@ -443,6 +445,16 @@ export interface ApiClient {
   getWorkspaceConversationBoard(
     options?: WorkspaceConversationBoardOptions,
   ): Promise<WorkspaceConversationBoard>;
+  /**
+   * Authoritative workspace comment board from `/workspace/comments`: a bounded
+   * newest-first page of per-comment overview snapshots whose whole-scope `total`
+   * and zero-filled reference breakdown are never bounded by `limit`. An invalid
+   * reference/limit or malformed project id surfaces a normalized 422 `ApiError`
+   * and an unknown project a 404 on both transports.
+   */
+  getWorkspaceCommentBoard(
+    options?: WorkspaceCommentBoardOptions,
+  ): Promise<WorkspaceCommentBoard>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1201,6 +1213,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceAssetBoard: mockApi.fetchWorkspaceAssetBoard,
   getWorkspaceJobBoard: mockApi.fetchWorkspaceJobBoard,
   getWorkspaceConversationBoard: mockApi.fetchWorkspaceConversationBoard,
+  getWorkspaceCommentBoard: mockApi.fetchWorkspaceCommentBoard,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

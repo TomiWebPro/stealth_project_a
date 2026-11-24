@@ -187,6 +187,7 @@ import {
   fetchWorkspaceProjectBoard,
   fetchWorkspaceAssetBoard,
   fetchWorkspaceConversationBoard,
+  fetchWorkspaceCommentBoard,
   fetchWorkspaceJobBoard,
   fetchWorkflowTemplates,
   setMockFailure,
@@ -328,6 +329,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchConversations(projectId)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrchestrationRun("missing")).rejects.toBeInstanceOf(ApiError);
     // Newly guarded domains must honour the wildcard too.
+    await expect(fetchWorkspaceCommentBoard()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchCapabilities()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchExtensions()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchEventFeed()).rejects.toBeInstanceOf(ApiError);
@@ -1942,6 +1944,7 @@ describe("mock error-state fakes", () => {
         ["workspaceAssets", () => fetchWorkspaceAssetBoard()],
         ["workspaceJobs", () => fetchWorkspaceJobBoard()],
         ["workspaceConversations", () => fetchWorkspaceConversationBoard()],
+        ["workspaceComments", () => fetchWorkspaceCommentBoard()],
         ["tagDomainOverview", () => fetchTagDomainOverview()],
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],

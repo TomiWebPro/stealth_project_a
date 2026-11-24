@@ -128,6 +128,11 @@ import {
   validateWorkspaceConversationBoardArgs,
 } from "./workspaceConversations";
 import type { WorkspaceConversationBoardOptions } from "./workspaceConversations";
+import {
+  deriveWorkspaceCommentBoard,
+  validateWorkspaceCommentBoardArgs,
+} from "./workspaceComments";
+import type { WorkspaceCommentBoardOptions } from "./workspaceComments";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -1828,6 +1833,42 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       {
         conversations: CONVERSATIONS,
         messages: MESSAGES,
+        projects: PROJECTS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    );
+  }
+
+  // Authoritative workspace comment board reuses the canonical single-comment
+  // overview derivation over the same comment/project stores; reproduce the
+  // router's 422 validation and unknown-project 404 so both transports agree.
+  if (path === "/workspace/comments") {
+    const referenceRaw = params.get("reference");
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: WorkspaceCommentBoardOptions = {
+      ...(referenceRaw !== null
+        ? { reference: referenceRaw as WorkspaceCommentBoardOptions["reference"] }
+        : {}),
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceCommentBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveWorkspaceCommentBoard(
+      {
+        comments: COMMENTS,
         projects: PROJECTS,
         now: REFERENCE_NOW,
       },
@@ -4939,6 +4980,23 @@ describe("live vs mock transport parity", () => {
       [
         "getWorkspaceConversationBoard role, scoped and limited",
         (api) => api.getWorkspaceConversationBoard({ role: "user", projectId: filmId, limit: 1 }),
+      ],
+      ["getWorkspaceCommentBoard", (api) => api.getWorkspaceCommentBoard()],
+      [
+        "getWorkspaceCommentBoard reference",
+        (api) => api.getWorkspaceCommentBoard({ reference: "asset" }),
+      ],
+      [
+        "getWorkspaceCommentBoard scoped",
+        (api) => api.getWorkspaceCommentBoard({ projectId: filmId }),
+      ],
+      [
+        "getWorkspaceCommentBoard limited",
+        (api) => api.getWorkspaceCommentBoard({ limit: 1 }),
+      ],
+      [
+        "getWorkspaceCommentBoard reference, scoped and limited",
+        (api) => api.getWorkspaceCommentBoard({ reference: "project", projectId: filmId, limit: 1 }),
       ],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
@@ -8697,6 +8755,33 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockConvBoard404).toMatchObject({ status: 404, code: "not_found" });
     expect(liveConvBoard404).toMatchObject({ status: 404, code: "not_found" });
+    // Both reject an invalid workspace-comment-board reference, malformed project
+    // id or out-of-range limit with the same 422 envelope, and an unknown project
+    // with the same 404.
+    for (const bad of [
+      { reference: "narrator" as "asset" },
+      { projectId: "not-a-uuid" },
+      { limit: 0 },
+      { limit: 101 },
+      { limit: 1.5 },
+    ]) {
+      const [mockCommentBoard422, liveCommentBoard422] = await Promise.all([
+        mockApiClient.getWorkspaceCommentBoard(bad).catch((cause) => cause),
+        live.getWorkspaceCommentBoard(bad).catch((cause) => cause),
+      ]);
+      expect(mockCommentBoard422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveCommentBoard422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    const [mockCommentBoard404, liveCommentBoard404] = await Promise.all([
+      mockApiClient
+        .getWorkspaceCommentBoard({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+      live
+        .getWorkspaceCommentBoard({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+    ]);
+    expect(mockCommentBoard404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveCommentBoard404).toMatchObject({ status: 404, code: "not_found" });
     // Both reject a malformed tag-feed project id / out-of-range limit with the
     // same 422 envelope, and an unknown project with the same 404 (C325).
     for (const bad of [
@@ -9183,6 +9268,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceAssetBoard).toBe("function");
     expect(typeof typed.getWorkspaceJobBoard).toBe("function");
     expect(typeof typed.getWorkspaceConversationBoard).toBe("function");
+    expect(typeof typed.getWorkspaceCommentBoard).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");
