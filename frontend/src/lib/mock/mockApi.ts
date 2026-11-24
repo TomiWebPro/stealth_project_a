@@ -542,6 +542,11 @@ import {
   validateWorkspacePipelinesBoardArgs,
 } from "../workspacePipelines";
 import type { WorkspacePipelinesBoardOptions } from "../workspacePipelines";
+import {
+  deriveWorkspaceMemberships,
+  validateWorkspaceMembershipsBoardArgs,
+} from "../workspaceMemberships";
+import type { WorkspaceMembershipsBoardOptions } from "../workspaceMemberships";
 import type {
   Asset,
   AssetCalendar,
@@ -710,6 +715,7 @@ import type {
   WorkspaceOrganizationBoard,
   WorkspaceOperationBoard,
   WorkspacePipelineBoard,
+  WorkspaceMembershipBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -774,7 +780,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1548,6 +1554,40 @@ export async function fetchWorkspacePipelines(
         jobs: JOBS,
         assets: ASSETS,
         projects: PROJECTS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace membership board derived from the same auth/project/
+ * conversation/comment/presence seeds as the live `/workspace/memberships`
+ * endpoint. Every row reuses the canonical single-membership overview derivation
+ * so it cannot drift from `/orgs/{org_id}/members/{user_id}/overview`; the
+ * whole-scope total and zero-filled `by_role`/`by_organization` buckets agree
+ * with `/memberships/feed` and `/memberships/stats`. An optional `org_id`/`role`
+ * narrows rows, total and breakdowns together; a malformed id/role or
+ * out-of-range limit surfaces a router-style 422, an unknown org yields a
+ * zero-filled board, and the injectable `workspaceMemberships` failure domain
+ * keeps error and empty states at parity with live mode (C671).
+ */
+export async function fetchWorkspaceMemberships(
+  options?: WorkspaceMembershipsBoardOptions,
+): Promise<WorkspaceMembershipBoard> {
+  failIfEnabled("workspaceMemberships");
+  validateWorkspaceMembershipsBoardArgs(options);
+  return delay(
+    deriveWorkspaceMemberships(
+      {
+        organizations: ORGANIZATIONS,
+        users: USERS,
+        members: ORGANIZATION_MEMBERS,
+        projects: PROJECTS,
+        conversations: CONVERSATIONS,
+        comments: COMMENTS,
+        presence: PRESENCE,
         now: REFERENCE_NOW,
       },
       options,

@@ -7118,6 +7118,70 @@ describe("createHttpApiClient workspace pipeline board", () => {
   });
 });
 
+describe("createHttpApiClient workspace membership board", () => {
+  const board = {
+    memberships: [
+      {
+        org_id: "0b5c1e2a-0000-4000-8000-00000000000a",
+        org_name: "Studio Northlight",
+        org_slug: "studio-northlight",
+        user_id: "0b5c1e2a-0000-4000-8000-0000000000aa",
+        email: "director@studio.local",
+        display_name: "Avery Director",
+        role: "owner",
+        joined_at: "2026-01-01T00:00:00Z",
+        counts: { projects: 2, conversations: 1, comments: 3, presence: 1 },
+      },
+    ],
+    total: 1,
+    by_role: [{ role: "owner", members: 1 }],
+    by_organization: [{ org_id: "0b5c1e2a-0000-4000-8000-00000000000a", members: 1 }],
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /workspace/memberships with scope and page and forwards the board untouched", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/memberships": board });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getWorkspaceMemberships({
+        orgId: "0b5c1e2a-0000-4000-8000-00000000000a",
+        role: "owner",
+        limit: 2,
+      }),
+    ).resolves.toEqual(board);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/workspace/memberships`);
+    expect(url.searchParams.get("org_id")).toBe("0b5c1e2a-0000-4000-8000-00000000000a");
+    expect(url.searchParams.get("role")).toBe("owner");
+    expect(url.searchParams.get("limit")).toBe("2");
+  });
+
+  it("omits the query string when no scope or page are supplied", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/memberships": board });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getWorkspaceMemberships()).resolves.toEqual(board);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          { error: { code: "validation_error", message: "Membership board limit must be between 1 and 100." } },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getWorkspaceMemberships({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Membership board limit must be between 1 and 100.",
+    });
+  });
+});
+
 describe("createHttpApiClient asset feed", () => {
   const feed = {
     items: [

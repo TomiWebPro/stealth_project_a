@@ -320,6 +320,8 @@ import { workspaceOperationsBoardQueryParams } from "./workspaceOperations";
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
 import { workspacePipelinesBoardQueryParams } from "./workspacePipelines";
 import type { WorkspacePipelinesBoardOptions } from "./workspacePipelines";
+import { workspaceMembershipsBoardQueryParams } from "./workspaceMemberships";
+import type { WorkspaceMembershipsBoardOptions } from "./workspaceMemberships";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -493,6 +495,7 @@ import type {
   WorkspaceOrganizationBoard,
   WorkspaceOperationBoard,
   WorkspacePipelineBoard,
+  WorkspaceMembershipBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -974,6 +977,16 @@ export function createHttpApiClient(
       return request<WorkspacePipelineBoard>(
         "/workspace/pipelines",
         workspacePipelinesBoardQueryParams(options),
+      );
+    },
+
+    /** Authoritative workspace membership board from `/workspace/memberships` (C671). */
+    getWorkspaceMemberships(
+      options?: WorkspaceMembershipsBoardOptions,
+    ): Promise<WorkspaceMembershipBoard> {
+      return request<WorkspaceMembershipBoard>(
+        "/workspace/memberships",
+        workspaceMembershipsBoardQueryParams(options),
       );
     },
 

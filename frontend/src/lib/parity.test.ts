@@ -205,6 +205,11 @@ import {
   validateWorkspacePipelinesBoardArgs,
 } from "./workspacePipelines";
 import type { WorkspacePipelinesBoardOptions } from "./workspacePipelines";
+import {
+  deriveWorkspaceMemberships,
+  validateWorkspaceMembershipsBoardArgs,
+} from "./workspaceMemberships";
+import type { WorkspaceMembershipsBoardOptions } from "./workspaceMemberships";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -2426,6 +2431,45 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
         jobs: JOBS,
         assets: ASSETS,
         projects: PROJECTS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    );
+  }
+
+  // Authoritative workspace membership board reuses the canonical membership
+  // feed, single-membership-overview and membership-stats derivations over the
+  // shared auth/project seeds; reproduce the router's 422 validation so both
+  // transports agree (C671). An unknown-but-valid org yields a zero-filled 200.
+  if (path === "/workspace/memberships") {
+    const orgId = params.get("org_id") ?? undefined;
+    const role = params.get("role") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: WorkspaceMembershipsBoardOptions = {
+      ...(orgId !== undefined ? { orgId } : {}),
+      ...(role !== undefined ? { role: role as WorkspaceMembershipsBoardOptions["role"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceMembershipsBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    return deriveWorkspaceMemberships(
+      {
+        organizations: ORGANIZATIONS,
+        users: USERS,
+        members: ORGANIZATION_MEMBERS,
+        projects: PROJECTS,
+        conversations: CONVERSATIONS,
+        comments: COMMENTS,
+        presence: PRESENCE,
         now: REFERENCE_NOW,
       },
       options,
@@ -5750,6 +5794,10 @@ describe("live vs mock transport parity", () => {
       ["getWorkspacePipelines", (api) => api.getWorkspacePipelines()],
       ["getWorkspacePipelines scoped", (api) => api.getWorkspacePipelines({ projectId: filmId })],
       ["getWorkspacePipelines limited", (api) => api.getWorkspacePipelines({ limit: 1 })],
+      ["getWorkspaceMemberships", (api) => api.getWorkspaceMemberships()],
+      ["getWorkspaceMemberships scoped", (api) => api.getWorkspaceMemberships({ orgId })],
+      ["getWorkspaceMemberships role", (api) => api.getWorkspaceMemberships({ role: "owner" })],
+      ["getWorkspaceMemberships limited", (api) => api.getWorkspaceMemberships({ limit: 1 })],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
       ["getJobQueue", (api) => api.getJobQueue()],
@@ -9346,6 +9394,41 @@ describe("live vs mock transport parity", () => {
     expect(mockPipelineBoardId422).toMatchObject({ status: 422, code: "validation_error" });
     expect(livePipelineBoardId422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // The workspace membership board narrows rows/total/breakdowns identically
+    // on both transports, zero-fills an unknown org, and rejects an invalid
+    // scope/page with the same 422 (C671).
+    expect(await live.getWorkspaceMemberships()).toEqual(
+      await mockApiClient.getWorkspaceMemberships(),
+    );
+    expect(await live.getWorkspaceMemberships({ orgId })).toEqual(
+      await mockApiClient.getWorkspaceMemberships({ orgId }),
+    );
+    expect(await live.getWorkspaceMemberships({ role: "owner" })).toEqual(
+      await mockApiClient.getWorkspaceMemberships({ role: "owner" }),
+    );
+    const unknownOrg = "0b5c1e2a-1000-4000-8000-000000000099";
+    expect(await live.getWorkspaceMemberships({ orgId: unknownOrg })).toEqual(
+      await mockApiClient.getWorkspaceMemberships({ orgId: unknownOrg }),
+    );
+    const [mockMembershipBoardLimit422, liveMembershipBoardLimit422] = await Promise.all([
+      mockApiClient.getWorkspaceMemberships({ limit: 0 }).catch((cause) => cause),
+      live.getWorkspaceMemberships({ limit: 0 }).catch((cause) => cause),
+    ]);
+    expect(mockMembershipBoardLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveMembershipBoardLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockMembershipBoardRole422, liveMembershipBoardRole422] = await Promise.all([
+      mockApiClient.getWorkspaceMemberships({ role: "superuser" as never }).catch((cause) => cause),
+      live.getWorkspaceMemberships({ role: "superuser" as never }).catch((cause) => cause),
+    ]);
+    expect(mockMembershipBoardRole422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveMembershipBoardRole422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockMembershipBoardId422, liveMembershipBoardId422] = await Promise.all([
+      mockApiClient.getWorkspaceMemberships({ orgId: "not-a-uuid" }).catch((cause) => cause),
+      live.getWorkspaceMemberships({ orgId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockMembershipBoardId422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveMembershipBoardId422).toMatchObject({ status: 422, code: "validation_error" });
+
     // The operation-domain overview narrows the whole snapshot identically on
     // both transports and rejects invalid filters/page bounds with the same 422.
     expect(await live.getOperationDomainOverview({ streaming: true })).toEqual(
@@ -10303,6 +10386,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceOrganizations).toBe("function");
     expect(typeof typed.getWorkspaceOperations).toBe("function");
     expect(typeof typed.getWorkspacePipelines).toBe("function");
+    expect(typeof typed.getWorkspaceMemberships).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

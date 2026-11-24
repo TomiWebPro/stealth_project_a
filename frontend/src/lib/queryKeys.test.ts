@@ -1748,6 +1748,22 @@ describe("queryKeys", () => {
       "0b5c1e2a-1000-4000-8000-000000000001",
       5,
     ]);
+    expect(queryKeys.workspaceMemberships.board()).toEqual([
+      "workspace-memberships",
+      "board",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.workspaceMemberships.board({ orgId: "0b5c1e2a-0000-4000-8000-00000000000a", role: "owner", limit: 5 }),
+    ).toEqual([
+      "workspace-memberships",
+      "board",
+      "0b5c1e2a-0000-4000-8000-00000000000a",
+      "owner",
+      5,
+    ]);
     expect(queryKeys.operationDomainOverview.overview()).toEqual([
       "operation-domain-overview",
       "overview",
