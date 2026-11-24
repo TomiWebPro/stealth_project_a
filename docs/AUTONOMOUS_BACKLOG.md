@@ -12607,3 +12607,39 @@ this file is the execution checklist.
   YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/4963 tests/
   build green and backend pytest (2899) green. Committed only CI-owned config
   paths. Screens extension-board rendering remains a follow-up.
+
+- [x] C643 (backend) Authoritative workspace provider board API:
+  `GET /api/v1/workspace/providers?location=&status=&limit=` derives a bounded,
+  deterministic page of per-provider snapshots from the authoritative `PROVIDERS`
+  store (no second index) — each row reuses the canonical single-provider overview
+  derivation (identity, sorted-deduplicated advertised operation ids and coverage
+  counts) so it cannot drift from `/providers/{id}/overview`; rows follow the
+  `/providers/feed` ascending `(name, provider_id)` order and the whole-scope
+  `total` plus zero-filled `by_status`/`by_location` breakdowns (reusing the
+  canonical `/providers/stats` wire shapes) are counted before the bounded `limit`
+  page; optional `location`/`status` filters narrow the same derivation with the
+  shared 422 envelope and request-id. `WorkspaceProviderRow`/
+  `WorkspaceProviderBoard` mirrored atomically in
+  `frontend/src/types/workspaceProviders.ts` + index, README endpoint list synced,
+  router mounted under `/api/v1` beside the other workspace boards, 13 tests × 2
+  storage backends green (26 new; 2923 passed, contract parity + route-surface
+  guard clean). Mocks/screens/CI wiring of the board is a follow-up. My owned
+  backend column had no unchecked items (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C643 was added under the Never-empty well.
+  ✅ 2026-11-24 — `5ac8fcf`
+
+- 2026-11-24 — `5ac8fcf` — C643 (backend): added the authoritative workspace
+  provider board `GET /api/v1/workspace/providers?location=&status=&limit=` — a
+  bounded, deterministic page of per-provider snapshots derived fresh from the
+  authoritative `PROVIDERS` collection via the canonical provider feed, each row
+  reusing the single-provider overview derivation (identity, sorted-deduplicated
+  advertised operation ids and coverage counts) so it cannot drift; rows follow the
+  feed's ascending `(name, provider_id)` order, whole-scope `total` and zero-filled
+  `by_status`/`by_location` breakdowns agree with `/providers/stats` and the feed
+  before the `limit` page, and optional `location`/`status` filters use the shared
+  422 envelope with request-id. New `WorkspaceProviderRow`/
+  `WorkspaceProviderBoard` contracts mirrored atomically in TS + index, README
+  endpoint list synced, router mounted under `/api/v1` beside the other workspace
+  boards, 13 new tests green on memory+sqlite (2923 passed, contract parity +
+  route-surface guard clean). Committed only backend- and types-owned paths;
+  mocks/screens/CI wiring remains a follow-up.
