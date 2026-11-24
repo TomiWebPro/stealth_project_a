@@ -19935,6 +19935,175 @@ jobs:
                     and bool(wobopblbody.get("error", {}).get("request_id")),
                     wob_op_bad.text)
 
+          # Authoritative workspace pipeline board (C667/C669) is the newest
+          # /api/v1 URL the live client calls (getWorkspacePipelines): a bounded,
+          # deterministic (created_at, chain_id) page of per-chain snapshots that
+          # reuses the canonical single-chain overview, feed and stats derivations
+          # so rows, total and the zero-filled by_kind/by_project breakdowns cannot
+          # drift. Reuse the on-demand LoRA training chain created in the
+          # pipelines/feed probe so the derived page has a real row. Probe the
+          # snapshot/row/breakdown shapes, agreement with /pipelines/feed and
+          # /pipelines/stats, per-row agreement with the single-chain overview,
+          # newest-first order, request-id, page-only limit bound, the optional
+          # project_id scope (narrows rows/total/breakdowns together) and the
+          # shared 404/422 envelopes.
+          wopb = httpx.get(
+              f"{base}/workspace/pipelines", params={"limit": 100}, timeout=5)
+          wopbb = wopb.json() if wopb.status_code == 200 else {}
+          # Re-fetch the canonical derivations here: the smoke run creates chains
+          # after the early pipelines/feed and pipelines/stats probes, so comparing
+          # to those first snapshots would be stale by this point.
+          wopb_feed = httpx.get(f"{base}/pipelines/feed", params={"limit": 200}, timeout=5)
+          wopbfbody = wopb_feed.json() if wopb_feed.status_code == 200 else {}
+          wopb_stats = httpx.get(f"{base}/pipelines/stats", timeout=5)
+          wopbstbody = wopb_stats.json() if wopb_stats.status_code == 200 else {}
+          check("workspace/pipelines 200 snapshot shape",
+                wopb.status_code == 200
+                and isinstance(wopbb.get("chains"), list)
+                and isinstance(wopbb.get("total"), int)
+                and isinstance(wopbb.get("by_kind"), list)
+                and isinstance(wopbb.get("by_project"), list)
+                and isinstance(wopbb.get("generated_at"), str),
+                wopb.text)
+          check("workspace/pipelines row shape",
+                wopb.status_code == 200
+                and wopbb.get("total", 0) >= 1
+                and len(wopbb.get("chains", [])) >= 1
+                and all(all(k in row for k in (
+                    "chain_id", "project_id", "project_name", "kind",
+                    "created_by", "created_at", "counts"))
+                    and isinstance(row.get("chain_id"), str) and row["chain_id"]
+                    and isinstance(row.get("project_id"), str) and row["project_id"]
+                    and isinstance(row.get("project_name"), str)
+                    and row.get("kind") in ("training", "shot", "splat")
+                    and isinstance(row.get("created_by"), str) and row["created_by"]
+                    and isinstance(row.get("created_at"), str)
+                    and isinstance(row.get("counts"), dict)
+                    and all(isinstance(row["counts"].get(k), int)
+                            and row["counts"][k] >= 0 for k in ("jobs", "assets"))
+                    for row in wopbb["chains"]), wopb.text)
+          check("workspace/pipelines breakdown shapes",
+                all(isinstance(b, dict)
+                    and b.get("kind") in ("training", "shot", "splat")
+                    and all(isinstance(b.get(k), int) and b[k] >= 0
+                            for k in ("chains", "jobs", "assets"))
+                    for b in wopbb.get("by_kind", []))
+                and all(isinstance(b, dict) and isinstance(b.get("project_id"), str)
+                        and isinstance(b.get("chains"), int) and b["chains"] >= 0
+                        for b in wopbb.get("by_project", [])),
+                wopb.text)
+          check("workspace/pipelines total agrees with pipelines/feed",
+                wopb.status_code == 200 and wopb_feed.status_code == 200
+                and wopbb.get("total") == wopbfbody.get("total"), wopb.text)
+          check("workspace/pipelines breakdowns agree with pipelines/stats",
+                wopb.status_code == 200 and wopb_stats.status_code == 200
+                and wopbb.get("by_kind") == wopbstbody.get("by_kind")
+                and wopbb.get("by_project") == wopbstbody.get("by_project"),
+                wopb.text)
+          wopb_order = [(c.get("created_at"), c.get("chain_id"))
+                        for c in wopbb.get("chains", [])]
+          check("workspace/pipelines newest-first order",
+                wopb.status_code == 200 and len(wopb_order) >= 1
+                and wopb_order == sorted(wopb_order, reverse=True), wopb.text)
+          # Each board row reuses the canonical single-chain overview verbatim.
+          wopb_rows = {c["chain_id"]: c for c in wopbb.get("chains", [])}
+          if pipeline_chain and pipeline_chain in wopb_rows:
+              wopb_chain = wopb_rows[pipeline_chain]
+              wopb_ov = httpx.get(
+                  f"{base}/pipelines/{pipeline_chain}/overview",
+                  params={"recent_limit": 1}, timeout=5)
+              wopb_ov_body = wopb_ov.json() if wopb_ov.status_code == 200 else {}
+              wopb_row_keys = ("chain_id", "project_id", "project_name", "kind",
+                               "created_by", "created_at", "counts")
+              check("workspace/pipelines derived row shape",
+                    wopb_chain.get("kind") == "training"
+                    and wopb_chain.get("project_id") == project_id
+                    and wopb_chain.get("counts", {}).get("jobs", 0) >= 1
+                    and wopb_chain.get("counts", {}).get("assets", 0) >= 1,
+                    str(wopb_chain))
+              check("workspace/pipelines row agrees with single-chain overview",
+                    wopb_ov.status_code == 200
+                    and all(wopb_chain.get(k) == wopb_ov_body.get(k)
+                            for k in wopb_row_keys),
+                    str(wopb_chain) + " | " + wopb_ov.text)
+          else:
+              check("workspace/pipelines derived row setup", False,
+                    "on-demand training chain missing from the board page")
+          check("workspace/pipelines request-id header",
+                "x-request-id" in {k.lower() for k in wopb.headers},
+                str(dict(wopb.headers)))
+          wopb_limited = httpx.get(
+              f"{base}/workspace/pipelines", params={"limit": 1}, timeout=5)
+          wopblbody = wopb_limited.json() if wopb_limited.status_code == 200 else {}
+          check("workspace/pipelines limit bounds page only",
+                wopb_limited.status_code == 200
+                and len(wopblbody.get("chains", [])) == 1
+                and wopblbody.get("total") == wopbb.get("total")
+                and wopblbody.get("by_kind") == wopbb.get("by_kind")
+                and wopblbody.get("by_project") == wopbb.get("by_project"),
+                wopb_limited.text)
+          if project_id:
+              wopb_scoped = httpx.get(
+                  f"{base}/workspace/pipelines",
+                  params={"project_id": project_id}, timeout=5)
+              wopbsbody = wopb_scoped.json() if wopb_scoped.status_code == 200 else {}
+              wopb_scoped_feed = httpx.get(
+                  f"{base}/pipelines/feed",
+                  params={"project_id": project_id, "limit": 200}, timeout=5)
+              wopbsfbody = (wopb_scoped_feed.json()
+                            if wopb_scoped_feed.status_code == 200 else {})
+              wopb_scoped_stats = httpx.get(
+                  f"{base}/pipelines/stats",
+                  params={"project_id": project_id}, timeout=5)
+              wopbsstbody = (wopb_scoped_stats.json()
+                             if wopb_scoped_stats.status_code == 200 else {})
+              check("workspace/pipelines project scope narrows rows",
+                    wopb_scoped.status_code == 200
+                    and wopbsbody.get("total", 0) >= 1
+                    and wopbsbody.get("total", 0) <= wopbb.get("total", 0)
+                    and all(c.get("project_id") == project_id
+                            for c in wopbsbody.get("chains", [])),
+                    wopb_scoped.text)
+              check("workspace/pipelines project scope agrees with feed/stats",
+                    wopb_scoped.status_code == 200
+                    and wopb_scoped_feed.status_code == 200
+                    and wopb_scoped_stats.status_code == 200
+                    and wopbsbody.get("total") == wopbsfbody.get("total")
+                    and wopbsbody.get("by_kind") == wopbsstbody.get("by_kind")
+                    and wopbsbody.get("by_project") == wopbsstbody.get("by_project"),
+                    wopb_scoped.text)
+          else:
+              check("workspace/pipelines project scope setup", False,
+                    "could not obtain a project id")
+          wopb_missing = httpx.get(
+              f"{base}/workspace/pipelines",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wopb404body = wopb_missing.json() if wopb_missing.status_code == 404 else {}
+          check("workspace/pipelines 404 shared envelope",
+                wopb_missing.status_code == 404
+                and wopb404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wopb404body.get("error", {}).get("request_id")),
+                wopb_missing.text)
+          wopb_bad = httpx.get(
+              f"{base}/workspace/pipelines", params={"project_id": "not-a-uuid"}, timeout=5)
+          wopbbadbody = wopb_bad.json() if wopb_bad.status_code == 422 else {}
+          check("workspace/pipelines 422 malformed id envelope",
+                wopb_bad.status_code == 422
+                and wopbbadbody.get("error", {}).get("code") == "validation_error"
+                and bool(wopbbadbody.get("error", {}).get("request_id")),
+                wopb_bad.text)
+          for wopb_bad_limit in (0, 101):
+              wopb_bad_l = httpx.get(
+                  f"{base}/workspace/pipelines",
+                  params={"limit": wopb_bad_limit}, timeout=5)
+              wopbblbody = (wopb_bad_l.json() if wopb_bad_l.status_code == 422 else {})
+              check(f"workspace/pipelines 422 invalid limit {wopb_bad_limit}",
+                    wopb_bad_l.status_code == 422
+                    and wopbblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wopbblbody.get("error", {}).get("request_id")),
+                    wopb_bad_l.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
