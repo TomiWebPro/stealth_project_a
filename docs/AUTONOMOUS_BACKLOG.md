@@ -13661,3 +13661,37 @@ this file is the execution checklist.
   `/memberships/stats`. Rows stay read-only (the existing membership overview/feed panels own
   inspection); no new route was added. Lint clean, 5269 tests, build green; committed only
   screens-owned paths (code commit `3352fd6`).
+
+- [x] C677 (mocks) Wire the authoritative workspace search board API (C675
+  follow-up) end to end: expose `getWorkspaceSearch` / `useWorkspaceSearch`
+  atomically across mockApi (seed-derived newest-first `(updated_at, kind, id)`
+  document page where every row reuses the canonical single-document overview
+  counts, the whole-scope `total` and zero-filled `by_kind` breakdown agree with
+  `/search/feed` and `/search/stats`, an optional `project_id`/`kind` narrows rows
+  and total together while `by_kind` stays whole-scope, router-style 422 for a
+  malformed project id / invalid kind / out-of-range limit, unknown-project 404
+  + injectable `workspaceSearch` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /workspace/search?project_id=&kind=&limit=`), `queryKeys`
+  and `useQueries`, with a shared `lib/workspaceSearch` derivation/validation
+  helper and populated/scoped/kind/limited/empty/error tests; parity guard
+  extended to both transports. Resolves the C675 mocks-transport follow-up. My
+  owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C677 was added under the Never-empty well. Lint
+  clean, 5288 tests, build green. ✅ 2026-11-25 — `720dc75`
+  Screens board rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-25 — `720dc75` — C677 (mocks): wired the authoritative workspace search
+  board (`GET /api/v1/workspace/search`, C675 backend follow-up) end to end. New
+  `lib/workspaceSearch` derivation reuses the canonical search-feed,
+  single-document-overview and search-stats helpers so board rows agree with
+  `/search/{kind}/{id}/overview` and the whole-scope `total` plus zero-filled
+  `by_kind` buckets agree with `/search/feed` and `/search/stats` (optional
+  `project_id`/`kind` narrow rows and total together while `by_kind` keeps
+  describing the whole project scope). Added `getWorkspaceSearch` to the ApiClient,
+  mock facade, live httpApiClient and queryKeys plus a `useWorkspaceSearch` hook,
+  registered the `workspaceSearch` failure domain and extended the mock-failure,
+  live-vs-mock parity, query-key, live HTTP and surface-guard suites (dedicated
+  derivation/validation/query-param tests included). Verified `npm run lint`,
+  `npm test` (5288 passed) and `npm run build` all green from `frontend/`.
+  Committed only mocks-owned paths (code commit `720dc75`). Screens board
+  rendering and the CI live-smoke probe remain follow-ups.
