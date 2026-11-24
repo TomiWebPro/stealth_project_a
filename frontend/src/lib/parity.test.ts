@@ -145,6 +145,11 @@ import {
 import type { WorkspacePublishBoardOptions } from "./workspacePublishes";
 import { deriveWorkspaceEvents, validateWorkspaceEventBoardArgs } from "./workspaceEvents";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
+import {
+  deriveWorkspaceVersions,
+  validateWorkspaceVersionBoardArgs,
+} from "./workspaceVersions";
+import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -1973,6 +1978,37 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveWorkspaceEvents(JOB_EVENTS, JOBS, PROJECTS, REFERENCE_NOW, options);
+  }
+
+  // Authoritative workspace version board reuses the canonical single-version
+  // overview derivation over the same version/asset/project stores; reproduce the
+  // router's 422 validation and unknown-project 404 so both transports agree.
+  if (path === "/workspace/versions") {
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: WorkspaceVersionBoardOptions = {
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceVersionBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveWorkspaceVersions(
+      ASSET_VERSIONS,
+      ASSETS,
+      PROJECTS,
+      REFERENCE_NOW,
+      options,
+    );
   }
 
   // Authoritative workspace operational-health snapshot is derived fresh from
@@ -5168,6 +5204,16 @@ describe("live vs mock transport parity", () => {
       [
         "getWorkspaceEvents type, scoped and limited",
         (api) => api.getWorkspaceEvents({ type: "log", projectId: filmId, limit: 1 }),
+      ],
+      ["getWorkspaceVersions", (api) => api.getWorkspaceVersions()],
+      [
+        "getWorkspaceVersions scoped",
+        (api) => api.getWorkspaceVersions({ projectId: filmId }),
+      ],
+      ["getWorkspaceVersions limited", (api) => api.getWorkspaceVersions({ limit: 2 })],
+      [
+        "getWorkspaceVersions scoped and limited",
+        (api) => api.getWorkspaceVersions({ projectId: filmId, limit: 1 }),
       ],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
@@ -9052,6 +9098,26 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockEventBoard404).toMatchObject({ status: 404, code: "not_found" });
     expect(liveEventBoard404).toMatchObject({ status: 404, code: "not_found" });
+    // Both reject a malformed version-board project id/out-of-range limit with
+    // the same 422 envelope and an unknown project with the same 404.
+    for (const bad of [{ projectId: "not-a-uuid" }, { limit: 0 }, { limit: 101 }, { limit: 1.5 }]) {
+      const [mockVersionBoard422, liveVersionBoard422] = await Promise.all([
+        mockApiClient.getWorkspaceVersions(bad).catch((cause) => cause),
+        live.getWorkspaceVersions(bad).catch((cause) => cause),
+      ]);
+      expect(mockVersionBoard422).toMatchObject({ status: 422, code: "validation_error" });
+      expect(liveVersionBoard422).toMatchObject({ status: 422, code: "validation_error" });
+    }
+    const [mockVersionBoard404, liveVersionBoard404] = await Promise.all([
+      mockApiClient
+        .getWorkspaceVersions({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+      live
+        .getWorkspaceVersions({ projectId: "00000000-0000-4000-8000-000000000000" })
+        .catch((cause) => cause),
+    ]);
+    expect(mockVersionBoard404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveVersionBoard404).toMatchObject({ status: 404, code: "not_found" });
     // Both reject a malformed tag-feed project id / out-of-range limit with the
     // same 422 envelope, and an unknown project with the same 404 (C325).
     for (const bad of [
@@ -9542,6 +9608,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceUploadBoard).toBe("function");
     expect(typeof typed.getWorkspacePublishBoard).toBe("function");
     expect(typeof typed.getWorkspaceEvents).toBe("function");
+    expect(typeof typed.getWorkspaceVersions).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

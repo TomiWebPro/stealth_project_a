@@ -293,6 +293,8 @@ import { workspacePublishBoardQueryParams } from "./workspacePublishes";
 import type { WorkspacePublishBoardOptions } from "./workspacePublishes";
 import { workspaceEventBoardQueryParams } from "./workspaceEvents";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
+import { workspaceVersionBoardQueryParams } from "./workspaceVersions";
+import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -459,6 +461,7 @@ import type {
   WorkspaceUploadBoard,
   WorkspacePublishBoard,
   WorkspaceEventBoard,
+  WorkspaceVersionBoard,
 } from "./types";
 
 /**
@@ -816,6 +819,16 @@ export function createHttpApiClient(
       return request<WorkspaceEventBoard>(
         "/workspace/events",
         workspaceEventBoardQueryParams(options),
+      );
+    },
+
+    /** Authoritative workspace version board from `/workspace/versions`. */
+    getWorkspaceVersions(
+      options?: WorkspaceVersionBoardOptions,
+    ): Promise<WorkspaceVersionBoard> {
+      return request<WorkspaceVersionBoard>(
+        "/workspace/versions",
+        workspaceVersionBoardQueryParams(options),
       );
     },
 

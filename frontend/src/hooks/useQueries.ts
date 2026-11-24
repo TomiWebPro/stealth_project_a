@@ -148,6 +148,7 @@ import type { WorkspaceCommentBoardOptions } from "../lib/workspaceComments";
 import type { WorkspaceUploadBoardOptions } from "../lib/workspaceUploads";
 import type { WorkspacePublishBoardOptions } from "../lib/workspacePublishes";
 import type { WorkspaceEventBoardOptions } from "../lib/workspaceEvents";
+import type { WorkspaceVersionBoardOptions } from "../lib/workspaceVersions";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -313,6 +314,7 @@ import type {
   WorkspaceUploadBoard,
   WorkspacePublishBoard,
   WorkspaceEventBoard,
+  WorkspaceVersionBoard,
 } from "../lib/types";
 import { queryKeys } from "../lib/queryKeys";
 
@@ -556,6 +558,17 @@ export function useWorkspaceEvents(
   return useQuery({
     queryKey: queryKeys.workspaceEvents.board(options),
     queryFn: () => api.getWorkspaceEvents(options),
+  });
+}
+
+/** Authoritative workspace version board from `/workspace/versions`, optionally project/limit filtered. */
+export function useWorkspaceVersions(
+  options?: WorkspaceVersionBoardOptions,
+): UseQueryResult<WorkspaceVersionBoard> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceVersions.board(options),
+    queryFn: () => api.getWorkspaceVersions(options),
   });
 }
 

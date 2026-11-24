@@ -146,6 +146,7 @@ import type { WorkspaceCommentBoardOptions } from "./workspaceComments";
 import type { WorkspaceUploadBoardOptions } from "./workspaceUploads";
 import type { WorkspacePublishBoardOptions } from "./workspacePublishes";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
+import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -312,6 +313,7 @@ import type {
   WorkspaceUploadBoard,
   WorkspacePublishBoard,
   WorkspaceEventBoard,
+  WorkspaceVersionBoard,
 } from "./types";
 import * as mockApi from "./mock/mockApi";
 
@@ -491,6 +493,16 @@ export interface ApiClient {
    * and an unknown project a 404 on both transports.
    */
   getWorkspaceEvents(options?: WorkspaceEventBoardOptions): Promise<WorkspaceEventBoard>;
+  /**
+   * Authoritative workspace version board from `/workspace/versions`: a bounded
+   * newest-first page of per-version snapshots whose whole-scope `total` and
+   * ascending `by_version` breakdown are never bounded by `limit`. A malformed
+   * project id or out-of-range limit surfaces a normalized 422 `ApiError` and an
+   * unknown project a 404 on both transports.
+   */
+  getWorkspaceVersions(
+    options?: WorkspaceVersionBoardOptions,
+  ): Promise<WorkspaceVersionBoard>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1258,6 +1270,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceUploadBoard: mockApi.fetchWorkspaceUploadBoard,
   getWorkspacePublishBoard: mockApi.fetchWorkspacePublishBoard,
   getWorkspaceEvents: mockApi.fetchWorkspaceEvents,
+  getWorkspaceVersions: mockApi.fetchWorkspaceVersions,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,
