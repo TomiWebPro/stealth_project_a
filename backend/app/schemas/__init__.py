@@ -784,6 +784,10 @@ from .workspace_extensions import (
     WorkspaceExtensionBoard,
     WorkspaceExtensionRow,
 )
+from .workspace_providers import (
+    WorkspaceProviderBoard,
+    WorkspaceProviderRow,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1403,4 +1407,7 @@ __all__ = [
     # workspace extension board
     "WorkspaceExtensionBoard",
     "WorkspaceExtensionRow",
+    # workspace provider board
+    "WorkspaceProviderBoard",
+    "WorkspaceProviderRow",
 ]

@@ -216,6 +216,15 @@ All paths are prefixed with `/api/v1`.
   (matching `/extensions/feed`), and optional `type`/`status` filters narrow it
   (invalid type/status or out-of-range limit → shared 422 `validation_error`) with
   the request-id header on every response
+- **Workspace provider board:** `GET /workspace/providers?location=&status=&limit=`
+  — authoritative deterministic page of per-provider snapshots, each reusing the
+  `/providers/{provider_id}/overview` identity/operation/counts derivation (no
+  second index; the board cannot drift from that view); `total` and the zero-filled
+  `by_status`/`by_location` breakdowns describe the whole filtered scope before the
+  bounded `limit` page (rows follow the `/providers/feed` ascending `(name,
+  provider_id)` order), and optional `location`/`status` filters narrow it (invalid
+  filter or out-of-range limit → shared 422 `validation_error`) with the request-id
+  header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the

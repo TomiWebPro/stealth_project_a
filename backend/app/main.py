@@ -76,6 +76,7 @@ from .routers import (
     workspace_messages,
     workspace_retries,
     workspace_extensions,
+    workspace_providers,
     events,
     event_feed,
     event_calendar,
@@ -773,6 +774,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/workspace/extensions" is a literal per-extension board reusing the canonical
     # single-extension overview derivation; mount it beside the other workspace boards.
     app.include_router(workspace_extensions.router, prefix=API_PREFIX)
+    # "/workspace/providers" is a literal per-provider board reusing the canonical
+    # single-provider overview derivation; mount it beside the other workspace boards.
+    app.include_router(workspace_providers.router, prefix=API_PREFIX)
     # "/timeline/stats" is a literal aggregate path; register it beside the
     # timeline feed so the snapshot stays explicit against the stream endpoint.
     app.include_router(timeline_stats.router, prefix=API_PREFIX)

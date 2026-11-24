@@ -58,6 +58,7 @@ from .workspace_activity import WorkspaceActivityRepository
 from .workspace_messages import WorkspaceMessagesRepository
 from .workspace_retries import WorkspaceRetriesRepository
 from .workspace_extensions import WorkspaceExtensionsRepository
+from .workspace_providers import WorkspaceProvidersRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -320,6 +321,7 @@ class Repositories:
     workspace_messages: WorkspaceMessagesRepository
     workspace_retries: WorkspaceRetriesRepository
     workspace_extensions: WorkspaceExtensionsRepository
+    workspace_providers: WorkspaceProvidersRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -594,6 +596,11 @@ class Repositories:
         workspace_extensions = WorkspaceExtensionsRepository(
             store, extension_feed, extension_overview, clock=clock
         )
+        # Built after the canonical provider feed/overview so the per-provider
+        # board can reuse both derivations for each of its rows.
+        workspace_providers = WorkspaceProvidersRepository(
+            store, provider_feed, provider_overview, clock=clock
+        )
         tags = TagRepository(store, projects, clock=clock)
         tag_stats = TagStatsRepository(store, projects, clock=clock)
         tag_feed = TagFeedRepository(store, projects, clock=clock)
@@ -769,6 +776,7 @@ class Repositories:
             workspace_messages=workspace_messages,
             workspace_retries=workspace_retries,
             workspace_extensions=workspace_extensions,
+            workspace_providers=workspace_providers,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,
