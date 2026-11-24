@@ -19324,6 +19324,154 @@ jobs:
                 and bool(wpbstbody.get("error", {}).get("request_id")),
                 wpb_bad_status.text)
 
+          # Authoritative workspace user board (C647 backend / C649 mocks
+          # follow-up) is the newest /api/v1 URL the live client calls for a
+          # Workspaces management table: GET /workspace/users?org_id=&limit=
+          # pages over the same authoritative user derivation /users/feed reads
+          # and /users/stats aggregates, composing each row from the canonical
+          # /users/{user_id}/overview derivation so the board cannot drift from
+          # the single-user view (no second index). The in-memory store is seeded
+          # with accounts, so no setup is needed. Probe the snapshot shape, row
+          # shape (identity + counts + memberships), the zero-filled by_role
+          # breakdown with a whole-scope total agreeing with /users/stats and
+          # /users/feed, cross-endpoint agreement with the canonical single-user
+          # overview, the deterministic (created_at desc, user_id desc) order,
+          # the org_id/limit filters (only by_role narrows), the request-id header
+          # and the shared 422 envelopes, keeping CI aligned with the exact
+          # /api/v1 URLs the VITE_API_MODE=live client calls as the repo grows.
+          wuu_roles = ("owner", "admin", "member", "viewer")
+          wuu_res = httpx.get(f"{base}/workspace/users", timeout=5)
+          wuu_body = wuu_res.json() if wuu_res.status_code == 200 else {}
+          check("workspace/users 200 snapshot shape",
+                wuu_res.status_code == 200
+                and set(wuu_body) == {"users", "total", "by_role", "generated_at"}
+                and isinstance(wuu_body.get("users"), list)
+                and isinstance(wuu_body.get("total"), int)
+                and wuu_body.get("total", -1) >= 0
+                and isinstance(wuu_body.get("by_role"), list)
+                and isinstance(wuu_body.get("generated_at"), str),
+                wuu_res.text)
+          wuu_rows = wuu_body.get("users", [])
+          wuu_row_keys = {"user_id", "email", "display_name", "avatar_url",
+                          "created_at", "counts", "memberships"}
+          wuu_count_keys = {"organizations", "projects", "conversations",
+                            "comments", "presence"}
+          wuu_member_keys = {"org_id", "org_name", "role", "joined_at"}
+          check("workspace/users row shape",
+                wuu_res.status_code == 200 and len(wuu_rows) >= 1
+                and all(set(r) == wuu_row_keys
+                        and isinstance(r.get("user_id"), str) and bool(r.get("user_id"))
+                        and isinstance(r.get("email"), str) and bool(r.get("email"))
+                        and isinstance(r.get("display_name"), str) and bool(r.get("display_name"))
+                        and isinstance(r.get("created_at"), str) and bool(r.get("created_at"))
+                        and isinstance(r.get("counts"), dict)
+                        and set(r["counts"]) == wuu_count_keys
+                        and all(isinstance(r["counts"].get(k), int) and r["counts"][k] >= 0
+                                for k in wuu_count_keys)
+                        and isinstance(r.get("memberships"), list)
+                        and all(set(m) == wuu_member_keys
+                                and isinstance(m.get("role"), str) and bool(m.get("role"))
+                                for m in r.get("memberships", []))
+                        for r in wuu_rows),
+                wuu_res.text)
+          wuu_by_role = wuu_body.get("by_role", [])
+          check("workspace/users zero-filled by_role breakdown",
+                wuu_res.status_code == 200
+                and [b.get("role") for b in wuu_by_role] == list(wuu_roles)
+                and all(set(b) == {"role", "members"}
+                        and isinstance(b.get("members"), int) and b["members"] >= 0
+                        for b in wuu_by_role)
+                and sum(b["members"] for b in wuu_by_role) == usb.get("total_memberships"),
+                wuu_res.text)
+          # The board's whole-scope total + by_role reuse /users/stats' canonical
+          # derivation, so the two cannot drift.
+          check("workspace/users total + by_role agree with /users/stats",
+                wuu_res.status_code == 200
+                and wuu_body.get("total") == usb.get("total_users")
+                and wuu_body.get("by_role") == usb.get("by_role"),
+                wuu_res.text)
+          check("workspace/users total agrees with /users/feed",
+                wuu_res.status_code == 200
+                and wuu_body.get("total") == usfbody.get("total"),
+                wuu_res.text + " | " + us_feed.text)
+          wuu_order = [(r.get("created_at"), r.get("user_id")) for r in wuu_rows]
+          check("workspace/users deterministic created_at/user_id order",
+                wuu_res.status_code == 200 and len(wuu_order) >= 1
+                and wuu_order == sorted(wuu_order, reverse=True),
+                wuu_res.text)
+          check("workspace/users request-id header",
+                "x-request-id" in {k.lower() for k in wuu_res.headers},
+                str(dict(wuu_res.headers)))
+          # Each row reuses the canonical single-user overview, so the first
+          # board row agrees with that account's overview for every projected field.
+          wuu_row = wuu_rows[0] if wuu_rows else None
+          if wuu_row:
+              wuu_ov = httpx.get(
+                  f"{base}/users/{wuu_row['user_id']}/overview", timeout=5)
+              wuu_ov_body = wuu_ov.json() if wuu_ov.status_code == 200 else {}
+              check("workspace/users row agrees with single-user overview",
+                    wuu_ov.status_code == 200
+                    and all(wuu_row.get(k) == wuu_ov_body.get(k) for k in wuu_row_keys),
+                    wuu_res.text + " | " + wuu_ov.text)
+          else:
+              check("workspace/users row agreement setup", False,
+                    "no board rows for the overview agreement probe")
+          if us_org_id:
+              wuu_scoped = httpx.get(
+                  f"{base}/workspace/users", params={"org_id": us_org_id}, timeout=5)
+              wusbody = wuu_scoped.json() if wuu_scoped.status_code == 200 else {}
+              wus_stats = httpx.get(
+                  f"{base}/users/stats", params={"org_id": us_org_id}, timeout=5)
+              wus_stats_body = wus_stats.json() if wus_stats.status_code == 200 else {}
+              check("workspace/users org scope narrows only by_role",
+                    wuu_scoped.status_code == 200 and wus_stats.status_code == 200
+                    and wusbody.get("total") == wuu_body.get("total")
+                    and wusbody.get("users") == wuu_body.get("users")
+                    and wusbody.get("by_role") == wus_stats_body.get("by_role")
+                    and sum(b["members"] for b in wusbody.get("by_role", []))
+                        == wus_stats_body.get("total_memberships"),
+                    wuu_scoped.text + " | " + wus_stats.text)
+          else:
+              check("workspace/users org scope setup", False,
+                    "no organization in the users/stats breakdown")
+          wuu_unknown = httpx.get(
+              f"{base}/workspace/users",
+              params={"org_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          wuubody = wuu_unknown.json() if wuu_unknown.status_code == 200 else {}
+          check("workspace/users unknown org zero-fills by_role only",
+                wuu_unknown.status_code == 200
+                and wuubody.get("total") == wuu_body.get("total")
+                and wuubody.get("users") == wuu_body.get("users")
+                and [b.get("role") for b in wuubody.get("by_role", [])] == list(wuu_roles)
+                and all(b.get("members") == 0 for b in wuubody.get("by_role", [])),
+                wuu_unknown.text)
+          wuu_limited = httpx.get(
+              f"{base}/workspace/users", params={"limit": 1}, timeout=5)
+          wuulbody = wuu_limited.json() if wuu_limited.status_code == 200 else {}
+          check("workspace/users limit bounds page only",
+                wuu_limited.status_code == 200
+                and len(wuulbody.get("users", [])) <= 1
+                and wuulbody.get("total") == wuu_body.get("total")
+                and wuulbody.get("by_role") == wuu_body.get("by_role"),
+                wuu_limited.text)
+          for wuu_bad_limit in (0, 101):
+              wuu_bad = httpx.get(
+                  f"{base}/workspace/users", params={"limit": wuu_bad_limit}, timeout=5)
+              wuublbody = wuu_bad.json() if wuu_bad.status_code == 422 else {}
+              check(f"workspace/users 422 invalid limit {wuu_bad_limit}",
+                    wuu_bad.status_code == 422
+                    and wuublbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wuublbody.get("error", {}).get("request_id")),
+                    wuu_bad.text)
+          wuu_bad_org = httpx.get(
+              f"{base}/workspace/users", params={"org_id": "not-a-uuid"}, timeout=5)
+          wuubadbody = wuu_bad_org.json() if wuu_bad_org.status_code == 422 else {}
+          check("workspace/users 422 malformed org id envelope",
+                wuu_bad_org.status_code == 422
+                and wuubadbody.get("error", {}).get("code") == "validation_error"
+                and bool(wuubadbody.get("error", {}).get("request_id")),
+                wuu_bad_org.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
