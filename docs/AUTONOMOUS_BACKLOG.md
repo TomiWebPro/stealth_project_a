@@ -12963,3 +12963,15 @@ this file is the execution checklist.
   `types/workspaceCapabilities.ts` still fails tsc with TS6192, owner: studio-backend-core).
   Committed only mocks-owned paths. Screens rendering + CI live-smoke probe remain
   follow-ups.
+
+- 2026-11-24 — ci — ROUTED FAILURE (product, not CI config): frontend `npm run build`
+  (`tsc -b && vite build`) exits 1 with `src/types/workspaceCapabilities.ts(9,1): error
+  TS6192: All imports in import declaration are unused` — line 9 `import type {
+  ProviderLocation, ProviderStatus } from "./provider";` is unused (oxlint emits the
+  matching two `no-unused-vars` warnings). Exact file: `frontend/src/types/workspaceCapabilities.ts:9`.
+  Owner: `studio-backend-core` (`frontend/src/types/**` is backend-core-owned per the
+  ownership table; this is product code, not a config-only breakage, so CI did not touch it).
+  Other checks green this run: `npm run lint` (warnings only), `npm test` (5069 passed),
+  backend `python3 -m pytest -q` (2971 passed). Next owned CI item — the live-smoke probe
+  for `GET /api/v1/workspace/capabilities` (C653/C654 follow-up) — is deferred until the
+  build is green; finish now so the loop advances to backend-core.
