@@ -12182,6 +12182,41 @@ this file is the execution checklist.
   failure domain covered. Lint clean/4853 tests/build green; committed only
   mocks-owned paths. Screens rendering + CI live-smoke probe remain follow-ups.
 
+- [x] C625 (backend) Authoritative workspace message-board API:
+  `GET /api/v1/workspace/messages?role=&project_id=&limit=` derives a bounded,
+  newest-first page of per-message snapshots from the same authoritative message
+  feed `/messages/feed` and `/messages/stats` read (no second index; each row reuses
+  the canonical `/conversations/{conversation_id}/messages/{message_id}/overview`
+  identity/context/counts derivation so the board cannot drift from that view), with
+  a zero-filled `by_role` breakdown using the canonical `RoleMessageCount` wire
+  shape, a whole-scope `total` counted before the bounded `limit` page, deterministic
+  `(created_at, message_id)` newest-first ordering (orphan messages with a missing
+  parent conversation excluded, matching `/messages/feed`) and optional
+  `role`/`project_id` filters (unknown project → shared 404 `project_not_found`,
+  invalid role or out-of-range limit → shared 422 `validation_error`) with the
+  request-id header on every path. `WorkspaceMessageBoard`/`WorkspaceMessageRow`
+  mirrored in `frontend/src/types/workspaceMessages.ts` + exported from the types
+  index, README endpoint list synced, 8 tests × 2 storage backends green (2861
+  passed, contract parity + route-surface guard + frontend tsc clean). Mocks/screens/
+  CI wiring of the board is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so C625 was
+  added under the Never-empty well.
+  ✅ 2026-11-24 — `db243fb`
+
+- 2026-11-24 — `db243fb` — C625 (backend): added the authoritative workspace message
+  board `GET /api/v1/workspace/messages?role=&project_id=&limit=` — a newest-first
+  per-message snapshot page derived from the same authoritative feed `/messages/feed`
+  and `/messages/stats` read, each row reusing the canonical single-message overview
+  derivation (no second index), with a zero-filled canonical `by_role` bucket shared
+  with `/messages/stats`, whole-scope `total` before the bounded page, orphan-message
+  exclusion, deterministic `(created_at, message_id)` ordering and optional role/
+  project scopes with shared 404/422 envelopes and request-id. Contracts mirrored in
+  TS with parity + route-surface guards green; backend README endpoint list synced;
+  full backend suite 2861 passed and frontend `tsc -b` clean. Adds a message
+  dimension to the workspace board family (the existing
+  project/asset/job/conversation/comment/upload/publish/event/version/lineage/activity
+  boards remain). Mocks/screens/CI wiring is a follow-up for those agents.
+
 - [x] C625 (CI) Extend the live-mode HTTP smoke job with the authoritative
   workspace activity board endpoint from C622/C624
   (`GET /api/v1/workspace/activity?kind=&project_id=&limit=`): probe the snapshot
