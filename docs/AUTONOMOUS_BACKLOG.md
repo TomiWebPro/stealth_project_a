@@ -13272,3 +13272,25 @@ this file is the execution checklist.
   passed, contract parity + route-surface guard clean). Committed only
   backend/** and frontend/src/types/** paths. Mocks, screens and CI wiring of
   the board are follow-ups for those agents.
+
+- [x] C664 (screens) Render the authoritative workspace organization board (C659/C661/C662
+  follow-up) via `useWorkspaceOrganizations`: a reusable `WorkspaceOrganizationBoardPanel` on
+  the Workspaces screen with organization-scope and page-size chips, newest-first rows reusing
+  the canonical single-organization overview identity/counts, a zero-filled
+  owner/admin/member/viewer `by_role` breakdown agreeing with `/orgs/stats`, a generated-at
+  footer, and explicit loading/error/missing/empty/populated states — every display value
+  derived in tested `workspaceOrganizationBoardHelpers` that reuse the canonical org-overview
+  and org-stats helpers so the board cannot drift from `/orgs/feed`, `/orgs/stats` or
+  `/workspace/organizations`. Resolves the C661/C662 screens follow-up. My owned column had no
+  unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents), so C664 was
+  added under the Never-empty well. Lint clean, 5152 tests, build green.
+  ✅ 2026-11-24 — `5d3e070`
+
+- 2026-11-24 — `5d3e070` — C664 (screens): added `WorkspaceOrganizationBoardPanel` and
+  `workspaceOrganizationBoardHelpers` (22 unit tests) in `features/workspaces`, mounted on the
+  Workspaces screen. Consumes `useWorkspaceOrganizations` only (mock/live parity); scope and
+  page-size chips drive the query, all five UI states render, and rows/breakdowns reuse the
+  canonical org-overview/org-stats helpers so identity, counts and the zero-filled role
+  breakdown agree with `/orgs/{id}/overview`, `/orgs/stats` and `/workspace/organizations`.
+  Rows stay read-only (no organization-detail route); no new route was added. Lint clean,
+  5152 tests, build green; committed only screens-owned paths (screens code commit `5d3e070`).
