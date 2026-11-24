@@ -168,4 +168,5 @@ export * from "./workspaceRetries";
 export * from "./workspaceExtensions";
 export * from "./workspaceProviders";
 export * from "./workspaceCapabilities";
+export * from "./workspaceTags";
 export * from "./workspaceUsers";

@@ -6,7 +6,6 @@
 
 import type { CapabilityOverviewCounts } from "./capabilityOverview";
 import type { Timestamp } from "./common";
-import type { ProviderLocation, ProviderStatus } from "./provider";
 import type { ProviderLocationCount, ProviderStatusCount } from "./providerStats";
 
 /** One capability in the workspace board, derived from authoritative stores. */

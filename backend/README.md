@@ -235,6 +235,15 @@ All paths are prefixed with `/api/v1`.
   `location`/`status` narrows only those breakdowns; rows and total stay unfiltered
   → invalid filter or out-of-range limit → shared 422 `validation_error`) with the
   request-id header on every response
+- **Workspace tag board:** `GET /workspace/tags?project_id=&limit=` — authoritative
+  deterministic page of per-tag snapshots, each reusing the
+  `/tags/{tag}/overview` count derivation (no second index; the board cannot
+  drift from that view); rows follow the `/tags/feed` newest-first
+  `(newest_asset_at, tag)` order, `total` counts every tag before the bounded
+  `limit` page and the `by_project` breakdown reuses `/tags/stats` (an optional
+  `project_id` narrows only that breakdown → unknown project → shared 404
+  `project_not_found`, malformed id or out-of-range limit → shared 422
+  `validation_error`) with the request-id header on every response
 - **Workspace user board:** `GET /workspace/users?org_id=&limit=` — authoritative
   deterministic page of per-account snapshots, each reusing the
   `/users/{user_id}/overview` identity/counts/memberships derivation (no second
