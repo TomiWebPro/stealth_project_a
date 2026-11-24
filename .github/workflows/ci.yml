@@ -18765,6 +18765,181 @@ jobs:
                 and bool(wsmbbbody.get("error", {}).get("request_id")),
                 wsmb_bad_filter.text)
 
+          # Authoritative workspace retry board (C631 backend / C632 mocks follow-up)
+          # is the newest /api/v1 URL the live client calls for per-retried-job
+          # management views: GET /workspace/retries?status=&project_id=&limit=
+          # pages over the same authoritative retry derivation /retries/feed and
+          # /retries/stats read, composing each row from the canonical
+          # /retries/{job_id}/overview derivation so the board cannot drift from the
+          # single-retry view (no second index). Probe the snapshot shape, row shape
+          # (identity + joined project context + stats-shared counts), the zero-filled
+          # by_status breakdown + whole-scope total (agreeing with /retries/stats),
+          # cross-endpoint agreement with the canonical single-retry overview,
+          # newest-first (retried_at, job_id) order, the status/project_id/limit
+          # filters, the request-id header and the shared 404/422 envelopes, keeping
+          # CI aligned with the exact /api/v1 URLs the VITE_API_MODE=live client calls
+          # as the repo grows.
+          wsr_statuses = ("queued", "running", "succeeded", "failed", "canceled")
+          wsr_res = httpx.get(f"{base}/workspace/retries", timeout=5)
+          wsr_body = wsr_res.json() if wsr_res.status_code == 200 else {}
+          check("workspace/retries 200 snapshot shape",
+                wsr_res.status_code == 200
+                and set(wsr_body) == {"retries", "total", "by_status", "generated_at"}
+                and isinstance(wsr_body.get("retries"), list)
+                and isinstance(wsr_body.get("total"), int)
+                and isinstance(wsr_body.get("by_status"), list)
+                and isinstance(wsr_body.get("generated_at"), str),
+                wsr_res.text)
+          wsr_rows = wsr_body.get("retries", [])
+          wsr_row_keys = {"job_id", "project_id", "project_name", "operation_id",
+                          "status", "attempt", "retries", "retried_at", "counts"}
+          check("workspace/retries row shape",
+                wsr_res.status_code == 200 and len(wsr_rows) >= 1
+                and all(set(r) == wsr_row_keys
+                        and isinstance(r.get("job_id"), str) and bool(r.get("job_id"))
+                        and isinstance(r.get("project_id"), str)
+                        and bool(r.get("project_id"))
+                        and isinstance(r.get("project_name"), str)
+                        and isinstance(r.get("operation_id"), str)
+                        and r.get("status") in wsr_statuses
+                        and isinstance(r.get("attempt"), int) and r["attempt"] >= 1
+                        and isinstance(r.get("retries"), int) and r["retries"] >= 1
+                        and isinstance(r.get("retried_at"), str)
+                        and isinstance(r.get("counts"), dict)
+                        for r in wsr_rows),
+                wsr_res.text)
+          check("workspace/retries row counts stats-shared breakdown",
+                wsr_res.status_code == 200
+                and all(
+                    set(r["counts"]) == {"project_retries", "project_jobs", "total_retries"}
+                    and isinstance(r["counts"].get("project_retries"), int)
+                    and r["counts"]["project_retries"] >= 0
+                    and isinstance(r["counts"].get("project_jobs"), int)
+                    and r["counts"]["project_jobs"] >= 0
+                    and isinstance(r["counts"].get("total_retries"), int)
+                    and r["counts"]["total_retries"] >= r["counts"]["project_retries"]
+                    for r in wsr_rows),
+                wsr_res.text)
+          wsr_by_status = wsr_body.get("by_status", [])
+          check("workspace/retries zero-filled by_status breakdown",
+                wsr_res.status_code == 200
+                and {b.get("status") for b in wsr_by_status} >= set(wsr_statuses)
+                and all(set(b) == {"status", "jobs"}
+                        and b.get("status") in wsr_statuses
+                        and isinstance(b.get("jobs"), int) and b["jobs"] >= 0
+                        for b in wsr_by_status)
+                and sum(b["jobs"] for b in wsr_by_status) == wsr_body["total"],
+                wsr_res.text)
+          # The board's whole-scope total + by_status reuse /retries/stats' canonical
+          # derivation, so the two cannot drift (no second index).
+          wsr_stats = httpx.get(f"{base}/retries/stats", timeout=5)
+          wsrtbody = wsr_stats.json() if wsr_stats.status_code == 200 else {}
+          check("workspace/retries total + by_status agree with /retries/stats",
+                wsr_res.status_code == 200 and wsr_stats.status_code == 200
+                and wsr_body.get("total") == wsrtbody.get("total_jobs")
+                and wsr_body.get("by_status") == wsrtbody.get("by_status"),
+                wsr_res.text + " | " + wsr_stats.text)
+          wsr_times = [(r.get("retried_at"), str(r.get("job_id"))) for r in wsr_rows]
+          check("workspace/retries newest-first order",
+                wsr_res.status_code == 200 and len(wsr_times) >= 1
+                and wsr_times == sorted(wsr_times, reverse=True),
+                wsr_res.text)
+          check("workspace/retries request-id header",
+                "x-request-id" in {k.lower() for k in wsr_res.headers},
+                str(dict(wsr_res.headers)))
+          # Each row reuses the canonical single-retry overview, so the newest board
+          # row agrees with that job's overview for every projected field.
+          wsr_row = wsr_rows[0] if wsr_rows else None
+          if wsr_row:
+              wsr_ov = httpx.get(
+                  f"{base}/retries/{wsr_row['job_id']}/overview", timeout=5)
+              wsr_ov_body = wsr_ov.json() if wsr_ov.status_code == 200 else {}
+              check("workspace/retries row agrees with single-retry overview",
+                    wsr_ov.status_code == 200
+                    and all(wsr_row.get(k) == wsr_ov_body.get(k)
+                            for k in wsr_row_keys),
+                    wsr_res.text + " | " + wsr_ov.text)
+          else:
+              check("workspace/retries row agreement setup", False,
+                    "no board rows for the overview agreement probe")
+          wsr_status = wsr_row.get("status") if wsr_row else None
+          if wsr_status:
+              wsr_filtered = httpx.get(
+                  f"{base}/workspace/retries", params={"status": wsr_status}, timeout=5)
+              wsrfbody = wsr_filtered.json() if wsr_filtered.status_code == 200 else {}
+              check("workspace/retries status filter",
+                    wsr_filtered.status_code == 200
+                    and wsrfbody.get("total", 0) <= wsr_body.get("total", 0)
+                    and len(wsrfbody.get("retries", [])) >= 1
+                    and all(r.get("status") == wsr_status
+                            for r in wsrfbody.get("retries", []))
+                    and {b.get("status") for b in wsrfbody.get("by_status", [])}
+                        >= set(wsr_statuses)
+                    and sum(b["jobs"] for b in wsrfbody.get("by_status", []))
+                        == wsrfbody.get("total", -1),
+                    wsr_filtered.text)
+          else:
+              check("workspace/retries status filter setup", False,
+                    "no board row to derive a status filter value")
+          if project_id:
+              wsr_scoped = httpx.get(
+                  f"{base}/workspace/retries",
+                  params={"project_id": project_id}, timeout=5)
+              wsrsbody = wsr_scoped.json() if wsr_scoped.status_code == 200 else {}
+              check("workspace/retries project_id filter",
+                    wsr_scoped.status_code == 200
+                    and wsrsbody.get("total", 0) <= wsr_body.get("total", 0)
+                    and all(r.get("project_id") == project_id
+                            for r in wsrsbody.get("retries", [])),
+                    wsr_scoped.text)
+          else:
+              check("workspace/retries project scope setup", False,
+                    "no project id available")
+          wsr_unknown = httpx.get(
+              f"{base}/workspace/retries",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          wsr404body = wsr_unknown.json() if wsr_unknown.status_code == 404 else {}
+          check("workspace/retries 404 unknown project envelope",
+                wsr_unknown.status_code == 404
+                and wsr404body.get("error", {}).get("code") == "project_not_found"
+                and bool(wsr404body.get("error", {}).get("request_id")),
+                wsr_unknown.text)
+          wsr_limited = httpx.get(
+              f"{base}/workspace/retries", params={"limit": 1}, timeout=5)
+          wsrlbody = wsr_limited.json() if wsr_limited.status_code == 200 else {}
+          check("workspace/retries limit bounds page only",
+                wsr_limited.status_code == 200
+                and len(wsrlbody.get("retries", [])) <= 1
+                and wsrlbody.get("total") == wsr_body.get("total")
+                and wsrlbody.get("by_status") == wsr_body.get("by_status"),
+                wsr_limited.text)
+          for wsr_bad_limit in (0, 101):
+              wsr_bad = httpx.get(f"{base}/workspace/retries",
+                                  params={"limit": wsr_bad_limit}, timeout=5)
+              wsrlbody = wsr_bad.json() if wsr_bad.status_code == 422 else {}
+              check(f"workspace/retries 422 invalid limit {wsr_bad_limit}",
+                    wsr_bad.status_code == 422
+                    and wsrlbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wsrlbody.get("error", {}).get("request_id")),
+                    wsr_bad.text)
+          wsr_bad_status = httpx.get(
+              f"{base}/workspace/retries", params={"status": "mystery"}, timeout=5)
+          wsrbsbody = wsr_bad_status.json() if wsr_bad_status.status_code == 422 else {}
+          check("workspace/retries 422 invalid status envelope",
+                wsr_bad_status.status_code == 422
+                and wsrbsbody.get("error", {}).get("code") == "validation_error"
+                and bool(wsrbsbody.get("error", {}).get("request_id")),
+                wsr_bad_status.text)
+          wsr_bad_filter = httpx.get(
+              f"{base}/workspace/retries", params={"project_id": "not-a-uuid"},
+              timeout=5)
+          wsrbbody = wsr_bad_filter.json() if wsr_bad_filter.status_code == 422 else {}
+          check("workspace/retries 422 invalid project_id envelope",
+                wsr_bad_filter.status_code == 422
+                and wsrbbody.get("error", {}).get("code") == "validation_error"
+                and bool(wsrbbody.get("error", {}).get("request_id")),
+                wsr_bad_filter.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
