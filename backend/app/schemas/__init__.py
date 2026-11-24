@@ -772,6 +772,10 @@ from .workspace_activity import (
     WorkspaceActivityBoard,
     WorkspaceActivityRow,
 )
+from .workspace_messages import (
+    WorkspaceMessageBoard,
+    WorkspaceMessageRow,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1382,4 +1386,7 @@ __all__ = [
     # workspace activity board
     "WorkspaceActivityBoard",
     "WorkspaceActivityRow",
+    # workspace message board
+    "WorkspaceMessageBoard",
+    "WorkspaceMessageRow",
 ]

@@ -55,6 +55,7 @@ from .workspace_events import WorkspaceEventsRepository
 from .workspace_versions import WorkspaceVersionsRepository
 from .workspace_lineage import WorkspaceLineageRepository
 from .workspace_activity import WorkspaceActivityRepository
+from .workspace_messages import WorkspaceMessagesRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -314,6 +315,7 @@ class Repositories:
     workspace_versions: WorkspaceVersionsRepository
     workspace_lineage: WorkspaceLineageRepository
     workspace_activity: WorkspaceActivityRepository
+    workspace_messages: WorkspaceMessagesRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -573,6 +575,11 @@ class Repositories:
         workspace_activity = WorkspaceActivityRepository(
             store, projects, activity, activity_overview, clock=clock
         )
+        # Built after the canonical message feed/overview so the per-message board
+        # can reuse both derivations for each of its rows.
+        workspace_messages = WorkspaceMessagesRepository(
+            store, message_feed, message_overview, clock=clock
+        )
         tags = TagRepository(store, projects, clock=clock)
         tag_stats = TagStatsRepository(store, projects, clock=clock)
         tag_feed = TagFeedRepository(store, projects, clock=clock)
@@ -745,6 +752,7 @@ class Repositories:
             workspace_versions=workspace_versions,
             workspace_lineage=workspace_lineage,
             workspace_activity=workspace_activity,
+            workspace_messages=workspace_messages,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,

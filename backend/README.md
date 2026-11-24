@@ -188,6 +188,16 @@ All paths are prefixed with `/api/v1`.
   page, and optional `kind`/`project_id` filters narrow it (unknown project →
   shared 404 `project_not_found`, invalid kind or out-of-range limit → shared 422
   `validation_error`) with the request-id header on every response
+- **Workspace message board:** `GET /workspace/messages?role=&project_id=&limit=`
+  — authoritative newest-first page of per-message snapshots, each reusing the
+  `/conversations/{conversation_id}/messages/{message_id}/overview`
+  identity/context/counts derivation (no second index; the board cannot drift from
+  that view); `total` and the zero-filled `by_role` breakdown describe the whole
+  filtered scope before the bounded `limit` page, messages with a missing parent
+  conversation are excluded (matching `/messages/feed` and `/messages/stats`), and
+  optional `role`/`project_id` filters narrow it (unknown project → shared 404
+  `project_not_found`, invalid role or out-of-range limit → shared 422
+  `validation_error`) with the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the
