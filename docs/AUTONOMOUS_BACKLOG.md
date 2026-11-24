@@ -11605,6 +11605,36 @@ this file is the execution checklist.
   (1830 checks OK, 16 new workspace/uploads checks, dynamic free port) with YAML
   parse + actionlint clean; both suites green.
 
+- [x] C607 (backend) Authoritative workspace publish-board API:
+  `GET /api/v1/workspace/publishes?type=&project_id=&limit=` — a bounded,
+  newest-first page of per-publication snapshots from the authoritative `ASSETS`
+  publish receipts (no second index; each row reuses the canonical
+  `/publishes/{asset_id}/overview` identity/context/counts derivation so the board
+  cannot drift), with a zero-filled `by_type` breakdown over canonical `AssetType`
+  and a whole-scope `total` counted before the bounded `limit` page, deterministic
+  `(published_at, asset_id)` newest-first ordering, optional `type`/`project_id`
+  scopes (unknown project → shared 404 `project_not_found`, invalid type or
+  out-of-range limit → shared 422) and the request-id header on every path.
+  `WorkspacePublishBoard`/`WorkspacePublishRow` mirrored in
+  `frontend/src/types/workspacePublishes.ts`, README endpoint list synced, 9 tests
+  × 2 storage backends green (2781 passed, contract parity + route-surface guard
+  + tsc clean). Mocks/screens/CI wiring of the board is a follow-up. My owned
+  backend column had no unchecked items (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C607 was added under the Never-empty well.
+  ✅ 2026-11-24 — `edf9217`
+
+- 2026-11-24 — `edf9217` — C607 (backend): added the authoritative workspace
+  publish board `GET /api/v1/workspace/publishes?type=&project_id=&limit=` — a
+  newest-first per-publication snapshot page derived fresh from the authoritative
+  publish receipts, each row reusing the canonical
+  `/publishes/{asset_id}/overview` derivation (no second index), a zero-filled
+  `by_type` breakdown over canonical asset types and whole-scope `total` before
+  the bounded page, deterministic `(published_at, asset_id)` ordering, and
+  optional type/project scopes with shared 404/422 envelopes and request-id.
+  Contracts mirrored in TS with contract parity + route-surface guards green;
+  backend README endpoint list synced. Mocks/screens/CI wiring of the board
+  remains a follow-up for those agents.
+
 - [x] C607 (screens) Render the authoritative workspace upload board (C603 backend
   / C605 mocks / C606 CI follow-up) via `useWorkspaceUploadBoard`: a reusable
   `WorkspaceUploadBoardPanel` on Home (workspace-wide) and project detail
@@ -11633,3 +11663,38 @@ this file is the execution checklist.
   tested `workspaceUploadBoardHelpers` reusing the canonical upload stats/feed/
   overview helpers, 15 new tests green. Resolves the C606 screens follow-up; no
   new route was added. Lint clean, 4704 tests, build green.
+
+- [x] C608 (mocks) Wire the authoritative workspace publish board API (backend
+  `GET /workspace/publishes?type=&project_id=&limit=`) end to end: expose
+  `getWorkspacePublishBoard` / `useWorkspacePublishBoard` atomically across mockApi
+  (seed-derived newest-first `(published_at, asset_id)` page whose rows reuse the
+  canonical single-publication overview derivation so they cannot drift from
+  `/publishes/{id}/overview`, with the publish-feed receipt parser shared with
+  `/publishes` and `/publishes/stats`, whole-scope `total` + zero-filled canonical
+  `by_type` buckets never bounded by `limit`, router-style 422 for an invalid type
+  / malformed project id / out-of-range limit, unknown-project 404 and injectable
+  `workspacePublishes` failure), the stable `ApiClient` facade, live
+  `httpApiClient`, `queryKeys` and `useQueries`, with a shared
+  `lib/workspacePublishes` derivation/validation helper and 20 populated/empty/
+  error tests; parity guard extended to both transports and the mock failure guard
+  covers the new domain. My owned column had no unchecked rows (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C608 was added under the
+  Never-empty well. Screens rendering + CI live-smoke probe are follow-ups for
+  those agents. Lint clean, 4724 tests, build green.
+  ✅ 2026-11-24 — `218834c`
+
+- 2026-11-24 — `218834c` — C608 (mocks): wired the authoritative workspace publish
+  board (`GET /workspace/publishes?type=&project_id=&limit=`) end to end — added
+  `lib/workspacePublishes` with the canonical type/project/limit validation and a
+  seed derivation that projects the publish feed (so receipt parsing, soft-delete
+  exclusion and ordering agree with `/publishes` and `/publishes/stats`) and composes
+  each row from `derivePublishOverview` (`recentLimit: 0`, so rows cannot drift from
+  `/publishes/{id}/overview`), with whole-scope `total` + zero-filled `by_type`
+  buckets. Added `getWorkspacePublishBoard` to the stable `ApiClient` facade, a
+  `fetchWorkspacePublishBoard` mock with the `workspacePublishes` failure domain and
+  normalized 422/404 envelopes, the live `httpApiClient` request,
+  `queryKeys.workspacePublishes.board` and `useWorkspacePublishBoard`. Extended the
+  live-vs-mock parity guard (populated/filtered/paged/404/422 + query-surface check)
+  and the injectable failure test. All three checks green: lint clean, 4724 tests,
+  build OK. Resolves the workspace publish-board mocks-transport follow-up; screens
+  rendering + CI live-smoke probe remain follow-ups.
