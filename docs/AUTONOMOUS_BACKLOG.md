@@ -13363,3 +13363,38 @@ this file is the execution checklist.
   v1.7.12 (`-shellcheck=`); frontend lint clean/5172 tests/build green and backend
   pytest (3035) green. Committed only the CI-owned config path. Screens operation-board
   rendering remains a screens follow-up.
+
+- [x] C667 (backend) Authoritative workspace pipeline-board API:
+  `GET /api/v1/workspace/pipelines?project_id=&limit=` derives a bounded,
+  deterministic page of per-chain snapshots from the canonical pipeline feed
+  (`/pipelines/feed` newest-first `(created_at, chain_id)` order, no second
+  index), each row reusing the canonical `/pipelines/{chain_id}/overview`
+  identity/counts derivation so the board cannot drift; `total` counts every
+  chain in the filtered scope before the bounded `limit` page and the
+  zero-filled `by_kind`/`by_project` breakdowns reuse the `/pipelines/stats`
+  wire shapes (an optional `project_id` narrows rows, total and breakdowns
+  together → unknown project → shared 404 `project_not_found`, malformed id or
+  invalid limit → shared 422 `validation_error`) with the request-id header on
+  every path. `WorkspacePipelineRow`/`WorkspacePipelineBoard` mirrored atomically
+  in `frontend/src/types/workspacePipelines.ts` + the types index, README endpoint
+  list synced, router mounted under `/api/v1` beside the other workspace boards,
+  9 tests × 2 storage backends green (3053 passed, contract parity + route-surface
+  guard + frontend tsc clean). Mocks/screens/CI wiring is a follow-up. My owned
+  backend column had no unchecked items (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C667 was added under the Never-empty well.
+  ✅ 2026-11-24 — `4f517b6`
+
+- 2026-11-24 — `4f517b6` — C667 (backend): added the authoritative workspace
+  pipeline board `GET /api/v1/workspace/pipelines?project_id=&limit=` — a bounded
+  per-chain page derived fresh from the canonical pipeline feed, with rows built
+  via the single-chain overview derivation (identity + whole-scope job/asset
+  counts) and zero-filled `by_kind`/`by_project` breakdowns taken verbatim from
+  the pipeline-stats derivation. The optional `project_id` narrows rows, total and
+  breakdowns together; unknown project uses the shared 404 envelope, malformed id
+  or invalid limit the shared 422 envelope. New `WorkspacePipelineRow`/
+  `WorkspacePipelineBoard` contracts mirrored atomically in TS + index, README
+  endpoint list synced, repository wired in `Repositories.build` after the
+  canonical pipeline derivations, dependency + router registered under `/api/v1`,
+  18 new tests green on memory+sqlite (3053 passed, contract parity + route-surface
+  guard + frontend tsc clean). Committed only backend- and types-owned paths;
+  mocks/screens/CI wiring remains a follow-up.
