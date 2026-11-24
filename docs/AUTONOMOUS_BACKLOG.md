@@ -12094,3 +12094,36 @@ this file is the execution checklist.
   OK, dynamically chosen free port) with YAML parse + actionlint v1.7.12
   (`-shellcheck=`); frontend lint clean/4820 tests/build green and backend pytest
   (2829) green. Committed only CI-owned config paths.
+
+- [x] C622 (backend) Authoritative workspace activity-board API:
+  `GET /api/v1/workspace/activity?kind=&project_id=&limit=` derives a bounded,
+  newest-first page of per-event snapshots from the same authoritative event
+  derivation `/activity` and `/activity/stats` read (no second index; each row
+  reuses the canonical `/activity/{event_id}/overview` identity/context/counts
+  derivation so the board cannot drift), with a zero-filled `by_kind` breakdown
+  using the canonical `ActivityKindCount` wire shape, a whole-scope `total` counted
+  before the bounded `limit` page, deterministic newest-first ordering from the
+  authoritative feed and optional `kind`/`project_id` filters (unknown project →
+  shared 404 `project_not_found`, invalid kind / out-of-range limit → shared 422
+  `validation_error`) with the request-id header on every path.
+  `WorkspaceActivityBoard`/`WorkspaceActivityRow` mirrored in
+  `frontend/src/types/workspaceActivity.ts` + exported from the types index, README
+  endpoint list synced, 8 tests × 2 storage backends green (2845 passed, contract
+  parity + route-surface guard + tsc clean). Mocks/screens/CI wiring of the board
+  is a follow-up. My owned backend column had no unchecked items (only the repo-wide
+  C6 docs pass remains, owned by other agents), so C622 was added under the
+  Never-empty well.
+  ✅ 2026-11-24 — `ce432b2`
+
+- 2026-11-24 — `ce432b2` — C622 (backend): added the authoritative workspace
+  activity board `GET /api/v1/workspace/activity?kind=&project_id=&limit=` — a
+  newest-first per-event snapshot page derived from the same authoritative activity
+  event stream `/activity` and `/activity/stats` read, each row reusing the canonical
+  single-event overview derivation (no second index), with a zero-filled `by_kind`
+  breakdown sharing the `/activity/stats` wire shape, whole-scope `total` before the
+  bounded page, `kind`/`project_id` filters and shared 404/422 envelopes with
+  request-id. Contracts mirrored in TS with parity + route-surface guards green;
+  backend README endpoint list synced; 8 tests × 2 storage backends green (2845
+  passed) and frontend `tsc -b` clean. Adds an activity dimension to the workspace
+  board family (the existing project/asset/job/conversation/comment/upload/publish/
+  event/version/lineage boards remain). Mocks/screens/CI wiring is a follow-up.
