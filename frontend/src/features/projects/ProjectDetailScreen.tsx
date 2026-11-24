@@ -54,6 +54,7 @@ import { MessageCalendarPanel } from "../chat/MessageCalendarPanel";
 import { MessageDomainOverviewPanel } from "../chat/MessageDomainOverviewPanel";
 import { MessageFeedPanel } from "../chat/MessageFeedPanel";
 import { MessageStatsPanel } from "../chat/MessageStatsPanel";
+import { WorkspaceMessageBoardPanel } from "../chat/WorkspaceMessageBoardPanel";
 import { AuditFeedPanel } from "../lineage/AuditFeedPanel";
 import { OperationExecutionStatsPanel } from "../operations/OperationExecutionStatsPanel";
 import { OperationJobFeedPanel } from "../operations/OperationJobFeedPanel";
@@ -565,6 +566,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project messages"
         description="Newest-first messages scoped to this project."
+      />
+      <WorkspaceMessageBoardPanel
+        projectId={projectId}
+        title="Project message board"
+        description="Newest-first messages in this project with authoritative overview counts and a zero-filled role breakdown."
       />
       <MessageStatsPanel
         projectId={projectId}

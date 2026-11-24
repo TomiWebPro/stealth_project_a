@@ -54,6 +54,7 @@ import { MessageCalendarPanel } from "../chat/MessageCalendarPanel";
 import { MessageDomainOverviewPanel } from "../chat/MessageDomainOverviewPanel";
 import { MessageFeedPanel } from "../chat/MessageFeedPanel";
 import { MessageStatsPanel } from "../chat/MessageStatsPanel";
+import { WorkspaceMessageBoardPanel } from "../chat/WorkspaceMessageBoardPanel";
 import { ProjectStatsPanel } from "../projects/ProjectStatsPanel";
 import { SearchCalendarPanel } from "../search/SearchCalendarPanel";
 import { SearchDomainOverviewPanel } from "../search/SearchDomainOverviewPanel";
@@ -295,6 +296,10 @@ export function HomeScreen() {
         <MessageFeedPanel
           title="Workspace messages"
           description="Newest-first messages across every conversation in the workspace."
+        />
+        <WorkspaceMessageBoardPanel
+          title="Workspace message board"
+          description="Newest-first messages across every conversation with authoritative overview counts and a zero-filled role breakdown."
         />
         <MessageStatsPanel
           title="Workspace message stats"

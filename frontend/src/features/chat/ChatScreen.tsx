@@ -25,6 +25,7 @@ import { MessageFeedPanel } from "./MessageFeedPanel";
 import { MessageOverviewPanel } from "./MessageOverviewPanel";
 import { MessageStatsPanel } from "./MessageStatsPanel";
 import { WorkspaceConversationBoardPanel } from "./WorkspaceConversationBoardPanel";
+import { WorkspaceMessageBoardPanel } from "./WorkspaceMessageBoardPanel";
 import {
   buildConversationRows,
   buildMessageRows,
@@ -353,6 +354,11 @@ export function ChatScreen() {
             projectId={selectedProjectId}
             title="Project message feed"
             description="Newest-first messages scoped to the selected project."
+          />
+          <WorkspaceMessageBoardPanel
+            projectId={selectedProjectId}
+            title="Project message board"
+            description="Newest-first messages in this project with authoritative overview counts and a zero-filled role breakdown."
           />
           <MessageStatsPanel
             projectId={selectedProjectId}
