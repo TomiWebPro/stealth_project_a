@@ -12250,3 +12250,29 @@ this file is the execution checklist.
   OK) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint
   clean/4853 tests/build green and backend pytest (2861) green. Committed only
   CI-owned config paths. Screens activity-board rendering remains a follow-up.
+
+- [x] C627 (screens) Render the authoritative workspace activity board (C622 backend /
+  C624 mocks / C625 CI follow-up) via `useWorkspaceActivity`: a reusable
+  `WorkspaceActivityBoardPanel` wired workspace-wide on Home and project-scoped on
+  project detail, with kind and page-size chips driving the query, a zero-filled
+  canonical asset/publish/job/comment breakdown and newest-first rows carrying
+  canonical single-event overview identity, whole-project counts and severity badges
+  — with loading/error/missing/empty/populated states and project-detail deep links.
+  Every display value derived in 15 tested `workspaceActivityBoardHelpers` cases
+  reusing the canonical activity overview/feed/stats helper vocabulary. Resolves the
+  C624/C625 screens follow-up. No new route was added. My owned column had no
+  unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents),
+  so C627 was added under the Never-empty well.
+  ✅ 2026-11-24 — `1ba40dc`
+
+- 2026-11-24 — `1ba40dc` — C627 (screens): rendered the authoritative workspace
+  activity board (`GET /api/v1/workspace/activity`, C622 backend / C624 mocks / C625
+  CI follow-up) via `useWorkspaceActivity` in a reusable
+  `WorkspaceActivityBoardPanel`, wired workspace-wide on Home and project-scoped on
+  project detail. Kind/page-size chips drive the hook; the panel shows a zero-filled
+  asset/publish/job/comment breakdown and newest-first rows with canonical
+  single-event overview identity, whole-project counts, severity badges and project
+  deep links across all five UI states. Display values live in 15 tested
+  `workspaceActivityBoardHelpers` cases reusing the canonical activity helper view
+  models. Resolves the C624/C625 screens follow-up; no new route was added. Lint
+  clean, 4868 tests, build green; committed only screens-owned paths.
