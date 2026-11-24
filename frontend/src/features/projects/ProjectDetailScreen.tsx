@@ -26,6 +26,7 @@ import { WorkspaceEventBoardPanel } from "../jobs/WorkspaceEventBoardPanel";
 import { JobCalendarPanel } from "../jobs/JobCalendarPanel";
 import { JobDomainOverviewPanel } from "../jobs/JobDomainOverviewPanel";
 import { JobFeedPanel } from "../jobs/JobFeedPanel";
+import { JobEventStreamPanel } from "../jobs/JobEventStreamPanel";
 import { JobLogConsole } from "../jobs/JobLogConsole";
 import { JobOverviewPanel } from "../jobs/JobOverviewPanel";
 import { JobQueuePanel } from "../jobs/JobQueuePanel";
@@ -759,6 +760,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         jobs={jobs}
         title="Project job log console"
         description="Select a project job to inspect its authoritative execution events."
+      />
+      <JobEventStreamPanel
+        jobs={jobs}
+        title="Project job event stream"
+        description="Select a project job to inspect its recoverable event stream and resume from its last sequence cursor."
       />
       <VersionPanel assets={assets} />
       <LineageView assets={assets} />

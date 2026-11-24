@@ -14,6 +14,7 @@ import { EventStatsPanel } from "./EventStatsPanel";
 import { JobCalendarPanel } from "./JobCalendarPanel";
 import { JobDomainOverviewPanel } from "./JobDomainOverviewPanel";
 import { JobFeedPanel } from "./JobFeedPanel";
+import { JobEventStreamPanel } from "./JobEventStreamPanel";
 import { JobLogConsole } from "./JobLogConsole";
 import { JobOverviewPanel } from "./JobOverviewPanel";
 import { JobQueuePanel } from "./JobQueuePanel";
@@ -249,6 +250,12 @@ export function JobsScreen() {
         jobs={data ?? []}
         title="Global job log console"
         description="Select a job to inspect its authoritative execution events."
+      />
+
+      <JobEventStreamPanel
+        jobs={data ?? []}
+        title="Global job event stream"
+        description="Select a job to inspect its recoverable event stream and resume from its last sequence cursor."
       />
     </div>
   );
