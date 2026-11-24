@@ -182,6 +182,8 @@ import { deriveJobFeed, validateJobFeedArgs } from "./jobFeed";
 import type { JobFeedOptions } from "./jobFeed";
 import { deriveJobCalendar, validateJobCalendarArgs } from "./jobCalendar";
 import type { JobCalendarOptions } from "./jobCalendar";
+import { deriveJobEventFrame, validateJobEventFrameArgs } from "./jobEventFrame";
+import type { JobEventFrameOptions } from "./jobEventFrame";
 import { deriveJobLogs, validateJobLogsArgs } from "./jobLogs";
 import type { JobLogsOptions } from "./jobLogs";
 import { deriveJobOverview, validateJobOverviewArgs } from "./jobOverview";
@@ -2808,6 +2810,33 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (!JOBS.some((job) => job.id === jobId)) return NOT_FOUND;
     return deriveJobLogs(
+      jobId,
+      JOB_EVENTS.filter((event) => event.job_id === jobId),
+      options,
+    );
+  }
+
+  // Authoritative recoverable job-event stream (live GET /jobs/{id}/events):
+  // mirror the router's 422 validation, unknown-job 404 and repository
+  // derivation (seq >= since, sorted, next_seq after the last event) over seeds.
+  if (/^\/jobs\/[^/]+\/events$/.test(path)) {
+    const jobId = pathParts[2] ?? "";
+    const sinceRaw = params.get("since");
+    const options: JobEventFrameOptions =
+      sinceRaw !== null ? { since: Number(sinceRaw) } : {};
+    try {
+      validateJobEventFrameArgs(jobId, options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (!JOBS.some((job) => job.id === jobId)) return NOT_FOUND;
+    return deriveJobEventFrame(
       jobId,
       JOB_EVENTS.filter((event) => event.job_id === jobId),
       options,
@@ -5605,6 +5634,9 @@ describe("live vs mock transport parity", () => {
       ["getJobLogs", (api) => api.getJobLogs(failedJobId)],
       ["getJobLogs filtered", (api) => api.getJobLogs(failedJobId, { level: "error" })],
       ["getJobLogs paged", (api) => api.getJobLogs(failedJobId, { sinceSeq: 1, limit: 2 })],
+      ["getJobEventFrame", (api) => api.getJobEventFrame(failedJobId)],
+      ["getJobEventFrame resumed", (api) => api.getJobEventFrame(failedJobId, { since: 2 })],
+      ["getJobEventFrame missing", (api) => api.getJobEventFrame("00000000-0000-4000-8000-000000000000")],
       ["getProjectDetail", (api) => api.getProjectDetail(filmId)],
       ["getProjectAudit", (api) => api.getProjectAudit(filmId)],
       ["listProviders", (api) => api.listProviders()],
@@ -6739,6 +6771,23 @@ describe("live vs mock transport parity", () => {
     ]);
     expect(mockLogId422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveLogId422).toMatchObject({ status: 422, code: "validation_error" });
+
+    // Both transports resolve an unknown job's event frame to undefined and
+    // reject a malformed job id / negative resume cursor with the same 422.
+    expect(await live.getJobEventFrame(missingId)).toBeUndefined();
+    expect(await mockApiClient.getJobEventFrame(missingId)).toBeUndefined();
+    const [mockFrame422, liveFrame422] = await Promise.all([
+      mockApiClient.getJobEventFrame(failedJobId, { since: -1 }).catch((cause) => cause),
+      live.getJobEventFrame(failedJobId, { since: -1 }).catch((cause) => cause),
+    ]);
+    expect(mockFrame422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveFrame422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockFrameId422, liveFrameId422] = await Promise.all([
+      mockApiClient.getJobEventFrame("not-a-uuid").catch((cause) => cause),
+      live.getJobEventFrame("not-a-uuid").catch((cause) => cause),
+    ]);
+    expect(mockFrameId422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveFrameId422).toMatchObject({ status: 422, code: "validation_error" });
 
     // Both transports 404 identically for an unknown dispatch-queue project
     // scope and reject a malformed id / out-of-range limit with the same 422.
@@ -9499,6 +9548,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getProjectDomainOverview).toBe("function");
     expect(typeof typed.getJobCalendar).toBe("function");
     expect(typeof typed.getJobLogs).toBe("function");
+    expect(typeof typed.getJobEventFrame).toBe("function");
     expect(typeof typed.getJobQueue).toBe("function");
     expect(typeof typed.getAssetStats).toBe("function");
     expect(typeof typed.getAssetFeed).toBe("function");

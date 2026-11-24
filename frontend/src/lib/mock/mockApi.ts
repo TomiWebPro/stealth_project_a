@@ -201,6 +201,8 @@ import { deriveJobFeed, validateJobFeedArgs } from "../jobFeed";
 import type { JobFeedOptions } from "../jobFeed";
 import { deriveJobCalendar, validateJobCalendarArgs } from "../jobCalendar";
 import type { JobCalendarOptions } from "../jobCalendar";
+import { deriveJobEventFrame, validateJobEventFrameArgs } from "../jobEventFrame";
+import type { JobEventFrameOptions } from "../jobEventFrame";
 import { deriveJobLogs, validateJobLogsArgs } from "../jobLogs";
 import type { JobLogsOptions } from "../jobLogs";
 import {
@@ -526,6 +528,7 @@ import type {
   Job,
   JobCalendar,
   JobDomainOverview,
+  JobEventFrame,
   JobFeed,
   JobLogFrame,
   JobOverview,
@@ -698,7 +701,7 @@ function delay<T>(value: T): Promise<T> {
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
- * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
+ * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
  * Always reset with {@link clearMockFailures} afterwards.
  */
@@ -3315,6 +3318,28 @@ export async function fetchJobLogs(
   validateJobLogsArgs(jobId, options);
   if (!JOBS.some((job) => job.id === jobId)) return delay(undefined);
   return delay(deriveJobLogs(jobId, JOB_EVENTS.filter((event) => event.job_id === jobId), options));
+}
+
+/**
+ * Authoritative recoverable job-event frame (live `GET /jobs/{job_id}/events`)
+ * derived from the same `JOB_EVENTS` seeds as the log/board views. Router-style
+ * 422 validation, a normalized detail 404 for an unknown job and the injectable
+ * `"jobEventFrame"` failure domain keep error and empty states at parity.
+ */
+export async function fetchJobEventFrame(
+  jobId: string,
+  options?: JobEventFrameOptions,
+): Promise<JobEventFrame | undefined> {
+  failIfEnabled("jobEventFrame");
+  validateJobEventFrameArgs(jobId, options);
+  if (!JOBS.some((job) => job.id === jobId)) return delay(undefined);
+  return delay(
+    deriveJobEventFrame(
+      jobId,
+      JOB_EVENTS.filter((event) => event.job_id === jobId),
+      options,
+    ),
+  );
 }
 
 /**

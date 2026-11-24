@@ -125,6 +125,7 @@ export type {
   JobDomainOverview,
   JobDomainOverviewCounts,
   JobEvent,
+  JobEventFrame,
   JobEventType,
   JobFeed,
   JobFeedItem,

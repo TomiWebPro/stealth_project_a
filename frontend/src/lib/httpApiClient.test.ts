@@ -3114,6 +3114,48 @@ describe("createHttpApiClient per-job execution log (C117)", () => {
   });
 });
 
+describe("createHttpApiClient job event frame", () => {
+  const jobId = "0b5c1e2a-3000-4000-8000-000000000001";
+  const frame = {
+    job_id: jobId,
+    events: [{ type: "progress", job_id: jobId, seq: 3, timestamp: "2026-03-18T10:30:00.000Z" }],
+    next_seq: 4,
+  };
+
+  it("GETs /jobs/{id}/events with the since cursor and forwards the frame", async () => {
+    const calls: string[] = [];
+    const api = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async (input: string | URL | Request) => {
+        calls.push(String(input));
+        return jsonResponse(frame);
+      }) as typeof fetch,
+    });
+
+    await expect(api.getJobEventFrame(jobId, { since: 3 })).resolves.toEqual(frame);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/jobs/${jobId}/events`);
+    expect(url.searchParams.get("since")).toBe("3");
+  });
+
+  it("maps a 404 to undefined but surfaces a 422 validation failure", async () => {
+    let status = 404;
+    let code = "job_not_found";
+    const api = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse({ error: { code, message: "nope" } }, { status })) as typeof fetch,
+    });
+
+    await expect(api.getJobEventFrame(jobId)).resolves.toBeUndefined();
+    status = 422;
+    code = "validation_error";
+    await expect(api.getJobEventFrame(jobId, { since: -1 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+    });
+  });
+});
+
 describe("createHttpApiClient conversation stats", () => {
   const stats = {
     total_conversations: 2,

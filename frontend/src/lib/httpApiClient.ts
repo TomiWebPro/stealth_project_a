@@ -108,6 +108,8 @@ import { impactQueryParams } from "./impact";
 import type { ImpactOptions } from "./impact";
 import { jobDomainOverviewQueryParams } from "./jobDomainOverview";
 import type { JobDomainOverviewOptions } from "./jobDomainOverview";
+import { jobEventFrameQueryParams } from "./jobEventFrame";
+import type { JobEventFrameOptions } from "./jobEventFrame";
 import { jobFeedQueryParams } from "./jobFeed";
 import type { JobFeedOptions } from "./jobFeed";
 import { jobCalendarQueryParams } from "./jobCalendar";
@@ -343,6 +345,7 @@ import type {
   Job,
   JobCalendar,
   JobDomainOverview,
+  JobEventFrame,
   JobFeed,
   JobLogFrame,
   JobOverview,
@@ -1507,6 +1510,22 @@ export function createHttpApiClient(
       } catch (cause) {
         // Detail lookups resolve to undefined; every other failure (e.g. a 422
         // for malformed filters) is surfaced to the hook.
+        if (cause instanceof ApiError && cause.status === 404) return undefined;
+        throw cause;
+      }
+    },
+
+    /** Recoverable job-event stream; the backend 404s on an unknown job. */
+    async getJobEventFrame(
+      jobId: string,
+      options?: JobEventFrameOptions,
+    ): Promise<JobEventFrame | undefined> {
+      try {
+        return await request<JobEventFrame>(
+          `/jobs/${encodeURIComponent(jobId)}/events`,
+          jobEventFrameQueryParams(options),
+        );
+      } catch (cause) {
         if (cause instanceof ApiError && cause.status === 404) return undefined;
         throw cause;
       }

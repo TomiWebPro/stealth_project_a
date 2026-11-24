@@ -86,6 +86,7 @@ import {
   fetchJobDomainOverview,
   fetchJobFeed,
   fetchJobCalendar,
+  fetchJobEventFrame,
   fetchJobLogs,
   fetchJobOverview,
   fetchJobQueue,
@@ -332,6 +333,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchConversations(projectId)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchOrchestrationRun("missing")).rejects.toBeInstanceOf(ApiError);
     // Newly guarded domains must honour the wildcard too.
+    await expect(fetchJobEventFrame(JOBS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
     await expect(fetchWorkspaceCommentBoard()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchWorkspaceUploadBoard()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchWorkspacePublishBoard()).rejects.toBeInstanceOf(ApiError);
@@ -488,6 +490,19 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchJobLogs(jobId)).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the job event-frame domain", async () => {
+    const jobId = JOBS[0]?.id ?? "";
+    setMockFailure("jobEventFrame");
+
+    await expect(fetchJobEventFrame(jobId)).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchJobEventFrame(jobId)).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the job overview domain", async () => {

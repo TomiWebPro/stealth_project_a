@@ -47,6 +47,7 @@ import type { LineageCalendarOptions } from "./lineageCalendar";
 import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
 import type { ImpactOptions } from "./impact";
 import type { JobDomainOverviewOptions } from "./jobDomainOverview";
+import type { JobEventFrameOptions } from "./jobEventFrame";
 import type { JobFeedOptions } from "./jobFeed";
 import type { JobCalendarOptions } from "./jobCalendar";
 import type { JobLogsOptions } from "./jobLogs";
@@ -197,6 +198,7 @@ import type {
   Job,
   JobCalendar,
   JobDomainOverview,
+  JobEventFrame,
   JobFeed,
   JobLogFrame,
   JobOverview,
@@ -850,6 +852,11 @@ export interface ApiClient {
    */
   getJobLogs(jobId: string, options?: JobLogsOptions): Promise<JobLogFrame | undefined>;
   /**
+   * Recoverable job-event stream with a resume cursor (live
+   * `GET /jobs/{job_id}/events`). Unknown jobs resolve to `undefined`.
+   */
+  getJobEventFrame(jobId: string, options?: JobEventFrameOptions): Promise<JobEventFrame | undefined>;
+  /**
    * Authoritative active (queued + running) dispatch queue in FIFO order with
    * whole-queue counters and a bounded, position-labelled page (C121).
    */
@@ -1327,6 +1334,7 @@ export const mockApiClient: ApiClient = {
   listJobsByProject: mockApi.fetchJobsByProject,
   getJob: mockApi.fetchJob,
   getJobLogs: mockApi.fetchJobLogs,
+  getJobEventFrame: mockApi.fetchJobEventFrame,
   getJobQueue: mockApi.fetchJobQueue,
   getProjectDetail: mockApi.fetchProjectDetail,
   getAssetOverview: mockApi.fetchAssetOverview,

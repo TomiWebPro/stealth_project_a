@@ -184,6 +184,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the job event-frame key by job and resume cursor", () => {
+    expect(queryKeys.jobEventFrame.stream("j1")).toEqual([
+      "job-event-frame",
+      "stream",
+      "j1",
+      0,
+    ]);
+    expect(queryKeys.jobEventFrame.stream("j1", { since: 3 })).toEqual([
+      "job-event-frame",
+      "stream",
+      "j1",
+      3,
+    ]);
+  });
+
   it("scopes the job queue key by project and page size", () => {
     expect(queryKeys.jobQueue.view()).toEqual(["job-queue", "view", "all", "all"]);
     expect(queryKeys.jobQueue.view({ projectId: "p1", limit: 10 })).toEqual([

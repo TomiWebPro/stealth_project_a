@@ -56,6 +56,7 @@ import type { HomeSummary } from "../lib/homeSummary";
 import type { ImpactOptions } from "../lib/impact";
 import type { ExportRow } from "../lib/exports";
 import type { JobDomainOverviewOptions } from "../lib/jobDomainOverview";
+import type { JobEventFrameOptions } from "../lib/jobEventFrame";
 import type { JobFeedOptions } from "../lib/jobFeed";
 import type { JobLogsOptions } from "../lib/jobLogs";
 import type { JobOverviewOptions } from "../lib/jobOverview";
@@ -199,6 +200,7 @@ import type {
   Job,
   JobCalendar,
   JobDomainOverview,
+  JobEventFrame,
   JobFeed,
   JobLogFrame,
   JobOverview,
@@ -1635,6 +1637,19 @@ export function useJobLogs(
   return useQuery({
     queryKey: queryKeys.jobLogs.frame(jobId, options),
     queryFn: () => api.getJobLogs(jobId, options),
+    enabled: Boolean(jobId),
+  });
+}
+
+/** Recoverable job-event stream with a resume cursor from `/jobs/{id}/events`. */
+export function useJobEventFrame(
+  jobId: string,
+  options?: JobEventFrameOptions,
+): UseQueryResult<JobEventFrame | undefined> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.jobEventFrame.stream(jobId, options),
+    queryFn: () => api.getJobEventFrame(jobId, options),
     enabled: Boolean(jobId),
   });
 }

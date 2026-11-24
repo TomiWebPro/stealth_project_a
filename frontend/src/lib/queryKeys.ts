@@ -46,6 +46,7 @@ import type { ExtensionStatsOptions } from "./extensionStats";
 import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
 import type { ImpactOptions } from "./impact";
 import type { JobDomainOverviewOptions } from "./jobDomainOverview";
+import type { JobEventFrameOptions } from "./jobEventFrame";
 import type { JobFeedOptions } from "./jobFeed";
 import type { JobCalendarOptions } from "./jobCalendar";
 import type { JobLogsOptions } from "./jobLogs";
@@ -886,6 +887,10 @@ export const queryKeys = {
         options.sinceSeq ?? 0,
         options.limit ?? 50,
       ] as const,
+  },
+  jobEventFrame: {
+    stream: (jobId: string, options: JobEventFrameOptions = {}) =>
+      ["job-event-frame", "stream", jobId, options.since ?? 0] as const,
   },
   jobQueue: {
     view: (options: JobQueueOptions = {}) =>

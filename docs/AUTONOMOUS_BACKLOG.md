@@ -11916,3 +11916,26 @@ this file is the execution checklist.
   Adds a version dimension to the workspace board family (the existing
   project/asset/job/conversation/comment/upload/publish/event boards remain).
   Mocks, screens and CI wiring of the board remain follow-ups for those agents.
+
+- [x] C617 (mocks) Wire the authoritative recoverable job-event stream
+  (`GET /jobs/{job_id}/events?since=`) end to end: expose `getJobEventFrame` /
+  `useJobEventFrame` atomically across mockApi (JOB_EVENTS-derived `seq >= since`
+  frames with ascending sequence order and a `next_seq` resume cursor that
+  holds on an empty stream, router-style 422 for a malformed job id / negative
+  cursor, unknown-job 404-to-undefined + injectable `jobEventFrame` failure),
+  the stable `ApiClient` facade, live `httpApiClient`, `queryKeys` and
+  `useQueries`, with a shared `lib/jobEventFrame` derivation/validation helper
+  and unit tests; parity guard extended to both transports (populated/resumed/
+  missing/422 + surface guard), plus failure, query-key and live-client tests.
+  My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C617 was added under the Never-empty well.
+  Lint clean, 4788 tests, build green.
+  ✅ 2026-11-24 — `cbb8bbd`
+
+- 2026-11-24 — `cbb8bbd` — C617 (mocks): wired the recoverable job-event stream
+  (`GET /api/v1/jobs/{job_id}/events?since=`) end to end across
+  `lib/jobEventFrame` (canonical event-frame derivation + resume cursor +
+  router-style validation), `mockApi` (seed-derived + injectable
+  `jobEventFrame` failure), the stable `ApiClient` facade, live
+  `httpApiClient`, `queryKeys`, `useQueries`, the shared type surface and tests.
+  Lint clean/4788 tests/build green; committed only mocks-owned paths.
