@@ -11458,3 +11458,41 @@ this file is the execution checklist.
   covered for wildcard and targeted recovery. Resolves the C599 mocks-transport
   follow-up; screens rendering + CI live-smoke probe remain follow-ups. Lint
   clean, 4654 tests, build green.
+
+- [x] C602 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace comment board endpoint from C599/C601
+  (`GET /api/v1/workspace/comments?reference=&project_id=&limit=`): seed one
+  asset-scoped and one project-level comment on demand (`POST /comments`) so both
+  canonical reference buckets are real, then probe the full snapshot shape
+  (`comments`/`total`/`by_reference`/`generated_at`), row shapes with identity +
+  joined project name + reference + canonical overview count buckets, the
+  zero-filled canonical `by_reference` breakdown (asset/project) and whole-scope
+  total (counters unchanged by `limit`), cross-endpoint agreement with
+  `/comments/{id}/overview` (so each row cannot drift from the single-comment
+  view), newest-first `(created_at, comment_id)` ordering, the `reference`/
+  `project_id` filters, the `limit` page bound, the request-id header and the
+  shared 404 `project_not_found` / 422 `validation_error` envelopes (malformed
+  reference + project id + invalid limit 0/101), keeping CI aligned with the
+  exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows.
+  No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C602 was added under the Never-empty well; resolves the C601
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (1814 checks OK, 15 new
+  workspace/comments checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); both suites green (frontend lint clean/4654
+  tests/build, backend pytest 2747).
+  ✅ 2026-11-24 — `dbc0c99`
+  Screens workspace-comment-board rendering remains a screens follow-up.
+
+- 2026-11-24 — `dbc0c99` — C602 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace comment board
+  (`GET /workspace/comments?reference=&project_id=&limit=`, C599 backend / C601
+  mocks follow-up) — seeds an asset-scoped + project-level comment on demand,
+  then probes full snapshot/zero-filled `by_reference`/whole-scope total shapes,
+  row shapes with canonical overview counts, cross-endpoint agreement with
+  `/comments/{id}/overview`, newest-first ordering, both reference filters,
+  project scope, limit page bound, request-id header and shared 404/422 envelopes.
+  Resolves the C601 CI live-smoke follow-up; screens rendering remains a screens
+  follow-up. Exact embedded smoke script verified against a real ASGI server
+  (1814 checks OK, dynamic free port) with YAML parse + actionlint clean; both
+  suites green.
