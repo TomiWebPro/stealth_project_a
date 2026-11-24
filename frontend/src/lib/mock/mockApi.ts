@@ -470,6 +470,11 @@ import {
   validateWorkspaceUploadBoardArgs,
 } from "../workspaceUploads";
 import type { WorkspaceUploadBoardOptions } from "../workspaceUploads";
+import {
+  deriveWorkspacePublishBoard,
+  validateWorkspacePublishBoardArgs,
+} from "../workspacePublishes";
+import type { WorkspacePublishBoardOptions } from "../workspacePublishes";
 import type {
   Asset,
   AssetCalendar,
@@ -628,6 +633,7 @@ import type {
   WorkspaceJobBoard,
   WorkspaceProjectBoard,
   WorkspaceUploadBoard,
+  WorkspacePublishBoard,
 } from "../types";
 import {
   ASSETS,
@@ -1041,6 +1047,31 @@ export async function fetchWorkspaceUploadBoard(
     });
   }
   return delay(deriveWorkspaceUploadBoard(UPLOADS, PROJECTS, REFERENCE_NOW, options));
+}
+
+/**
+ * Authoritative workspace publish board derived from the same asset and project
+ * stores as the live `/workspace/publishes` endpoint. Each row reuses the canonical
+ * single-publication overview derivation so it cannot drift from
+ * `/publishes/{id}/overview`; the whole-scope total and zero-filled type buckets
+ * agree with `/publishes` and `/publishes/stats`. Router-style 422 validation for
+ * an invalid type, malformed project id or out-of-range limit, a normalized 404
+ * for an unknown project and the injectable `"workspacePublishes"` failure domain
+ * keep error and empty states at parity with live mode.
+ */
+export async function fetchWorkspacePublishBoard(
+  options?: WorkspacePublishBoardOptions,
+): Promise<WorkspacePublishBoard> {
+  failIfEnabled("workspacePublishes");
+  validateWorkspacePublishBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(deriveWorkspacePublishBoard(ASSETS, PROJECTS, REFERENCE_NOW, options));
 }
 
 /**

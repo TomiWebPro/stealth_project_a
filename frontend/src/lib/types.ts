@@ -375,6 +375,8 @@ export type {
   WorkspaceHealth,
   WorkspaceOverview,
   WorkspaceOverviewCounts,
+  WorkspacePublishBoard,
+  WorkspacePublishRow,
   WorkspaceAssetBoard,
   WorkspaceAssetRow,
   WorkspaceCommentBoard,

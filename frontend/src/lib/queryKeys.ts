@@ -137,6 +137,7 @@ import type { WorkspaceJobBoardOptions } from "./workspaceJobs";
 import type { WorkspaceConversationBoardOptions } from "./workspaceConversations";
 import type { WorkspaceCommentBoardOptions } from "./workspaceComments";
 import type { WorkspaceUploadBoardOptions } from "./workspaceUploads";
+import type { WorkspacePublishBoardOptions } from "./workspacePublishes";
 
 /**
  * Centralised TanStack Query keys.
@@ -290,6 +291,16 @@ export const queryKeys = {
         "workspace-uploads",
         "board",
         options.status ?? "all",
+        options.projectId ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  workspacePublishes: {
+    board: (options: WorkspacePublishBoardOptions = {}) =>
+      [
+        "workspace-publishes",
+        "board",
+        options.type ?? "all",
         options.projectId ?? "all",
         options.limit ?? "all",
       ] as const,

@@ -143,6 +143,7 @@ import type { WorkspaceJobBoardOptions } from "./workspaceJobs";
 import type { WorkspaceConversationBoardOptions } from "./workspaceConversations";
 import type { WorkspaceCommentBoardOptions } from "./workspaceComments";
 import type { WorkspaceUploadBoardOptions } from "./workspaceUploads";
+import type { WorkspacePublishBoardOptions } from "./workspacePublishes";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -306,6 +307,7 @@ import type {
   WorkspaceJobBoard,
   WorkspaceProjectBoard,
   WorkspaceUploadBoard,
+  WorkspacePublishBoard,
 } from "./types";
 import * as mockApi from "./mock/mockApi";
 
@@ -467,6 +469,16 @@ export interface ApiClient {
   getWorkspaceUploadBoard(
     options?: WorkspaceUploadBoardOptions,
   ): Promise<WorkspaceUploadBoard>;
+  /**
+   * Authoritative workspace publish board from `/workspace/publishes`: a bounded
+   * newest-first page of per-publication snapshots whose whole-scope `total`
+   * and zero-filled type breakdown are never bounded by `limit`. An invalid
+   * type/limit or malformed project id surfaces a normalized 422 `ApiError`
+   * and an unknown project a 404 on both transports.
+   */
+  getWorkspacePublishBoard(
+    options?: WorkspacePublishBoardOptions,
+  ): Promise<WorkspacePublishBoard>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1227,6 +1239,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceConversationBoard: mockApi.fetchWorkspaceConversationBoard,
   getWorkspaceCommentBoard: mockApi.fetchWorkspaceCommentBoard,
   getWorkspaceUploadBoard: mockApi.fetchWorkspaceUploadBoard,
+  getWorkspacePublishBoard: mockApi.fetchWorkspacePublishBoard,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,
