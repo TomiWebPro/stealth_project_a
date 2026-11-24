@@ -52,6 +52,7 @@ from .workspace_comments import WorkspaceCommentsRepository
 from .workspace_uploads import WorkspaceUploadsRepository
 from .workspace_publishes import WorkspacePublishesRepository
 from .workspace_events import WorkspaceEventsRepository
+from .workspace_versions import WorkspaceVersionsRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -308,6 +309,7 @@ class Repositories:
     workspace_uploads: WorkspaceUploadsRepository
     workspace_publishes: WorkspacePublishesRepository
     workspace_events: WorkspaceEventsRepository
+    workspace_versions: WorkspaceVersionsRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -573,6 +575,11 @@ class Repositories:
         version_domain_overview = VersionDomainOverviewRepository(
             version_stats, version_feed, clock=clock
         )
+        # Built once version_overview exists so the per-version board can reuse
+        # the canonical single-version derivation for each of its rows.
+        workspace_versions = WorkspaceVersionsRepository(
+            store, projects, version_overview, clock=clock
+        )
         timeline = TimelineRepository(store, projects, clock=clock)
         timeline_stats = TimelineStatsRepository(timeline, clock=clock)
         timeline_domain_overview = TimelineDomainOverviewRepository(
@@ -721,6 +728,7 @@ class Repositories:
             workspace_uploads=workspace_uploads,
             workspace_publishes=workspace_publishes,
             workspace_events=workspace_events,
+            workspace_versions=workspace_versions,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,

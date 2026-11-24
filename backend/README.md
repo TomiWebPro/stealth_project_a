@@ -160,6 +160,16 @@ All paths are prefixed with `/api/v1`.
   (unknown project → shared 404 `project_not_found`, invalid type or
   out-of-range limit → shared 422 `validation_error`) with the request-id header
   on every response
+- **Workspace version board:** `GET /workspace/versions?project_id=&limit=`
+  — authoritative newest-first page of per-version snapshots, each reusing the
+  `/assets/{asset_id}/versions/{version}/overview` identity/context/counts
+  derivation (no second index; the board cannot drift from that view); `total`
+  and the ascending `by_version` breakdown describe the whole filtered scope
+  before the bounded `limit` page, versions of soft-deleted/unknown assets are
+  excluded (matching `/versions/feed` and `/versions/stats`), and an optional
+  `project_id` filter narrows it (unknown project → shared 404
+  `project_not_found`, malformed id or out-of-range limit → shared 422
+  `validation_error`) with the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the

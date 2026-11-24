@@ -760,6 +760,10 @@ from .workspace_events import (
     WorkspaceEventBoard,
     WorkspaceEventRow,
 )
+from .workspace_versions import (
+    WorkspaceVersionBoard,
+    WorkspaceVersionRow,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1361,4 +1365,7 @@ __all__ = [
     # workspace event board
     "WorkspaceEventBoard",
     "WorkspaceEventRow",
+    # workspace version board
+    "WorkspaceVersionBoard",
+    "WorkspaceVersionRow",
 ]
