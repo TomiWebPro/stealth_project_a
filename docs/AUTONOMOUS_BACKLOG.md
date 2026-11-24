@@ -11565,3 +11565,42 @@ this file is the execution checklist.
   `workspaceUploads` injectable failure is covered for wildcard and targeted
   recovery. Resolves the C603 mocks-transport follow-up; screens rendering + CI
   live-smoke probe remain follow-ups. Lint clean, 4689 tests, build green.
+
+- [x] C606 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace upload board endpoint from C603/C605
+  (`GET /api/v1/workspace/uploads?status=&project_id=&limit=`): reuse the
+  on-demand upload ticket issued in the uploads/feed probe so the derived page has
+  a real row, then probe the snapshot shape (`uploads`/`total`/`by_status`/
+  `generated_at`), row shapes with identity + joined project name + lifecycle +
+  byte accounting + canonical single-upload overview count buckets, the
+  zero-filled canonical `by_status` breakdown (pending/complete) and whole-scope
+  total (agreeing with `/uploads/stats`), cross-endpoint agreement with
+  `/uploads/{id}/overview` (so each row cannot drift from the single-upload
+  view), newest-first `(created_at, upload_id)` ordering, the `status`/
+  `project_id`/`limit` filters, the request-id header and the shared 404
+  `project_not_found` / 422 `validation_error` envelopes (invalid status +
+  malformed project id + invalid limit 0/101), keeping CI aligned with the exact
+  `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows. No
+  unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C606 was added under the Never-empty well; resolves the C605
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a
+  real ASGI server on a dynamically chosen free port (1830 checks OK, 16 new
+  workspace/uploads checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); frontend lint clean/4689 tests/build green and
+  backend pytest green.
+  ✅ 2026-11-24 — `330207c`
+  Screens workspace-upload-board rendering remains a screens follow-up.
+
+- 2026-11-24 — `330207c` — C606 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace upload board
+  (`GET /workspace/uploads?status=&project_id=&limit=`, C603 backend / C605 mocks
+  follow-up) — reuses the on-demand upload ticket issued in the uploads/feed
+  probe, then probes the full snapshot/zero-filled `by_status`/whole-scope total
+  shapes (agreeing with `/uploads/stats`), row shapes with canonical overview
+  counts, cross-endpoint agreement with `/uploads/{id}/overview`, newest-first
+  `(created_at, upload_id)` ordering, both status filters, the project scope,
+  the limit page bound, request-id header and shared 404/422 envelopes. Resolves
+  the C605 CI live-smoke follow-up; screens rendering remains a screens
+  follow-up. Exact embedded smoke script verified against a real ASGI server
+  (1830 checks OK, 16 new workspace/uploads checks, dynamic free port) with YAML
+  parse + actionlint clean; both suites green.
