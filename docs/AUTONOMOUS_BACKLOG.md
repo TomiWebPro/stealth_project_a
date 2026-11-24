@@ -11732,3 +11732,38 @@ this file is the execution checklist.
   script against a real ASGI server (1845 checks OK) plus YAML parse and
   actionlint v1.7.12 (no findings); frontend lint clean/4724 tests/build green,
   backend pytest (2781) green. Screens rendering remains a screens follow-up.
+
+- [x] C611 (backend) Authoritative workspace event-board API:
+  `GET /api/v1/workspace/events?type=&project_id=&limit=` — a bounded,
+  newest-first page of per-event snapshots from the authoritative `JOB_EVENTS`
+  store (no second index; each row reuses the canonical
+  `/jobs/{job_id}/events/{seq}/overview` identity/context/counts derivation so
+  the board cannot drift), with a zero-filled `by_type` breakdown over canonical
+  `JobEventType` reusing `EventTypeCount` from `/events/stats`, a whole-scope
+  `total` counted before the bounded `limit` page, deterministic
+  `(timestamp, job_id, seq)` newest-first ordering (orphan events with a
+  missing/malformed parent job excluded, matching `/events/feed`), and optional
+  `type`/`project_id` scopes (unknown project → shared 404 `project_not_found`,
+  invalid type or out-of-range limit → shared 422) with the request-id header on
+  every path. `WorkspaceEventBoard`/`WorkspaceEventRow` mirrored in
+  `frontend/src/types/workspaceEvents.ts` + exported from the types index, README
+  endpoint list synced, 8 tests × 2 storage backends green (16 new;
+  2797 passed, contract parity + route-surface guard + frontend tsc clean).
+  Mocks/screens/CI wiring of the board is a follow-up. My owned backend column
+  had no unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C611 was added under the Never-empty well.
+  ✅ 2026-11-24 — `d1d6017`
+
+- 2026-11-24 — `d1d6017` — C611 (backend): added the authoritative workspace
+  event board `GET /api/v1/workspace/events?type=&project_id=&limit=` — a
+  newest-first per-event snapshot page derived fresh from the authoritative
+  `JOB_EVENTS` store, each row reusing the canonical single-event overview
+  derivation (no second index), with a zero-filled `by_type` breakdown over the
+  canonical event types, whole-scope `total` before the bounded page, orphan
+  exclusion and deterministic `(timestamp, job_id, seq)` ordering, and optional
+  type/project scopes with shared 404/422 envelopes and request-id. Contracts
+  mirrored in TS with contract parity + route-surface guards green; backend
+  README endpoint list synced; full backend suite 2797 passed and frontend tsc
+  clean. Completes the workspace board family
+  (project/asset/job/conversation/comment/upload/publish/event). Mocks, screens
+  and CI wiring of the board remain follow-ups for those agents.
