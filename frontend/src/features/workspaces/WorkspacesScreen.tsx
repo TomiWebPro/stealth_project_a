@@ -30,6 +30,7 @@ import { UserDomainOverviewPanel } from "./UserDomainOverviewPanel";
 import { UserFeedPanel } from "./UserFeedPanel";
 import { UserOverviewPanel } from "./UserOverviewPanel";
 import { UserStatsPanel } from "./UserStatsPanel";
+import { WorkspaceOrganizationBoardPanel } from "./WorkspaceOrganizationBoardPanel";
 import { WorkspaceUserBoardPanel } from "./WorkspaceUserBoardPanel";
 
 export function WorkspacesScreen() {
@@ -73,6 +74,11 @@ export function WorkspacesScreen() {
       />
 
       <OrganizationFeedPanel />
+
+      <WorkspaceOrganizationBoardPanel
+        title="Workspace organization board"
+        description="Authoritative per-organization board with overview counts, role activity and a zero-filled organization-role breakdown."
+      />
 
       <OrganizationCalendarPanel
         title="Workspace organization calendar"
