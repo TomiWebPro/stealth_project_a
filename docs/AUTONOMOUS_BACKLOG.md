@@ -13638,3 +13638,26 @@ this file is the execution checklist.
   ✅ 2026-11-25 — `27d6371`
 
 - 2026-11-25 — `27d6371` — C675 (backend): added authoritative `GET /api/v1/workspace/search?project_id=&kind=&limit=` — a bounded, deterministic newest-first per-document board derived fresh from the same authoritative stores the search feed/stats/overview read (no second index). Rows reuse the feed's `(updated_at, kind, id)` newest-first order and joined project context; each row's project-scoped count block reuses the single-document overview derivation; the zero-filled `by_kind` breakdown reuses `/search/stats` (`project_id` narrows rows/total/breakdown together → unknown project → shared 404, optional `kind` narrows rows/total only → malformed id/invalid kind/out-of-range limit → shared 422) with request-id. `WorkspaceSearchBoard`/`WorkspaceSearchRow` mirrored in `frontend/src/types/workspaceSearch.ts` + exported from the types index, README endpoint list synced, 10 tests × 2 storage backends green (3093 passed, contract parity + route-surface guard). Committed only backend/ + frontend/src/types/ owned paths (code commit `27d6371`). Mocks/screens/CI wiring of the board remains a follow-up.
+
+- [x] C676 (screens) Render the authoritative workspace membership board (C671/C673/C674
+  follow-up) via `useWorkspaceMemberships`: a reusable `WorkspaceMembershipBoardPanel` on
+  the Workspaces screen with organization/role/page-size filter chips, newest-first rows
+  carrying canonical membership-feed identity/role labels and single-membership-overview
+  counts, plus zero-filled role and per-organization breakdowns agreeing with
+  `/memberships/stats` — and loading/error/missing/empty/populated states, every display
+  value derived in tested `workspaceMembershipBoardHelpers`. Resolves the C673/C674 screens
+  follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C676 was added under the Never-empty well. Lint clean, 5269
+  tests, build green.
+  ✅ 2026-11-25 — `3352fd6`
+
+- 2026-11-25 — `3352fd6` — C676 (screens): added `WorkspaceMembershipBoardPanel` and
+  `workspaceMembershipBoardHelpers` (with unit tests) in `features/workspaces`, mounted on
+  the Workspaces screen. Consumes `useWorkspaceMemberships` only (mock/live parity); org/role
+  and page-size chips drive the query, all five UI states render, and rows/breakdowns reuse
+  the canonical membership-feed identity/role helpers, the single-membership-overview counts
+  derivation and the membership-stats role/org helpers so labels, counts and zero-filled
+  breakdowns agree with `/memberships/feed`, `/orgs/{org}/members/{user}/overview` and
+  `/memberships/stats`. Rows stay read-only (the existing membership overview/feed panels own
+  inspection); no new route was added. Lint clean, 5269 tests, build green; committed only
+  screens-owned paths (code commit `3352fd6`).
