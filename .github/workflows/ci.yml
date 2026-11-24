@@ -19791,6 +19791,150 @@ jobs:
                 and bool(wobbadbody.get("error", {}).get("request_id")),
                 wob_bad_org.text)
 
+          # Authoritative workspace operation board (C663/C665) is the newest
+          # /api/v1 URL the live client calls (getWorkspaceOperations): a bounded,
+          # deterministic (title, operation_id) page of per-operation snapshots that
+          # reuses the canonical single-operation overview, feed and stats derivations
+          # so rows, total and the zero-filled asset-type breakdowns cannot drift.
+          # Probe the snapshot/row/breakdown shapes, agreement with /operations/feed
+          # and /operations/stats, per-row agreement with the single-operation
+          # overview, ascending order, request-id, page-only limit bound, the
+          # streaming/provider_id filters (incl. unknown-provider zero-filled) and
+          # the shared 422 envelopes (invalid streaming + limit 0/101).
+          wob_op = httpx.get(
+              f"{base}/workspace/operations", params={"limit": 100}, timeout=5)
+          wobob = wob_op.json() if wob_op.status_code == 200 else {}
+          check("workspace/operations 200 snapshot shape",
+                wob_op.status_code == 200
+                and isinstance(wobob.get("operations"), list)
+                and isinstance(wobob.get("total"), int)
+                and isinstance(wobob.get("by_output_type"), list)
+                and isinstance(wobob.get("by_input_type"), list)
+                and isinstance(wobob.get("generated_at"), str),
+                wob_op.text)
+          check("workspace/operations row shape",
+                wob_op.status_code == 200
+                and wobob.get("total", 0) >= 1
+                and len(wobob.get("operations", [])) >= 1
+                and all(all(k in row for k in (
+                    "operation_id", "title", "description", "schema_version",
+                    "input_types", "output_types", "setting_keys", "streaming",
+                    "provider_ids", "provider_bindings", "counts"))
+                    and isinstance(row.get("operation_id"), str) and row["operation_id"]
+                    and isinstance(row.get("title"), str) and row["title"]
+                    and isinstance(row.get("schema_version"), str)
+                    and isinstance(row.get("input_types"), list)
+                    and isinstance(row.get("output_types"), list)
+                    and isinstance(row.get("setting_keys"), list)
+                    and isinstance(row.get("streaming"), bool)
+                    and isinstance(row.get("provider_ids"), list)
+                    and isinstance(row.get("provider_bindings"), list)
+                    and isinstance(row.get("counts"), dict)
+                    and all(isinstance(row["counts"].get(k), int)
+                            for k in ("settings", "input_types", "output_types",
+                                      "provider_bindings", "matching_providers"))
+                    for row in wobob["operations"]), wob_op.text)
+          check("workspace/operations breakdown shapes",
+                all(isinstance(b, dict) and isinstance(b.get("asset_type"), str)
+                    and isinstance(b.get("operations"), int) and b["operations"] >= 0
+                    for b in wobob.get("by_output_type", []))
+                and all(isinstance(b, dict) and isinstance(b.get("asset_type"), str)
+                        and isinstance(b.get("operations"), int) and b["operations"] >= 0
+                        for b in wobob.get("by_input_type", [])),
+                wob_op.text)
+          check("workspace/operations total agrees with operations/feed",
+                wob_op.status_code == 200 and opfeed.status_code == 200
+                and wobob.get("total") == opfbody.get("total"), wob_op.text)
+          check("workspace/operations breakdowns agree with operations/stats",
+                wob_op.status_code == 200 and op_stats.status_code == 200
+                and wobob.get("by_output_type") == osbody.get("by_output_type")
+                and wobob.get("by_input_type") == osbody.get("by_input_type"),
+                wob_op.text)
+          wob_op_keys = [(r.get("title"), r.get("operation_id"))
+                         for r in wobob.get("operations", [])]
+          check("workspace/operations ascending title/id order",
+                wob_op.status_code == 200
+                and wob_op_keys == sorted(wob_op_keys), wob_op.text)
+          # Each board row reuses the canonical single-operation overview derivation
+          # verbatim, so the seeded `text-to-image` row must match that snapshot.
+          wob_rows_by_id = {r["operation_id"]: r for r in wobob.get("operations", [])}
+          if oob.get("operation_id") in wob_rows_by_id and opov.status_code == 200:
+              wob_row = wob_rows_by_id[oob["operation_id"]]
+              wob_row_keys = (
+                  "operation_id", "title", "description", "schema_version",
+                  "input_types", "output_types", "setting_keys", "streaming",
+                  "provider_ids", "provider_bindings", "counts")
+              check("workspace/operations row agrees with single-operation overview",
+                    all(wob_row.get(k) == oob.get(k) for k in wob_row_keys),
+                    str(wob_row) + " | " + opov.text)
+          else:
+              check("workspace/operations row agreement setup", False,
+                    "text-to-image row missing from the board page")
+          check("workspace/operations request-id header",
+                "x-request-id" in {k.lower() for k in wob_op.headers},
+                str(dict(wob_op.headers)))
+          wob_op_limited = httpx.get(
+              f"{base}/workspace/operations", params={"limit": 1}, timeout=5)
+          wobolbody = wob_op_limited.json() if wob_op_limited.status_code == 200 else {}
+          check("workspace/operations limit bounds page only",
+                wob_op_limited.status_code == 200
+                and len(wobolbody.get("operations", [])) == 1
+                and wobolbody.get("total") == wobob.get("total")
+                and wobolbody.get("by_output_type") == wobob.get("by_output_type")
+                and wobolbody.get("by_input_type") == wobob.get("by_input_type"),
+                wob_op_limited.text)
+          # Filters narrow rows, total and breakdowns together (matching the
+          # filtered /operations/feed and /operations/stats derivations).
+          wob_op_stream = httpx.get(
+              f"{base}/workspace/operations", params={"streaming": True}, timeout=5)
+          wobosbody = wob_op_stream.json() if wob_op_stream.status_code == 200 else {}
+          check("workspace/operations streaming filter narrows board",
+                wob_op_stream.status_code == 200
+                and isinstance(wobosbody.get("total"), int)
+                and wobosbody.get("total", 0) <= wobob.get("total", 0)
+                and all(r.get("streaming") is True
+                        for r in wobosbody.get("operations", [])),
+                wob_op_stream.text)
+          wob_op_provider = httpx.get(
+              f"{base}/workspace/operations",
+              params={"provider_id": "local-comfyui"}, timeout=5)
+          wobopbody = wob_op_provider.json() if wob_op_provider.status_code == 200 else {}
+          check("workspace/operations provider_id filter narrows board",
+                wob_op_provider.status_code == 200
+                and wobopbody.get("total", 0) >= 1
+                and wobopbody.get("total", 0) <= wobob.get("total", 0)
+                and all("local-comfyui" in r.get("provider_ids", [])
+                        for r in wobopbody.get("operations", [])),
+                wob_op_provider.text)
+          wob_op_unknown = httpx.get(
+              f"{base}/workspace/operations",
+              params={"provider_id": "does-not-exist"}, timeout=5)
+          wobopubody = wob_op_unknown.json() if wob_op_unknown.status_code == 200 else {}
+          check("workspace/operations unknown provider zero-filled 200",
+                wob_op_unknown.status_code == 200
+                and wobopubody.get("total") == 0
+                and wobopubody.get("operations") == [],
+                wob_op_unknown.text)
+          wob_op_bad_stream = httpx.get(
+              f"{base}/workspace/operations", params={"streaming": "maybe"}, timeout=5)
+          wobopbsbody = (wob_op_bad_stream.json()
+                         if wob_op_bad_stream.status_code == 422 else {})
+          check("workspace/operations 422 invalid streaming envelope",
+                wob_op_bad_stream.status_code == 422
+                and wobopbsbody.get("error", {}).get("code") == "validation_error"
+                and bool(wobopbsbody.get("error", {}).get("request_id")),
+                wob_op_bad_stream.text)
+          for wob_op_bad_limit in (0, 101):
+              wob_op_bad = httpx.get(
+                  f"{base}/workspace/operations",
+                  params={"limit": wob_op_bad_limit}, timeout=5)
+              wobopblbody = wob_op_bad.json() if wob_op_bad.status_code == 422 else {}
+              check(f"workspace/operations 422 invalid limit {wob_op_bad_limit}",
+                    wob_op_bad.status_code == 422
+                    and wobopblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wobopblbody.get("error", {}).get("request_id")),
+                    wob_op_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
