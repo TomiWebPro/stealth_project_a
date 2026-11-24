@@ -13456,3 +13456,40 @@ this file is the execution checklist.
   `npm run lint`, `npm test` (5211 passed) and `npm run build` all green from
   `frontend/`. Committed only mocks-owned paths (code commit `5ab2007`).
   Screens board rendering and the CI live-smoke probe remain follow-ups.
+
+- [x] C670 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace pipeline board endpoint from C667/C669
+  (`GET /api/v1/workspace/pipelines?project_id=&limit=`): reuse the on-demand LoRA
+  training chain created in the pipelines/feed probe so the derived page has a
+  real row, then probe the snapshot shape (`chains`/`total`/`by_kind`/
+  `by_project`/`generated_at`), per-chain row shapes (chain/project identity,
+  canonical kind, creator/creation time and stats-shared `counts`) and the
+  breakdown shapes, fresh agreement with `/pipelines/feed` (`total`) and
+  `/pipelines/stats` (`by_kind`/`by_project`), per-row agreement with the
+  single-chain overview, newest-first `(created_at, chain_id)` order, the
+  request-id header, the `limit` page-only bound, the optional `project_id`
+  scope (narrows rows/total/breakdowns together and agrees with the scoped
+  feed + stats) and the shared 404 `project_not_found` / 422 `validation_error`
+  envelopes (malformed id + invalid limit 0/101), keeping CI aligned with the
+  exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows.
+  No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned
+  by other agents), so C670 was added under the Never-empty well; resolves the
+  C669 CI live-smoke follow-up. Verified the exact embedded smoke script against
+  a real ASGI server on a dynamically chosen free port (2042 checks OK, exit 0)
+  with YAML parse + actionlint v1.7.12 (`-shellcheck=`); both suites green
+  (frontend lint clean/5211 tests/build, backend pytest 3053).
+  ✅ 2026-11-24 — `54f38cc`
+  Screens pipeline-board rendering remains a screens follow-up.
+
+- 2026-11-24 — `54f38cc` — C670 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace pipeline board
+  (`GET /api/v1/workspace/pipelines`, C667/C669 follow-up). Probes the full
+  snapshot/row/breakdown shapes, fresh agreement with `/pipelines/feed` and
+  `/pipelines/stats` (re-fetched at probe time because the run creates chains
+  after the earlier feed/stats probes), per-row agreement with the single-chain
+  overview, newest-first order, request-id, page-only `limit`, the optional
+  `project_id` scope and the shared 404/422 envelopes. Replayed the exact
+  embedded script against a live ASGI server on a dynamic port (2042 checks OK,
+  exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`). Committed only
+  the CI-owned path (code commit `54f38cc`). Screens pipeline-board rendering
+  remains a screens follow-up.
