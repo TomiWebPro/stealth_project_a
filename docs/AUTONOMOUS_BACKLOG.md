@@ -13329,3 +13329,37 @@ this file is the execution checklist.
   `npm run lint`, `npm test` (5172 passed) and `npm run build` all green from
   `frontend/`. Committed only mocks-owned paths. Screens board rendering and the
   CI live-smoke probe remain follow-ups for those agents.
+
+- [x] C666 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace operation board endpoint from C663/C665
+  (`GET /api/v1/workspace/operations?streaming=&provider_id=&limit=`): page the board
+  at `limit=100` and probe the snapshot shape (`operations`/`total`/`by_output_type`/
+  `by_input_type`/`generated_at`), the row shape (canonical single-operation overview
+  identity/shape/provider bindings/counts), the zero-filled `OperationTypeCount`
+  asset-type breakdowns, agreement of `total` with `/operations/feed` and both
+  breakdowns with `/operations/stats`, per-row agreement with the canonical
+  single-operation overview, ascending `(title, operation_id)` order, the request-id
+  header, the page-only `limit` bound, the `streaming`/`provider_id` filters (incl.
+  unknown-provider zero-filled 200) and the shared 422 `validation_error` envelopes
+  (invalid streaming + limit 0/101) with request-id. No unchecked CI row remained
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C666 was added
+  under the Never-empty well; resolves the C663/C665 CI live-smoke follow-up. Verified
+  the exact embedded smoke script against a real ASGI server on a dynamically chosen
+  free port (2026 checks OK, 15 new workspace/operations probes OK) with YAML parse +
+  actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/5172 tests/build green and
+  backend pytest (3035) green.
+  ✅ 2026-11-24 — `16da782`
+  Screens operation-board rendering remains a screens follow-up.
+
+- 2026-11-24 — `16da782` — C666 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace operation board endpoint
+  from C663/C665 (`GET /api/v1/workspace/operations`), adding 15 probes for the
+  snapshot/row/breakdown shapes, whole-scope total agreement with `/operations/feed`,
+  breakdown agreement with `/operations/stats`, per-row agreement with the
+  single-operation overview, ascending order, request-id header, page-only limit bound,
+  the streaming/provider_id filters (incl. unknown-provider zero-filled) and the shared
+  422 envelopes. Verified the exact embedded smoke script against a real ASGI server on
+  a dynamically chosen free port (2026 checks OK, exit 0) with YAML parse + actionlint
+  v1.7.12 (`-shellcheck=`); frontend lint clean/5172 tests/build green and backend
+  pytest (3035) green. Committed only the CI-owned config path. Screens operation-board
+  rendering remains a screens follow-up.
