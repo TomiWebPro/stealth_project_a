@@ -84,6 +84,7 @@ from .routers import (
     workspace_users,
     workspace_organizations,
     workspace_memberships,
+    workspace_search,
     events,
     event_feed,
     event_calendar,
@@ -808,6 +809,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/workspace/memberships" is a literal per-membership board reusing the
     # canonical feed/stats/overview derivations; mount it beside the other boards.
     app.include_router(workspace_memberships.router, prefix=API_PREFIX)
+    # "/workspace/search" is a literal per-document board reusing the canonical
+    # search feed/stats/overview derivations; mount it beside the other boards.
+    app.include_router(workspace_search.router, prefix=API_PREFIX)
     # "/timeline/stats" is a literal aggregate path; register it beside the
     # timeline feed so the snapshot stays explicit against the stream endpoint.
     app.include_router(timeline_stats.router, prefix=API_PREFIX)
