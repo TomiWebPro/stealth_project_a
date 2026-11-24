@@ -12738,3 +12738,37 @@ this file is the execution checklist.
   actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/4997 tests/build
   green and backend pytest (2923) green. Committed only CI-owned config paths.
   Screens provider-board rendering remains a follow-up.
+
+- [x] C647 (backend) Authoritative workspace user-board API:
+  `GET /api/v1/workspace/users?org_id=&limit=` derives a bounded, deterministic
+  page of per-account snapshots fresh from the authoritative user feed (no second
+  index; the same derivation `/users/feed` reads and `/users/stats` aggregates) —
+  each row reusing the canonical single-user overview derivation (identity,
+  whole-scope activity counts and joined memberships) so the board cannot drift
+  from `/users/{id}/overview`, newest-first `(created_at, user_id)` ordering with
+  a stable id tie-break, a whole-scope `total` counted before the `limit` page and
+  a zero-filled `by_role` breakdown reusing `/users/stats`' canonical
+  `RoleMemberCount` (an optional `org_id` narrows only that breakdown, matching
+  `/users/stats?org_id=`, while the account list/rows/total stay global);
+  malformed id or out-of-range `limit` uses the shared 422 envelope with the
+  request-id header on every path. `WorkspaceUserRow`/`WorkspaceUserBoard`
+  mirrored atomically in `frontend/src/types/workspaceUsers.ts` + exported from
+  the types index, README endpoint list synced, router mounted under `/api/v1`
+  beside the other workspace boards, 12 tests × 2 storage backends green
+  (24 collected, contract parity + frontend tsc clean). Mocks/screens/CI wiring
+  of the board is a follow-up. My owned backend column had no unchecked items
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C647 was
+  added under the Never-empty well. ✅ 2026-11-24 — `c13edfc`
+
+- 2026-11-24 — `c13edfc` — C647 (backend): added the authoritative workspace user
+  board `GET /api/v1/workspace/users?org_id=&limit=` — a newest-first, bounded page
+  of per-account rows that reuse the canonical single-user overview derivation
+  (identity/counts/memberships) so they agree with `/users/{id}/overview`, ordered
+  by the `/users/feed` `(created_at, user_id)` tie-break, with a whole-scope `total`
+  before the page and a zero-filled `by_role` reusing `/users/stats` (optional
+  `org_id` narrows only that breakdown). New `WorkspaceUserRow`/
+  `WorkspaceUserBoard` contracts mirrored atomically in TS + index, README endpoint
+  list synced, router mounted under `/api/v1` beside the other workspace boards,
+  12 new tests green on memory+sqlite (24 collected, contract parity + tsc clean).
+  Committed only backend- and types-owned paths; mocks/screens/CI wiring remains a
+  follow-up.
