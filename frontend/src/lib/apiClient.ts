@@ -148,6 +148,7 @@ import type { WorkspacePublishBoardOptions } from "./workspacePublishes";
 import type { WorkspaceActivityBoardOptions } from "./workspaceActivity";
 import type { WorkspaceMessagesBoardOptions } from "./workspaceMessages";
 import type { WorkspaceRetriesBoardOptions } from "./workspaceRetries";
+import type { WorkspaceExtensionsBoardOptions } from "./workspaceExtensions";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type {
@@ -317,6 +318,7 @@ import type {
   WorkspacePublishBoard,
   WorkspaceActivityBoard,
   WorkspaceMessageBoard,
+  WorkspaceExtensionBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -539,6 +541,17 @@ export interface ApiClient {
   getWorkspaceRetries(
     options?: WorkspaceRetriesBoardOptions,
   ): Promise<WorkspaceRetryBoard>;
+  /**
+   * Authoritative workspace extension board from `/workspace/extensions`: a
+   * bounded newest-first page of per-extension snapshots whose whole-scope
+   * `total` and zero-filled `by_status`/`by_type` breakdowns are never bounded
+   * by `limit`. Each row reuses the canonical single-extension overview
+   * derivation. An invalid type/status or out-of-range `limit` surfaces a
+   * normalized 422 `ApiError` on both transports.
+   */
+  getWorkspaceExtensions(
+    options?: WorkspaceExtensionsBoardOptions,
+  ): Promise<WorkspaceExtensionBoard>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1310,6 +1323,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceActivity: mockApi.fetchWorkspaceActivity,
   getWorkspaceMessages: mockApi.fetchWorkspaceMessages,
   getWorkspaceRetries: mockApi.fetchWorkspaceRetries,
+  getWorkspaceExtensions: mockApi.fetchWorkspaceExtensions,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

@@ -499,6 +499,11 @@ import {
   validateWorkspaceRetriesBoardArgs,
 } from "../workspaceRetries";
 import type { WorkspaceRetriesBoardOptions } from "../workspaceRetries";
+import {
+  deriveWorkspaceExtensions,
+  validateWorkspaceExtensionsBoardArgs,
+} from "../workspaceExtensions";
+import type { WorkspaceExtensionsBoardOptions } from "../workspaceExtensions";
 import type {
   Asset,
   AssetCalendar,
@@ -661,6 +666,7 @@ import type {
   WorkspacePublishBoard,
   WorkspaceActivityBoard,
   WorkspaceMessageBoard,
+  WorkspaceExtensionBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -724,7 +730,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`,
+ * `workspaceRetries`, `workspaceExtensions`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1257,6 +1263,32 @@ export async function fetchWorkspaceRetries(
         retries: JOB_RETRIES,
         jobs: JOBS,
         projects: PROJECTS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace extension board derived from the same installed-
+ * extension store as the live `/workspace/extensions` endpoint. Every row reuses
+ * the canonical single-extension overview derivation so it cannot drift from
+ * `/extensions/{extension_id}/overview`; the whole-scope total and zero-filled
+ * `by_status`/`by_type` buckets agree with `/extensions/feed` and
+ * `/extensions/stats`. Router-style 422 validation for an invalid type/status or
+ * out-of-range limit and the injectable `workspaceExtensions` failure domain keep
+ * error and empty states at parity with live mode.
+ */
+export async function fetchWorkspaceExtensions(
+  options?: WorkspaceExtensionsBoardOptions,
+): Promise<WorkspaceExtensionBoard> {
+  failIfEnabled("workspaceExtensions");
+  validateWorkspaceExtensionsBoardArgs(options);
+  return delay(
+    deriveWorkspaceExtensions(
+      {
+        extensions: EXTENSIONS,
         now: REFERENCE_NOW,
       },
       options,

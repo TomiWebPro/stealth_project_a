@@ -301,6 +301,8 @@ import { workspaceMessagesBoardQueryParams } from "./workspaceMessages";
 import type { WorkspaceMessagesBoardOptions } from "./workspaceMessages";
 import { workspaceRetriesBoardQueryParams } from "./workspaceRetries";
 import type { WorkspaceRetriesBoardOptions } from "./workspaceRetries";
+import { workspaceExtensionsBoardQueryParams } from "./workspaceExtensions";
+import type { WorkspaceExtensionsBoardOptions } from "./workspaceExtensions";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -468,6 +470,7 @@ import type {
   WorkspacePublishBoard,
   WorkspaceActivityBoard,
   WorkspaceMessageBoard,
+  WorkspaceExtensionBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -868,6 +871,16 @@ export function createHttpApiClient(
       return request<WorkspaceRetryBoard>(
         "/workspace/retries",
         workspaceRetriesBoardQueryParams(options),
+      );
+    },
+
+    /** Authoritative workspace extension board from `/workspace/extensions`. */
+    getWorkspaceExtensions(
+      options?: WorkspaceExtensionsBoardOptions,
+    ): Promise<WorkspaceExtensionBoard> {
+      return request<WorkspaceExtensionBoard>(
+        "/workspace/extensions",
+        workspaceExtensionsBoardQueryParams(options),
       );
     },
 

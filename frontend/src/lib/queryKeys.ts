@@ -142,6 +142,7 @@ import type { WorkspacePublishBoardOptions } from "./workspacePublishes";
 import type { WorkspaceActivityBoardOptions } from "./workspaceActivity";
 import type { WorkspaceMessagesBoardOptions } from "./workspaceMessages";
 import type { WorkspaceRetriesBoardOptions } from "./workspaceRetries";
+import type { WorkspaceExtensionsBoardOptions } from "./workspaceExtensions";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 
@@ -357,6 +358,16 @@ export const queryKeys = {
         "board",
         options.status ?? "all",
         options.projectId ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  workspaceExtensions: {
+    board: (options: WorkspaceExtensionsBoardOptions = {}) =>
+      [
+        "workspace-extensions",
+        "board",
+        options.type ?? "all",
+        options.status ?? "all",
         options.limit ?? "all",
       ] as const,
   },
