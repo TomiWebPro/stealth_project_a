@@ -13163,3 +13163,37 @@ this file is the execution checklist.
   `/lineage/{id}/overview`. Source/target links scope the assets browser to the
   row's project first (removed targets offer only a source link); no new route.
   Lint clean, 5116 tests, build green; committed only screens-owned paths.
+
+- [x] C661 (mocks) Wire the authoritative workspace organization board API (C659
+  follow-up) end to end: expose `getWorkspaceOrganizations` /
+  `useWorkspaceOrganizations` atomically across mockApi (seed-derived newest-first
+  `(created_at, org_id)` organization page where every row reuses the canonical
+  single-organization overview identity/global counts/zero-filled per-org role
+  breakdown, the whole-scope `total` and zero-filled `by_role` buckets agree with
+  `/orgs/feed` and `/orgs/stats`, an optional `org_id` narrows only the top-level
+  `by_role`, router-style 422 for a malformed org id or out-of-range limit and an
+  injectable `workspaceOrganizations` failure), the stable `ApiClient` facade,
+  live `httpApiClient` (`GET /workspace/organizations?org_id=&limit=`), `queryKeys`
+  and `useQueries`, with a shared `lib/workspaceOrganizations`
+  derivation/validation helper and populated/scoped/limited/empty/error tests;
+  parity guard extended to both transports. Resolves the C659 mocks-transport
+  follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs
+  pass remains, owned by other agents), so C661 was added under the Never-empty
+  well. Lint clean, 5130 tests, build green.
+  ✅ 2026-11-24 — `7d6398f`
+  Screens board rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-24 — `7d6398f` — C661 (mocks): wired the authoritative workspace
+  organization board (`GET /api/v1/workspace/organizations`, C659 backend follow-up)
+  end to end. New `lib/workspaceOrganizations` derivation reuses the canonical
+  org-feed, single-org-overview and org-stats helpers so board rows agree with
+  `/orgs/{id}/overview` and the whole-scope total + zero-filled `by_role` breakdown
+  agree with `/orgs/feed` and `/orgs/stats` (an optional `org_id` narrows only the
+  top-level breakdown). Added `getWorkspaceOrganizations` to the ApiClient, mock
+  facade, live httpApiClient and queryKeys plus a `useWorkspaceOrganizations` hook,
+  registered the `workspaceOrganizations` failure domain and extended the
+  mock-failure and live-vs-mock parity suites (new dedicated
+  derivation/validation/query-param tests included). Verified `npm run lint`,
+  `npm test` (5130 passed) and `npm run build` all green from `frontend/`.
+  Committed only mocks-owned paths. Screens board rendering and the CI live-smoke
+  probe remain follow-ups for those agents.
