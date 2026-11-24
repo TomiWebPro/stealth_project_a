@@ -11698,3 +11698,37 @@ this file is the execution checklist.
   and the injectable failure test. All three checks green: lint clean, 4724 tests,
   build OK. Resolves the workspace publish-board mocks-transport follow-up; screens
   rendering + CI live-smoke probe remain follow-ups.
+
+- [x] C610 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace publish board endpoint from C609/C608
+  (`GET /workspace/publishes?type=&project_id=&limit=`): reuse the on-demand
+  asset already published with a receipt in the publishes/stats probe so the
+  derived board has a real row, then probe the snapshot shape, zero-filled
+  canonical asset-type `by_type` breakdown + whole-scope `total` (agreeing with
+  `/publishes/stats`), row shape, cross-endpoint agreement with
+  `/publishes/{asset_id}/overview`, newest-first `(published_at, asset_id)`
+  ordering, the `type`/`project_id`/`limit` filters, the request-id header and
+  the shared 404 `project_not_found` / 422 `validation_error` envelopes, keeping
+  CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls
+  as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs
+  pass remains, owned by other agents), so C610 was added under the Never-empty
+  well; resolves the C608 CI live-smoke follow-up. Verified the exact embedded
+  smoke script against a real ASGI server on a dynamically chosen free port
+  (1845 checks OK) with YAML parse + actionlint v1.7.12 (`-shellcheck=`);
+  frontend lint clean/4724 tests/build green and backend pytest (2781) green.
+  Screens publish-board rendering remains a screens follow-up.
+  ✅ 2026-11-24 — `5f020df`
+
+- 2026-11-24 — `5f020df` — C610 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace publish board
+  (`GET /workspace/publishes?type=&project_id=&limit=`, C609 backend / C608 mocks
+  follow-up): 15 new checks cover the snapshot shape, exact row keys and
+  `counts` shape, zero-filled canonical type `by_type` buckets summing to a
+  whole-scope `total` that agrees with `/publishes/stats`, row agreement with
+  `/publishes/{asset_id}/overview`, newest-first `(published_at, asset_id)`
+  ordering, request-id, `type=image` / `project_id` / `limit=1` filters (page
+  bounded only), 404 `project_not_found` and 422 envelopes (limit 0/101,
+  invalid type and malformed project id). Verified the exact embedded smoke
+  script against a real ASGI server (1845 checks OK) plus YAML parse and
+  actionlint v1.7.12 (no findings); frontend lint clean/4724 tests/build green,
+  backend pytest (2781) green. Screens rendering remains a screens follow-up.
