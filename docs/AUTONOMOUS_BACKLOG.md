@@ -12437,6 +12437,44 @@ this file is the execution checklist.
   committed only mocks-owned paths. Screens rendering + CI live-smoke probe remain
   follow-ups.
 
+- [x] C633 (backend) Authoritative workspace extension-board API:
+  `GET /api/v1/workspace/extensions?type=&status=&limit=` derives a bounded,
+  newest-first page of installed extensions from the same authoritative
+  `EXTENSIONS` collection `/extensions/feed` projects and `/extensions/stats`
+  aggregates (no second index) — each row reuses the canonical
+  `/extensions/{extension_id}/overview` identity/trust/declaration-count
+  derivation so the board cannot drift from that view; installations without a
+  recorded install time are excluded (matching `/extensions/feed`), rows sort by
+  a deterministic `(installed_at, extension_id)` newest-first tie-break, and
+  `total` plus zero-filled canonical `by_status`/`by_type` breakdowns (reusing
+  `ExtensionStatusCount`/`ExtensionTypeCount`) count the whole filtered scope
+  before the bounded `limit` page. Optional `type`/`status` filters narrow it
+  with the shared 422 `validation_error` envelope and the request-id header on
+  every path. `WorkspaceExtensionRow`/`WorkspaceExtensionBoard` mirrored in
+  `frontend/src/types/workspaceExtensions.ts` + exported from the types index,
+  README endpoint list synced, 11 tests × 2 storage backends green (22 new; 2899
+  passed, contract parity + route-surface guard clean). Mocks/screens/CI wiring
+  of the board is a follow-up. My owned backend column had no unchecked items
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C633 was
+  added under the Never-empty well.
+  ✅ 2026-11-24 — `cd0eb2c`
+
+- 2026-11-24 — `cd0eb2c` — C633 (backend): added the authoritative workspace
+  extension board `GET /api/v1/workspace/extensions?type=&status=&limit=` — a
+  bounded newest-first page of per-extension snapshots derived fresh from the
+  authoritative `EXTENSIONS` collection via the canonical extension feed, each
+  row reusing the single-extension overview derivation (identity, trust flags and
+  declaration counts) so it cannot drift; install-time-less entries excluded,
+  deterministic `(installed_at, extension_id)` order, whole-scope `total` +
+  zero-filled `by_status`/`by_type` before the `limit` page, and optional
+  `type`/`status` filters with the shared 422 envelope and request-id. New
+  `WorkspaceExtensionRow`/`WorkspaceExtensionBoard` contracts mirrored atomically
+  in `frontend/src/types/workspaceExtensions.ts` + index, README endpoint list
+  synced, router mounted under `/api/v1` beside the other workspace boards, 11 new
+  tests green on memory+sqlite (2899 passed, contract parity + route-surface
+  guard clean). Committed only backend- and types-owned paths; mocks/screens/CI
+  wiring remains a follow-up.
+
 - [x] C633 (CI) Extend the live-mode HTTP smoke job with the authoritative
   workspace retry board endpoint from C631/C632
   (`GET /api/v1/workspace/retries?status=&project_id=&limit=`): reuse the retried
