@@ -146,6 +146,7 @@ import type { WorkspaceCommentBoardOptions } from "./workspaceComments";
 import type { WorkspaceUploadBoardOptions } from "./workspaceUploads";
 import type { WorkspacePublishBoardOptions } from "./workspacePublishes";
 import type { WorkspaceActivityBoardOptions } from "./workspaceActivity";
+import type { WorkspaceMessagesBoardOptions } from "./workspaceMessages";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type {
@@ -314,6 +315,7 @@ import type {
   WorkspaceUploadBoard,
   WorkspacePublishBoard,
   WorkspaceActivityBoard,
+  WorkspaceMessageBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
 } from "./types";
@@ -515,6 +517,16 @@ export interface ApiClient {
   getWorkspaceActivity(
     options?: WorkspaceActivityBoardOptions,
   ): Promise<WorkspaceActivityBoard>;
+  /**
+   * Authoritative workspace message board from `/workspace/messages`: a bounded
+   * newest-first page of per-message snapshots whose whole-scope `total` and
+   * zero-filled `by_role` breakdown are never bounded by `limit`. An invalid
+   * role/limit or malformed project id surfaces a normalized 422 `ApiError` and an
+   * unknown project a 404 on both transports.
+   */
+  getWorkspaceMessages(
+    options?: WorkspaceMessagesBoardOptions,
+  ): Promise<WorkspaceMessageBoard>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1284,6 +1296,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceEvents: mockApi.fetchWorkspaceEvents,
   getWorkspaceVersions: mockApi.fetchWorkspaceVersions,
   getWorkspaceActivity: mockApi.fetchWorkspaceActivity,
+  getWorkspaceMessages: mockApi.fetchWorkspaceMessages,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

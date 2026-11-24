@@ -148,6 +148,7 @@ import type { WorkspaceCommentBoardOptions } from "../lib/workspaceComments";
 import type { WorkspaceUploadBoardOptions } from "../lib/workspaceUploads";
 import type { WorkspacePublishBoardOptions } from "../lib/workspacePublishes";
 import type { WorkspaceActivityBoardOptions } from "../lib/workspaceActivity";
+import type { WorkspaceMessagesBoardOptions } from "../lib/workspaceMessages";
 import type { WorkspaceEventBoardOptions } from "../lib/workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "../lib/workspaceVersions";
 import type {
@@ -315,6 +316,7 @@ import type {
   WorkspaceUploadBoard,
   WorkspacePublishBoard,
   WorkspaceActivityBoard,
+  WorkspaceMessageBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
 } from "../lib/types";
@@ -582,6 +584,17 @@ export function useWorkspaceActivity(
   return useQuery({
     queryKey: queryKeys.workspaceActivity.board(options),
     queryFn: () => api.getWorkspaceActivity(options),
+  });
+}
+
+/** Authoritative workspace message board from `/workspace/messages`, optionally role/project/limit filtered. */
+export function useWorkspaceMessages(
+  options?: WorkspaceMessagesBoardOptions,
+): UseQueryResult<WorkspaceMessageBoard> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceMessages.board(options),
+    queryFn: () => api.getWorkspaceMessages(options),
   });
 }
 

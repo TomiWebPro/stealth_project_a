@@ -297,6 +297,8 @@ import { workspaceVersionBoardQueryParams } from "./workspaceVersions";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import { workspaceActivityBoardQueryParams } from "./workspaceActivity";
 import type { WorkspaceActivityBoardOptions } from "./workspaceActivity";
+import { workspaceMessagesBoardQueryParams } from "./workspaceMessages";
+import type { WorkspaceMessagesBoardOptions } from "./workspaceMessages";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -463,6 +465,7 @@ import type {
   WorkspaceUploadBoard,
   WorkspacePublishBoard,
   WorkspaceActivityBoard,
+  WorkspaceMessageBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
 } from "./types";
@@ -842,6 +845,16 @@ export function createHttpApiClient(
       return request<WorkspaceActivityBoard>(
         "/workspace/activity",
         workspaceActivityBoardQueryParams(options),
+      );
+    },
+
+    /** Authoritative workspace message board from `/workspace/messages`. */
+    getWorkspaceMessages(
+      options?: WorkspaceMessagesBoardOptions,
+    ): Promise<WorkspaceMessageBoard> {
+      return request<WorkspaceMessageBoard>(
+        "/workspace/messages",
+        workspaceMessagesBoardQueryParams(options),
       );
     },
 

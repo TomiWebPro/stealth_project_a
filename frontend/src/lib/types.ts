@@ -380,6 +380,8 @@ export type {
   WorkspacePublishRow,
   WorkspaceActivityBoard,
   WorkspaceActivityRow,
+  WorkspaceMessageBoard,
+  WorkspaceMessageRow,
   WorkspaceEventBoard,
   WorkspaceEventRow,
   WorkspaceVersionBoard,

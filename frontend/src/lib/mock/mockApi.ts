@@ -489,6 +489,11 @@ import {
   validateWorkspaceActivityBoardArgs,
 } from "../workspaceActivity";
 import type { WorkspaceActivityBoardOptions } from "../workspaceActivity";
+import {
+  deriveWorkspaceMessages,
+  validateWorkspaceMessagesBoardArgs,
+} from "../workspaceMessages";
+import type { WorkspaceMessagesBoardOptions } from "../workspaceMessages";
 import type {
   Asset,
   AssetCalendar,
@@ -650,6 +655,7 @@ import type {
   WorkspaceUploadBoard,
   WorkspacePublishBoard,
   WorkspaceActivityBoard,
+  WorkspaceMessageBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
 } from "../types";
@@ -711,7 +717,7 @@ function delay<T>(value: T): Promise<T> {
  * `lineageStats`, `lineageFeed`, `lineageDomainOverview`, `lineageCalendar`, `collaborationStats`, `collaborationFeed`, `collaborationDomainOverview`, `collaborationOverview`, `orchestrationStats`, `orchestrationFeed`, `orchestrationOverview`, `orchestrationCalendar`, `planOverview`, `runOverview`,
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
- * `workspaceAssets`, `workspaceVersions`, `workspaceActivity`,
+ * `workspaceAssets`, `workspaceVersions`, `workspaceActivity`, `workspaceMessages`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1172,6 +1178,42 @@ export async function fetchWorkspaceActivity(
         assets: ASSETS.map(withAssetOverrides),
         jobs: JOBS,
         comments: COMMENTS,
+        projects: PROJECTS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace message board derived from the same message,
+ * conversation and project stores as the live `/workspace/messages` endpoint. Each
+ * row reuses the canonical single-message overview derivation so it cannot drift
+ * from `/conversations/{conversation_id}/messages/{message_id}/overview`; the
+ * whole-scope total and zero-filled `by_role` buckets agree with `/messages/feed`
+ * and `/messages/stats`. Router-style 422 validation for an invalid role,
+ * malformed project id or out-of-range limit, a normalized 404 for an unknown
+ * project and the injectable `"workspaceMessages"` failure domain keep error and
+ * empty states at parity with live mode.
+ */
+export async function fetchWorkspaceMessages(
+  options?: WorkspaceMessagesBoardOptions,
+): Promise<WorkspaceMessageBoard> {
+  failIfEnabled("workspaceMessages");
+  validateWorkspaceMessagesBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveWorkspaceMessages(
+      {
+        conversations: CONVERSATIONS,
+        messages: MESSAGES,
         projects: PROJECTS,
         now: REFERENCE_NOW,
       },
