@@ -13066,3 +13066,41 @@ this file is the execution checklist.
   derivation/validation/query-param tests included). Verified `npm run lint`,
   `npm test` (5101 passed) and `npm run build` all green from `frontend/`.
   Committed only mocks-owned paths. Screens board rendering remains a follow-up.
+
+- [x] C658 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace capability board endpoint from C653/C654
+  (`GET /api/v1/workspace/capabilities?location=&status=&limit=`): page the board
+  at `limit=100` (no on-demand setup — the seeded provider registry/catalog back
+  it) and probe the snapshot shape (`capabilities`/`total`/`by_status`/
+  `by_location`/`generated_at`), the row shape (operation identity + catalog
+  binding, sorted-deduplicated `provider_ids` and the six canonical count keys),
+  the zero-filled status/location breakdowns agreeing with `/capabilities/stats`,
+  the whole-scope `total` agreeing with `/capabilities/feed`, the per-row agreement
+  with the canonical single-capability overview, the ascending `operation_id`
+  order, the request-id header, the page-only `limit` bound and the canonical
+  status/location enums, the `location`/`status` filters (rows and `total` stay
+  canonical; only the breakdowns narrow), and the shared 422 `validation_error`
+  envelopes (invalid filter + limit 0/101) with request-id, keeping CI aligned
+  with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo
+  grows. No unchecked CI row remained, so C658 was added under the Never-empty
+  well; resolves the C654 CI live-smoke follow-up. Verified the exact embedded
+  smoke script against a real ASGI server on a dynamically chosen free port
+  (1997 checks OK, 15 new workspace/capabilities probes OK) with YAML parse +
+  actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/5101 tests/build green
+  and backend pytest (2991) green.
+  ✅ 2026-11-24 — `e77bbb9`
+  Screens capability-board rendering (C655) already ships.
+
+- 2026-11-24 — `e77bbb9` — C658 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace capability board
+  endpoint from C653/C654 (`GET /api/v1/workspace/capabilities`), adding 15 probes
+  for the snapshot/row/count/breakdown shapes, whole-scope total agreement with
+  `/capabilities/feed`, breakdown agreement with `/capabilities/stats`, per-row
+  agreement with the single-capability overview, ascending operation-id order,
+  request-id header, the page-only limit bound, both filters (breakdown-only
+  narrowing, matching the user board's `org_id` precedent) and the shared 422
+  envelopes. Verified the exact embedded smoke script against a real ASGI server
+  on a dynamically chosen free port (1997 checks OK, all new probes OK, full
+  smoke exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend
+  lint clean/5101 tests/build green and backend pytest (2991) green. Committed
+  only the CI-owned config path. Screens capability-board rendering already ships.
