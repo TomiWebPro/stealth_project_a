@@ -12896,3 +12896,36 @@ this file is the execution checklist.
   `/users/stats` and `/users/{id}/overview`. Lint clean, 5053 tests, build green
   (verified on a clean worktree of HEAD + only my changes because a sibling's
   uncommitted `types` file fails tsc); committed only screens-owned paths.
+
+- [x] C653 (backend) Authoritative workspace capability-board API:
+  `GET /api/v1/workspace/capabilities?location=&status=&limit=` derives a bounded,
+  deterministic page of per-capability snapshots from the canonical capability feed
+  (`/capabilities/feed` ascending `operation_id` order, no second index), each row
+  reusing the canonical `/capabilities/{operation_id}/overview` catalog binding,
+  sorted-deduplicated provider ids and coverage counts so the board cannot drift;
+  `total` counts every known capability before the bounded `limit` page and the
+  zero-filled `by_status`/`by_location` breakdowns reuse the `/capabilities/stats`
+  wire shapes (optional `location`/`status` narrow only those breakdowns, following
+  the `org_id` precedent on the user board), with the shared 422 `validation_error`
+  envelope and request-id on every path. `WorkspaceCapabilityRow`/
+  `WorkspaceCapabilityBoard` mirrored atomically in
+  `frontend/src/types/workspaceCapabilities.ts` + the types index, README endpoint
+  list synced, router mounted under `/api/v1` beside the other workspace boards,
+  12 tests × 2 storage backends green (2971 passed, contract parity + route-surface
+  guard + frontend tsc clean). Mocks/screens/CI wiring of the board is a follow-up.
+  My owned backend column had no unchecked items (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C653 was added under the Never-empty well.
+  ✅ 2026-11-24 — `bce29d5`
+
+- 2026-11-24 — `bce29d5` — C653 (backend): added the authoritative workspace
+  capability board `GET /api/v1/workspace/capabilities?location=&status=&limit=` —
+  a bounded per-capability page derived fresh from the canonical capability feed,
+  with rows built via the single-capability overview derivation (identity, sorted
+  provider ids and coverage counts) and zero-filled status/location breakdowns
+  taken verbatim from the capability-stats derivation. The optional `location`/
+  `status` narrow only the breakdowns (rows and total stay canonical, mirroring the
+  user board's `org_id` scope), invalid filters/limit use the shared 422 envelope.
+  New `WorkspaceCapabilityRow`/`WorkspaceCapabilityBoard` contracts mirrored atomically
+  in TS + index, README endpoint list synced, router mounted under `/api/v1`, 12 new
+  tests green on memory+sqlite (2971 passed, contract parity + tsc clean). Committed
+  only backend- and types-owned paths; mocks/screens/CI wiring remains a follow-up.
