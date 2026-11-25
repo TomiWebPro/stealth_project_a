@@ -13830,7 +13830,7 @@ this file is the execution checklist.
   `frontend/`. Committed only mocks-owned paths (code commit `548e7c5`). Screens
   board rendering and the CI live-smoke probe remain follow-ups.
 
-- [x] C682 (backend) Authoritative workspace timeline board API:
+- [x] C683 (backend) Authoritative workspace timeline board API:
   `GET /api/v1/workspace/timeline?project_id=&kind=&limit=` derives a bounded,
   deterministic page of per-entry snapshots from the canonical timeline feed/stats/
   overview derivations (no second index) — each row carries joined project context
@@ -13846,11 +13846,11 @@ this file is the execution checklist.
   README endpoint list synced, 10 tests × 2 storage backends green (20 new; 3113
   passed total, contract parity + route-surface guard + tsc clean). Mocks/screens/
   CI wiring of the board is a follow-up. My owned backend column had no unchecked
-  items (only the repo-wide C6 docs pass remains, owned by other agents), so C682
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so C683
   was added under the Never-empty well.
   ✅ 2026-11-25 — `a062e6d`
 
-- 2026-11-25 — `a062e6d` — C682 (backend): added authoritative
+- 2026-11-25 — `a062e6d` — C683 (backend): added authoritative
   `GET /api/v1/workspace/timeline?project_id=&kind=&limit=` — a bounded,
   deterministic page of per-entry snapshots reusing the canonical timeline feed
   (rows/order/total), stats (`by_kind`) and single-entry overview (row context +
