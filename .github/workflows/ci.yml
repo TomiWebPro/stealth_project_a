@@ -20479,6 +20479,195 @@ jobs:
                     and bool(wsblbadbody.get("error", {}).get("request_id")),
                     wsb_bad_limit_res.text)
 
+          # Authoritative workspace collaboration board (C680/C681) is the newest
+          # live-wired /api/v1 URL the client calls (getWorkspaceCollaboration).
+          # Re-fetch the canonical feed/stats so agreement checks see the same
+          # store state (presence/comment signals were seeded in earlier probes),
+          # then probe the board shape, per-row identity/count shapes, agreement
+          # with /collaboration/feed and /collaboration/stats, newest-first order,
+          # the limit page bound, the signal/project filters and the shared 404/
+          # 422 envelopes, keeping CI aligned with the exact URLs the live client
+          # calls as the repo grows.
+          wscb_feed = httpx.get(
+              f"{base}/collaboration/feed", params={"limit": 200}, timeout=5)
+          wscb_feed_body = (wscb_feed.json() if wscb_feed.status_code == 200 else {})
+          wscb_stats = httpx.get(f"{base}/collaboration/stats", timeout=5)
+          wscb_stats_body = (wscb_stats.json() if wscb_stats.status_code == 200 else {})
+          wscb = httpx.get(f"{base}/workspace/collaboration", timeout=5)
+          wscb_body = wscb.json() if wscb.status_code == 200 else {}
+          check("workspace/collaboration 200 snapshot shape",
+                wscb.status_code == 200
+                and set(wscb_body) == {"signals", "total", "by_state", "generated_at"}
+                and isinstance(wscb_body.get("signals"), list)
+                and isinstance(wscb_body.get("total"), int)
+                and isinstance(wscb_body.get("by_state"), list)
+                and bool(wscb_body.get("generated_at")),
+                wscb.text)
+          wscb_row_keys = {
+              "signal_id", "signal", "project_id", "project_name", "actor_id",
+              "state", "body", "asset_id", "occurred_at", "counts"}
+          wscb_count_keys = {
+              "project_signals", "project_presence", "project_comments",
+              "project_participants", "workspace_signals", "by_state"}
+          check("workspace/collaboration derived row + count shapes",
+                wscb.status_code == 200
+                and wscb_body.get("total", 0) >= 2
+                and len(wscb_body.get("signals", [])) >= 2
+                and all(set(row) == wscb_row_keys
+                        and row.get("signal") in ("presence", "comment")
+                        and set(row.get("counts", {})) == wscb_count_keys
+                        for row in wscb_body["signals"])
+                and all(set(bucket) == {"state", "count"}
+                        for bucket in wscb_body["by_state"]),
+                wscb.text)
+          wscb_feed_keys = {
+              (i.get("signal"), i.get("signal_id"))
+              for i in wscb_feed_body.get("items", [])}
+          wscb_board_keys = {
+              (r.get("signal"), r.get("signal_id"))
+              for r in wscb_body.get("signals", [])}
+          wscb_feed_first = next(iter(wscb_feed_body.get("items", [])), {})
+          wscb_board_first = next(iter(wscb_body.get("signals", [])), {})
+          check("workspace/collaboration agrees with feed + stats",
+                wscb.status_code == 200
+                and wscb_feed.status_code == 200
+                and wscb_stats.status_code == 200
+                and wscb_body.get("total") == wscb_feed_body.get("total")
+                and wscb_body.get("total")
+                == wscb_stats_body.get("total_presence", 0)
+                + wscb_stats_body.get("total_comments", 0)
+                and wscb_body.get("by_state") == wscb_stats_body.get("by_state")
+                and wscb_board_keys <= wscb_feed_keys
+                and (wscb_board_first.get("signal"), wscb_board_first.get("signal_id"))
+                == (wscb_feed_first.get("signal"), wscb_feed_first.get("signal_id")),
+                wscb.text)
+          check("workspace/collaboration request-id header",
+                "x-request-id" in {k.lower() for k in wscb.headers},
+                str(dict(wscb.headers)))
+          if collabfeed_presence is not None and collabfeed_presence.status_code == 201:
+              wscb_presence = next(
+                  (r for r in wscb_body.get("signals", [])
+                   if r.get("signal_id") == collabfeed_user_id
+                   and r.get("signal") == "presence"), None)
+              check("workspace/collaboration derived presence row agrees with feed",
+                    wscb.status_code == 200 and wscb_presence is not None
+                    and wscb_presence.get("project_id") == project_id
+                    and wscb_presence.get("state") == "online"
+                    and wscb_presence.get("actor_id") == collabfeed_user_id
+                    and wscb_presence.get("body") is None
+                    and set(wscb_presence.get("counts", {})) == wscb_count_keys,
+                    wscb.text)
+          else:
+              check("workspace/collaboration derived presence setup", False,
+                    "could not upsert a presence signal for the board probe")
+          if comment_id:
+              wscb_comment = next(
+                  (r for r in wscb_body.get("signals", [])
+                   if r.get("signal_id") == comment_id
+                   and r.get("signal") == "comment"), None)
+              check("workspace/collaboration derived comment row agrees with feed",
+                    wscb.status_code == 200 and wscb_comment is not None
+                    and wscb_comment.get("project_id") == project_id
+                    and wscb_comment.get("body") == "ci smoke comment"
+                    and wscb_comment.get("state") is None
+                    and set(wscb_comment.get("counts", {})) == wscb_count_keys,
+                    wscb.text)
+          else:
+              check("workspace/collaboration derived comment setup", False,
+                    "could not obtain a comment for the board probe")
+          wscb_order = [
+              (r.get("occurred_at"), r.get("signal_id"), r.get("signal"),
+               r.get("project_id"))
+              for r in wscb_body.get("signals", [])]
+          check("workspace/collaboration newest-first order",
+                wscb.status_code == 200 and wscb_order == sorted(wscb_order, reverse=True),
+                wscb.text)
+          wscb_limited = httpx.get(
+              f"{base}/workspace/collaboration", params={"limit": 1}, timeout=5)
+          wlbody = (wscb_limited.json() if wscb_limited.status_code == 200 else {})
+          check("workspace/collaboration limit bounds page only",
+                wscb_limited.status_code == 200
+                and len(wlbody.get("signals", [])) <= 1
+                and wlbody.get("total") == wscb_body.get("total")
+                and wlbody.get("by_state") == wscb_body.get("by_state"),
+                wscb_limited.text)
+          wscb_signal = httpx.get(
+              f"{base}/workspace/collaboration", params={"signal": "comment"}, timeout=5)
+          wscbsbody = wscb_signal.json() if wscb_signal.status_code == 200 else {}
+          check("workspace/collaboration signal narrows rows/total not breakdown",
+                wscb_signal.status_code == 200
+                and 0 < wscbsbody.get("total", 0) <= wscb_body.get("total", 0)
+                and all(r.get("signal") == "comment"
+                        for r in wscbsbody.get("signals", []))
+                and wscbsbody.get("by_state") == wscb_body.get("by_state"),
+                wscb_signal.text)
+          if project_id:
+              wscb_scoped = httpx.get(
+                  f"{base}/workspace/collaboration",
+                  params={"project_id": project_id}, timeout=5)
+              wscbssbody = (wscb_scoped.json() if wscb_scoped.status_code == 200 else {})
+              wscb_scoped_feed = httpx.get(
+                  f"{base}/collaboration/feed",
+                  params={"project_id": project_id, "limit": 200}, timeout=5)
+              wscbsfbody = (wscb_scoped_feed.json()
+                            if wscb_scoped_feed.status_code == 200 else {})
+              wscb_scoped_stats = httpx.get(
+                  f"{base}/collaboration/stats",
+                  params={"project_id": project_id}, timeout=5)
+              wscbsstbody = (wscb_scoped_stats.json()
+                             if wscb_scoped_stats.status_code == 200 else {})
+              check("workspace/collaboration project scope narrows rows/total/breakdown",
+                    wscb_scoped.status_code == 200
+                    and wscbssbody.get("total", 0) >= 2
+                    and wscbssbody.get("total", 0) <= wscb_body.get("total", 0)
+                    and all(r.get("project_id") == project_id
+                            for r in wscbssbody.get("signals", []))
+                    and wscbssbody.get("total") == wscbsfbody.get("total")
+                    and wscbssbody.get("by_state") == wscbsstbody.get("by_state"),
+                    wscb_scoped.text)
+          else:
+              check("workspace/collaboration project scope setup", False,
+                    "could not obtain a project id")
+          wscb_unknown = httpx.get(
+              f"{base}/workspace/collaboration",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          wscbub = wscb_unknown.json() if wscb_unknown.status_code == 404 else {}
+          check("workspace/collaboration 404 shared envelope",
+                wscb_unknown.status_code == 404
+                and wscbub.get("error", {}).get("code") == "project_not_found"
+                and bool(wscbub.get("error", {}).get("request_id")),
+                wscb_unknown.text)
+          wscb_bad_proj = httpx.get(
+              f"{base}/workspace/collaboration", params={"project_id": "not-a-uuid"},
+              timeout=5)
+          wscbbpbody = (wscb_bad_proj.json()
+                        if wscb_bad_proj.status_code == 422 else {})
+          check("workspace/collaboration 422 malformed project id envelope",
+                wscb_bad_proj.status_code == 422
+                and wscbbpbody.get("error", {}).get("code") == "validation_error"
+                and bool(wscbbpbody.get("error", {}).get("request_id")),
+                wscb_bad_proj.text)
+          wscb_bad_signal = httpx.get(
+              f"{base}/workspace/collaboration", params={"signal": "mystery"}, timeout=5)
+          wscbbsbody = (wscb_bad_signal.json()
+                        if wscb_bad_signal.status_code == 422 else {})
+          check("workspace/collaboration 422 invalid signal envelope",
+                wscb_bad_signal.status_code == 422
+                and wscbbsbody.get("error", {}).get("code") == "validation_error"
+                and bool(wscbbsbody.get("error", {}).get("request_id")),
+                wscb_bad_signal.text)
+          for wscb_bad_limit in (0, 101):
+              wscb_bad_limit_res = httpx.get(
+                  f"{base}/workspace/collaboration", params={"limit": wscb_bad_limit},
+                  timeout=5)
+              wscblbadbody = (wscb_bad_limit_res.json()
+                              if wscb_bad_limit_res.status_code == 422 else {})
+              check(f"workspace/collaboration 422 invalid limit {wscb_bad_limit} envelope",
+                    wscb_bad_limit_res.status_code == 422
+                    and wscblbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wscblbadbody.get("error", {}).get("request_id")),
+                    wscb_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
