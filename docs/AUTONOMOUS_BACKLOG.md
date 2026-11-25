@@ -14526,3 +14526,39 @@ this file is the execution checklist.
   `npm test` (5550 passed) and `npm run build` green from `frontend/`. Committed
   only mocks-owned paths (code commit `77b321e`). Screens rendering and the CI
   live-smoke probe remain follow-ups.
+
+- [x] C706 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace domain-directory endpoint from C703/C705
+  (`GET /api/v1/workspace/domains?domain=&project_id=`), the CI follow-up to the
+  newest live-wired `/api/v1` URL. Probe the zero-filled snapshot shape
+  (`domains`/`total_domains`/`total_records`/`total_active_days`/`generated_at`),
+  the canonical 23-domain directory order + entry shapes and total invariants,
+  agreement with representative canonical `/{domain}/stats` records and
+  `/{domain}/calendar` whole-scope totals (so the directory cannot drift from the
+  per-domain views), the `domain` filter (narrows `total_domains` to 1 and zero-fills
+  the other domains), the `project_id` scope (18 project-aware domains; the five
+  global domains zeroed and records agreeing with the scoped canonical stats), and
+  the shared 404 `project_not_found` / 422 `validation_error` envelopes with
+  request-id — keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row remained
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C706 was added
+  under the Never-empty well; resolves the C703/C705 CI live-smoke follow-up.
+  Verified the exact embedded smoke script against a real ASGI server on a
+  dynamically chosen free port (2173 checks OK, 11 new workspace/domains checks,
+  exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`, no findings);
+  frontend lint clean/5550 tests/build green and backend pytest (3189) green.
+  ✅ 2026-11-25 — `c302d8f`
+  Screens domain-directory rendering remains a screens follow-up.
+
+- 2026-11-25 — `c302d8f` — C706 (CI): extended the live-mode HTTP smoke job with
+  `GET /api/v1/workspace/domains?domain=&project_id=` (backend C703 / mocks C705).
+  Added 11 probes covering the exact five-field snapshot shape, the canonical
+  23-domain directory with zero-filled entry shapes and record/day total invariants,
+  agreement with representative canonical per-domain stats headlines and whole-scope
+  calendar totals, the single-domain filter, the project scope (18 scoped domains +
+  agreement with scoped `/assets/stats`), and the shared 404/422 envelopes with
+  request-id. Verified the exact embedded script against a real ASGI server on a
+  free port (2173 checks OK, exit 0), YAML parse + actionlint v1.7.12 clean,
+  frontend lint/5550 tests/build green and backend pytest (3189) green. Committed
+  only `.github/workflows/ci.yml` (code commit `c302d8f`). Screens domain-directory
+  rendering remains a screens follow-up.
