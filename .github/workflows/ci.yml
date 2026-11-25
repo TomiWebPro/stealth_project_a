@@ -21193,6 +21193,145 @@ jobs:
                     and bool(wscalbdbody.get("error", {}).get("request_id")),
                     wscal_bad_days_res.text)
 
+          # Authoritative workspace tag board (C-side backend / C696 mocks) is the
+          # newest live-wired workspace rollup the client calls
+          # (getWorkspaceTags, GET /workspace/tags?project_id=&limit=). Re-fetch the
+          # canonical /tags/feed, /tags/stats and one /tags/{tag}/overview so the
+          # agreement checks see the same store state, then probe the board shape
+          # and per-row count blocks, newest-first order, the limit/project scopes
+          # and the shared 404/422 envelopes, keeping CI aligned with the exact
+          # /api/v1 URLs the live client calls as the repo grows.
+          wstag_feed = httpx.get(f"{base}/tags/feed", params={"limit": 200}, timeout=5)
+          wstfbody = wstag_feed.json() if wstag_feed.status_code == 200 else {}
+          wstag_stats = httpx.get(f"{base}/tags/stats", timeout=5)
+          wstsbody = wstag_stats.json() if wstag_stats.status_code == 200 else {}
+          wstag = httpx.get(f"{base}/workspace/tags", params={"limit": 100}, timeout=5)
+          wstagbody = wstag.json() if wstag.status_code == 200 else {}
+          check("workspace/tags 200 snapshot shape",
+                wstag.status_code == 200
+                and set(wstagbody) == {"tags", "total", "by_project", "generated_at"}
+                and isinstance(wstagbody.get("tags"), list)
+                and isinstance(wstagbody.get("total"), int)
+                and isinstance(wstagbody.get("by_project"), list)
+                and bool(wstagbody.get("generated_at")),
+                wstag.text)
+          wstag_row_keys = {
+              "tag", "asset_count", "project_count", "newest_asset_at", "counts"}
+          wstag_count_keys = {"tagged_assets", "tagged_projects", "scope_assets"}
+          wstag_proj_keys = {"project_id", "tags", "tagged_assets", "assignments"}
+          check("workspace/tags derived row + count shapes",
+                wstag.status_code == 200
+                and wstagbody.get("total", 0) >= 1
+                and len(wstagbody.get("tags", [])) >= 1
+                and all(set(row) == wstag_row_keys
+                        and isinstance(row.get("tag"), str) and bool(row["tag"])
+                        and isinstance(row.get("asset_count"), int)
+                        and isinstance(row.get("project_count"), int)
+                        and bool(row.get("newest_asset_at"))
+                        and set(row.get("counts", {})) == wstag_count_keys
+                        and all(isinstance(v, int) for v in row["counts"].values())
+                        for row in wstagbody["tags"])
+                and all(set(row) == wstag_proj_keys
+                        and isinstance(row.get("assignments"), int)
+                        for row in wstagbody["by_project"]),
+                wstag.text)
+          wstf_items = wstfbody.get("items", [])
+          check("workspace/tags agrees with feed + stats",
+                wstag.status_code == 200
+                and wstag_feed.status_code == 200
+                and wstag_stats.status_code == 200
+                and wstagbody.get("total") == wstfbody.get("total")
+                == wstsbody.get("total_tags")
+                and wstagbody.get("by_project") == wstsbody.get("by_project")
+                and [r.get("tag") for r in wstagbody.get("tags", [])]
+                == [i.get("tag") for i in wstf_items]
+                and all(r.get("asset_count") == i.get("asset_count")
+                        and r.get("project_count") == i.get("project_count")
+                        and r.get("newest_asset_at") == i.get("newest_asset_at")
+                        for r, i in zip(wstagbody.get("tags", []), wstf_items)),
+                wstag.text)
+          wstag_first = next(iter(wstagbody.get("tags", [])), {})
+          wstag_tag = wstag_first.get("tag")
+          if wstag_tag:
+              wstag_ov = httpx.get(
+                  f"{base}/tags/{quote(wstag_tag, safe='')}/overview", timeout=5)
+              wstovbody = (wstag_ov.json() if wstag_ov.status_code == 200 else {})
+              check("workspace/tags row counts agree with single-tag overview",
+                    wstag_ov.status_code == 200
+                    and wstag_first.get("counts") == wstovbody.get("counts"),
+                    wstag_ov.text)
+          else:
+              check("workspace/tags row agreement setup", False,
+                    "no tag row available for the overview agreement probe")
+          check("workspace/tags request-id header",
+                "x-request-id" in {k.lower() for k in wstag.headers},
+                str(dict(wstag.headers)))
+          wstag_times = [r.get("newest_asset_at") for r in wstagbody.get("tags", [])]
+          wstag_tie_ok = all(
+              str(a.get("tag", "")).casefold() <= str(b.get("tag", "")).casefold()
+              for a, b in zip(wstagbody.get("tags", []), wstagbody.get("tags", [])[1:])
+              if a.get("newest_asset_at") == b.get("newest_asset_at"))
+          check("workspace/tags newest-first order + case-insensitive tie-break",
+                wstag.status_code == 200
+                and wstag_times == sorted(wstag_times, reverse=True)
+                and wstag_tie_ok,
+                wstag.text)
+          wstag_page = httpx.get(f"{base}/workspace/tags", params={"limit": 1}, timeout=5)
+          wstpbody = (wstag_page.json() if wstag_page.status_code == 200 else {})
+          check("workspace/tags limit bounds page only",
+                wstag_page.status_code == 200
+                and len(wstpbody.get("tags", [])) <= 1
+                and wstpbody.get("total") == wstagbody.get("total")
+                and wstpbody.get("by_project") == wstagbody.get("by_project"),
+                wstag_page.text)
+          if project_id:
+              wstag_scoped = httpx.get(
+                  f"{base}/workspace/tags", params={"project_id": project_id}, timeout=5)
+              wstsbody2 = (wstag_scoped.json() if wstag_scoped.status_code == 200 else {})
+              wstsscopedstats = httpx.get(
+                  f"{base}/tags/stats", params={"project_id": project_id}, timeout=5)
+              wstsstbody = (wstsscopedstats.json()
+                            if wstsscopedstats.status_code == 200 else {})
+              check("workspace/tags project scope narrows breakdown only",
+                    wstag_scoped.status_code == 200
+                    and wstsbody2.get("by_project") == wstsstbody.get("by_project")
+                    and all(r.get("project_id") == project_id
+                            for r in wstsbody2.get("by_project", []))
+                    and wstsbody2.get("tags") == wstagbody.get("tags")
+                    and wstsbody2.get("total") == wstagbody.get("total"),
+                    wstag_scoped.text)
+          else:
+              check("workspace/tags project scope setup", False,
+                    "could not obtain a project id")
+          wstag_unknown = httpx.get(
+              f"{base}/workspace/tags",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wstub = wstag_unknown.json() if wstag_unknown.status_code == 404 else {}
+          check("workspace/tags 404 shared envelope",
+                wstag_unknown.status_code == 404
+                and wstub.get("error", {}).get("code") == "project_not_found"
+                and bool(wstub.get("error", {}).get("request_id")),
+                wstag_unknown.text)
+          wstag_bad_id = httpx.get(
+              f"{base}/workspace/tags", params={"project_id": "not-a-uuid"}, timeout=5)
+          wstbib = wstag_bad_id.json() if wstag_bad_id.status_code == 422 else {}
+          check("workspace/tags 422 malformed project id envelope",
+                wstag_bad_id.status_code == 422
+                and wstbib.get("error", {}).get("code") == "validation_error"
+                and bool(wstbib.get("error", {}).get("request_id")),
+                wstag_bad_id.text)
+          for wstag_bad_limit in (0, 101):
+              wstag_bad_limit_res = httpx.get(
+                  f"{base}/workspace/tags", params={"limit": wstag_bad_limit}, timeout=5)
+              wstblbody = (wstag_bad_limit_res.json()
+                           if wstag_bad_limit_res.status_code == 422 else {})
+              check(f"workspace/tags 422 invalid limit {wstag_bad_limit} envelope",
+                    wstag_bad_limit_res.status_code == 422
+                    and wstblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wstblbody.get("error", {}).get("request_id")),
+                    wstag_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
