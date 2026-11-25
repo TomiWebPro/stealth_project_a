@@ -14257,3 +14257,33 @@ this file is the execution checklist.
   share one hook-backed view. All values derived in `workspaceCalendarHelpers`
   with 19 new unit tests; lint clean, 5452 tests and build green. Committed only
   screens-owned paths (code commit `d5c9178`).
+
+- [x] C696 (mocks) Wire the authoritative workspace tag board API (backend
+  `GET /workspace/tags`) end to end: expose `getWorkspaceTags` / `useWorkspaceTags`
+  atomically across mockApi, ApiClient, httpApiClient, queryKeys and useQueries,
+  with a shared `lib/workspaceTags` derivation/validation helper that reuses the
+  canonical tag-feed, single-tag-overview and tag-stats derivations (newest-first
+  unbounded rows with a whole-scope `total`, zero-filled `by_project` narrowed by
+  an optional `project_id` while rows/counts/total stay unfiltered), router-style
+  422 for a malformed project id or out-of-range limit, unknown-project 404 and
+  injectable `workspaceTags` failure; derivation/validation/query-param tests,
+  mock-failure and wildcard-guard coverage and the live-vs-mock parity guard
+  extended to both transports (populated, scoped, limited and typed-surface).
+  My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C696 was added under the Never-empty well.
+  Lint clean, 5466 tests, build green.
+  ✅ 2026-11-25 — `a0433c5`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-25 — `a0433c5` — C696 (mocks): wired the authoritative workspace tag
+  board (`GET /api/v1/workspace/tags`, backend C-side) end to end. Added
+  `lib/workspaceTags` (reusing the canonical tag-feed/tag-overview/tag-stats
+  derivations so rows, counts and the scoped breakdown agree with `/tags/feed`,
+  `/tags/{tag}/overview` and `/tags/stats`), exposed `getWorkspaceTags` on the
+  ApiClient facade and live httpApiClient plus a `useWorkspaceTags` hook and
+  query key, registered the `workspaceTags` failure domain, and extended the
+  derivation/validation, mock-failure, live-vs-mock parity and typed-surface
+  suites (404 + 422 envelopes on both transports). Verified `npm run lint`,
+  `npm test` (5466 passed) and `npm run build` all green from `frontend/`.
+  Committed only mocks-owned paths (code commit `a0433c5`). Screens rendering
+  and the CI live-smoke probe remain follow-ups.
