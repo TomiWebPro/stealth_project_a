@@ -856,6 +856,11 @@ from .workspace_peaks import (
     WorkspacePeakEntry,
     WorkspacePeaks,
 )
+from .workspace_trends import (
+    WorkspaceTrend,
+    WorkspaceTrendEntry,
+    WorkspaceTrends,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1529,4 +1534,8 @@ __all__ = [
     # workspace peak directory
     "WorkspacePeakEntry",
     "WorkspacePeaks",
+    # workspace trend directory
+    "WorkspaceTrend",
+    "WorkspaceTrendEntry",
+    "WorkspaceTrends",
 ]

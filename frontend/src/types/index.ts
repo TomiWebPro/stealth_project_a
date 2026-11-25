@@ -183,3 +183,4 @@ export * from "./workspaceStats";
 export * from "./workspaceDomains";
 export * from "./workspaceFeeds";
 export * from "./workspacePeaks";
+export * from "./workspaceTrends";
