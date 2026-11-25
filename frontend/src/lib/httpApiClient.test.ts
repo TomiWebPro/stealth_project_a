@@ -7256,6 +7256,90 @@ describe("createHttpApiClient workspace search board", () => {
   });
 });
 
+describe("createHttpApiClient workspace collaboration board", () => {
+  const board = {
+    signals: [
+      {
+        signal_id: "0b5c1e2a-3000-4000-8000-000000000001",
+        signal: "presence",
+        project_id: "0b5c1e2a-1000-4000-8000-000000000003",
+        project_name: "Moonshot",
+        actor_id: "0b5c1e2a-3000-4000-8000-000000000001",
+        state: "online",
+        body: null,
+        asset_id: null,
+        occurred_at: "2026-01-06T00:00:00Z",
+        counts: {
+          project_signals: 3,
+          project_presence: 2,
+          project_comments: 1,
+          project_participants: 2,
+          workspace_signals: 12,
+          by_state: [
+            { state: "online", count: 2 },
+            { state: "away", count: 0 },
+            { state: "offline", count: 0 },
+          ],
+        },
+      },
+    ],
+    total: 12,
+    by_state: [
+      { state: "online", count: 6 },
+      { state: "away", count: 3 },
+      { state: "offline", count: 3 },
+    ],
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /workspace/collaboration with scope and page and forwards the board untouched", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/collaboration": board });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getWorkspaceCollaboration({
+        projectId: "0b5c1e2a-1000-4000-8000-000000000003",
+        signal: "presence",
+        limit: 2,
+      }),
+    ).resolves.toEqual(board);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/workspace/collaboration`);
+    expect(url.searchParams.get("project_id")).toBe("0b5c1e2a-1000-4000-8000-000000000003");
+    expect(url.searchParams.get("signal")).toBe("presence");
+    expect(url.searchParams.get("limit")).toBe("2");
+  });
+
+  it("omits the query string when no scope or page are supplied", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/collaboration": board });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getWorkspaceCollaboration()).resolves.toEqual(board);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          {
+            error: {
+              code: "validation_error",
+              message: "Collaboration board limit must be between 1 and 100.",
+            },
+          },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getWorkspaceCollaboration({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Collaboration board limit must be between 1 and 100.",
+    });
+  });
+});
+
 describe("createHttpApiClient asset feed", () => {
   const feed = {
     items: [

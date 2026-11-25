@@ -549,6 +549,11 @@ import {
 import type { WorkspaceMembershipsBoardOptions } from "../workspaceMemberships";
 import { deriveWorkspaceSearch, validateWorkspaceSearchBoardArgs } from "../workspaceSearch";
 import type { WorkspaceSearchBoardOptions } from "../workspaceSearch";
+import {
+  deriveWorkspaceCollaboration,
+  validateWorkspaceCollaborationBoardArgs,
+} from "../workspaceCollaboration";
+import type { WorkspaceCollaborationBoardOptions } from "../workspaceCollaboration";
 import type {
   Asset,
   AssetCalendar,
@@ -719,6 +724,7 @@ import type {
   WorkspacePipelineBoard,
   WorkspaceMembershipBoard,
   WorkspaceSearchBoard,
+  WorkspaceCollaborationBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -783,7 +789,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1628,6 +1634,43 @@ export async function fetchWorkspaceSearch(
         projects: PROJECTS,
         assets: ASSETS.map(withAssetOverrides),
         conversations: CONVERSATIONS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace collaboration board derived from the same presence/
+ * comment/project seeds as the live `/workspace/collaboration` endpoint. Every
+ * row reuses the canonical single-signal overview derivation so it cannot drift
+ * from `/collaboration/{signal_key}/overview`; the whole-scope total and
+ * zero-filled `by_state` buckets agree with `/collaboration/feed` and
+ * `/collaboration/stats`. An optional `project_id` narrows rows, total and the
+ * breakdown together, while an optional `signal` narrows rows and total only;
+ * a malformed id/signal or out-of-range limit surfaces a router-style 422, an
+ * unknown project a normalized 404, and the injectable `workspaceCollaboration`
+ * failure domain keeps error and empty states at parity with live mode (C680).
+ */
+export async function fetchWorkspaceCollaboration(
+  options?: WorkspaceCollaborationBoardOptions,
+): Promise<WorkspaceCollaborationBoard> {
+  failIfEnabled("workspaceCollaboration");
+  validateWorkspaceCollaborationBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveWorkspaceCollaboration(
+      {
+        presences: PRESENCE,
+        comments: COMMENTS,
+        projects: PROJECTS,
         now: REFERENCE_NOW,
       },
       options,

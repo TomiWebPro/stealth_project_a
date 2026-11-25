@@ -162,6 +162,7 @@ import type { WorkspaceOperationsBoardOptions } from "../lib/workspaceOperations
 import type { WorkspacePipelinesBoardOptions } from "../lib/workspacePipelines";
 import type { WorkspaceMembershipsBoardOptions } from "../lib/workspaceMemberships";
 import type { WorkspaceSearchBoardOptions } from "../lib/workspaceSearch";
+import type { WorkspaceCollaborationBoardOptions } from "../lib/workspaceCollaboration";
 import type { WorkspaceEventBoardOptions } from "../lib/workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "../lib/workspaceVersions";
 import type { WorkspaceLineageBoardOptions } from "../lib/workspaceLineage";
@@ -339,6 +340,7 @@ import type {
   WorkspacePipelineBoard,
   WorkspaceMembershipBoard,
   WorkspaceSearchBoard,
+  WorkspaceCollaborationBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -740,6 +742,17 @@ export function useWorkspaceSearch(
   return useQuery({
     queryKey: queryKeys.workspaceSearch.board(options),
     queryFn: () => api.getWorkspaceSearch(options),
+  });
+}
+
+/** Authoritative workspace collaboration board from `/workspace/collaboration`, optionally project/signal/limit filtered (C680). */
+export function useWorkspaceCollaboration(
+  options?: WorkspaceCollaborationBoardOptions,
+): UseQueryResult<WorkspaceCollaborationBoard> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceCollaboration.board(options),
+    queryFn: () => api.getWorkspaceCollaboration(options),
   });
 }
 

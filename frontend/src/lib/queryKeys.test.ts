@@ -1784,6 +1784,26 @@ describe("queryKeys", () => {
       "asset",
       5,
     ]);
+    expect(queryKeys.workspaceCollaboration.board()).toEqual([
+      "workspace-collaboration",
+      "board",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.workspaceCollaboration.board({
+        projectId: "0b5c1e2a-1000-4000-8000-000000000001",
+        signal: "presence",
+        limit: 5,
+      }),
+    ).toEqual([
+      "workspace-collaboration",
+      "board",
+      "0b5c1e2a-1000-4000-8000-000000000001",
+      "presence",
+      5,
+    ]);
     expect(queryKeys.operationDomainOverview.overview()).toEqual([
       "operation-domain-overview",
       "overview",

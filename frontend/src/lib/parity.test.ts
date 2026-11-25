@@ -212,6 +212,11 @@ import {
 import type { WorkspaceMembershipsBoardOptions } from "./workspaceMemberships";
 import { deriveWorkspaceSearch, validateWorkspaceSearchBoardArgs } from "./workspaceSearch";
 import type { WorkspaceSearchBoardOptions } from "./workspaceSearch";
+import {
+  deriveWorkspaceCollaboration,
+  validateWorkspaceCollaborationBoardArgs,
+} from "./workspaceCollaboration";
+import type { WorkspaceCollaborationBoardOptions } from "./workspaceCollaboration";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -2466,6 +2471,40 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveWorkspaceSearch(
       { projects: PROJECTS, assets: ASSETS, conversations: CONVERSATIONS, now: REFERENCE_NOW },
+      options,
+    );
+  }
+
+  // Authoritative workspace collaboration board reuses the canonical
+  // collaboration feed, single-signal-overview and collaboration-stats
+  // derivations over the shared presence/comment stores; reproduce the router's
+  // 422 validation, unknown-project 404 and repository derivation so both
+  // transports agree (C680).
+  if (path === "/workspace/collaboration") {
+    const projectId = params.get("project_id") ?? undefined;
+    const signalRaw = params.get("signal");
+    const limitRaw = params.get("limit");
+    const options: WorkspaceCollaborationBoardOptions = {
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(signalRaw !== null
+        ? { signal: signalRaw as WorkspaceCollaborationBoardOptions["signal"] }
+        : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceCollaborationBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveWorkspaceCollaboration(
+      { presences: PRESENCE, comments: COMMENTS, projects: PROJECTS, now: REFERENCE_NOW },
       options,
     );
   }
@@ -5835,6 +5874,10 @@ describe("live vs mock transport parity", () => {
       ["getWorkspaceSearch scoped", (api) => api.getWorkspaceSearch({ projectId: filmId })],
       ["getWorkspaceSearch kind", (api) => api.getWorkspaceSearch({ kind: "asset" })],
       ["getWorkspaceSearch limited", (api) => api.getWorkspaceSearch({ limit: 1 })],
+      ["getWorkspaceCollaboration", (api) => api.getWorkspaceCollaboration()],
+      ["getWorkspaceCollaboration scoped", (api) => api.getWorkspaceCollaboration({ projectId: filmId })],
+      ["getWorkspaceCollaboration signal", (api) => api.getWorkspaceCollaboration({ signal: "comment" })],
+      ["getWorkspaceCollaboration limited", (api) => api.getWorkspaceCollaboration({ limit: 1 })],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
       ["getJobQueue", (api) => api.getJobQueue()],
@@ -9505,6 +9548,47 @@ describe("live vs mock transport parity", () => {
     expect(mockSearchBoardId422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveSearchBoardId422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // The workspace collaboration board narrows rows/total identically on both
+    // transports, keeps by_state whole-scope for a signal filter, 404s an unknown
+    // project and rejects an invalid scope/page with the same 422 (C680).
+    expect(await live.getWorkspaceCollaboration()).toEqual(
+      await mockApiClient.getWorkspaceCollaboration(),
+    );
+    expect(await live.getWorkspaceCollaboration({ projectId: filmId })).toEqual(
+      await mockApiClient.getWorkspaceCollaboration({ projectId: filmId }),
+    );
+    expect(await live.getWorkspaceCollaboration({ signal: "comment" })).toEqual(
+      await mockApiClient.getWorkspaceCollaboration({ signal: "comment" }),
+    );
+    expect(await live.getWorkspaceCollaboration({ limit: 1 })).toEqual(
+      await mockApiClient.getWorkspaceCollaboration({ limit: 1 }),
+    );
+    const missingCollabProject = "00000000-0000-4000-8000-000000000000";
+    const [mockCollabBoard404, liveCollabBoard404] = await Promise.all([
+      mockApiClient.getWorkspaceCollaboration({ projectId: missingCollabProject }).catch((cause) => cause),
+      live.getWorkspaceCollaboration({ projectId: missingCollabProject }).catch((cause) => cause),
+    ]);
+    expect(mockCollabBoard404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveCollabBoard404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockCollabBoardSignal422, liveCollabBoardSignal422] = await Promise.all([
+      mockApiClient.getWorkspaceCollaboration({ signal: "bogus" as never }).catch((cause) => cause),
+      live.getWorkspaceCollaboration({ signal: "bogus" as never }).catch((cause) => cause),
+    ]);
+    expect(mockCollabBoardSignal422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveCollabBoardSignal422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockCollabBoardLimit422, liveCollabBoardLimit422] = await Promise.all([
+      mockApiClient.getWorkspaceCollaboration({ limit: 0 }).catch((cause) => cause),
+      live.getWorkspaceCollaboration({ limit: 0 }).catch((cause) => cause),
+    ]);
+    expect(mockCollabBoardLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveCollabBoardLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockCollabBoardId422, liveCollabBoardId422] = await Promise.all([
+      mockApiClient.getWorkspaceCollaboration({ projectId: "not-a-uuid" }).catch((cause) => cause),
+      live.getWorkspaceCollaboration({ projectId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockCollabBoardId422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveCollabBoardId422).toMatchObject({ status: 422, code: "validation_error" });
+
     // The operation-domain overview narrows the whole snapshot identically on
     // both transports and rejects invalid filters/page bounds with the same 422.
     expect(await live.getOperationDomainOverview({ streaming: true })).toEqual(
@@ -10464,6 +10548,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspacePipelines).toBe("function");
     expect(typeof typed.getWorkspaceMemberships).toBe("function");
     expect(typeof typed.getWorkspaceSearch).toBe("function");
+    expect(typeof typed.getWorkspaceCollaboration).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

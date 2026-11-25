@@ -398,6 +398,8 @@ export type {
   WorkspaceMembershipRow,
   WorkspaceSearchBoard,
   WorkspaceSearchRow,
+  WorkspaceCollaborationBoard,
+  WorkspaceCollaborationRow,
   WorkspaceRetryBoard,
   WorkspaceRetryRow,
   WorkspaceEventBoard,
