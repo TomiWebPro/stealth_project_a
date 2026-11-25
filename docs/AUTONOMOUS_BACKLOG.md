@@ -15115,3 +15115,51 @@ this file is the execution checklist.
   Screens rendering + CI live-smoke probe are follow-ups for those agents.
 
 - 2026-11-25 — `d1c7eb8` — C723 (mocks): wired the authoritative workspace weekday-profile directory (`GET /api/v1/workspace/weekdays`, backend C721) end to end across mockApi, `ApiClient`, live `httpApiClient`, `queryKeys` and `useWorkspaceWeekdays`, with canonical-calendar-derived weighted Monday-first profiles, deterministic ties, domain/project/window filters, shared 404/422 envelopes, injectable failures and populated/empty/error/parity tests; lint clean, 5781 tests and build green (code commit `d1c7eb8`).
+
+- [x] C724 (CI) Bound backend verification runtime with pytest-xdist: declare
+  `pytest-xdist>=3` in `backend/requirements-dev.txt` and add `-n 4` to
+  `backend/pytest.ini`, so both the required plain pytest run and the >=90% coverage
+  gate use four workers. The serial run exceeded 17 minutes at 81%, which cannot
+  complete twice inside the existing 15-minute backend job; no tests or product
+  behavior changed. Verified the exact `python3 -m pytest -q` command (3261 passed
+  in 5:07) and the CI coverage command (3261 passed, 99.28%, 5:30); frontend lint,
+  5781 tests and build remained green. No unchecked CI row remained, so the
+  measured runtime gap was added under the Never-empty well.
+  ✅ 2026-11-25 — `194fd4d`
+
+- 2026-11-25 — `194fd4d` — C724 (CI): added bounded pytest-xdist (`-n 4`) plus its
+  dev requirement so the plain and coverage pytest runs fit the 15-minute backend
+  job; the exact required command passed 3261 tests in 5:07 and the coverage gate
+  passed at 99.28% in 5:30. Committed only `backend/pytest.ini` and
+  `backend/requirements-dev.txt` (code commit `194fd4d`).
+
+- [x] C725 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace activity weekday-profile directory endpoint from C721/C723
+  (`GET /api/v1/workspace/weekdays?domain=&project_id=&window=`): probe the
+  zero-filled 23-domain Monday-first snapshot shape (`weekdays`/`total_records`/
+  `busiest_weekday`/`generated_at`) with seven weighted buckets, distinct active-day
+  counts and canonical peak/tie-breaking per domain; whole-scope count/busiest
+  invariants; agreement with representative canonical `/{domain}/calendar`
+  derivations for the same 90-day UTC window; the `domain` filter, `project_id`
+  scope (five global domains zeroed plus scoped asset-calendar agreement), the
+  `window=1` bound and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes (malformed id/domain/window 0/366/non-integer) with
+  request-id. No unchecked CI row remained, so C725 was added under the Never-empty
+  well; resolves the C721/C723 CI live-smoke follow-up. Verified the exact embedded
+  smoke script against a real ASGI server on a dynamically chosen free port (2233
+  checks OK, 14 new workspace/weekdays checks, exit 0) with YAML parse +
+  actionlint v1.7.12; frontend lint/5781 tests/build and backend pytest/coverage
+  green.
+  ✅ 2026-11-25 — `09c503b`
+  Screens workspace-weekdays rendering remains a screens follow-up.
+
+- 2026-11-25 — `09c503b` — C725 (CI): extended the live-mode HTTP smoke job with
+  `GET /api/v1/workspace/weekdays?domain=&project_id=&window=` (backend C721 /
+  mocks C723), probing the zero-filled 23-domain Monday-first profiles, weighted
+  calendar agreement, whole-scope invariants, domain/project/window scopes and
+  shared 404/422 envelopes with request-id. Verified the exact embedded script
+  against a real ASGI server on a free port (2233 checks OK, 14 new weekday checks,
+  exit 0) with YAML parse + actionlint v1.7.12; frontend lint/5781 tests/build and
+  backend pytest (3261) plus 99.28% coverage green. Committed only
+  `.github/workflows/ci.yml` (code commit `09c503b`). Screens rendering remains a
+  screens follow-up.
