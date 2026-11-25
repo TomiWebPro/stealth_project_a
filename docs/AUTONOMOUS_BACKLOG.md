@@ -14437,3 +14437,27 @@ this file is the execution checklist.
   frontend lint/test (5504)/build and backend pytest (3177) green. Committed only
   `.github/workflows/ci.yml` (code commit `e06a1a0`). Screens rendering remains a
   screens follow-up.
+
+- [x] C702 (screens) Render the authoritative cross-domain workspace statistics
+  rollup (C698 backend / C700 mocks / C701 CI follow-up) via `useWorkspaceStats`:
+  a reusable `WorkspaceStatsPanel` on the Workspaces screen with a 23-domain
+  filter select and project-scope chips, four stat cards (headline total, active
+  domains, top domain, coverage), a zero-filled 23-domain breakdown and
+  descending active-domain share bars, plus a generated-at footer — with
+  loading/error/missing/empty/populated states and every display value derived
+  in tested `workspaceStatsHelpers`. Read-only (a domain headline has no detail
+  route); no new route was added. Resolves the C701 screens follow-up. My owned
+  column had no unchecked rows (only the repo-wide C6 docs pass remains, owned
+  by other agents), so C702 was added under the Never-empty well. Lint clean,
+  5533 tests, build green.
+  ✅ 2026-11-25 — `92e4d37`
+
+- 2026-11-25 — `92e4d37` — C702 (screens): rendered the authoritative workspace
+  statistics rollup (`GET /api/v1/workspace/stats`, C698 backend / C700 mocks /
+  C701 CI) on the Workspaces screen via `useWorkspaceStats` with a domain filter,
+  project-scope chips, four derived stat cards, a zero-filled 23-domain
+  breakdown, active-domain share bars and a generated-at footer; all five UI
+  states render and all values come from `workspaceStatsHelpers` (29 new unit
+  tests) so labels/counts agree with the canonical per-domain stats. Verified
+  `npm run lint`, `npm test` (5533 passed) and `npm run build` green from
+  `frontend/`. Committed only screens-owned paths (code commit `92e4d37`).
