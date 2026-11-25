@@ -15097,3 +15097,21 @@ this file is the execution checklist.
   a canonical tone legend and a zero-filled per-domain directory; all display values
   derived in tested `workspaceStreaksHelpers` with all five UI states. Committed only
   screens-owned paths (code commit `714afd3`).
+
+- [x] C723 (mocks) Wire the authoritative workspace activity weekday-profile
+  directory API (C721 backend follow-up) end to end: expose `getWorkspaceWeekdays` /
+  `useWorkspaceWeekdays` atomically across mockApi (zero-filled 23-domain
+  Monday-first weighted record-count profiles from the same canonical per-domain
+  calendar buckets as `/workspace/calendar`, deterministic peak/busiest weekday
+  tie-breaking, distinct active-day counts, `domain` / `project_id` / `window`
+  (1..365) filters, unknown-project 404 + router-style 422 + injectable
+  `workspaceWeekdays` failure), the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /workspace/weekdays`), `queryKeys` and `useQueries`, with a shared
+  `lib/workspaceWeekdays` derivation/validation helper and populated/scoped/window/
+  empty/error tests; live-vs-mock parity, failure-domain and surface guards extended.
+  My owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C723 was added under the Never-empty well.
+  ✅ 2026-11-25 — `d1c7eb8`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-25 — `d1c7eb8` — C723 (mocks): wired the authoritative workspace weekday-profile directory (`GET /api/v1/workspace/weekdays`, backend C721) end to end across mockApi, `ApiClient`, live `httpApiClient`, `queryKeys` and `useWorkspaceWeekdays`, with canonical-calendar-derived weighted Monday-first profiles, deterministic ties, domain/project/window filters, shared 404/422 envelopes, injectable failures and populated/empty/error/parity tests; lint clean, 5781 tests and build green (code commit `d1c7eb8`).
