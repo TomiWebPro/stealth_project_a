@@ -13793,3 +13793,39 @@ this file is the execution checklist.
   suite green (3113 passed); contract parity + route-surface guard + tsc clean.
   Committed only backend + frontend/src/types paths (code commit `59c6f76`).
   Mocks/screens/CI wiring of the board is a follow-up.
+
+- [x] C681 (mocks) Wire the authoritative workspace collaboration board API (C680
+  follow-up) end to end: expose `getWorkspaceCollaboration` /
+  `useWorkspaceCollaboration` atomically across mockApi (seed-derived newest-first
+  `(occurred_at, signal_id, signal, project_id)` presence/comment page where every
+  row reuses the canonical single-signal overview counts, the whole-scope `total`
+  and zero-filled `by_state` breakdown agree with `/collaboration/feed` and
+  `/collaboration/stats`, an optional `project_id` narrows rows/total/breakdown
+  together while an optional `signal` narrows rows/total only, router-style 422
+  for a malformed project id / invalid signal / out-of-range limit, unknown-project
+  404 + injectable `workspaceCollaboration` failure), the stable `ApiClient`
+  facade, live `httpApiClient` (`GET /workspace/collaboration?project_id=&signal=&limit=`),
+  `queryKeys` and `useQueries`, with a shared `lib/workspaceCollaboration`
+  derivation/validation helper and populated/scoped/signal/limited/empty/error
+  tests; parity guard extended to both transports. Resolves the C680 mocks-transport
+  follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C681 was added under the Never-empty well.
+  Lint clean, 5328 tests, build green.
+  ✅ 2026-11-25 — `548e7c5`
+  Screens board rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-25 — `548e7c5` — C681 (mocks): wired the authoritative workspace
+  collaboration board (`GET /api/v1/workspace/collaboration`, C680 backend) end to
+  end. New `lib/workspaceCollaboration` derivation reuses the canonical
+  collaboration-feed, single-signal-overview and collaboration-stats helpers so
+  board rows agree with `/collaboration/{signal_key}/overview` while the
+  whole-scope `total` and zero-filled `by_state` buckets agree with
+  `/collaboration/feed` and `/collaboration/stats` (`project_id` narrows all three;
+  `signal` narrows rows/total only). Added `getWorkspaceCollaboration` to the
+  ApiClient, mock facade and live httpApiClient plus a `useWorkspaceCollaboration`
+  hook, registered the `workspaceCollaboration` failure domain and extended the
+  mock-failure, live-vs-mock parity, query-key, live HTTP and surface-guard suites
+  (dedicated derivation/validation/query-param tests included). Verified
+  `npm run lint`, `npm test` (5328 passed) and `npm run build` all green from
+  `frontend/`. Committed only mocks-owned paths (code commit `548e7c5`). Screens
+  board rendering and the CI live-smoke probe remain follow-ups.
