@@ -14022,3 +14022,38 @@ this file is the execution checklist.
   `npm run lint`, `npm test` (5379 passed) and `npm run build` all green from
   `frontend/`. Committed only screens-owned paths (code commit `a408287`).
   The CI live-smoke probe for the timeline board remains a CI follow-up.
+
+- [x] C688 (mocks) Wire the authoritative workspace orchestration board API (C686
+  follow-up) end to end: expose `getWorkspaceOrchestration` / `useWorkspaceOrchestration`
+  atomically across mockApi, ApiClient, httpApiClient, queryKeys and useQueries,
+  with a shared `lib/workspaceOrchestration` derivation/validation helper (canonical
+  newest-first `(created_at, kind, id)` orchestration-feed rows, joined project names
+  and per-entry plan/run count blocks reused from the single-entry overviews so rows
+  cannot drift, whole-scope `total` and zero-filled `by_stage` reused from
+  orchestration stats, `project_id`/`kind` scopes with the breakdown staying
+  project-wide for a kind filter, router-style 422 for a malformed id / invalid
+  kind / out-of-range limit — board bound le=100, not the feed's 200 — plus an
+  unknown-project 404 and injectable `workspaceOrchestration` failure) over the
+  existing plan/run/job/project seeds; populated/empty/error derivation and
+  query-param tests, mock-failure coverage and the live-vs-mock parity guard
+  extended to both transports. Resolves the C686 mocks-transport follow-up. My
+  owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C688 was added under the Never-empty well. Lint
+  clean, 5399 tests, build green.
+  ✅ 2026-11-25 — `8fc027b`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-25 — `8fc027b` — C688 (mocks): wired the authoritative workspace
+  orchestration board (`GET /api/v1/workspace/orchestration`, C686 backend) end to
+  end. Added `lib/workspaceOrchestration` (reusing the canonical orchestration
+  feed, plan/run single-entry overviews and orchestration-stats helpers so board
+  rows, total and breakdown agree with `/orchestration/feed`,
+  `/orchestration/{plans,runs}/{id}/overview` and `/orchestration/stats`), exposed
+  `getWorkspaceOrchestration` on the ApiClient, mock facade and live httpApiClient
+  plus a `useWorkspaceOrchestration` hook, registered the `workspaceOrchestration`
+  failure domain, and extended the derivation/validation, mock-failure, live-vs-mock
+  parity, query-key, live HTTP and surface-guard suites (404 + 422 envelopes on
+  both transports). Verified `npm run lint`, `npm test` (5399 passed) and
+  `npm run build` all green from `frontend/`. Committed only mocks-owned paths
+  (code commit `8fc027b`). Screens board rendering and the CI live-smoke probe
+  remain follow-ups.
