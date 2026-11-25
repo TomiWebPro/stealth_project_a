@@ -14339,6 +14339,20 @@ this file is the execution checklist.
   by other agents), so C698 was added under the Never-empty well.
   ✅ 2026-11-25 — `3dcd21f`
 
+- [x] C699 (screens) Render the authoritative workspace tag board (C696 mocks /
+   C697 CI follow-up) via `useWorkspaceTags`: a reusable `WorkspaceTagBoardPanel`
+   on the Workspaces screen with project-scope and page-size chips, newest-first
+   rows showing hash-prefixed tag labels, asset/project counts, the canonical
+   single-tag overview counters and newest-asset recency, plus a zero-filled
+   per-project activity breakdown that honors the scope with a shared 404/422
+   behavior across mock and live modes — with loading/error/missing/empty/
+   populated states and every display value derived in tested
+   `workspaceTagBoardHelpers`. Resolves the C697 screens follow-up. Rows stay
+   read-only (no tag-detail route and no persisted tag filter in the UI store);
+   no new route was added. My owned column had no unchecked rows, so C699 was
+   added under the Never-empty well. Lint clean, 5488 tests, build green.
+   ✅ 2026-11-25 — `21cbd53`
+
 - 2026-11-25 — `3dcd21f` — C698 (backend): added authoritative
   `GET /api/v1/workspace/stats?domain=&project_id=` — a zero-filled cross-domain
   headline-count rollup reusing all 23 canonical per-domain stats derivations
@@ -14349,3 +14363,14 @@ this file is the execution checklist.
   backend suite green (3177 passed); contract parity + route-surface guard clean.
   Committed only backend + frontend/src/types paths (code commit `3dcd21f`).
   Mocks/screens/CI wiring remains a follow-up.
+
+- 2026-11-25 — `21cbd53` — C699 (screens): rendered the authoritative workspace
+  tag board (`GET /api/v1/workspace/tags`, C696 mocks / C697 CI) on the Workspaces
+  screen via `useWorkspaceTags` — a `WorkspaceTagBoardPanel` with project/page-size
+  chips, newest-first tag rows carrying the canonical single-tag overview counts
+  and recency, and a scoped zero-filled per-project breakdown, with explicit
+  loading/error/missing/empty/populated states. All values derived in
+  `workspaceTagBoardHelpers` with 22 new unit tests; rows stay read-only (no
+  tag-detail route). Verified `npm run lint`, `npm test` (5488 passed) and
+  `npm run build` green from `frontend/`. Committed only screens-owned paths
+  (code commit `21cbd53`).
