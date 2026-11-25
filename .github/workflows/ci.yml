@@ -22147,6 +22147,245 @@ jobs:
                     and bool(wtbb.get("error", {}).get("request_id")),
                     wt_bad.text)
 
+          # Authoritative workspace activity-streak directory (C717 backend /
+          # C719 mocks) is the newest live-wired cross-domain consistency rollup
+          # the client calls (getWorkspaceStreaks, GET /workspace/streaks?
+          # domain=&project_id=&window=). Probe the zero-filled 23-domain
+          # directory + whole-scope invariants, agreement with representative
+          # canonical /{domain}/calendar active-day buckets, the domain/project/
+          # window scopes and the shared 404/422 envelopes with request-id,
+          # keeping CI aligned with the exact /api/v1 URLs the live client calls
+          # as the repo grows.
+          ws = httpx.get(f"{base}/workspace/streaks", timeout=5)
+          wsbody = ws.json() if ws.status_code == 200 else {}
+          check("workspace/streaks 200 snapshot shape",
+                ws.status_code == 200
+                and set(wsbody) == {"streaks", "active_domains", "longest_streak",
+                                    "generated_at"}
+                and isinstance(wsbody.get("streaks"), list)
+                and isinstance(wsbody.get("active_domains"), int)
+                and isinstance(wsbody.get("longest_streak"), int)
+                and bool(wsbody.get("generated_at")),
+                ws.text)
+          ws_tones = {"inactive", "emerging", "consistent", "strong"}
+          wsentries = wsbody.get("streaks", [])
+          wsmap = {e.get("domain"): e for e in wsentries}
+          check("workspace/streaks zero-filled 23-domain directory + totals",
+                ws.status_code == 200
+                and [e.get("domain") for e in wsentries] == wf_domains
+                and set(wsmap) == set(wf_domains)
+                and all(set(e) == {"domain", "current_streak", "longest_streak",
+                                   "active_days", "tone"}
+                        and isinstance(e.get("current_streak"), int)
+                        and e["current_streak"] >= 0
+                        and isinstance(e.get("longest_streak"), int)
+                        and e["longest_streak"] >= 0
+                        and isinstance(e.get("active_days"), int)
+                        and e["active_days"] >= 0
+                        and e.get("tone") in ws_tones
+                        for e in wsentries)
+                and wsbody.get("active_domains") == sum(
+                    1 for e in wsentries if e["active_days"] > 0)
+                and wsbody.get("longest_streak") == max(
+                    (e["longest_streak"] for e in wsentries), default=0),
+                ws.text)
+          check("workspace/streaks request-id header",
+                "x-request-id" in {k.lower() for k in ws.headers},
+                str(dict(ws.headers)))
+          # The directory reuses each domain's own /calendar active-day buckets,
+          # so a client running the same derivation must see identical streaks.
+          def ws_streak_metrics(active, anchor, window):
+              start = anchor - timedelta(days=window - 1)
+              days = sorted(d for d in active if start <= d <= anchor)
+              day_set = set(days)
+              current = 0
+              cursor = anchor
+              while cursor in day_set:
+                  current += 1
+                  cursor -= timedelta(days=1)
+              longest = 0
+              run = 0
+              prev = None
+              for day in days:
+                  run = run + 1 if prev is not None and day == prev + timedelta(days=1) else 1
+                  longest = max(longest, run)
+                  prev = day
+              return current, longest, len(days)
+
+          def ws_tone(current):
+              if current == 0:
+                  return "inactive"
+              if current < 3:
+                  return "emerging"
+              if current < 7:
+                  return "consistent"
+              return "strong"
+
+          ws_anchor = datetime.now(timezone.utc).date()
+          ws_paths = {
+              "asset": "/assets/calendar",
+              "job": "/jobs/calendar",
+              "comment": "/comments/calendar",
+              "version": "/versions/calendar"}
+          ws_agree = True
+          for ws_d, ws_cal_path in ws_paths.items():
+              ws_cres = httpx.get(
+                  f"{base}{ws_cal_path}", params={"limit": 365}, timeout=5)
+              ws_cbody = ws_cres.json() if ws_cres.status_code == 200 else {}
+              ws_active = set()
+              for ws_day in ws_cbody.get("days", []):
+                  try:
+                      if int(ws_day.get("count", 0)) > 0:
+                          ws_active.add(date.fromisoformat(ws_day["date"]))
+                  except (KeyError, TypeError, ValueError):
+                      continue
+              ws_cur, ws_long, ws_days = ws_streak_metrics(ws_active, ws_anchor, 90)
+              ws_entry = wsmap.get(ws_d, {})
+              if not (ws_cres.status_code == 200
+                      and (ws_entry.get("current_streak"),
+                           ws_entry.get("longest_streak"),
+                           ws_entry.get("active_days"),
+                           ws_entry.get("tone"))
+                          == (ws_cur, ws_long, ws_days, ws_tone(ws_cur))):
+                  ws_agree = False
+                  break
+          check("workspace/streaks agrees with canonical calendar active days",
+                ws.status_code == 200 and ws_agree,
+                ws.text)
+          ws_active_domain = next(
+              (d for d in wf_domains if wsmap.get(d, {}).get("active_days", 0) > 0),
+              None)
+          if ws_active_domain:
+              ws_dres = httpx.get(
+                  f"{base}/workspace/streaks", params={"domain": ws_active_domain},
+                  timeout=5)
+              ws_db = ws_dres.json() if ws_dres.status_code == 200 else {}
+              ws_dmap = {e.get("domain"): e for e in ws_db.get("streaks", [])}
+              ws_target = wsmap[ws_active_domain]
+              check("workspace/streaks domain filter narrows one domain",
+                    ws_dres.status_code == 200
+                    and [e.get("domain") for e in ws_db.get("streaks", [])]
+                        == wf_domains
+                    and all(
+                        (ws_dmap[d]["current_streak"], ws_dmap[d]["longest_streak"],
+                         ws_dmap[d]["active_days"], ws_dmap[d]["tone"])
+                        == ((ws_target["current_streak"], ws_target["longest_streak"],
+                             ws_target["active_days"], ws_target["tone"])
+                            if d == ws_active_domain else (0, 0, 0, "inactive"))
+                        for d in wf_domains)
+                    and ws_db.get("active_domains") == (
+                        1 if ws_target["active_days"] > 0 else 0)
+                    and ws_db.get("longest_streak") == ws_target["longest_streak"]
+                    and set(ws_db) == set(wsbody),
+                    ws_dres.text)
+          else:
+              check("workspace/streaks domain agreement setup", False,
+                    "no populated domain calendar available for the domain probe")
+          ws_global = {"extension", "membership", "organization", "project", "user"}
+          if project_id:
+              ws_scoped = httpx.get(
+                  f"{base}/workspace/streaks", params={"project_id": project_id},
+                  timeout=5)
+              ws_sb = ws_scoped.json() if ws_scoped.status_code == 200 else {}
+              ws_smap = {e.get("domain"): e for e in ws_sb.get("streaks", [])}
+              check("workspace/streaks project scope zeroes global domains, keeps 23",
+                    ws_scoped.status_code == 200
+                    and [e.get("domain") for e in ws_sb.get("streaks", [])]
+                        == wf_domains
+                    and all(ws_smap[d]["current_streak"] == 0
+                            and ws_smap[d]["longest_streak"] == 0
+                            and ws_smap[d]["active_days"] == 0
+                            and ws_smap[d]["tone"] == "inactive"
+                            for d in ws_global)
+                    and ws_sb.get("active_domains") == sum(
+                        1 for e in ws_sb.get("streaks", []) if e["active_days"] > 0)
+                    and ws_sb.get("longest_streak") == max(
+                        (e["longest_streak"] for e in ws_sb.get("streaks", [])),
+                        default=0)
+                    and 0 <= ws_sb.get("active_domains", 0) <= wsbody.get(
+                        "active_domains", 0)
+                    and 0 <= ws_sb.get("longest_streak", 0) <= wsbody.get(
+                        "longest_streak", 0)
+                    and set(ws_sb) == set(wsbody),
+                    ws_scoped.text)
+              # The asset domain exposes a project axis, so its scoped calendar
+              # must yield exactly the scoped directory entry's metrics.
+              ws_asres = httpx.get(
+                  f"{base}/assets/calendar",
+                  params={"project_id": project_id, "limit": 365}, timeout=5)
+              ws_asbody = ws_asres.json() if ws_asres.status_code == 200 else {}
+              ws_aactive = set()
+              for ws_day in ws_asbody.get("days", []):
+                  try:
+                      if int(ws_day.get("count", 0)) > 0:
+                          ws_aactive.add(date.fromisoformat(ws_day["date"]))
+                  except (KeyError, TypeError, ValueError):
+                      continue
+              ws_acur, ws_along, ws_adays = ws_streak_metrics(
+                  ws_aactive, ws_anchor, 90)
+              check("workspace/streaks project scope agrees with canonical calendar",
+                    ws_asres.status_code == 200
+                    and (ws_smap.get("asset", {}).get("current_streak"),
+                         ws_smap.get("asset", {}).get("longest_streak"),
+                         ws_smap.get("asset", {}).get("active_days"))
+                        == (ws_acur, ws_along, ws_adays),
+                    ws_asres.text)
+          else:
+              check("workspace/streaks project scope setup", False,
+                    "could not obtain a project id")
+          # A shorter window can only shrink each domain's metrics (the active
+          # dates are a subset of the longer window), never change the shape.
+          ws_win = httpx.get(f"{base}/workspace/streaks", params={"window": 1}, timeout=5)
+          ws_wb = ws_win.json() if ws_win.status_code == 200 else {}
+          check("workspace/streaks window bounds metrics only",
+                ws_win.status_code == 200
+                and set(ws_wb) == set(wsbody)
+                and [e.get("domain") for e in ws_wb.get("streaks", [])] == wf_domains
+                and ws_wb.get("active_domains") <= wsbody.get("active_domains", 0)
+                and ws_wb.get("longest_streak") <= wsbody.get("longest_streak", 0)
+                and all(
+                    w1["current_streak"] <= w90["current_streak"]
+                    and w1["longest_streak"] <= w90["longest_streak"]
+                    and w1["active_days"] <= w90["active_days"]
+                    for w1, w90 in zip(ws_wb.get("streaks", []), wsentries)),
+                ws_win.text)
+          ws_unknown = httpx.get(
+              f"{base}/workspace/streaks",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wsub = ws_unknown.json() if ws_unknown.status_code == 404 else {}
+          check("workspace/streaks 404 shared envelope",
+                ws_unknown.status_code == 404
+                and wsub.get("error", {}).get("code") == "project_not_found"
+                and bool(wsub.get("error", {}).get("request_id")),
+                ws_unknown.text)
+          ws_bad_id = httpx.get(
+              f"{base}/workspace/streaks", params={"project_id": "not-a-uuid"}, timeout=5)
+          wsbib = ws_bad_id.json() if ws_bad_id.status_code == 422 else {}
+          check("workspace/streaks 422 malformed project id envelope",
+                ws_bad_id.status_code == 422
+                and wsbib.get("error", {}).get("code") == "validation_error"
+                and bool(wsbib.get("error", {}).get("request_id")),
+                ws_bad_id.text)
+          ws_bad_dom = httpx.get(
+              f"{base}/workspace/streaks", params={"domain": "mystery"}, timeout=5)
+          wsbd = ws_bad_dom.json() if ws_bad_dom.status_code == 422 else {}
+          check("workspace/streaks 422 invalid domain envelope",
+                ws_bad_dom.status_code == 422
+                and wsbd.get("error", {}).get("code") == "validation_error"
+                and bool(wsbd.get("error", {}).get("request_id")),
+                ws_bad_dom.text)
+          for ws_bad_window in (0, 366):
+              ws_bad = httpx.get(
+                  f"{base}/workspace/streaks", params={"window": ws_bad_window},
+                  timeout=5)
+              wsbb = ws_bad.json() if ws_bad.status_code == 422 else {}
+              check(f"workspace/streaks 422 invalid window {ws_bad_window} envelope",
+                    ws_bad.status_code == 422
+                    and wsbb.get("error", {}).get("code") == "validation_error"
+                    and bool(wsbb.get("error", {}).get("request_id")),
+                    ws_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
