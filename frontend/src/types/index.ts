@@ -179,3 +179,4 @@ export * from "./workspaceCollaboration";
 export * from "./workspaceTimeline";
 export * from "./workspaceOrchestration";
 export * from "./workspaceCalendar";
+export * from "./workspaceStats";

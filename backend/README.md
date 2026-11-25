@@ -349,6 +349,14 @@ All paths are prefixed with `/api/v1`.
   project-aware calendars (unknown → shared 404 `project_not_found`), and a
   malformed id/domain or out-of-range `days` → shared 422 `validation_error`,
   with the request-id header on every response
+- **Workspace stats rollup:** `GET /workspace/stats?domain=&project_id=` —
+  authoritative cross-domain headline-count rollup reusing every canonical
+  per-domain `/{domain}/stats` derivation (no second index); zero-filled
+  `by_domain` over the canonical domain order and a whole-scope `total`; an
+  optional `domain` narrows to one domain, an optional `project_id` validates the
+  project and scopes only the project-aware derivations (unknown → shared 404
+  `project_not_found`), and a malformed id/domain → shared 422
+  `validation_error`, with the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the

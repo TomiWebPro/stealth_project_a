@@ -838,6 +838,11 @@ from .workspace_calendar import (
     WorkspaceCalendarDomain,
     WorkspaceCalendarDomainCount,
 )
+from .workspace_stats import (
+    WorkspaceStatCount,
+    WorkspaceStats,
+    WorkspaceStatsDomain,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1497,4 +1502,8 @@ __all__ = [
     "WorkspaceCalendarDay",
     "WorkspaceCalendarDomain",
     "WorkspaceCalendarDomainCount",
+    # workspace stats rollup
+    "WorkspaceStatCount",
+    "WorkspaceStats",
+    "WorkspaceStatsDomain",
 ]

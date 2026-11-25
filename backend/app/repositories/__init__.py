@@ -71,6 +71,7 @@ from .workspace_collaboration import WorkspaceCollaborationRepository
 from .workspace_timeline import WorkspaceTimelineRepository
 from .workspace_orchestration import WorkspaceOrchestrationRepository
 from .workspace_calendar import WorkspaceCalendarRepository
+from .workspace_stats import WorkspaceStatsRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -346,6 +347,7 @@ class Repositories:
     workspace_timeline: WorkspaceTimelineRepository
     workspace_orchestration: WorkspaceOrchestrationRepository
     workspace_calendar: WorkspaceCalendarRepository
+    workspace_stats: WorkspaceStatsRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -771,6 +773,38 @@ class Repositories:
             },
             clock=clock,
         )
+        # Built after every canonical domain stats derivation so the unified
+        # workspace stats rollup can aggregate them without a second index.
+        workspace_stats = WorkspaceStatsRepository(
+            store,
+            projects,
+            stats_repos={
+                "activity": activity_stats,
+                "asset": asset_stats,
+                "collaboration": collaboration_stats,
+                "comment": comment_stats,
+                "conversation": conversation_stats,
+                "event": event_stats,
+                "extension": extension_stats,
+                "job": job_stats,
+                "lineage": lineage_stats,
+                "membership": membership_stats,
+                "message": message_stats,
+                "orchestration": orchestration_stats,
+                "organization": organization_stats,
+                "pipeline": pipeline_stats,
+                "project": project_stats,
+                "publish": publish_stats,
+                "retry": retry_stats,
+                "search": search_stats,
+                "tag": tag_stats,
+                "timeline": timeline_stats,
+                "upload": upload_stats,
+                "user": user_stats,
+                "version": version_stats,
+            },
+            clock=clock,
+        )
         return cls(
             activity=activity,
             activity_stats=activity_stats,
@@ -931,6 +965,7 @@ class Repositories:
             workspace_timeline=workspace_timeline,
             workspace_orchestration=workspace_orchestration,
             workspace_calendar=workspace_calendar,
+            workspace_stats=workspace_stats,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,
