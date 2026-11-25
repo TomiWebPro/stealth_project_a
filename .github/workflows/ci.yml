@@ -20857,6 +20857,342 @@ jobs:
                     and bool(wstllbadbody.get("error", {}).get("request_id")),
                     wstl_bad_limit_res.text)
 
+          # Authoritative workspace orchestration board (C686 backend / C688 mocks /
+          # C691 screens) is the newest live-wired workspace rollup the client calls
+          # (getWorkspaceOrchestration,
+          # GET /workspace/orchestration?project_id=&kind=&limit=). Re-fetch the
+          # canonical /orchestration/feed and /orchestration/stats so the agreement
+          # checks see the same store state, then probe the board shape, per-row
+          # agreement with the single-entry overviews, newest-first order, the
+          # limit/kind/project scopes and the shared 404/422 envelopes.
+          wsor_feed = httpx.get(f"{base}/orchestration/feed", params={"limit": 200}, timeout=5)
+          wsorfbody = wsor_feed.json() if wsor_feed.status_code == 200 else {}
+          wsor_stats = httpx.get(f"{base}/orchestration/stats", timeout=5)
+          wsorsbody = wsor_stats.json() if wsor_stats.status_code == 200 else {}
+          wsor = httpx.get(f"{base}/workspace/orchestration", params={"limit": 100}, timeout=5)
+          wsorbody = wsor.json() if wsor.status_code == 200 else {}
+          check("workspace/orchestration 200 snapshot shape",
+                wsor.status_code == 200
+                and set(wsorbody) == {"entries", "total", "by_stage", "generated_at"}
+                and isinstance(wsorbody.get("entries"), list)
+                and isinstance(wsorbody.get("total"), int)
+                and isinstance(wsorbody.get("by_stage"), list)
+                and bool(wsorbody.get("generated_at")),
+                wsor.text)
+          wsor_row_keys = {
+              "id", "kind", "plan_id", "run_id", "project_id", "project_name",
+              "goal", "stage", "created_at", "plan_counts", "run_counts"}
+          check("workspace/orchestration derived row + count shapes",
+                wsor.status_code == 200
+                and wsorbody.get("total", 0) >= 1
+                and len(wsorbody.get("entries", [])) >= 1
+                and all(set(row) == wsor_row_keys
+                        and row.get("kind") in ("plan", "run")
+                        and isinstance(row.get("id"), str)
+                        and isinstance(row.get("plan_id"), str)
+                        and isinstance(row.get("project_name"), str)
+                        and bool(row.get("created_at"))
+                        and ((row["kind"] == "plan"
+                              and isinstance(row.get("plan_counts"), dict)
+                              and row.get("run_counts") is None)
+                             or (row["kind"] == "run"
+                                 and isinstance(row.get("run_counts"), dict)
+                                 and row.get("plan_counts") is None))
+                        for row in wsorbody["entries"])
+                and all(set(bucket) == {"stage", "count"}
+                        for bucket in wsorbody["by_stage"]),
+                wsor.text)
+          wsor_feed_keys = {
+              (i.get("kind"), i.get("id")) for i in wsorfbody.get("items", [])}
+          wsor_board_keys = {
+              (r.get("kind"), r.get("id")) for r in wsorbody.get("entries", [])}
+          wsor_feed_first = next(iter(wsorfbody.get("items", [])), {})
+          wsor_board_first = next(iter(wsorbody.get("entries", [])), {})
+          check("workspace/orchestration agrees with feed + stats",
+                wsor.status_code == 200
+                and wsor_feed.status_code == 200
+                and wsor_stats.status_code == 200
+                and wsorbody.get("total") == wsorfbody.get("total")
+                and wsorbody.get("by_stage") == wsorsbody.get("by_stage")
+                and wsor_board_keys <= wsor_feed_keys
+                and (wsor_board_first.get("kind"), wsor_board_first.get("id"))
+                == (wsor_feed_first.get("kind"), wsor_feed_first.get("id")),
+                wsor.text)
+          check("workspace/orchestration request-id header",
+                "x-request-id" in {k.lower() for k in wsor.headers},
+                str(dict(wsor.headers)))
+          if orch_plan_id:
+              wsor_plan_row = next(
+                  (r for r in wsorbody.get("entries", []) if r.get("id") == orch_plan_id),
+                  None)
+              wsor_plan_ov = httpx.get(
+                  f"{base}/orchestration/plans/{orch_plan_id}/overview", timeout=5)
+              wsorplanovbody = (wsor_plan_ov.json() if wsor_plan_ov.status_code == 200 else {})
+              check("workspace/orchestration plan row agrees with single-plan overview",
+                    wsor_plan_row is not None and wsor_plan_ov.status_code == 200
+                    and wsor_plan_row.get("plan_counts") == wsorplanovbody.get("counts")
+                    and wsor_plan_row.get("project_id") == wsorplanovbody.get("project_id"),
+                    wsor.text)
+          else:
+              check("workspace/orchestration plan row setup", False,
+                    "no on-demand plan id available for the board probe")
+          if orch_run_id:
+              wsor_run_row = next(
+                  (r for r in wsorbody.get("entries", []) if r.get("id") == orch_run_id),
+                  None)
+              wsor_run_ov = httpx.get(
+                  f"{base}/orchestration/runs/{orch_run_id}/overview", timeout=5)
+              wsorrunovbody = (wsor_run_ov.json() if wsor_run_ov.status_code == 200 else {})
+              check("workspace/orchestration run row agrees with single-run overview",
+                    wsor_run_row is not None and wsor_run_ov.status_code == 200
+                    and wsor_run_row.get("run_counts") == wsorrunovbody.get("counts")
+                    and wsor_run_row.get("project_id") == wsorrunovbody.get("project_id"),
+                    wsor.text)
+          else:
+              check("workspace/orchestration run row setup", False,
+                    "no on-demand run id available for the board probe")
+          wsor_order = [
+              (r.get("created_at"), r.get("kind"), r.get("id"))
+              for r in wsorbody.get("entries", [])]
+          check("workspace/orchestration newest-first order",
+                wsor.status_code == 200
+                and wsor_order == sorted(wsor_order, reverse=True),
+                wsor.text)
+          wsor_page = httpx.get(
+              f"{base}/workspace/orchestration", params={"limit": 1}, timeout=5)
+          wsorpagebody = (wsor_page.json() if wsor_page.status_code == 200 else {})
+          check("workspace/orchestration limit bounds page only",
+                wsor_page.status_code == 200
+                and len(wsorpagebody.get("entries", [])) <= 1
+                and wsorpagebody.get("total") == wsorbody.get("total")
+                and wsorpagebody.get("by_stage") == wsorbody.get("by_stage"),
+                wsor_page.text)
+          for wsor_kind in ("plan", "run"):
+              wsor_kind_res = httpx.get(
+                  f"{base}/workspace/orchestration", params={"kind": wsor_kind}, timeout=5)
+              wsorkb = wsor_kind_res.json() if wsor_kind_res.status_code == 200 else {}
+              check(f"workspace/orchestration kind={wsor_kind} narrows rows/total not breakdown",
+                    wsor_kind_res.status_code == 200
+                    and 0 < wsorkb.get("total", 0) <= wsorbody.get("total", 0)
+                    and all(r.get("kind") == wsor_kind for r in wsorkb.get("entries", []))
+                    and wsorkb.get("by_stage") == wsorbody.get("by_stage"),
+                    wsor_kind_res.text)
+          if project_id:
+              wsor_scoped = httpx.get(
+                  f"{base}/workspace/orchestration", params={"project_id": project_id},
+                  timeout=5)
+              wsorsbody2 = (wsor_scoped.json() if wsor_scoped.status_code == 200 else {})
+              wsorsfeed = httpx.get(
+                  f"{base}/orchestration/feed",
+                  params={"project_id": project_id, "limit": 200}, timeout=5)
+              wsorsfbody = wsorsfeed.json() if wsorsfeed.status_code == 200 else {}
+              wsorsstats = httpx.get(
+                  f"{base}/orchestration/stats", params={"project_id": project_id},
+                  timeout=5)
+              wsorsstbody = wsorsstats.json() if wsorsstats.status_code == 200 else {}
+              check("workspace/orchestration project scope narrows rows/total/breakdown",
+                    wsor_scoped.status_code == 200
+                    and 0 < wsorsbody2.get("total", 0) <= wsorbody.get("total", 0)
+                    and all(r.get("project_id") == project_id
+                            for r in wsorsbody2.get("entries", []))
+                    and wsorsbody2.get("total") == wsorsfbody.get("total")
+                    and wsorsbody2.get("by_stage") == wsorsstbody.get("by_stage"),
+                    wsor_scoped.text)
+          else:
+              check("workspace/orchestration project scope setup", False,
+                    "could not obtain a project id")
+          wsor_unknown = httpx.get(
+              f"{base}/workspace/orchestration",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wsorub = wsor_unknown.json() if wsor_unknown.status_code == 404 else {}
+          check("workspace/orchestration 404 shared envelope",
+                wsor_unknown.status_code == 404
+                and wsorub.get("error", {}).get("code") == "project_not_found"
+                and bool(wsorub.get("error", {}).get("request_id")),
+                wsor_unknown.text)
+          wsor_bad_id = httpx.get(
+              f"{base}/workspace/orchestration", params={"project_id": "not-a-uuid"},
+              timeout=5)
+          wsorbib = wsor_bad_id.json() if wsor_bad_id.status_code == 422 else {}
+          check("workspace/orchestration 422 malformed project id envelope",
+                wsor_bad_id.status_code == 422
+                and wsorbib.get("error", {}).get("code") == "validation_error"
+                and bool(wsorbib.get("error", {}).get("request_id")),
+                wsor_bad_id.text)
+          wsor_bad_kind = httpx.get(
+              f"{base}/workspace/orchestration", params={"kind": "mystery"}, timeout=5)
+          wsorbkb = wsor_bad_kind.json() if wsor_bad_kind.status_code == 422 else {}
+          check("workspace/orchestration 422 invalid kind envelope",
+                wsor_bad_kind.status_code == 422
+                and wsorbkb.get("error", {}).get("code") == "validation_error"
+                and bool(wsorbkb.get("error", {}).get("request_id")),
+                wsor_bad_kind.text)
+          for wsor_bad_limit in (0, 101):
+              wsor_bad_limit_res = httpx.get(
+                  f"{base}/workspace/orchestration", params={"limit": wsor_bad_limit},
+                  timeout=5)
+              wsorblbody = (wsor_bad_limit_res.json()
+                            if wsor_bad_limit_res.status_code == 422 else {})
+              check(f"workspace/orchestration 422 invalid limit {wsor_bad_limit} envelope",
+                    wsor_bad_limit_res.status_code == 422
+                    and wsorblbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wsorblbody.get("error", {}).get("request_id")),
+                    wsor_bad_limit_res.text)
+
+          # Authoritative workspace calendar (C690 backend / C692 mocks) is the
+          # newest live-wired cross-domain rollup the client calls
+          # (getWorkspaceCalendar, GET /workspace/calendar?domain=&project_id=&days=).
+          # Probe the snapshot shape, zero-filled 23-domain breakdown, day shapes +
+          # newest-first order, agreement with one canonical per-domain calendar,
+          # the domain/project scopes, the days page bound and the shared 404/422
+          # envelopes, keeping CI aligned with the exact /api/v1 URLs the live
+          # client calls as the repo grows.
+          wscal = httpx.get(f"{base}/workspace/calendar", timeout=5)
+          wscalbody = wscal.json() if wscal.status_code == 200 else {}
+          check("workspace/calendar 200 snapshot shape",
+                wscal.status_code == 200
+                and set(wscalbody) == {"days", "total", "total_events", "by_domain",
+                                       "generated_at"}
+                and isinstance(wscalbody.get("days"), list)
+                and isinstance(wscalbody.get("total"), int)
+                and isinstance(wscalbody.get("total_events"), int)
+                and isinstance(wscalbody.get("by_domain"), list)
+                and bool(wscalbody.get("generated_at")),
+                wscal.text)
+          wscal_domains = {
+              "activity", "asset", "collaboration", "comment", "conversation",
+              "event", "extension", "job", "lineage", "membership", "message",
+              "orchestration", "organization", "pipeline", "project", "publish",
+              "retry", "search", "tag", "timeline", "upload", "user", "version"}
+          wscal_dom = {b.get("domain"): b.get("count")
+                       for b in wscalbody.get("by_domain", [])}
+          check("workspace/calendar zero-filled 23-domain breakdown",
+                wscal.status_code == 200
+                and set(wscal_dom) == wscal_domains
+                and all(isinstance(count, int) and count >= 0
+                        for count in wscal_dom.values())
+                and sum(wscal_dom.values()) == wscalbody.get("total_events"),
+                wscal.text)
+          check("workspace/calendar day shape + newest-first order",
+                wscal.status_code == 200
+                and wscalbody.get("total", 0) >= len(wscalbody.get("days", []))
+                and all(set(day) == {"date", "count", "by_domain"}
+                        and len(day["date"]) == 10
+                        and day["date"][4] == "-" and day["date"][7] == "-"
+                        and isinstance(day.get("count"), int) and day["count"] >= 0
+                        and {b.get("domain") for b in day["by_domain"]} == wscal_domains
+                        and all(set(b) == {"domain", "count"} and b["count"] >= 0
+                                for b in day["by_domain"])
+                        and sum(b["count"] for b in day["by_domain"]) == day["count"]
+                        for day in wscalbody["days"])
+                and [d.get("date") for d in wscalbody["days"]]
+                == sorted((d.get("date") for d in wscalbody["days"]), reverse=True)
+                and sum(d["count"] for d in wscalbody["days"])
+                <= wscalbody.get("total_events", 0),
+                wscal.text)
+          check("workspace/calendar request-id header",
+                "x-request-id" in {k.lower() for k in wscal.headers},
+                str(dict(wscal.headers)))
+          wscal_active = next(
+              (d for d in ("project", "asset", "job", "comment", "message", "tag")
+               if wscal_dom.get(d, 0) > 0), None)
+          wscal_paths = {
+              "project": "/projects/calendar", "asset": "/assets/calendar",
+              "job": "/jobs/calendar", "comment": "/comments/calendar",
+              "message": "/messages/calendar", "tag": "/tags/calendar"}
+          if wscal_active:
+              wscal_domain_res = httpx.get(
+                  f"{base}/workspace/calendar", params={"domain": wscal_active},
+                  timeout=5)
+              wsdombody = (wscal_domain_res.json()
+                           if wscal_domain_res.status_code == 200 else {})
+              check("workspace/calendar domain filter narrows days to one calendar",
+                    wscal_domain_res.status_code == 200
+                    and 0 < wsdombody.get("total_events", 0) <= wscalbody.get("total_events", 0)
+                    and wsdombody.get("total_events") == wscal_dom[wscal_active]
+                    and wsdombody.get("total", 0) <= wscalbody.get("total", 0)
+                    and set(wsdombody) == set(wscalbody)
+                    and all(all(b.get("count") == 0 for b in day["by_domain"]
+                                if b.get("domain") != wscal_active)
+                            for day in wsdombody.get("days", [])),
+                    wscal_domain_res.text)
+              wscal_canonical = httpx.get(
+                  f"{base}{wscal_paths[wscal_active]}", params={"limit": 365}, timeout=5)
+              wscanbody = (wscal_canonical.json()
+                           if wscal_canonical.status_code == 200 else {})
+              check("workspace/calendar agrees with canonical per-domain calendar",
+                    wscal_canonical.status_code == 200
+                    and sum(d.get("count", 0) for d in wscanbody.get("days", []))
+                    == wscal_dom[wscal_active],
+                    wscal_canonical.text)
+          else:
+              check("workspace/calendar domain agreement setup", False,
+                    "no populated domain calendar available for the agreement probe")
+          if project_id:
+              wscal_scoped = httpx.get(
+                  f"{base}/workspace/calendar", params={"project_id": project_id},
+                  timeout=5)
+              wscalsbody = (wscal_scoped.json() if wscal_scoped.status_code == 200 else {})
+              wscalsdom = {b.get("domain"): b.get("count")
+                           for b in wscalsbody.get("by_domain", [])}
+              check("workspace/calendar project scope narrows events, keeps 23 domains",
+                    wscal_scoped.status_code == 200
+                    and set(wscalsdom) == wscal_domains
+                    and sum(wscalsdom.values()) == wscalsbody.get("total_events")
+                    and 0 <= wscalsbody.get("total_events", 0) <= wscalbody.get("total_events", 0)
+                    and wscalsbody.get("total", 0) <= wscalbody.get("total", 0),
+                    wscal_scoped.text)
+          else:
+              check("workspace/calendar project scope setup", False,
+                    "could not obtain a project id")
+          wscal_page = httpx.get(f"{base}/workspace/calendar", params={"days": 1}, timeout=5)
+          wscalpbody = (wscal_page.json() if wscal_page.status_code == 200 else {})
+          check("workspace/calendar days bounds page only",
+                wscal_page.status_code == 200
+                and len(wscalpbody.get("days", [])) <= 1
+                and wscalpbody.get("total") == wscalbody.get("total")
+                and wscalpbody.get("total_events") == wscalbody.get("total_events")
+                and wscalpbody.get("by_domain") == wscalbody.get("by_domain"),
+                wscal_page.text)
+          wscal_unknown = httpx.get(
+              f"{base}/workspace/calendar",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wscalub = wscal_unknown.json() if wscal_unknown.status_code == 404 else {}
+          check("workspace/calendar 404 shared envelope",
+                wscal_unknown.status_code == 404
+                and wscalub.get("error", {}).get("code") == "project_not_found"
+                and bool(wscalub.get("error", {}).get("request_id")),
+                wscal_unknown.text)
+          wscal_bad_proj = httpx.get(
+              f"{base}/workspace/calendar", params={"project_id": "not-a-uuid"}, timeout=5)
+          wscalbpb = wscal_bad_proj.json() if wscal_bad_proj.status_code == 422 else {}
+          check("workspace/calendar 422 malformed project id envelope",
+                wscal_bad_proj.status_code == 422
+                and wscalbpb.get("error", {}).get("code") == "validation_error"
+                and bool(wscalbpb.get("error", {}).get("request_id")),
+                wscal_bad_proj.text)
+          wscal_bad_dom = httpx.get(
+              f"{base}/workspace/calendar", params={"domain": "mystery"}, timeout=5)
+          wscalbd = wscal_bad_dom.json() if wscal_bad_dom.status_code == 422 else {}
+          check("workspace/calendar 422 invalid domain envelope",
+                wscal_bad_dom.status_code == 422
+                and wscalbd.get("error", {}).get("code") == "validation_error"
+                and bool(wscalbd.get("error", {}).get("request_id")),
+                wscal_bad_dom.text)
+          for wscal_bad_days in (0, 366):
+              wscal_bad_days_res = httpx.get(
+                  f"{base}/workspace/calendar", params={"days": wscal_bad_days},
+                  timeout=5)
+              wscalbdbody = (wscal_bad_days_res.json()
+                             if wscal_bad_days_res.status_code == 422 else {})
+              check(f"workspace/calendar 422 invalid days {wscal_bad_days} envelope",
+                    wscal_bad_days_res.status_code == 422
+                    and wscalbdbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wscalbdbody.get("error", {}).get("request_id")),
+                    wscal_bad_days_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
