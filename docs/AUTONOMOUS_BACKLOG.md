@@ -13695,3 +13695,43 @@ this file is the execution checklist.
   `npm test` (5288 passed) and `npm run build` all green from `frontend/`.
   Committed only mocks-owned paths (code commit `720dc75`). Screens board
   rendering and the CI live-smoke probe remain follow-ups.
+
+- [x] C678 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace search board endpoint from C675/C677
+  (`GET /api/v1/workspace/search?project_id=&kind=&limit=`): probe the snapshot
+  shape (`documents`/`total`/`by_kind`/`generated_at`), full row shapes (kind/id/
+  title/subtitle/project id + joined name/updated_at and the overview-shared
+  counts block), the `(updated_at, kind, id)` newest-first order, agreement with
+  `/search/feed` (`total`) and `/search/stats` (`by_kind`, both partitioning the
+  whole-scope total), a row's agreement with the canonical single-document
+  overview, the request-id header, the page-only `limit` bound, the `kind` filter
+  (narrows rows/total while `by_kind` stays whole-scope), the `project_id` scope
+  (narrows rows/total/breakdown together and agrees with the scoped feed + stats;
+  unknown project → shared 404 `project_not_found`) and the shared 422
+  `validation_error` envelopes (malformed id + invalid kind + invalid limit
+  0/101), keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C678 was added under the Never-empty well; resolves the C675/C677 CI
+  live-smoke follow-up. Verified the exact embedded smoke script against a real
+  ASGI server on a dynamically chosen free port (2082 checks OK, exit 0) with
+  YAML parse + actionlint v1.7.12 (`-shellcheck=`); both suites green (frontend
+  lint clean/5288 tests/build, backend pytest 3093).
+  ✅ 2026-11-25 — `af5da3f`
+  Screens search-board rendering remains a screens follow-up.
+
+- 2026-11-25 — `af5da3f` — C678 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace search board
+  (`GET /api/v1/workspace/search`, C675 backend + C677 mocks follow-up). Added
+  20 probes covering the snapshot/row/breakdown shapes, whole-scope total
+  agreement with `/search/feed` and `by_kind` agreement with `/search/stats`
+  (both re-fetched at probe time), a board row's agreement with the canonical
+  single-document overview, newest-first `(updated_at, kind, id)` ordering, the
+  request-id header, the page-only `limit` bound, the `kind` filter (rows/total
+  narrowed, `by_kind` whole-scope), the `project_id` scope (unknown → shared 404)
+  and the shared 422 envelopes (malformed id/invalid kind/limit 0/101).
+  Replayed the exact embedded script against a live ASGI server on a dynamic port
+  (2082 checks OK, exit 0) with YAML parse + actionlint v1.7.12 (`-shellcheck=`);
+  frontend lint clean/5288 tests/build green and backend pytest (3093) green.
+  Committed only the CI-owned path (code commit `af5da3f`). Screens search-board
+  rendering remains a screens follow-up.
