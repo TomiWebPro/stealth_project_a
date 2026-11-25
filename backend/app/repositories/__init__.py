@@ -74,6 +74,7 @@ from .workspace_calendar import WorkspaceCalendarRepository
 from .workspace_stats import WorkspaceStatsRepository
 from .workspace_domains import WorkspaceDomainsRepository
 from .workspace_feeds import TimelineFeedAdapter, WorkspaceFeedsRepository
+from .workspace_peaks import WorkspacePeaksRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -352,6 +353,7 @@ class Repositories:
     workspace_stats: WorkspaceStatsRepository
     workspace_domains: WorkspaceDomainsRepository
     workspace_feeds: WorkspaceFeedsRepository
+    workspace_peaks: WorkspacePeaksRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -845,6 +847,12 @@ class Repositories:
             calendars=calendars,
             clock=clock,
         )
+        workspace_peaks = WorkspacePeaksRepository(
+            store,
+            projects,
+            calendars=calendars,
+            clock=clock,
+        )
         return cls(
             activity=activity,
             activity_stats=activity_stats,
@@ -1008,6 +1016,7 @@ class Repositories:
             workspace_stats=workspace_stats,
             workspace_domains=workspace_domains,
             workspace_feeds=workspace_feeds,
+            workspace_peaks=workspace_peaks,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,

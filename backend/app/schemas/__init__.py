@@ -852,6 +852,10 @@ from .workspace_feeds import (
     WorkspaceFeedEntry,
     WorkspaceFeeds,
 )
+from .workspace_peaks import (
+    WorkspacePeakEntry,
+    WorkspacePeaks,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1522,4 +1526,7 @@ __all__ = [
     # workspace feed directory
     "WorkspaceFeedEntry",
     "WorkspaceFeeds",
+    # workspace peak directory
+    "WorkspacePeakEntry",
+    "WorkspacePeaks",
 ]

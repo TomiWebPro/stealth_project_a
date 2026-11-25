@@ -182,3 +182,4 @@ export * from "./workspaceCalendar";
 export * from "./workspaceStats";
 export * from "./workspaceDomains";
 export * from "./workspaceFeeds";
+export * from "./workspacePeaks";
