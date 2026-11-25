@@ -14438,7 +14438,7 @@ this file is the execution checklist.
   `.github/workflows/ci.yml` (code commit `e06a1a0`). Screens rendering remains a
   screens follow-up.
 
-- [x] C702 (backend) Authoritative workspace domain-directory API:
+- [x] C703 (backend) Authoritative workspace domain-directory API:
   `GET /api/v1/workspace/domains?domain=&project_id=` derives a zero-filled,
   deterministic per-domain size/activity directory reusing all 23 canonical
   per-domain stats + calendar derivations (no second index; each `records` is read
@@ -14456,11 +14456,11 @@ this file is the execution checklist.
   endpoint list synced, 6 tests × 2 storage backends green (12 new; 3189 passed,
   contract parity + route-surface guard + frontend tsc clean). Mocks/screens/CI
   wiring of the directory is a follow-up. My owned backend column had no unchecked
-  items (only the repo-wide C6 docs pass remains, owned by other agents), so C702
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so C703
   was added under the Never-empty well.
   ✅ 2026-11-25 — `d09b71e`
 
-- 2026-11-25 — `d09b71e` — C702 (backend): added authoritative
+- 2026-11-25 — `d09b71e` — C703 (backend): added authoritative
   `GET /api/v1/workspace/domains?domain=&project_id=` — a zero-filled cross-domain
   size/activity directory reusing all 23 canonical per-domain stats + calendar
   derivations (no second index), with `records` + `active_days` per domain, three
