@@ -14318,3 +14318,34 @@ this file is the execution checklist.
   and actionlint v1.7.12; frontend lint/test (5466)/build green and backend
   pytest (3165) green. Committed only `.github/workflows/ci.yml` (code commit
   `bb9b918`). Screens rendering remains a screens follow-up.
+
+- [x] C698 (backend) Authoritative workspace statistics rollup API:
+  `GET /api/v1/workspace/stats?domain=&project_id=` derives a zero-filled,
+  deterministic headline-count rollup from all 23 canonical per-domain stats
+  derivations (no second index; each count is read verbatim from its own
+  `/{domain}/stats` snapshot, so the rollup cannot drift). `by_domain` covers the
+  canonical domain order (shared with the workspace calendar vocabulary) and
+  `total` sums those counts over the whole filtered scope. An optional `domain`
+  narrows to one domain; an optional `project_id` is validated through
+  `ProjectRepository.get_or_raise` and forwarded only to the 18 project-aware
+  stats derivations (org/global domains skipped), with shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header on every response. `WorkspaceStats`/`WorkspaceStatCount`/
+  `WorkspaceStatsDomain` mirrored in `frontend/src/types/workspaceStats.ts` +
+  exported from the types index, README endpoint list synced, 6 tests × 2
+  storage backends green (3177 passed, contract parity + route-surface guard
+  clean). Mocks/screens/CI wiring of the rollup is a follow-up. My owned backend
+  column had no unchecked items (only the repo-wide C6 docs pass remains, owned
+  by other agents), so C698 was added under the Never-empty well.
+  ✅ 2026-11-25 — `3dcd21f`
+
+- 2026-11-25 — `3dcd21f` — C698 (backend): added authoritative
+  `GET /api/v1/workspace/stats?domain=&project_id=` — a zero-filled cross-domain
+  headline-count rollup reusing all 23 canonical per-domain stats derivations
+  (no second index), with zero-filled `by_domain`, a whole-scope `total`,
+  `domain`/`project_id` scopes, shared 404/422 envelopes and request-id.
+  Contracts mirrored atomically in `frontend/src/types/workspaceStats.ts` + types
+  index, README endpoint list synced, 6 tests × 2 storage backends green. Full
+  backend suite green (3177 passed); contract parity + route-surface guard clean.
+  Committed only backend + frontend/src/types paths (code commit `3dcd21f`).
+  Mocks/screens/CI wiring remains a follow-up.
