@@ -14886,6 +14886,39 @@ this file is the execution checklist.
   and `npm run build` green from `frontend/`. Committed only mocks-owned paths
   (code commit `0eb781e`).
 
+- [x] C716 (backend) Authoritative workspace activity-streak directory API:
+  `GET /api/v1/workspace/streaks?domain=&project_id=&window=` derives a zero-filled,
+  deterministic per-domain activity-consistency directory from the same canonical
+  `/{domain}/calendar` active-day buckets the workspace calendar/domain/feed/peak/
+  trend directories read (no second index) — each bucket carries `current_streak`
+  (consecutive active days ending on the repository clock's UTC date),
+  `longest_streak`, `active_days` and a canonical `tone`
+  (`inactive`/`emerging`/`consistent`/`strong`), all bounded by a trailing `window`
+  (default 90 days, 1..365), with whole-scope `active_domains` and `longest_streak`
+  never bounded by the domain filter; an optional `domain` narrows to one domain,
+  an optional `project_id` validates the project (unknown → shared 404
+  `project_not_found`) and scopes only the project-aware derivations (org/global
+  domains stay zero-filled), with shared 422 `validation_error` envelopes and
+  request-id on every path. `WorkspaceStreakTone`/`WorkspaceStreakEntry`/
+  `WorkspaceStreaks` mirrored in `frontend/src/types/workspaceStreaks.ts` + exported
+  from the types index, README endpoint list synced, 8 tests × 2 storage backends
+  green (3245 passed total; contract parity + route-surface guard + tsc clean).
+  Mocks/screens/CI wiring of the directory is a follow-up. My owned backend column
+  had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents and requiring files outside my ownership), so C716 was added under the
+  Never-empty well. ✅ 2026-11-25 — `b72077a`
+
+- 2026-11-25 — `b72077a` — C716 (backend): added authoritative
+  `GET /api/v1/workspace/streaks` — a zero-filled per-domain activity-streak
+  directory reusing every canonical `/{domain}/calendar` active-day derivation (no
+  second index), with a trailing history window (default 90, 1..365), canonical
+  inactive/emerging/consistent/strong tone labels, whole-scope active-domain and
+  longest-streak values, and domain/project filters (shared 404/422 envelopes +
+  request-id). Mirrored contracts in `frontend/src/types/workspaceStreaks.ts`,
+  README endpoint list synced; 8 new tests on memory+sqlite, full
+  `python3 -m pytest -q` green (3245 passed, exit 0), frontend `tsc --noEmit` clean.
+  Committed only backend + types paths (code commit `b72077a`).
+
 - [x] C716 (CI) Extend the live-mode HTTP smoke job with the authoritative
   workspace activity-trend directory endpoint from C713/C715
   (`GET /api/v1/workspace/trends?domain=&project_id=&window=`): probe the
