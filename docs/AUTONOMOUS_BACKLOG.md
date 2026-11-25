@@ -14946,3 +14946,30 @@ this file is the execution checklist.
   against a real ASGI server (2206 checks OK, exit 0) with YAML parse +
   actionlint v1.7.12; frontend lint/5679 tests/build and backend pytest (3229)
   green.
+
+- [x] C718 (screens) Render the authoritative workspace activity-trend directory
+  (C713 backend / C715 mocks / C716 CI follow-up) via `useWorkspaceTrends`: a
+  reusable `WorkspaceTrendsPanel` on the Workspaces screen with a 23-domain
+  filter select, comparison-window chips (7/14/30/60/90 days, default 30, bounded
+  1..90) and project-scope chips, four stat cards (recent/prior records, trending
+  up, net change), a zero-filled 23-domain recent-vs-prior breakdown with
+  trend-direction badges (inactive/new/up/down/flat) and recent-share bars, a
+  trending-up section and a generated-at footer — with loading/error/missing/
+  empty/populated states and every display value derived in tested
+  `workspaceTrendsHelpers` (26 new unit tests) that reuse the canonical domain
+  labels and scope chips so the view cannot drift from the record/feed/peak
+  directories. Resolves the C715 screens follow-up. Read-only (a trend has no
+  detail route); no new route was added. My owned column had no unchecked rows
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C718 was
+  added under the Never-empty well. Lint clean, 5705 tests, build green.
+  ✅ 2026-11-25 — `2af113d`
+
+- 2026-11-25 — `2af113d` — C718 (screens): rendered the authoritative workspace
+  activity-trend directory (`GET /api/v1/workspace/trends`, backend C713 / mocks
+  C715 / CI C716) on the Workspaces screen via `useWorkspaceTrends`, with domain,
+  window and project filters, four derived stat cards, a zero-filled 23-domain
+  recent-vs-prior breakdown with trend badges/share bars, a trending-up section
+  and a generated-at footer; all five UI states render and all values come from
+  `workspaceTrendsHelpers` (26 new tests) reusing the canonical domain vocabulary.
+  Verified `npm run lint`, `npm test` (5705 passed) and `npm run build` green from
+  `frontend/`. Committed only screens-owned paths (code commit `2af113d`).
