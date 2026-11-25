@@ -402,6 +402,8 @@ export type {
   WorkspaceCollaborationRow,
   WorkspaceTimelineBoard,
   WorkspaceTimelineRow,
+  WorkspaceOrchestrationBoard,
+  WorkspaceOrchestrationRow,
   WorkspaceRetryBoard,
   WorkspaceRetryRow,
   WorkspaceEventBoard,

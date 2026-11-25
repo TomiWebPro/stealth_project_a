@@ -559,6 +559,11 @@ import {
   validateWorkspaceTimelineBoardArgs,
 } from "../workspaceTimeline";
 import type { WorkspaceTimelineBoardOptions } from "../workspaceTimeline";
+import {
+  deriveWorkspaceOrchestration,
+  validateWorkspaceOrchestrationBoardArgs,
+} from "../workspaceOrchestration";
+import type { WorkspaceOrchestrationBoardOptions } from "../workspaceOrchestration";
 import type {
   Asset,
   AssetCalendar,
@@ -731,6 +736,7 @@ import type {
   WorkspaceSearchBoard,
   WorkspaceCollaborationBoard,
   WorkspaceTimelineBoard,
+  WorkspaceOrchestrationBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -795,7 +801,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1718,6 +1724,45 @@ export async function fetchWorkspaceTimeline(
         messages: MESSAGES,
         comments: COMMENTS,
         uploads: UPLOADS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace orchestration board derived from the same plan/run/
+ * project/job stores as the live `/workspace/orchestration` endpoint. Every row
+ * reuses the canonical single-entry plan/run overview's whole-entry count block
+ * so it cannot drift from `/orchestration/{plans,runs}/{id}/overview`; the
+ * whole-scope total and zero-filled `by_stage` buckets agree with
+ * `/orchestration/feed` and `/orchestration/stats`. An optional `project_id`
+ * narrows rows, total and the breakdown together, while an optional `kind`
+ * narrows rows and total only; a malformed id/kind or out-of-range limit
+ * surfaces a router-style 422, an unknown project a normalized 404, and the
+ * injectable `workspaceOrchestration` failure domain keeps error and empty
+ * states at parity with live mode (C686).
+ */
+export async function fetchWorkspaceOrchestration(
+  options?: WorkspaceOrchestrationBoardOptions,
+): Promise<WorkspaceOrchestrationBoard> {
+  failIfEnabled("workspaceOrchestration");
+  validateWorkspaceOrchestrationBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveWorkspaceOrchestration(
+      {
+        plans: ORCHESTRATION_PLANS,
+        runs: ORCHESTRATION_RUNS,
+        projects: PROJECTS,
+        jobs: JOBS,
         now: REFERENCE_NOW,
       },
       options,

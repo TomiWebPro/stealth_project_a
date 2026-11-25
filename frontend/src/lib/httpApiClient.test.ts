@@ -7416,6 +7416,76 @@ describe("createHttpApiClient workspace timeline board", () => {
   });
 });
 
+describe("createHttpApiClient workspace orchestration board", () => {
+  const board = {
+    entries: [
+      {
+        id: "0b5c1e2a-3000-4000-8000-000000000001",
+        kind: "plan",
+        plan_id: "0b5c1e2a-3000-4000-8000-000000000001",
+        run_id: null,
+        project_id: "0b5c1e2a-1000-4000-8000-000000000003",
+        project_name: "Moonshot",
+        goal: "Train the hero LoRA",
+        stage: null,
+        created_at: "2026-01-05T00:00:00Z",
+        plan_counts: { steps: 3, runs: 2, jobs_linked: 4 },
+        run_counts: null,
+      },
+    ],
+    total: 12,
+    by_stage: [{ stage: "await", count: 6 }, { stage: "done", count: 6 }],
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /workspace/orchestration with scope and page and forwards the board untouched", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/orchestration": board });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getWorkspaceOrchestration({
+        projectId: "0b5c1e2a-1000-4000-8000-000000000003",
+        kind: "plan",
+        limit: 2,
+      }),
+    ).resolves.toEqual(board);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/workspace/orchestration`);
+    expect(url.searchParams.get("project_id")).toBe("0b5c1e2a-1000-4000-8000-000000000003");
+    expect(url.searchParams.get("kind")).toBe("plan");
+    expect(url.searchParams.get("limit")).toBe("2");
+  });
+
+  it("omits the query string when no scope or page are supplied", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/orchestration": board });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getWorkspaceOrchestration()).resolves.toEqual(board);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          {
+            error: {
+              code: "validation_error",
+              message: "Board limit must be between 1 and 100.",
+            },
+          },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getWorkspaceOrchestration({ limit: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Board limit must be between 1 and 100.",
+    });
+  });
+});
+
 describe("createHttpApiClient asset feed", () => {
   const feed = {
     items: [

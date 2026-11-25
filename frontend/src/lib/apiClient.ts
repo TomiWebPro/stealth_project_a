@@ -160,6 +160,7 @@ import type { WorkspaceMembershipsBoardOptions } from "./workspaceMemberships";
 import type { WorkspaceSearchBoardOptions } from "./workspaceSearch";
 import type { WorkspaceCollaborationBoardOptions } from "./workspaceCollaboration";
 import type { WorkspaceTimelineBoardOptions } from "./workspaceTimeline";
+import type { WorkspaceOrchestrationBoardOptions } from "./workspaceOrchestration";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type { WorkspaceLineageBoardOptions } from "./workspaceLineage";
@@ -340,6 +341,7 @@ import type {
   WorkspaceSearchBoard,
   WorkspaceCollaborationBoard,
   WorkspaceTimelineBoard,
+  WorkspaceOrchestrationBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -693,6 +695,19 @@ export interface ApiClient {
   getWorkspaceTimeline(
     options?: WorkspaceTimelineBoardOptions,
   ): Promise<WorkspaceTimelineBoard>;
+  /**
+   * Authoritative workspace orchestration board from `/workspace/orchestration`:
+   * a bounded newest-first `(created_at, kind, id)` page of per-entry snapshots
+   * whose whole-scope `total` and zero-filled `by_stage` breakdown are never
+   * bounded by `limit`. Each row reuses the canonical single-entry plan/run
+   * overview's whole-entry count block. An optional `project_id` narrows rows,
+   * total and breakdown together while an optional `kind` narrows rows and total
+   * only; a malformed id/kind or out-of-range `limit` surfaces a normalized 422
+   * `ApiError` and an unknown project a 404 on both transports (C686).
+   */
+  getWorkspaceOrchestration(
+    options?: WorkspaceOrchestrationBoardOptions,
+  ): Promise<WorkspaceOrchestrationBoard>;
   /**
    * Authoritative workspace capability board from `/workspace/capabilities`: a
    * bounded page of per-capability snapshots ordered by ascending `operation_id`
@@ -1488,6 +1503,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceSearch: mockApi.fetchWorkspaceSearch,
   getWorkspaceCollaboration: mockApi.fetchWorkspaceCollaboration,
   getWorkspaceTimeline: mockApi.fetchWorkspaceTimeline,
+  getWorkspaceOrchestration: mockApi.fetchWorkspaceOrchestration,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

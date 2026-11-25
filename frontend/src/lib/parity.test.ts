@@ -222,6 +222,11 @@ import {
   validateWorkspaceTimelineBoardArgs,
 } from "./workspaceTimeline";
 import type { WorkspaceTimelineBoardOptions } from "./workspaceTimeline";
+import {
+  deriveWorkspaceOrchestration,
+  validateWorkspaceOrchestrationBoardArgs,
+} from "./workspaceOrchestration";
+import type { WorkspaceOrchestrationBoardOptions } from "./workspaceOrchestration";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -2548,6 +2553,44 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
         messages: MESSAGES,
         comments: COMMENTS,
         uploads: UPLOADS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    );
+  }
+
+  // Authoritative workspace orchestration board reuses the canonical
+  // orchestration feed, plan/run-overview and orchestration-stats derivations
+  // over the shared plan/run stores; reproduce the router's 422 validation,
+  // unknown-project 404 and repository derivation so both transports agree
+  // (C686).
+  if (path === "/workspace/orchestration") {
+    const projectId = params.get("project_id") ?? undefined;
+    const kindRaw = params.get("kind");
+    const limitRaw = params.get("limit");
+    const options: WorkspaceOrchestrationBoardOptions = {
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(kindRaw !== null ? { kind: kindRaw as WorkspaceOrchestrationBoardOptions["kind"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceOrchestrationBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveWorkspaceOrchestration(
+      {
+        plans: ORCHESTRATION_PLANS,
+        runs: ORCHESTRATION_RUNS,
+        projects: PROJECTS,
+        jobs: JOBS,
         now: REFERENCE_NOW,
       },
       options,
@@ -5927,6 +5970,16 @@ describe("live vs mock transport parity", () => {
       ["getWorkspaceTimeline scoped", (api) => api.getWorkspaceTimeline({ projectId: filmId })],
       ["getWorkspaceTimeline kind", (api) => api.getWorkspaceTimeline({ kind: "asset" })],
       ["getWorkspaceTimeline limited", (api) => api.getWorkspaceTimeline({ limit: 1 })],
+      ["getWorkspaceOrchestration", (api) => api.getWorkspaceOrchestration()],
+      [
+        "getWorkspaceOrchestration scoped",
+        (api) => api.getWorkspaceOrchestration({ projectId: filmId }),
+      ],
+      [
+        "getWorkspaceOrchestration kind",
+        (api) => api.getWorkspaceOrchestration({ kind: "plan" }),
+      ],
+      ["getWorkspaceOrchestration limited", (api) => api.getWorkspaceOrchestration({ limit: 1 })],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
       ["getJobQueue", (api) => api.getJobQueue()],
@@ -9679,6 +9732,49 @@ describe("live vs mock transport parity", () => {
     expect(mockTimelineBoardId422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveTimelineBoardId422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // The workspace orchestration board narrows rows/total identically on both
+    // transports, keeps by_stage whole-scope for a kind filter, 404s an unknown
+    // project and rejects an invalid scope/page with the same 422 (C686).
+    expect(await live.getWorkspaceOrchestration()).toEqual(
+      await mockApiClient.getWorkspaceOrchestration(),
+    );
+    expect(await live.getWorkspaceOrchestration({ projectId: filmId })).toEqual(
+      await mockApiClient.getWorkspaceOrchestration({ projectId: filmId }),
+    );
+    expect(await live.getWorkspaceOrchestration({ kind: "plan" })).toEqual(
+      await mockApiClient.getWorkspaceOrchestration({ kind: "plan" }),
+    );
+    expect(await live.getWorkspaceOrchestration({ limit: 1 })).toEqual(
+      await mockApiClient.getWorkspaceOrchestration({ limit: 1 }),
+    );
+    const missingOrchestrationProject = "00000000-0000-4000-8000-000000000000";
+    const [mockOrchestrationBoard404, liveOrchestrationBoard404] = await Promise.all([
+      mockApiClient
+        .getWorkspaceOrchestration({ projectId: missingOrchestrationProject })
+        .catch((cause) => cause),
+      live.getWorkspaceOrchestration({ projectId: missingOrchestrationProject }).catch((cause) => cause),
+    ]);
+    expect(mockOrchestrationBoard404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveOrchestrationBoard404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockOrchestrationBoardKind422, liveOrchestrationBoardKind422] = await Promise.all([
+      mockApiClient.getWorkspaceOrchestration({ kind: "bogus" as never }).catch((cause) => cause),
+      live.getWorkspaceOrchestration({ kind: "bogus" as never }).catch((cause) => cause),
+    ]);
+    expect(mockOrchestrationBoardKind422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveOrchestrationBoardKind422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockOrchestrationBoardLimit422, liveOrchestrationBoardLimit422] = await Promise.all([
+      mockApiClient.getWorkspaceOrchestration({ limit: 101 }).catch((cause) => cause),
+      live.getWorkspaceOrchestration({ limit: 101 }).catch((cause) => cause),
+    ]);
+    expect(mockOrchestrationBoardLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveOrchestrationBoardLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockOrchestrationBoardId422, liveOrchestrationBoardId422] = await Promise.all([
+      mockApiClient.getWorkspaceOrchestration({ projectId: "not-a-uuid" }).catch((cause) => cause),
+      live.getWorkspaceOrchestration({ projectId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockOrchestrationBoardId422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveOrchestrationBoardId422).toMatchObject({ status: 422, code: "validation_error" });
+
     // The operation-domain overview narrows the whole snapshot identically on
     // both transports and rejects invalid filters/page bounds with the same 422.
     expect(await live.getOperationDomainOverview({ streaming: true })).toEqual(
@@ -10640,6 +10736,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceSearch).toBe("function");
     expect(typeof typed.getWorkspaceCollaboration).toBe("function");
     expect(typeof typed.getWorkspaceTimeline).toBe("function");
+    expect(typeof typed.getWorkspaceOrchestration).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

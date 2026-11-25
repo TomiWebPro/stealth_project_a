@@ -153,6 +153,7 @@ import type { WorkspaceMembershipsBoardOptions } from "./workspaceMemberships";
 import type { WorkspaceSearchBoardOptions } from "./workspaceSearch";
 import type { WorkspaceCollaborationBoardOptions } from "./workspaceCollaboration";
 import type { WorkspaceTimelineBoardOptions } from "./workspaceTimeline";
+import type { WorkspaceOrchestrationBoardOptions } from "./workspaceOrchestration";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type { WorkspaceLineageBoardOptions } from "./workspaceLineage";
@@ -482,6 +483,16 @@ export const queryKeys = {
     board: (options: WorkspaceTimelineBoardOptions = {}) =>
       [
         "workspace-timeline",
+        "board",
+        options.projectId ?? "all",
+        options.kind ?? "all",
+        options.limit ?? "all",
+      ] as const,
+  },
+  workspaceOrchestration: {
+    board: (options: WorkspaceOrchestrationBoardOptions = {}) =>
+      [
+        "workspace-orchestration",
         "board",
         options.projectId ?? "all",
         options.kind ?? "all",

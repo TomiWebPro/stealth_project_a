@@ -164,6 +164,7 @@ import type { WorkspaceMembershipsBoardOptions } from "../lib/workspaceMembershi
 import type { WorkspaceSearchBoardOptions } from "../lib/workspaceSearch";
 import type { WorkspaceCollaborationBoardOptions } from "../lib/workspaceCollaboration";
 import type { WorkspaceTimelineBoardOptions } from "../lib/workspaceTimeline";
+import type { WorkspaceOrchestrationBoardOptions } from "../lib/workspaceOrchestration";
 import type { WorkspaceEventBoardOptions } from "../lib/workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "../lib/workspaceVersions";
 import type { WorkspaceLineageBoardOptions } from "../lib/workspaceLineage";
@@ -343,6 +344,7 @@ import type {
   WorkspaceSearchBoard,
   WorkspaceCollaborationBoard,
   WorkspaceTimelineBoard,
+  WorkspaceOrchestrationBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -766,6 +768,17 @@ export function useWorkspaceTimeline(
   return useQuery({
     queryKey: queryKeys.workspaceTimeline.board(options),
     queryFn: () => api.getWorkspaceTimeline(options),
+  });
+}
+
+/** Authoritative workspace orchestration board from `/workspace/orchestration`, optionally project/kind/limit filtered (C686). */
+export function useWorkspaceOrchestration(
+  options?: WorkspaceOrchestrationBoardOptions,
+): UseQueryResult<WorkspaceOrchestrationBoard> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceOrchestration.board(options),
+    queryFn: () => api.getWorkspaceOrchestration(options),
   });
 }
 

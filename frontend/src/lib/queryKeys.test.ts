@@ -1824,6 +1824,26 @@ describe("queryKeys", () => {
       "asset",
       5,
     ]);
+    expect(queryKeys.workspaceOrchestration.board()).toEqual([
+      "workspace-orchestration",
+      "board",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.workspaceOrchestration.board({
+        projectId: "0b5c1e2a-1000-4000-8000-000000000001",
+        kind: "run",
+        limit: 5,
+      }),
+    ).toEqual([
+      "workspace-orchestration",
+      "board",
+      "0b5c1e2a-1000-4000-8000-000000000001",
+      "run",
+      5,
+    ]);
     expect(queryKeys.operationDomainOverview.overview()).toEqual([
       "operation-domain-overview",
       "overview",

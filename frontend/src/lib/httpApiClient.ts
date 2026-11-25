@@ -328,6 +328,8 @@ import { workspaceCollaborationBoardQueryParams } from "./workspaceCollaboration
 import type { WorkspaceCollaborationBoardOptions } from "./workspaceCollaboration";
 import { workspaceTimelineBoardQueryParams } from "./workspaceTimeline";
 import type { WorkspaceTimelineBoardOptions } from "./workspaceTimeline";
+import { workspaceOrchestrationBoardQueryParams } from "./workspaceOrchestration";
+import type { WorkspaceOrchestrationBoardOptions } from "./workspaceOrchestration";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -505,6 +507,7 @@ import type {
   WorkspaceSearchBoard,
   WorkspaceCollaborationBoard,
   WorkspaceTimelineBoard,
+  WorkspaceOrchestrationBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -1026,6 +1029,16 @@ export function createHttpApiClient(
       return request<WorkspaceTimelineBoard>(
         "/workspace/timeline",
         workspaceTimelineBoardQueryParams(options),
+      );
+    },
+
+    /** Authoritative workspace orchestration board from `/workspace/orchestration` (C686). */
+    getWorkspaceOrchestration(
+      options?: WorkspaceOrchestrationBoardOptions,
+    ): Promise<WorkspaceOrchestrationBoard> {
+      return request<WorkspaceOrchestrationBoard>(
+        "/workspace/orchestration",
+        workspaceOrchestrationBoardQueryParams(options),
       );
     },
 
