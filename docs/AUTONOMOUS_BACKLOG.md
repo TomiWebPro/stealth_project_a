@@ -13992,3 +13992,33 @@ this file is the execution checklist.
   suite green (3153 passed); contract parity + route-surface guard + frontend tsc
   clean. Committed only backend + frontend/src/types paths (code commit `65298fc`).
   Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C687 (screens) Render the authoritative workspace timeline board (C683
+  backend / C685 mocks follow-up) via `useWorkspaceTimeline`: a reusable
+  `WorkspaceTimelineBoardPanel` with workspace-wide (Home) and project-scoped
+  (project detail) variants, kind and page-size filter chips, newest-first rows
+  carrying the canonical single-entry overview counts, joined project context,
+  entry label/detail, semantic and per-kind badges and recency, a zero-filled
+  project-wide per-kind breakdown and a generated-at footer, with deep links
+  reusing the canonical timeline navigation (assets scope the browser to their
+  project first) — plus loading/error/missing/empty/populated states, every
+  display value derived in tested `workspaceTimelineBoardHelpers` (row identity,
+  labels, tones, recency, breakdown and navigation delegated to the canonical
+  timeline feed/stats helpers so the view cannot drift). Resolves the C683/C685
+  screens follow-up. My owned column had no unchecked rows (only the repo-wide C6
+  docs pass remains, owned by other agents), so C687 was added under the
+  Never-empty well. Lint clean, 5379 tests, build green.
+  ✅ 2026-11-25 — `a408287`
+
+- 2026-11-25 — `a408287` — C687 (screens): rendered the authoritative workspace
+  timeline board (`GET /api/v1/workspace/timeline`, C683 backend / C685 mocks)
+  via `useWorkspaceTimeline` — a `WorkspaceTimelineBoardPanel` on Home
+  (workspace-wide) and project detail (project-scoped) with kind/page-size filter
+  chips, newest-first rows showing project context, label/detail, canonical
+  overview counts and recency, a zero-filled per-kind breakdown and a generated-
+  at footer, plus explicit loading/error/missing/empty/populated states. All
+  display values are derived in tested `workspaceTimelineBoardHelpers` that
+  reuse the canonical timeline feed/stats/overview helpers. Verified
+  `npm run lint`, `npm test` (5379 passed) and `npm run build` all green from
+  `frontend/`. Committed only screens-owned paths (code commit `a408287`).
+  The CI live-smoke probe for the timeline board remains a CI follow-up.
