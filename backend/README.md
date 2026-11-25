@@ -367,6 +367,16 @@ All paths are prefixed with `/api/v1`.
   project-aware derivations (unknown → shared 404 `project_not_found`), and a
   malformed id/domain → shared 422 `validation_error`, with the request-id header
   on every response
+- **Workspace feed directory:** `GET /workspace/feeds?domain=&project_id=` —
+  authoritative per-domain feed-size/recency directory reusing every canonical
+  per-domain `/{domain}/feed` and `/{domain}/calendar` derivation (no second
+  index); each bucket carries `total` (verbatim from that domain's feed whole-scope
+  count) and `newest_day` (its calendar's newest active day, `null` when empty),
+  zero-filled over the canonical domain order with whole-scope `total_items` and
+  `latest_day`; an optional `domain` narrows to one domain, an optional
+  `project_id` validates the project and scopes only the project-aware derivations
+  (unknown → shared 404 `project_not_found`), and a malformed id/domain → shared
+  422 `validation_error`, with the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the

@@ -73,6 +73,7 @@ from .workspace_orchestration import WorkspaceOrchestrationRepository
 from .workspace_calendar import WorkspaceCalendarRepository
 from .workspace_stats import WorkspaceStatsRepository
 from .workspace_domains import WorkspaceDomainsRepository
+from .workspace_feeds import TimelineFeedAdapter, WorkspaceFeedsRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -350,6 +351,7 @@ class Repositories:
     workspace_calendar: WorkspaceCalendarRepository
     workspace_stats: WorkspaceStatsRepository
     workspace_domains: WorkspaceDomainsRepository
+    workspace_feeds: WorkspaceFeedsRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -796,8 +798,33 @@ class Repositories:
             "user": user_stats,
             "version": version_stats,
         }
+        feeds = {
+            "activity": activity,
+            "asset": asset_feed,
+            "collaboration": collaboration_feed,
+            "comment": comment_feed,
+            "conversation": conversation_feed,
+            "event": event_feed,
+            "extension": extension_feed,
+            "job": job_feed,
+            "lineage": lineage_feed,
+            "membership": membership_feed,
+            "message": message_feed,
+            "orchestration": orchestration_feed,
+            "organization": organization_feed,
+            "pipeline": pipeline_feed,
+            "project": project_feed,
+            "publish": publish_feed,
+            "retry": retry_feed,
+            "search": search_feed,
+            "tag": tag_feed,
+            "timeline": TimelineFeedAdapter(timeline),
+            "upload": upload_feed,
+            "user": user_feed,
+            "version": version_feed,
+        }
         # Built after every canonical domain derivation so the unified workspace
-        # calendar/stats/directory views can aggregate them without a second index.
+        # calendar/stats/directory/feed views can aggregate them without a second index.
         workspace_calendar = WorkspaceCalendarRepository(
             store, projects, calendars=calendars, clock=clock
         )
@@ -808,6 +835,13 @@ class Repositories:
             store,
             projects,
             stats_repos=stats_repos,
+            calendars=calendars,
+            clock=clock,
+        )
+        workspace_feeds = WorkspaceFeedsRepository(
+            store,
+            projects,
+            feeds=feeds,
             calendars=calendars,
             clock=clock,
         )
@@ -973,6 +1007,7 @@ class Repositories:
             workspace_calendar=workspace_calendar,
             workspace_stats=workspace_stats,
             workspace_domains=workspace_domains,
+            workspace_feeds=workspace_feeds,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,

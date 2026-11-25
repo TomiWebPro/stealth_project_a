@@ -848,6 +848,10 @@ from .workspace_domains import (
     WorkspaceDomainEntry,
     WorkspaceDomains,
 )
+from .workspace_feeds import (
+    WorkspaceFeedEntry,
+    WorkspaceFeeds,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1515,4 +1519,7 @@ __all__ = [
     "WorkspaceDomain",
     "WorkspaceDomainEntry",
     "WorkspaceDomains",
+    # workspace feed directory
+    "WorkspaceFeedEntry",
+    "WorkspaceFeeds",
 ]
