@@ -13830,6 +13830,38 @@ this file is the execution checklist.
   `frontend/`. Committed only mocks-owned paths (code commit `548e7c5`). Screens
   board rendering and the CI live-smoke probe remain follow-ups.
 
+- [x] C682 (backend) Authoritative workspace timeline board API:
+  `GET /api/v1/workspace/timeline?project_id=&kind=&limit=` derives a bounded,
+  deterministic page of per-entry snapshots from the canonical timeline feed/stats/
+  overview derivations (no second index) — each row carries joined project context
+  and the project-scoped count block reused from the single-entry overview so the
+  board cannot drift; rows follow the feed's `(occurred_at, kind, id)` newest-first
+  order, `total` counts every entry in scope before the `limit` page and the
+  zero-filled `by_kind` breakdown reuses `/timeline/stats` (optional `project_id`
+  narrows rows/total/breakdown together → unknown project → shared 404
+  `project_not_found`; optional `kind` narrows rows/total only → malformed id/invalid
+  kind/out-of-range limit → shared 422 `validation_error`) with request-id.
+  `WorkspaceTimelineBoard`/`WorkspaceTimelineRow` mirrored in
+  `frontend/src/types/workspaceTimeline.ts` + exported from the types index,
+  README endpoint list synced, 10 tests × 2 storage backends green (20 new; 3113
+  passed total, contract parity + route-surface guard + tsc clean). Mocks/screens/
+  CI wiring of the board is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so C682
+  was added under the Never-empty well.
+  ✅ 2026-11-25 — `a062e6d`
+
+- 2026-11-25 — `a062e6d` — C682 (backend): added authoritative
+  `GET /api/v1/workspace/timeline?project_id=&kind=&limit=` — a bounded,
+  deterministic page of per-entry snapshots reusing the canonical timeline feed
+  (rows/order/total), stats (`by_kind`) and single-entry overview (row context +
+  counts) derivations (no second index); joined project context, `project_id`/`kind`
+  scopes, shared 404/422 envelopes and request-id. Contracts mirrored in
+  `frontend/src/types/workspaceTimeline.ts` + types index, README endpoint list
+  synced, 10 tests × 2 storage backends green. Full backend suite green (3113
+  passed); contract parity + route-surface guard + frontend tsc clean. Committed
+  only backend + frontend/src/types paths (code commit `a062e6d`). Mocks/screens/
+  CI wiring of the board remains a follow-up.
+
 - [x] C682 (CI) Extend the live-mode HTTP smoke job with the authoritative
   workspace collaboration board endpoint from C680/C681
   (`GET /api/v1/workspace/collaboration?project_id=&signal=&limit=`), the CI
