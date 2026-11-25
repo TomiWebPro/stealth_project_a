@@ -14082,3 +14082,39 @@ this file is the execution checklist.
   script against a live in-memory server (exit 0, 2111 `ok` checks) plus frontend
   lint/test (5399)/build and backend pytest (3153) green. Committed only
   `.github/workflows/ci.yml` (code commit `6e1712f`).
+
+- [x] C690 (backend) Authoritative workspace calendar API:
+  `GET /api/v1/workspace/calendar?domain=&project_id=&days=` derives a bounded,
+  deterministic cross-domain daily-activity heatmap from every canonical
+  per-domain `/{domain}/calendar` derivation (no second index; active days only,
+  newest-first ISO-date order) — the unified workspace-wide complement the
+  seven-kind `/timeline/calendar` does not cover. Each day carries a zero-filled
+  `by_domain` breakdown over the canonical 23-domain literal; `total` counts
+  distinct active days and `total_events` the recorded events, both before the
+  `days` page. An optional `domain` narrows to one canonical calendar; an
+  optional `project_id` is validated through `ProjectRepository.get_or_raise`
+  (unknown → shared 404 `project_not_found`) and forwarded only to the 18
+  project-aware calendars (org/global domains skipped); a malformed id/domain or
+  out-of-range `days` → shared 422 `validation_error`, with the request-id
+  header on every response. `WorkspaceCalendar`/`WorkspaceCalendarDay`/
+  `WorkspaceCalendarDomain`/`WorkspaceCalendarDomainCount` mirrored in
+  `frontend/src/types/workspaceCalendar.ts` + exported from the types index,
+  README endpoint list synced, 6 tests × 2 storage backends green (3165 passed
+  total, contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the snapshot is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C690 was added under the Never-empty well.
+  ✅ 2026-11-25 — `34bea84`
+
+- 2026-11-25 — `34bea84` — C690 (backend): added authoritative
+  `GET /api/v1/workspace/calendar?domain=&project_id=&days=` — a bounded,
+  deterministic cross-domain daily-activity heatmap aggregating all 23 canonical
+  per-domain calendar derivations (no second index; active days only,
+  deterministic ISO-date order); zero-filled `by_domain`, whole-scope
+  `total`/`total_events`, `domain` + project-aware `project_id` scopes, shared
+  404/422 envelopes and request-id. Contracts mirrored in
+  `frontend/src/types/workspaceCalendar.ts` + types index, README endpoint list
+  synced, 6 tests × 2 storage backends green. Full backend suite green (3165
+  passed); contract parity + route-surface guard + frontend tsc clean.
+  Committed only backend + frontend/src/types paths (code commit `34bea84`).
+  Mocks/screens/CI wiring remains a follow-up.
