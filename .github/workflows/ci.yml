@@ -21760,6 +21760,164 @@ jobs:
                 and bool(wfbd.get("error", {}).get("request_id")),
                 wf_bad_dom.text)
 
+          # Authoritative workspace peak-activity directory (C709 backend /
+          # C712 mocks) is the newest live-wired cross-domain rollup the client
+          # calls (getWorkspacePeaks, GET /workspace/peaks?domain=&project_id=).
+          # Probe the zero-filled 23-domain directory + whole-scope invariants,
+          # agreement with representative canonical /{domain}/calendar peaks,
+          # the domain/project scopes and the shared 404/422 envelopes with
+          # request-id, keeping CI aligned with the exact /api/v1 URLs the
+          # live client calls as the repo grows.
+          wpk = httpx.get(f"{base}/workspace/peaks", timeout=5)
+          wpbody = wpk.json() if wpk.status_code == 200 else {}
+          check("workspace/peaks 200 snapshot shape",
+                wpk.status_code == 200
+                and set(wpbody) == {"peaks", "total_peak_records", "busiest_day",
+                                    "generated_at"}
+                and isinstance(wpbody.get("peaks"), list)
+                and isinstance(wpbody.get("total_peak_records"), int)
+                and bool(wpbody.get("generated_at")),
+                wpk.text)
+          wp_domains = wf_domains  # same 23 canonical WorkspaceDomain values
+          wpentries = wpbody.get("peaks", [])
+          wpmap = {e.get("domain"): e for e in wpentries}
+          wp_best = max(
+              (e for e in wpentries if e.get("peak_day") is not None),
+              key=lambda e: (e.get("peak_count", 0), e["peak_day"]),
+              default=None)
+          check("workspace/peaks zero-filled 23-domain directory + totals",
+                wpk.status_code == 200
+                and [e.get("domain") for e in wpentries] == wp_domains
+                and set(wpmap) == set(wp_domains)
+                and all(set(e) == {"domain", "peak_day", "peak_count"}
+                        and isinstance(e.get("peak_count"), int)
+                        and e["peak_count"] >= 0
+                        and (e.get("peak_day") is None
+                             or isinstance(e["peak_day"], str))
+                        for e in wpentries)
+                and wpbody.get("total_peak_records") == sum(
+                    e["peak_count"] for e in wpentries)
+                and wpbody.get("busiest_day") == (
+                    wp_best["peak_day"] if wp_best is not None else None),
+                wpk.text)
+          check("workspace/peaks request-id header",
+                "x-request-id" in {k.lower() for k in wpk.headers},
+                str(dict(wpk.headers)))
+          wp_paths = {
+              "asset": "/assets/calendar",
+              "job": "/jobs/calendar",
+              "comment": "/comments/calendar",
+              "version": "/versions/calendar"}
+          wp_agree = True
+          for wp_d, wp_cal_path in wp_paths.items():
+              wp_cres = httpx.get(
+                  f"{base}{wp_cal_path}", params={"limit": 365}, timeout=5)
+              wp_cbody = wp_cres.json() if wp_cres.status_code == 200 else {}
+              wp_days = wp_cbody.get("days", [])
+              wp_peak = max(wp_days, key=lambda d: (d["count"], d["date"]),
+                            default=None)
+              wp_expected = (
+                  (wp_peak["date"], wp_peak["count"]) if wp_peak else (None, 0))
+              if not (wp_cres.status_code == 200
+                      and (wpmap.get(wp_d, {}).get("peak_day"),
+                           wpmap.get(wp_d, {}).get("peak_count")) == wp_expected):
+                  wp_agree = False
+                  break
+          check("workspace/peaks agrees with canonical calendar peaks",
+                wpk.status_code == 200 and wp_agree,
+                wpk.text)
+          wp_active = next(
+              (d for d in ("asset", "job", "comment", "version")
+               if wpmap.get(d, {}).get("peak_count", 0) > 0), None)
+          if wp_active:
+              wp_dres = httpx.get(
+                  f"{base}/workspace/peaks", params={"domain": wp_active}, timeout=5)
+              wp_db = wp_dres.json() if wp_dres.status_code == 200 else {}
+              wp_dmap = {e.get("domain"): e for e in wp_db.get("peaks", [])}
+              wp_target = wpmap[wp_active]
+              check("workspace/peaks domain filter narrows one domain",
+                    wp_dres.status_code == 200
+                    and [e.get("domain") for e in wp_db.get("peaks", [])]
+                        == wp_domains
+                    and (wp_dmap[wp_active]["peak_day"],
+                         wp_dmap[wp_active]["peak_count"])
+                        == (wp_target["peak_day"], wp_target["peak_count"])
+                    and all(e["peak_day"] is None and e["peak_count"] == 0
+                            for e in wp_db["peaks"] if e["domain"] != wp_active)
+                    and wp_db.get("total_peak_records")
+                        == wp_dmap[wp_active]["peak_count"]
+                    and wp_db.get("busiest_day") == wp_dmap[wp_active]["peak_day"]
+                    and set(wp_db) == set(wpbody),
+                    wp_dres.text)
+          else:
+              check("workspace/peaks domain agreement setup", False,
+                    "no populated domain calendar available for the domain probe")
+          if project_id:
+              wp_scoped = httpx.get(
+                  f"{base}/workspace/peaks",
+                  params={"project_id": project_id}, timeout=5)
+              wp_sb = wp_scoped.json() if wp_scoped.status_code == 200 else {}
+              wp_smap = {e.get("domain"): e for e in wp_sb.get("peaks", [])}
+              wp_global = {"extension", "membership", "organization",
+                           "project", "user"}
+              check("workspace/peaks project scope zeroes global domains, keeps 23",
+                    wp_scoped.status_code == 200
+                    and [e.get("domain") for e in wp_sb.get("peaks", [])]
+                        == wp_domains
+                    and all(wp_smap[d]["peak_day"] is None
+                            and wp_smap[d]["peak_count"] == 0
+                            for d in wp_global)
+                    and wp_sb.get("total_peak_records") == sum(
+                        e["peak_count"] for e in wp_sb["peaks"])
+                    and 0 <= wp_sb.get("total_peak_records", 0) <= wpbody.get(
+                        "total_peak_records", 0)
+                    and set(wp_sb) == set(wpbody),
+                    wp_scoped.text)
+              wp_asres = httpx.get(
+                  f"{base}/assets/calendar",
+                  params={"project_id": project_id, "limit": 365}, timeout=5)
+              wp_asbody = wp_asres.json() if wp_asres.status_code == 200 else {}
+              wp_asdays = wp_asbody.get("days", [])
+              wp_aspeak = max(
+                  wp_asdays, key=lambda d: (d["count"], d["date"]), default=None)
+              check("workspace/peaks project scope agrees with canonical calendar",
+                    wp_asres.status_code == 200
+                    and (wp_smap.get("asset", {}).get("peak_day"),
+                         wp_smap.get("asset", {}).get("peak_count"))
+                        == ((wp_aspeak["date"], wp_aspeak["count"])
+                            if wp_aspeak else (None, 0)),
+                    wp_asres.text)
+          else:
+              check("workspace/peaks project scope setup", False,
+                    "could not obtain a project id")
+          wp_unknown = httpx.get(
+              f"{base}/workspace/peaks",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wpub = wp_unknown.json() if wp_unknown.status_code == 404 else {}
+          check("workspace/peaks 404 shared envelope",
+                wp_unknown.status_code == 404
+                and wpub.get("error", {}).get("code") == "project_not_found"
+                and bool(wpub.get("error", {}).get("request_id")),
+                wp_unknown.text)
+          wp_bad_id = httpx.get(
+              f"{base}/workspace/peaks", params={"project_id": "not-a-uuid"},
+              timeout=5)
+          wpbib = wp_bad_id.json() if wp_bad_id.status_code == 422 else {}
+          check("workspace/peaks 422 malformed project id envelope",
+                wp_bad_id.status_code == 422
+                and wpbib.get("error", {}).get("code") == "validation_error"
+                and bool(wpbib.get("error", {}).get("request_id")),
+                wp_bad_id.text)
+          wp_bad_dom = httpx.get(
+              f"{base}/workspace/peaks", params={"domain": "mystery"}, timeout=5)
+          wpbd = wp_bad_dom.json() if wp_bad_dom.status_code == 422 else {}
+          check("workspace/peaks 422 invalid domain envelope",
+                wp_bad_dom.status_code == 422
+                and wpbd.get("error", {}).get("code") == "validation_error"
+                and bool(wpbd.get("error", {}).get("request_id")),
+                wp_bad_dom.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
