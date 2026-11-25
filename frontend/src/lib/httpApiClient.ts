@@ -330,6 +330,8 @@ import { workspaceTimelineBoardQueryParams } from "./workspaceTimeline";
 import type { WorkspaceTimelineBoardOptions } from "./workspaceTimeline";
 import { workspaceOrchestrationBoardQueryParams } from "./workspaceOrchestration";
 import type { WorkspaceOrchestrationBoardOptions } from "./workspaceOrchestration";
+import { workspaceCalendarQueryParams } from "./workspaceCalendar";
+import type { WorkspaceCalendarOptions } from "./workspaceCalendar";
 import type {
   ActivityCalendar,
   ActivityDomainOverview,
@@ -508,6 +510,7 @@ import type {
   WorkspaceCollaborationBoard,
   WorkspaceTimelineBoard,
   WorkspaceOrchestrationBoard,
+  WorkspaceCalendar,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -1039,6 +1042,14 @@ export function createHttpApiClient(
       return request<WorkspaceOrchestrationBoard>(
         "/workspace/orchestration",
         workspaceOrchestrationBoardQueryParams(options),
+      );
+    },
+
+    /** Authoritative cross-domain workspace calendar from `/workspace/calendar` (C690). */
+    getWorkspaceCalendar(options?: WorkspaceCalendarOptions): Promise<WorkspaceCalendar> {
+      return request<WorkspaceCalendar>(
+        "/workspace/calendar",
+        workspaceCalendarQueryParams(options),
       );
     },
 

@@ -161,6 +161,7 @@ import type { WorkspaceSearchBoardOptions } from "./workspaceSearch";
 import type { WorkspaceCollaborationBoardOptions } from "./workspaceCollaboration";
 import type { WorkspaceTimelineBoardOptions } from "./workspaceTimeline";
 import type { WorkspaceOrchestrationBoardOptions } from "./workspaceOrchestration";
+import type { WorkspaceCalendarOptions } from "./workspaceCalendar";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type { WorkspaceLineageBoardOptions } from "./workspaceLineage";
@@ -342,6 +343,7 @@ import type {
   WorkspaceCollaborationBoard,
   WorkspaceTimelineBoard,
   WorkspaceOrchestrationBoard,
+  WorkspaceCalendar,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -708,6 +710,16 @@ export interface ApiClient {
   getWorkspaceOrchestration(
     options?: WorkspaceOrchestrationBoardOptions,
   ): Promise<WorkspaceOrchestrationBoard>;
+  /**
+   * Authoritative cross-domain workspace calendar from `/workspace/calendar`: a
+   * bounded, newest-first page of active UTC days aggregated from all canonical
+   * per-domain calendars. An optional `domain` narrows to one calendar, an
+   * optional `project_id` scopes only the project-aware calendars, and `days`
+   * bounds the page while totals/breakdowns stay whole-scope. A malformed
+   * input surfaces a normalized 422 `ApiError` and an unknown project a 404 on
+   * both transports (C690).
+   */
+  getWorkspaceCalendar(options?: WorkspaceCalendarOptions): Promise<WorkspaceCalendar>;
   /**
    * Authoritative workspace capability board from `/workspace/capabilities`: a
    * bounded page of per-capability snapshots ordered by ascending `operation_id`
@@ -1504,6 +1516,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceCollaboration: mockApi.fetchWorkspaceCollaboration,
   getWorkspaceTimeline: mockApi.fetchWorkspaceTimeline,
   getWorkspaceOrchestration: mockApi.fetchWorkspaceOrchestration,
+  getWorkspaceCalendar: mockApi.fetchWorkspaceCalendar,
   getJobStats: mockApi.fetchJobStats,
   getJobFeed: mockApi.fetchJobFeed,
   getJobDomainOverview: mockApi.fetchJobDomainOverview,

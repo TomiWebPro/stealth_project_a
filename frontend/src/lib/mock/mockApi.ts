@@ -564,6 +564,14 @@ import {
   validateWorkspaceOrchestrationBoardArgs,
 } from "../workspaceOrchestration";
 import type { WorkspaceOrchestrationBoardOptions } from "../workspaceOrchestration";
+import {
+  deriveWorkspaceCalendar,
+  validateWorkspaceCalendarArgs,
+} from "../workspaceCalendar";
+import type {
+  WorkspaceCalendarOptions,
+  WorkspaceCalendarSeeds,
+} from "../workspaceCalendar";
 import type {
   Asset,
   AssetCalendar,
@@ -737,6 +745,7 @@ import type {
   WorkspaceCollaborationBoard,
   WorkspaceTimelineBoard,
   WorkspaceOrchestrationBoard,
+  WorkspaceCalendar,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -801,7 +810,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`, `workspaceCalendar`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1768,6 +1777,52 @@ export async function fetchWorkspaceOrchestration(
       options,
     ),
   );
+}
+
+/**
+ * Authoritative cross-domain workspace calendar (C690) aggregated from the same
+ * 23 canonical per-domain calendar derivations the live `/workspace/calendar`
+ * repository reads, over the shared mock stores. A `domain` narrows to one
+ * calendar, a `project_id` scopes only the project-aware calendars (and a 404s
+ * an unknown project), and `days` bounds the page while totals/breakdowns stay
+ * whole-scope. Router-style 422 validation and the injectable `workspaceCalendar`
+ * failure domain keep error and empty states at parity with live mode.
+ */
+export async function fetchWorkspaceCalendar(
+  options?: WorkspaceCalendarOptions,
+): Promise<WorkspaceCalendar> {
+  failIfEnabled("workspaceCalendar");
+  validateWorkspaceCalendarArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  const seeds: WorkspaceCalendarSeeds = {
+    assets: ASSETS,
+    projects: PROJECTS,
+    conversations: CONVERSATIONS,
+    messages: MESSAGES,
+    comments: COMMENTS,
+    organizations: ORGANIZATIONS,
+    members: ORGANIZATION_MEMBERS,
+    users: USERS,
+    extensions: EXTENSIONS,
+    pipelineChains: PIPELINE_CHAINS,
+    relationships: ASSET_RELATIONSHIPS,
+    presences: PRESENCE,
+    plans: ORCHESTRATION_PLANS,
+    runs: ORCHESTRATION_RUNS,
+    jobs: JOBS,
+    uploads: UPLOADS,
+    events: JOB_EVENTS,
+    retries: JOB_RETRIES,
+    versions: ASSET_VERSIONS,
+    now: REFERENCE_NOW,
+  };
+  return delay(deriveWorkspaceCalendar(seeds, options));
 }
 
 /**

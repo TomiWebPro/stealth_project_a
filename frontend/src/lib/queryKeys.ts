@@ -154,6 +154,7 @@ import type { WorkspaceSearchBoardOptions } from "./workspaceSearch";
 import type { WorkspaceCollaborationBoardOptions } from "./workspaceCollaboration";
 import type { WorkspaceTimelineBoardOptions } from "./workspaceTimeline";
 import type { WorkspaceOrchestrationBoardOptions } from "./workspaceOrchestration";
+import type { WorkspaceCalendarOptions } from "./workspaceCalendar";
 import type { WorkspaceEventBoardOptions } from "./workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "./workspaceVersions";
 import type { WorkspaceLineageBoardOptions } from "./workspaceLineage";
@@ -497,6 +498,16 @@ export const queryKeys = {
         options.projectId ?? "all",
         options.kind ?? "all",
         options.limit ?? "all",
+      ] as const,
+  },
+  workspaceCalendar: {
+    calendar: (options: WorkspaceCalendarOptions = {}) =>
+      [
+        "workspace-calendar",
+        "calendar",
+        options.domain ?? "all",
+        options.projectId ?? "all",
+        options.days ?? "all",
       ] as const,
   },
   jobStats: {

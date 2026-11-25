@@ -227,6 +227,14 @@ import {
   validateWorkspaceOrchestrationBoardArgs,
 } from "./workspaceOrchestration";
 import type { WorkspaceOrchestrationBoardOptions } from "./workspaceOrchestration";
+import {
+  deriveWorkspaceCalendar,
+  validateWorkspaceCalendarArgs,
+} from "./workspaceCalendar";
+import type {
+  WorkspaceCalendarOptions,
+  WorkspaceCalendarSeeds,
+} from "./workspaceCalendar";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -2595,6 +2603,34 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       },
       options,
     );
+  }
+
+  // Authoritative workspace calendar aggregates the same 23 canonical per-domain
+  // calendar derivations the backend repository reads; reproduce the router's
+  // 422 validation, unknown-project 404 and repository derivation so both
+  // transports agree (C690).
+  if (path === "/workspace/calendar") {
+    const domainRaw = params.get("domain");
+    const projectId = params.get("project_id") ?? undefined;
+    const daysRaw = params.get("days");
+    const options: WorkspaceCalendarOptions = {
+      ...(domainRaw !== null ? { domain: domainRaw as WorkspaceCalendarOptions["domain"] } : {}),
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(daysRaw !== null ? { days: Number(daysRaw) } : {}),
+    };
+    try {
+      validateWorkspaceCalendarArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveWorkspaceCalendar(workspaceCalendarSeeds, options);
   }
 
   // Authoritative workspace membership board reuses the canonical membership
@@ -5629,6 +5665,29 @@ const collaborationOverviewKey = (() => {
   const presence = PRESENCE.find((entry) => entry.project_id === film?.id);
   return buildCollaborationSignalKey("presence", film?.id ?? "", presence?.user_id ?? "");
 })();
+/** Shared authoritative stores the unified workspace calendar aggregates (C690). */
+const workspaceCalendarSeeds: WorkspaceCalendarSeeds = {
+  assets: ASSETS,
+  projects: PROJECTS,
+  conversations: CONVERSATIONS,
+  messages: MESSAGES,
+  comments: COMMENTS,
+  organizations: ORGANIZATIONS,
+  members: ORGANIZATION_MEMBERS,
+  users: USERS,
+  extensions: EXTENSIONS,
+  pipelineChains: PIPELINE_CHAINS,
+  relationships: ASSET_RELATIONSHIPS,
+  presences: PRESENCE,
+  plans: ORCHESTRATION_PLANS,
+  runs: ORCHESTRATION_RUNS,
+  jobs: JOBS,
+  uploads: UPLOADS,
+  events: JOB_EVENTS,
+  retries: JOB_RETRIES,
+  versions: ASSET_VERSIONS,
+  now: REFERENCE_NOW,
+};
 
 type Queries = {
   [K in keyof ApiClient]: ApiClient[K] extends (...args: infer A) => unknown
@@ -5980,6 +6039,10 @@ describe("live vs mock transport parity", () => {
         (api) => api.getWorkspaceOrchestration({ kind: "plan" }),
       ],
       ["getWorkspaceOrchestration limited", (api) => api.getWorkspaceOrchestration({ limit: 1 })],
+      ["getWorkspaceCalendar", (api) => api.getWorkspaceCalendar()],
+      ["getWorkspaceCalendar scoped", (api) => api.getWorkspaceCalendar({ projectId: filmId })],
+      ["getWorkspaceCalendar domain", (api) => api.getWorkspaceCalendar({ domain: "job" })],
+      ["getWorkspaceCalendar limited", (api) => api.getWorkspaceCalendar({ days: 1 })],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
       ["getJobQueue", (api) => api.getJobQueue()],
@@ -9775,6 +9838,45 @@ describe("live vs mock transport parity", () => {
     expect(mockOrchestrationBoardId422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveOrchestrationBoardId422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // The unified workspace calendar narrows days/breakdowns identically on both
+    // transports, 404s an unknown project and rejects an invalid scope/page with
+    // the same 422 (C690).
+    expect(await live.getWorkspaceCalendar()).toEqual(await mockApiClient.getWorkspaceCalendar());
+    expect(await live.getWorkspaceCalendar({ projectId: filmId })).toEqual(
+      await mockApiClient.getWorkspaceCalendar({ projectId: filmId }),
+    );
+    expect(await live.getWorkspaceCalendar({ domain: "job" })).toEqual(
+      await mockApiClient.getWorkspaceCalendar({ domain: "job" }),
+    );
+    expect(await live.getWorkspaceCalendar({ days: 1 })).toEqual(
+      await mockApiClient.getWorkspaceCalendar({ days: 1 }),
+    );
+    const missingCalendarProject = "00000000-0000-4000-8000-000000000000";
+    const [mockCalendar404, liveCalendar404] = await Promise.all([
+      mockApiClient.getWorkspaceCalendar({ projectId: missingCalendarProject }).catch((cause) => cause),
+      live.getWorkspaceCalendar({ projectId: missingCalendarProject }).catch((cause) => cause),
+    ]);
+    expect(mockCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveCalendar404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockCalendarDomain422, liveCalendarDomain422] = await Promise.all([
+      mockApiClient.getWorkspaceCalendar({ domain: "bogus" as never }).catch((cause) => cause),
+      live.getWorkspaceCalendar({ domain: "bogus" as never }).catch((cause) => cause),
+    ]);
+    expect(mockCalendarDomain422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveCalendarDomain422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockCalendarDays422, liveCalendarDays422] = await Promise.all([
+      mockApiClient.getWorkspaceCalendar({ days: 0 }).catch((cause) => cause),
+      live.getWorkspaceCalendar({ days: 0 }).catch((cause) => cause),
+    ]);
+    expect(mockCalendarDays422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveCalendarDays422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockCalendarId422, liveCalendarId422] = await Promise.all([
+      mockApiClient.getWorkspaceCalendar({ projectId: "not-a-uuid" }).catch((cause) => cause),
+      live.getWorkspaceCalendar({ projectId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockCalendarId422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveCalendarId422).toMatchObject({ status: 422, code: "validation_error" });
+
     // The operation-domain overview narrows the whole snapshot identically on
     // both transports and rejects invalid filters/page bounds with the same 422.
     expect(await live.getOperationDomainOverview({ streaming: true })).toEqual(
@@ -10737,6 +10839,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceCollaboration).toBe("function");
     expect(typeof typed.getWorkspaceTimeline).toBe("function");
     expect(typeof typed.getWorkspaceOrchestration).toBe("function");
+    expect(typeof typed.getWorkspaceCalendar).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

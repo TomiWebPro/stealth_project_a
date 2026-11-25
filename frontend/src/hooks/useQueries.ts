@@ -165,6 +165,7 @@ import type { WorkspaceSearchBoardOptions } from "../lib/workspaceSearch";
 import type { WorkspaceCollaborationBoardOptions } from "../lib/workspaceCollaboration";
 import type { WorkspaceTimelineBoardOptions } from "../lib/workspaceTimeline";
 import type { WorkspaceOrchestrationBoardOptions } from "../lib/workspaceOrchestration";
+import type { WorkspaceCalendarOptions } from "../lib/workspaceCalendar";
 import type { WorkspaceEventBoardOptions } from "../lib/workspaceEvents";
 import type { WorkspaceVersionBoardOptions } from "../lib/workspaceVersions";
 import type { WorkspaceLineageBoardOptions } from "../lib/workspaceLineage";
@@ -345,6 +346,7 @@ import type {
   WorkspaceCollaborationBoard,
   WorkspaceTimelineBoard,
   WorkspaceOrchestrationBoard,
+  WorkspaceCalendar,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -779,6 +781,17 @@ export function useWorkspaceOrchestration(
   return useQuery({
     queryKey: queryKeys.workspaceOrchestration.board(options),
     queryFn: () => api.getWorkspaceOrchestration(options),
+  });
+}
+
+/** Authoritative cross-domain workspace calendar from `/workspace/calendar`, optionally domain/project/day filtered (C690). */
+export function useWorkspaceCalendar(
+  options?: WorkspaceCalendarOptions,
+): UseQueryResult<WorkspaceCalendar> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceCalendar.calendar(options),
+    queryFn: () => api.getWorkspaceCalendar(options),
   });
 }
 

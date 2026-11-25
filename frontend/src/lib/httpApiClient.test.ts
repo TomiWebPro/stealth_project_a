@@ -7486,6 +7486,72 @@ describe("createHttpApiClient workspace orchestration board", () => {
   });
 });
 
+describe("createHttpApiClient workspace calendar (C690)", () => {
+  const calendar = {
+    days: [
+      {
+        date: "2026-01-05",
+        count: 4,
+        by_domain: [
+          { domain: "job", count: 3 },
+          { domain: "asset", count: 1 },
+        ],
+      },
+    ],
+    total: 5,
+    total_events: 12,
+    by_domain: [{ domain: "job", count: 9 }],
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /workspace/calendar with domain, project and page and forwards the snapshot untouched", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getWorkspaceCalendar({
+        domain: "job",
+        projectId: "0b5c1e2a-1000-4000-8000-000000000003",
+        days: 7,
+      }),
+    ).resolves.toEqual(calendar);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/workspace/calendar`);
+    expect(url.searchParams.get("domain")).toBe("job");
+    expect(url.searchParams.get("project_id")).toBe("0b5c1e2a-1000-4000-8000-000000000003");
+    expect(url.searchParams.get("days")).toBe("7");
+  });
+
+  it("omits the query string when no filter or page are supplied", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/calendar": calendar });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getWorkspaceCalendar()).resolves.toEqual(calendar);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          {
+            error: {
+              code: "validation_error",
+              message: "Invalid workspace calendar domain.",
+            },
+          },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getWorkspaceCalendar({ domain: "bogus" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid workspace calendar domain.",
+    });
+  });
+});
+
 describe("createHttpApiClient asset feed", () => {
   const feed = {
     items: [
