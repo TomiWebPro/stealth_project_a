@@ -610,6 +610,11 @@ import type {
   WorkspaceStreaksOptions,
   WorkspaceStreaksSeeds,
 } from "../workspaceStreaks";
+import { deriveWorkspaceWeekdays, validateWorkspaceWeekdaysArgs } from "../workspaceWeekdays";
+import type {
+  WorkspaceWeekdaysOptions,
+  WorkspaceWeekdaysSeeds,
+} from "../workspaceWeekdays";
 import type {
   Asset,
   AssetCalendar,
@@ -788,6 +793,7 @@ import type {
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
   WorkspaceLineageBoard,
+  WorkspaceWeekdays,
 } from "../types";
 import {
   ASSETS,
@@ -848,7 +854,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceTags`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`, `workspaceCalendar`, `workspaceStats`, `workspaceDomains`, `workspaceFeeds`, `workspacePeaks`, `workspaceTrends`, `workspaceStreaks`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceTags`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`, `workspaceCalendar`, `workspaceStats`, `workspaceDomains`, `workspaceFeeds`, `workspacePeaks`, `workspaceTrends`, `workspaceStreaks`, `workspaceWeekdays`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -2125,6 +2131,46 @@ export async function fetchWorkspaceStreaks(
     now: REFERENCE_NOW,
   };
   return delay(deriveWorkspaceStreaks(seeds, options));
+}
+
+/**
+ * Authoritative workspace activity weekday-profile directory from
+ * `/workspace/weekdays`: a zero-filled per-domain Monday-first record-count
+ * distribution. Each profile comes from that domain's own canonical calendar
+ * derivation on the same seeds, exactly as the live endpoint reads it. A `domain`
+ * filter narrows to one domain, a `project_id` scopes only project-aware domains
+ * (unknown -> 404) and `window` bounds the trailing history (1..365); router-style
+ * 422 validation and the injectable `workspaceWeekdays` failure domain keep error
+ * and empty states at parity with live mode.
+ */
+export async function fetchWorkspaceWeekdays(
+  options?: WorkspaceWeekdaysOptions,
+): Promise<WorkspaceWeekdays> {
+  failIfEnabled("workspaceWeekdays");
+  validateWorkspaceWeekdaysArgs(options);
+  const seeds: WorkspaceWeekdaysSeeds = {
+    assets: ASSETS,
+    projects: PROJECTS,
+    conversations: CONVERSATIONS,
+    messages: MESSAGES,
+    comments: COMMENTS,
+    organizations: ORGANIZATIONS,
+    members: ORGANIZATION_MEMBERS,
+    users: USERS,
+    extensions: EXTENSIONS,
+    pipelineChains: PIPELINE_CHAINS,
+    relationships: ASSET_RELATIONSHIPS,
+    presences: PRESENCE,
+    plans: ORCHESTRATION_PLANS,
+    runs: ORCHESTRATION_RUNS,
+    jobs: JOBS,
+    uploads: UPLOADS,
+    events: JOB_EVENTS,
+    retries: JOB_RETRIES,
+    versions: ASSET_VERSIONS,
+    now: REFERENCE_NOW,
+  };
+  return delay(deriveWorkspaceWeekdays(seeds, options));
 }
 
 /**

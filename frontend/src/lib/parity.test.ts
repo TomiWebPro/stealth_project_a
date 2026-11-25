@@ -267,6 +267,11 @@ import {
   validateWorkspaceStreaksArgs,
 } from "./workspaceStreaks";
 import type { WorkspaceStreaksOptions } from "./workspaceStreaks";
+import {
+  deriveWorkspaceWeekdays,
+  validateWorkspaceWeekdaysArgs,
+} from "./workspaceWeekdays";
+import type { WorkspaceWeekdaysOptions } from "./workspaceWeekdays";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -2852,6 +2857,33 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveWorkspaceStreaks(workspaceCalendarSeeds, options);
+  }
+
+  // Authoritative workspace weekday-profile directory reads each domain's daily
+  // record counts from its own calendar derivation; reproduce the router's 422
+  // validation and unknown-project 404 so both transports agree.
+  if (path === "/workspace/weekdays") {
+    const domainRaw = params.get("domain");
+    const projectId = params.get("project_id") ?? undefined;
+    const windowRaw = params.get("window");
+    const options: WorkspaceWeekdaysOptions = {
+      ...(domainRaw !== null ? { domain: domainRaw as WorkspaceWeekdaysOptions["domain"] } : {}),
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(windowRaw !== null ? { window: Number(windowRaw) } : {}),
+    };
+    try {
+      validateWorkspaceWeekdaysArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveWorkspaceWeekdays(workspaceCalendarSeeds, options);
   }
 
   // Authoritative workspace membership board reuses the canonical membership
@@ -6291,6 +6323,10 @@ describe("live vs mock transport parity", () => {
       ["getWorkspaceStreaks scoped", (api) => api.getWorkspaceStreaks({ projectId: filmId })],
       ["getWorkspaceStreaks domain", (api) => api.getWorkspaceStreaks({ domain: "job" })],
       ["getWorkspaceStreaks window", (api) => api.getWorkspaceStreaks({ window: 30 })],
+      ["getWorkspaceWeekdays", (api) => api.getWorkspaceWeekdays()],
+      ["getWorkspaceWeekdays scoped", (api) => api.getWorkspaceWeekdays({ projectId: filmId })],
+      ["getWorkspaceWeekdays domain", (api) => api.getWorkspaceWeekdays({ domain: "job" })],
+      ["getWorkspaceWeekdays window", (api) => api.getWorkspaceWeekdays({ window: 30 })],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
       ["getJobQueue", (api) => api.getJobQueue()],
@@ -10341,6 +10377,47 @@ describe("live vs mock transport parity", () => {
     expect(mockWorkspaceStreaksWindow422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveWorkspaceStreaksWindow422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // The workspace weekday directory reads weighted daily counts from each
+    // domain's canonical calendar on both transports, with identical filtering,
+    // project scoping and shared 404/422 envelopes.
+    expect(await live.getWorkspaceWeekdays()).toEqual(await mockApiClient.getWorkspaceWeekdays());
+    expect(await live.getWorkspaceWeekdays({ projectId: filmId })).toEqual(
+      await mockApiClient.getWorkspaceWeekdays({ projectId: filmId }),
+    );
+    expect(await live.getWorkspaceWeekdays({ domain: "asset" })).toEqual(
+      await mockApiClient.getWorkspaceWeekdays({ domain: "asset" }),
+    );
+    expect(await live.getWorkspaceWeekdays({ domain: "user", projectId: filmId })).toEqual(
+      await mockApiClient.getWorkspaceWeekdays({ domain: "user", projectId: filmId }),
+    );
+    expect(await live.getWorkspaceWeekdays({ window: 30 })).toEqual(
+      await mockApiClient.getWorkspaceWeekdays({ window: 30 }),
+    );
+    const [mockWorkspaceWeekdays404, liveWorkspaceWeekdays404] = await Promise.all([
+      mockApiClient.getWorkspaceWeekdays({ projectId: missingStreaksProject }).catch((cause) => cause),
+      live.getWorkspaceWeekdays({ projectId: missingStreaksProject }).catch((cause) => cause),
+    ]);
+    expect(mockWorkspaceWeekdays404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveWorkspaceWeekdays404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockWorkspaceWeekdaysDomain422, liveWorkspaceWeekdaysDomain422] = await Promise.all([
+      mockApiClient.getWorkspaceWeekdays({ domain: "bogus" as never }).catch((cause) => cause),
+      live.getWorkspaceWeekdays({ domain: "bogus" as never }).catch((cause) => cause),
+    ]);
+    expect(mockWorkspaceWeekdaysDomain422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveWorkspaceWeekdaysDomain422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockWorkspaceWeekdaysId422, liveWorkspaceWeekdaysId422] = await Promise.all([
+      mockApiClient.getWorkspaceWeekdays({ projectId: "not-a-uuid" }).catch((cause) => cause),
+      live.getWorkspaceWeekdays({ projectId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockWorkspaceWeekdaysId422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveWorkspaceWeekdaysId422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockWorkspaceWeekdaysWindow422, liveWorkspaceWeekdaysWindow422] = await Promise.all([
+      mockApiClient.getWorkspaceWeekdays({ window: 366 }).catch((cause) => cause),
+      live.getWorkspaceWeekdays({ window: 366 }).catch((cause) => cause),
+    ]);
+    expect(mockWorkspaceWeekdaysWindow422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveWorkspaceWeekdaysWindow422).toMatchObject({ status: 422, code: "validation_error" });
+
     // The operation-domain overview narrows the whole snapshot identically on
     // both transports and rejects invalid filters/page bounds with the same 422.
     expect(await live.getOperationDomainOverview({ streaming: true })).toEqual(
@@ -11311,6 +11388,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspacePeaks).toBe("function");
     expect(typeof typed.getWorkspaceTrends).toBe("function");
     expect(typeof typed.getWorkspaceStreaks).toBe("function");
+    expect(typeof typed.getWorkspaceWeekdays).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

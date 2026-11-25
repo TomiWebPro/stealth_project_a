@@ -152,6 +152,7 @@ import type { WorkspaceFeedsOptions } from "./workspaceFeeds";
 import type { WorkspacePeaksOptions } from "./workspacePeaks";
 import type { WorkspaceTrendsOptions } from "./workspaceTrends";
 import type { WorkspaceStreaksOptions } from "./workspaceStreaks";
+import type { WorkspaceWeekdaysOptions } from "./workspaceWeekdays";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
@@ -459,6 +460,16 @@ export const queryKeys = {
     snapshot: (options: WorkspaceStreaksOptions = {}) =>
       [
         "workspace-streaks",
+        "snapshot",
+        options.domain ?? "all",
+        options.projectId ?? "all",
+        options.window ?? "all",
+      ] as const,
+  },
+  workspaceWeekdays: {
+    snapshot: (options: WorkspaceWeekdaysOptions = {}) =>
+      [
+        "workspace-weekdays",
         "snapshot",
         options.domain ?? "all",
         options.projectId ?? "all",

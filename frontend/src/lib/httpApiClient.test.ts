@@ -7923,6 +7923,91 @@ describe("createHttpApiClient workspace streaks", () => {
   });
 });
 
+describe("createHttpApiClient workspace weekdays", () => {
+  const directory = {
+    weekdays: [
+      {
+        domain: "job",
+        by_weekday: [
+          { weekday: "mon", count: 4 },
+          { weekday: "tue", count: 2 },
+          { weekday: "wed", count: 0 },
+          { weekday: "thu", count: 0 },
+          { weekday: "fri", count: 0 },
+          { weekday: "sat", count: 0 },
+          { weekday: "sun", count: 4 },
+        ],
+        peak_weekday: "mon",
+        active_days: 3,
+      },
+      {
+        domain: "user",
+        by_weekday: [
+          { weekday: "mon", count: 0 },
+          { weekday: "tue", count: 0 },
+          { weekday: "wed", count: 0 },
+          { weekday: "thu", count: 0 },
+          { weekday: "fri", count: 0 },
+          { weekday: "sat", count: 0 },
+          { weekday: "sun", count: 0 },
+        ],
+        peak_weekday: null,
+        active_days: 0,
+      },
+    ],
+    total_records: 10,
+    busiest_weekday: "mon",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /workspace/weekdays with filters and forwards the directory untouched", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/weekdays": directory });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getWorkspaceWeekdays({
+        domain: "job",
+        projectId: "0b5c1e2a-1000-4000-8000-000000000003",
+        window: 30,
+      }),
+    ).resolves.toEqual(directory);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/workspace/weekdays`);
+    expect(url.searchParams.get("domain")).toBe("job");
+    expect(url.searchParams.get("project_id")).toBe("0b5c1e2a-1000-4000-8000-000000000003");
+    expect(url.searchParams.get("window")).toBe("30");
+  });
+
+  it("omits the query string when no filter is supplied", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/weekdays": directory });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getWorkspaceWeekdays()).resolves.toEqual(directory);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          {
+            error: {
+              code: "validation_error",
+              message: "Weekday window must be between 1 and 365 days.",
+            },
+          },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getWorkspaceWeekdays({ window: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Weekday window must be between 1 and 365 days.",
+    });
+  });
+});
+
 describe("createHttpApiClient asset feed", () => {
   const feed = {
     items: [

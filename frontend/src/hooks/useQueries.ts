@@ -163,6 +163,7 @@ import type { WorkspaceFeeds, WorkspaceFeedsOptions } from "../lib/workspaceFeed
 import type { WorkspacePeaks, WorkspacePeaksOptions } from "../lib/workspacePeaks";
 import type { WorkspaceTrends, WorkspaceTrendsOptions } from "../lib/workspaceTrends";
 import type { WorkspaceStreaks, WorkspaceStreaksOptions } from "../lib/workspaceStreaks";
+import type { WorkspaceWeekdaysOptions } from "../lib/workspaceWeekdays";
 import type { WorkspaceUsersBoardOptions } from "../lib/workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "../lib/workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "../lib/workspaceOperations";
@@ -331,6 +332,7 @@ import type {
   VersionFeed,
   VersionOverview,
   VersionStats,
+  WorkspaceWeekdays,
   WorkspaceHealth,
   WorkspaceOverview,
   WorkspaceAssetBoard,
@@ -766,6 +768,17 @@ export function useWorkspaceStreaks(
   return useQuery({
     queryKey: queryKeys.workspaceStreaks.snapshot(options),
     queryFn: () => api.getWorkspaceStreaks(options),
+  });
+}
+
+/** Authoritative workspace activity weekday-profile directory, optionally domain/project/window scoped. */
+export function useWorkspaceWeekdays(
+  options?: WorkspaceWeekdaysOptions,
+): UseQueryResult<WorkspaceWeekdays> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceWeekdays.snapshot(options),
+    queryFn: () => api.getWorkspaceWeekdays(options),
   });
 }
 

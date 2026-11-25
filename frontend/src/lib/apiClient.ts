@@ -166,6 +166,7 @@ import type { WorkspaceFeedsOptions } from "./workspaceFeeds";
 import type { WorkspacePeaksOptions } from "./workspacePeaks";
 import type { WorkspaceTrendsOptions } from "./workspaceTrends";
 import type { WorkspaceStreaksOptions } from "./workspaceStreaks";
+import type { WorkspaceWeekdaysOptions } from "./workspaceWeekdays";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
@@ -335,6 +336,7 @@ import type {
   VersionFeed,
   VersionOverview,
   VersionStats,
+  WorkspaceWeekdays,
   WorkspaceHealth,
   WorkspaceOverview,
   WorkspaceAssetBoard,
@@ -811,6 +813,14 @@ export interface ApiClient {
    * (1..365). Malformed filters surface a 422 on both transports.
    */
   getWorkspaceStreaks(options?: WorkspaceStreaksOptions): Promise<WorkspaceStreaks>;
+  /**
+   * Authoritative workspace activity weekday-profile directory from
+   * `/workspace/weekdays`: zero-filled Monday-first per-domain record counts from
+   * each canonical calendar. `domain` narrows the directory, `project_id` scopes
+   * only project-aware domains (unknown -> 404), and `window` bounds history
+   * (1..365). Malformed filters surface a 422 on both transports.
+   */
+  getWorkspaceWeekdays(options?: WorkspaceWeekdaysOptions): Promise<WorkspaceWeekdays>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1593,6 +1603,7 @@ export const mockApiClient: ApiClient = {
   getWorkspacePeaks: mockApi.fetchWorkspacePeaks,
   getWorkspaceTrends: mockApi.fetchWorkspaceTrends,
   getWorkspaceStreaks: mockApi.fetchWorkspaceStreaks,
+  getWorkspaceWeekdays: mockApi.fetchWorkspaceWeekdays,
   getWorkspaceUsers: mockApi.fetchWorkspaceUsers,
   getWorkspaceOrganizations: mockApi.fetchWorkspaceOrganizations,
   getWorkspaceOperations: mockApi.fetchWorkspaceOperations,

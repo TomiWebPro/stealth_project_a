@@ -2101,6 +2101,19 @@ describe("queryKeys", () => {
     ).toEqual(["workspace-streaks", "snapshot", "asset", "p1", 30]);
   });
 
+  it("scopes the workspace weekdays key by domain, project and window", () => {
+    expect(queryKeys.workspaceWeekdays.snapshot()).toEqual([
+      "workspace-weekdays",
+      "snapshot",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.workspaceWeekdays.snapshot({ domain: "asset", projectId: "p1", window: 30 }),
+    ).toEqual(["workspace-weekdays", "snapshot", "asset", "p1", 30]);
+  });
+
   it("returns a new array per call so cache keys compare by value", () => {
     expect(queryKeys.providers.all()).toEqual(queryKeys.providers.all());
     expect(queryKeys.providers.all()).not.toBe(queryKeys.providers.all());

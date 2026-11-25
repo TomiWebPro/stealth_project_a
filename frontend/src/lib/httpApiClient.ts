@@ -326,6 +326,8 @@ import { workspaceTrendsQueryParams } from "./workspaceTrends";
 import type { WorkspaceTrends, WorkspaceTrendsOptions } from "./workspaceTrends";
 import { workspaceStreaksQueryParams } from "./workspaceStreaks";
 import type { WorkspaceStreaks, WorkspaceStreaksOptions } from "./workspaceStreaks";
+import { workspaceWeekdaysQueryParams } from "./workspaceWeekdays";
+import type { WorkspaceWeekdaysOptions } from "./workspaceWeekdays";
 import { workspaceUsersBoardQueryParams } from "./workspaceUsers";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import { workspaceOrganizationsBoardQueryParams } from "./workspaceOrganizations";
@@ -502,6 +504,7 @@ import type {
   VersionFeed,
   VersionOverview,
   VersionStats,
+  WorkspaceWeekdays,
   WorkspaceHealth,
   WorkspaceOverview,
   WorkspaceAssetBoard,
@@ -1008,6 +1011,11 @@ export function createHttpApiClient(
     /** Authoritative workspace activity-streak directory from `/workspace/streaks`. */
     getWorkspaceStreaks(options?: WorkspaceStreaksOptions): Promise<WorkspaceStreaks> {
       return request<WorkspaceStreaks>("/workspace/streaks", workspaceStreaksQueryParams(options));
+    },
+
+    /** Authoritative workspace activity weekday-profile directory from `/workspace/weekdays`. */
+    getWorkspaceWeekdays(options?: WorkspaceWeekdaysOptions): Promise<WorkspaceWeekdays> {
+      return request<WorkspaceWeekdays>("/workspace/weekdays", workspaceWeekdaysQueryParams(options));
     },
 
     /** Authoritative workspace user board from `/workspace/users` (C647). */
