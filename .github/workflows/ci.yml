@@ -20299,6 +20299,186 @@ jobs:
                     and bool(wmbblbody.get("error", {}).get("request_id")),
                     wmb_bad_limit_res.text)
 
+          # Authoritative workspace search board (C675 backend + C677 mocks)
+          # is the newest /api/v1 URL the live client calls via
+          # getWorkspaceSearch (GET /workspace/search?project_id=&kind=&limit=):
+          # a bounded, newest-first page of per-document snapshots derived fresh
+          # from the same authoritative stores /search/feed pages,
+          # /search/stats aggregates and /search/{kind}/{id}/overview profiles
+          # (no second index). Reuse the on-demand project/asset/conversation
+          # seeded above so rows have real identity and overview-shared counts.
+          # Probe the snapshot shape, row shapes, the (updated_at, kind, id)
+          # newest-first order, agreement with the feed (total) and stats
+          # (by_kind), a row's agreement with the single-document overview, the
+          # request-id header, the page-only limit bound, the kind/project_id
+          # scopes and the shared 404/422 envelopes (unknown project + malformed
+          # id + invalid kind + invalid limit 0/101).
+          wsb_kinds = {"project", "asset", "conversation"}
+          wsb = httpx.get(f"{base}/workspace/search", timeout=5)
+          wsebb = wsb.json() if wsb.status_code == 200 else {}
+          check("workspace/search 200 snapshot shape",
+                wsb.status_code == 200
+                and isinstance(wsebb.get("documents"), list)
+                and isinstance(wsebb.get("total"), int) and wsebb.get("total", -1) >= 0
+                and isinstance(wsebb.get("by_kind"), list)
+                and bool(wsebb.get("generated_at")),
+                wsb.text)
+          check("workspace/search row shapes",
+                wsb.status_code == 200
+                and all(all(k in r for k in (
+                        "kind", "id", "title", "subtitle", "project_id",
+                        "project_name", "updated_at", "counts"))
+                        and r.get("kind") in wsb_kinds
+                        and isinstance(r.get("title"), str) and r.get("title")
+                        and isinstance(r.get("updated_at"), str)
+                        and isinstance(r.get("counts"), dict)
+                        and all(isinstance(r["counts"].get(k), int)
+                                and r["counts"][k] >= 0
+                                for k in ("project_documents", "workspace_documents"))
+                        and isinstance(r["counts"].get("by_kind"), list)
+                        for r in wsebb.get("documents", [])),
+                wsb.text)
+          check("workspace/search derives seeded documents",
+                wsb.status_code == 200
+                and wsebb.get("total", 0) >= 1
+                and len(wsebb.get("documents", [])) >= 1,
+                wsb.text)
+          wsb_order = [(d.get("updated_at"), d.get("kind"), d.get("id"))
+                       for d in wsebb.get("documents", [])]
+          check("workspace/search newest-first order",
+                wsb.status_code == 200 and len(wsb_order) >= 1
+                and wsb_order == sorted(wsb_order, reverse=True), wsb.text)
+          check("workspace/search by_kind breakdown shape",
+                wsb.status_code == 200
+                and {b.get("kind") for b in wsebb.get("by_kind", [])} == wsb_kinds
+                and all(isinstance(b.get("count"), int) and b["count"] >= 0
+                        for b in wsebb.get("by_kind", [])),
+                wsb.text)
+          # Both views read the same authoritative search stores.
+          wsb_feed = httpx.get(f"{base}/search/feed", params={"limit": 200}, timeout=5)
+          wsb_feedb = wsb_feed.json() if wsb_feed.status_code == 200 else {}
+          wsb_stats = httpx.get(f"{base}/search/stats", timeout=5)
+          wsb_statsb = wsb_stats.json() if wsb_stats.status_code == 200 else {}
+          check("workspace/search total agrees with search/feed",
+                wsb.status_code == 200 and wsb_feed.status_code == 200
+                and wsebb.get("total") == wsb_feedb.get("total"), wsb.text)
+          check("workspace/search by_kind agrees with search/stats",
+                wsb.status_code == 200 and wsb_stats.status_code == 200
+                and wsebb.get("by_kind") == wsb_statsb.get("by_kind"), wsb.text)
+          check("workspace/search by_kind partitions total",
+                wsb.status_code == 200
+                and sum(b.get("count", 0) for b in wsebb.get("by_kind", []))
+                    == wsebb.get("total"), wsb.text)
+          # Each board row reuses the canonical single-document overview verbatim.
+          wsb_first = wsebb["documents"][0] if wsebb.get("documents") else {}
+          wsb_row_kind, wsb_row_id = wsb_first.get("kind"), wsb_first.get("id")
+          if wsb_row_kind and wsb_row_id:
+              wsb_ov = httpx.get(
+                  f"{base}/search/{wsb_row_kind}/{wsb_row_id}/overview", timeout=5)
+              wsbovb = wsb_ov.json() if wsb_ov.status_code == 200 else {}
+              wsb_row_keys = ("kind", "id", "title", "subtitle", "project_id",
+                              "project_name", "updated_at", "counts")
+              check("workspace/search derived row shape",
+                    all(k in wsb_first for k in wsb_row_keys)
+                    and wsb_first.get("kind") in wsb_kinds,
+                    str(wsb_first))
+              check("workspace/search row agrees with single-document overview",
+                    wsb_ov.status_code == 200
+                    and all(wsb_first.get(k) == wsbovb.get(k) for k in wsb_row_keys),
+                    str(wsb_first) + " | " + wsb_ov.text)
+          else:
+              check("workspace/search derived row setup", False,
+                    "no resolvable document row on the board page")
+          check("workspace/search request-id header",
+                "x-request-id" in {k.lower() for k in wsb.headers},
+                str(dict(wsb.headers)))
+          wsb_limited = httpx.get(
+              f"{base}/workspace/search", params={"limit": 1}, timeout=5)
+          wsblbody = wsb_limited.json() if wsb_limited.status_code == 200 else {}
+          check("workspace/search limit bounds page only",
+                wsb_limited.status_code == 200
+                and len(wsblbody.get("documents", [])) == 1
+                and wsblbody.get("total") == wsebb.get("total")
+                and wsblbody.get("by_kind") == wsebb.get("by_kind"),
+                wsb_limited.text)
+          wsb_kind_res = httpx.get(
+              f"{base}/workspace/search", params={"kind": "asset"}, timeout=5)
+          wsbkbody = wsb_kind_res.json() if wsb_kind_res.status_code == 200 else {}
+          check("workspace/search kind narrows rows and total, not breakdown",
+                wsb_kind_res.status_code == 200
+                and 0 <= wsbkbody.get("total", -1) <= wsebb.get("total", 0)
+                and all(d.get("kind") == "asset"
+                        for d in wsbkbody.get("documents", []))
+                and wsbkbody.get("by_kind") == wsebb.get("by_kind"),
+                wsb_kind_res.text)
+          if project_id:
+              wsb_scoped = httpx.get(
+                  f"{base}/workspace/search",
+                  params={"project_id": project_id}, timeout=5)
+              wsbsbody = wsb_scoped.json() if wsb_scoped.status_code == 200 else {}
+              wsb_scoped_feed = httpx.get(
+                  f"{base}/search/feed",
+                  params={"project_id": project_id, "limit": 200}, timeout=5)
+              wsbsfbody = (wsb_scoped_feed.json()
+                           if wsb_scoped_feed.status_code == 200 else {})
+              wsb_scoped_stats = httpx.get(
+                  f"{base}/search/stats", params={"project_id": project_id}, timeout=5)
+              wsbsstbody = (wsb_scoped_stats.json()
+                            if wsb_scoped_stats.status_code == 200 else {})
+              check("workspace/search project scope narrows rows/total/breakdown",
+                    wsb_scoped.status_code == 200
+                    and 0 <= wsbsbody.get("total", -1) <= wsebb.get("total", 0)
+                    and all(d.get("project_id") == project_id
+                            for d in wsbsbody.get("documents", [])),
+                    wsb_scoped.text)
+              check("workspace/search project scope agrees with feed/stats",
+                    wsb_scoped.status_code == 200
+                    and wsb_scoped_feed.status_code == 200
+                    and wsb_scoped_stats.status_code == 200
+                    and wsbsbody.get("total") == wsbsfbody.get("total")
+                    and wsbsbody.get("by_kind") == wsbsstbody.get("by_kind"),
+                    wsb_scoped.text)
+          else:
+              check("workspace/search project scope setup", False,
+                    "could not obtain a project id")
+          wsb_unknown = httpx.get(
+              f"{base}/workspace/search",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          wsbub = wsb_unknown.json() if wsb_unknown.status_code == 404 else {}
+          check("workspace/search 404 shared envelope",
+                wsb_unknown.status_code == 404
+                and wsbub.get("error", {}).get("code") == "project_not_found"
+                and bool(wsbub.get("error", {}).get("request_id")),
+                wsb_unknown.text)
+          wsb_bad_proj = httpx.get(
+              f"{base}/workspace/search", params={"project_id": "not-a-uuid"}, timeout=5)
+          wsb_bad_proj_body = (wsb_bad_proj.json()
+                               if wsb_bad_proj.status_code == 422 else {})
+          check("workspace/search 422 malformed project id envelope",
+                wsb_bad_proj.status_code == 422
+                and wsb_bad_proj_body.get("error", {}).get("code") == "validation_error"
+                and bool(wsb_bad_proj_body.get("error", {}).get("request_id")),
+                wsb_bad_proj.text)
+          wsb_bad_kind = httpx.get(
+              f"{base}/workspace/search", params={"kind": "mystery"}, timeout=5)
+          wsb_bad_kind_body = (wsb_bad_kind.json()
+                               if wsb_bad_kind.status_code == 422 else {})
+          check("workspace/search 422 invalid kind envelope",
+                wsb_bad_kind.status_code == 422
+                and wsb_bad_kind_body.get("error", {}).get("code") == "validation_error"
+                and bool(wsb_bad_kind_body.get("error", {}).get("request_id")),
+                wsb_bad_kind.text)
+          for wsb_bad_limit in (0, 101):
+              wsb_bad_limit_res = httpx.get(
+                  f"{base}/workspace/search", params={"limit": wsb_bad_limit}, timeout=5)
+              wsblbadbody = (wsb_bad_limit_res.json()
+                             if wsb_bad_limit_res.status_code == 422 else {})
+              check(f"workspace/search 422 invalid limit {wsb_bad_limit} envelope",
+                    wsb_bad_limit_res.status_code == 422
+                    and wsblbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wsblbadbody.get("error", {}).get("request_id")),
+                    wsb_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
