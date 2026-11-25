@@ -15163,3 +15163,26 @@ this file is the execution checklist.
   backend pytest (3261) plus 99.28% coverage green. Committed only
   `.github/workflows/ci.yml` (code commit `09c503b`). Screens rendering remains a
   screens follow-up.
+
+- [x] C726 (backend) Session revocation and single-use refresh rotation:
+  add `POST /api/v1/auth/logout` (bearer access token → `204`) that revokes the
+  current access token and its paired refresh token without affecting other
+  sessions; make `POST /auth/refresh` consume the validated refresh record with
+  a new atomic `DocumentStore.compare_and_delete` primitive (implemented for
+  memory + SQLite, including cross-connection serialization) so concurrent
+  replay has exactly one winner, and retire the previous access token on
+  rotation; stop `GET /auth/session` from silently minting replacement tokens
+  when the paired refresh token is missing/expired. Missing/unknown/expired/
+  wrong-kind tokens use the shared 401 envelope and request-id; no wire-model
+  change is needed for the bodyless `204` response. Add success/failure,
+  session-isolation, expiry, concurrent-refresh and storage-CAS tests on both
+  backends, and sync `backend/README.md`. My owned backend column had no
+  unchecked rows (only repo-wide C6 remains outside this role's ownership), so
+  C726 was added under the Never-empty well. The live frontend transport already
+  exposes `auth.logout()`; mock-mode handling and a screens logout control remain
+  follow-ups for studio-mocks/studio-screens. Full `python3 -m pytest -q` green
+  (3280 passed; contract parity + route-surface guard included), targeted auth/
+  storage/route/parity checks green (74 passed), and `git diff --check` clean.
+  ✅ 2026-11-25 — `bead1c6`
+
+- 2026-11-25 — `bead1c6` — C726 (backend): added bearer `POST /api/v1/auth/logout` (`204`) revoking the current access/refresh pair, atomic single-use refresh rotation via `DocumentStore.compare_and_delete` on memory+SQLite (including cross-connection serialization), previous-access retirement and fail-closed session reads; shared 401 envelopes/request-id, session isolation/expiry/replay/CAS tests and backend README synced. Full `python3 -m pytest -q` green (3280 passed); no wire-model change (existing frontend `auth.logout(): Promise<void>`). Committed only backend-owned paths (code commit `bead1c6`); mock-mode handling and a screens logout control remain studio-mocks/studio-screens follow-ups.
