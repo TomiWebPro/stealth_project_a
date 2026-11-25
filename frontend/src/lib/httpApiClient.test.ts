@@ -7666,6 +7666,63 @@ describe("createHttpApiClient workspace domains", () => {
   });
 });
 
+describe("createHttpApiClient workspace feeds", () => {
+  const directory = {
+    feeds: [
+      { domain: "asset", total: 12, newest_day: "2026-01-05" },
+      { domain: "job", total: 4, newest_day: null },
+    ],
+    total_items: 16,
+    latest_day: "2026-01-05",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /workspace/feeds with domain/project filters and forwards the directory untouched", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/feeds": directory });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getWorkspaceFeeds({
+        domain: "job",
+        projectId: "0b5c1e2a-1000-4000-8000-000000000003",
+      }),
+    ).resolves.toEqual(directory);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/workspace/feeds`);
+    expect(url.searchParams.get("domain")).toBe("job");
+    expect(url.searchParams.get("project_id")).toBe("0b5c1e2a-1000-4000-8000-000000000003");
+  });
+
+  it("omits the query string when no filter is supplied", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/feeds": directory });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getWorkspaceFeeds()).resolves.toEqual(directory);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          {
+            error: {
+              code: "validation_error",
+              message: "Invalid workspace feed domain.",
+            },
+          },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getWorkspaceFeeds({ domain: "bogus" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid workspace feed domain.",
+    });
+  });
+});
+
 describe("createHttpApiClient asset feed", () => {
   const feed = {
     items: [

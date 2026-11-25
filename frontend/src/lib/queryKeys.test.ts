@@ -2045,6 +2045,21 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the workspace feeds key by domain and project", () => {
+    expect(queryKeys.workspaceFeeds.snapshot()).toEqual([
+      "workspace-feeds",
+      "snapshot",
+      "all",
+      "all",
+    ]);
+    expect(queryKeys.workspaceFeeds.snapshot({ domain: "asset", projectId: "p1" })).toEqual([
+      "workspace-feeds",
+      "snapshot",
+      "asset",
+      "p1",
+    ]);
+  });
+
   it("returns a new array per call so cache keys compare by value", () => {
     expect(queryKeys.providers.all()).toEqual(queryKeys.providers.all());
     expect(queryKeys.providers.all()).not.toBe(queryKeys.providers.all());

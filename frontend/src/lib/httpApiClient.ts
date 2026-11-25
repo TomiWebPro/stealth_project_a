@@ -318,6 +318,8 @@ import { workspaceStatsQueryParams } from "./workspaceStats";
 import type { WorkspaceStats, WorkspaceStatsOptions } from "./workspaceStats";
 import { workspaceDomainsQueryParams } from "./workspaceDomains";
 import type { WorkspaceDomains, WorkspaceDomainsOptions } from "./workspaceDomains";
+import { workspaceFeedsQueryParams } from "./workspaceFeeds";
+import type { WorkspaceFeeds, WorkspaceFeedsOptions } from "./workspaceFeeds";
 import { workspaceUsersBoardQueryParams } from "./workspaceUsers";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import { workspaceOrganizationsBoardQueryParams } from "./workspaceOrganizations";
@@ -980,6 +982,11 @@ export function createHttpApiClient(
         "/workspace/domains",
         workspaceDomainsQueryParams(options),
       );
+    },
+
+    /** Authoritative workspace feed directory from `/workspace/feeds`. */
+    getWorkspaceFeeds(options?: WorkspaceFeedsOptions): Promise<WorkspaceFeeds> {
+      return request<WorkspaceFeeds>("/workspace/feeds", workspaceFeedsQueryParams(options));
     },
 
     /** Authoritative workspace user board from `/workspace/users` (C647). */

@@ -46,6 +46,7 @@ import type { WorkspaceCapabilityBoard } from "./workspaceCapabilities";
 import type { WorkspaceTagBoard } from "./workspaceTags";
 import type { WorkspaceStats } from "./workspaceStats";
 import type { WorkspaceDomains } from "./workspaceDomains";
+import type { WorkspaceFeeds } from "./workspaceFeeds";
 import type { HomeSummary } from "./homeSummary";
 import type { LineageCalendarOptions } from "./lineageCalendar";
 import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
@@ -158,6 +159,7 @@ import type { WorkspaceCapabilityBoardOptions } from "./workspaceCapabilities";
 import type { WorkspaceTagBoardOptions } from "./workspaceTags";
 import type { WorkspaceStatsOptions } from "./workspaceStats";
 import type { WorkspaceDomainsOptions } from "./workspaceDomains";
+import type { WorkspaceFeedsOptions } from "./workspaceFeeds";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
@@ -766,6 +768,16 @@ export interface ApiClient {
    * transports.
    */
   getWorkspaceDomains(options?: WorkspaceDomainsOptions): Promise<WorkspaceDomains>;
+  /**
+   * Authoritative workspace feed directory from `/workspace/feeds`: a zero-filled
+   * per-domain feed-size (`total`) and newest-active-day (`newest_day`) snapshot
+   * whose every value is read from that domain's own `/{domain}/feed` and
+   * `/{domain}/calendar` derivations. An optional `domain` narrows to one domain;
+   * an optional `project_id` validates the project (404) and scopes only the
+   * project-aware domains. A malformed id or domain surfaces a 422 on both
+   * transports.
+   */
+  getWorkspaceFeeds(options?: WorkspaceFeedsOptions): Promise<WorkspaceFeeds>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1544,6 +1556,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceTags: mockApi.fetchWorkspaceTags,
   getWorkspaceStats: mockApi.fetchWorkspaceStats,
   getWorkspaceDomains: mockApi.fetchWorkspaceDomains,
+  getWorkspaceFeeds: mockApi.fetchWorkspaceFeeds,
   getWorkspaceUsers: mockApi.fetchWorkspaceUsers,
   getWorkspaceOrganizations: mockApi.fetchWorkspaceOrganizations,
   getWorkspaceOperations: mockApi.fetchWorkspaceOperations,

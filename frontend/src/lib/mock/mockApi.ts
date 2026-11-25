@@ -586,6 +586,12 @@ import type {
   WorkspaceDomainsOptions,
   WorkspaceDomainsSeeds,
 } from "../workspaceDomains";
+import { deriveWorkspaceFeeds, validateWorkspaceFeedsArgs } from "../workspaceFeeds";
+import type {
+  WorkspaceFeeds,
+  WorkspaceFeedsOptions,
+  WorkspaceFeedsSeeds,
+} from "../workspaceFeeds";
 import type {
   Asset,
   AssetCalendar,
@@ -824,7 +830,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceTags`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`, `workspaceCalendar`, `workspaceStats`, `workspaceDomains`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceTags`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`, `workspaceCalendar`, `workspaceStats`, `workspaceDomains`, `workspaceFeeds`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1943,6 +1949,45 @@ export async function fetchWorkspaceDomains(
     now: REFERENCE_NOW,
   };
   return delay(deriveWorkspaceDomains(seeds, options));
+}
+
+/**
+ * Authoritative workspace feed directory from `/workspace/feeds`: a zero-filled
+ * per-domain feed-size and newest-active-day snapshot. Each value comes from that
+ * domain's own canonical feed/calendar derivation on the same seeds, exactly as
+ * the live endpoint reads it. A `domain` filter narrows to one domain and a
+ * `project_id` scopes only the project-aware domains (unknown → 404);
+ * router-style 422 validation and the injectable `workspaceFeeds` failure
+ * domain keep error and empty states at parity with live mode.
+ */
+export async function fetchWorkspaceFeeds(
+  options?: WorkspaceFeedsOptions,
+): Promise<WorkspaceFeeds> {
+  failIfEnabled("workspaceFeeds");
+  validateWorkspaceFeedsArgs(options);
+  const seeds: WorkspaceFeedsSeeds = {
+    assets: ASSETS,
+    projects: PROJECTS,
+    conversations: CONVERSATIONS,
+    messages: MESSAGES,
+    comments: COMMENTS,
+    organizations: ORGANIZATIONS,
+    members: ORGANIZATION_MEMBERS,
+    users: USERS,
+    extensions: EXTENSIONS,
+    pipelineChains: PIPELINE_CHAINS,
+    relationships: ASSET_RELATIONSHIPS,
+    presences: PRESENCE,
+    plans: ORCHESTRATION_PLANS,
+    runs: ORCHESTRATION_RUNS,
+    jobs: JOBS,
+    uploads: UPLOADS,
+    events: JOB_EVENTS,
+    retries: JOB_RETRIES,
+    versions: ASSET_VERSIONS,
+    now: REFERENCE_NOW,
+  };
+  return delay(deriveWorkspaceFeeds(seeds, options));
 }
 
 /**
