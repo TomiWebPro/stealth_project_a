@@ -14855,3 +14855,33 @@ this file is the execution checklist.
   Verified `npm run lint`, `npm test -- --maxWorkers=6` (5658 passed) and
   `npm run build` green from `frontend/`. Committed only screens-owned paths
   (code commit `d7344a7`).
+
+- [x] C715 (mocks) Wire the authoritative workspace activity-trend directory API
+  (C713 backend follow-up) end to end: expose `getWorkspaceTrends` /
+  `useWorkspaceTrends` atomically across mockApi (zero-filled 23-domain
+  recent-vs-prior derivation reusing the same per-domain calendar day buckets as
+  `/workspace/calendar` and `/workspace/peaks`, anchored on `REFERENCE_NOW`, with
+  `domain`/`project_id`/`window` (1..90) filters, deterministic trend direction +
+  1-decimal change percent, whole-scope `total_recent`/`total_prior`/`trending_up`,
+  unknown-project 404 + router-style 422 and an injectable `workspaceTrends`
+  failure), the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /workspace/trends`), `queryKeys` and `useQueries`, with a shared
+  `lib/workspaceTrends` derivation/validation helper and populated/scoped/window/
+  empty/error tests; parity guard extended to both transports (shape/scoped/
+  domain/window/404/422 + surface guard) plus dedicated
+  mockApi/httpApiClient/queryKeys/failure-domain tests. My owned column had no
+  unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C715 was added under the Never-empty well. Lint clean, 5679 tests,
+  build green. ✅ 2026-11-25 — `0eb781e`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-25 — `0eb781e` — C715 (mocks): wired the authoritative workspace
+  activity-trend directory (`GET /api/v1/workspace/trends`, backend C713) end to
+  end across mockApi, the stable `ApiClient` facade, live `httpApiClient`,
+  `queryKeys` and `useQueries`, with a shared `lib/workspaceTrends` derivation
+  (zero-filled 23-domain recent-vs-prior counts from the shared per-domain
+  calendars, domain/project/window filters, shared 404/422 envelopes) and
+  populated/scoped/window/empty/error tests; live-vs-mock parity, failure-domain
+  and surface guards extended. Verified `npm run lint`, `npm test` (5679 passed)
+  and `npm run build` green from `frontend/`. Committed only mocks-owned paths
+  (code commit `0eb781e`).
