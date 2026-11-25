@@ -13959,3 +13959,36 @@ this file is the execution checklist.
   `npm test` (5363 passed) and `npm run build` all green from `frontend/`.
   Committed only mocks-owned paths (code commit `0db8b84`). Screens board
   rendering and the CI live-smoke probe remain follow-ups.
+
+- [x] C686 (backend) Authoritative workspace orchestration board API:
+  `GET /api/v1/workspace/orchestration?project_id=&kind=&limit=` derives a bounded,
+  deterministic page of per-plan/run snapshots from the authoritative orchestration
+  derivations (no second index) — the canonical `/orchestration/feed` supplies the
+  rows and newest-first `(created_at, kind, id)` order, `/orchestration/stats`
+  supplies the zero-filled `by_stage` breakdown, and each row's count block is
+  reused from its own `/orchestration/plans/{id}/overview` or
+  `/orchestration/runs/{id}/overview` derivation (plan rows carry `plan_counts`,
+  run rows carry `run_counts`, so the board cannot drift from the detail views);
+  orphan runs are excluded via the feed's plan join. `total` counts every entry in
+  the filtered scope before the `limit` page; an optional `project_id` narrows rows
+  and `total` together, an optional `kind` narrows rows and `total` only (breakdown
+  stays project-wide), with shared 404 `project_not_found` / 422 `validation_error`
+  envelopes and the request-id header. `WorkspaceOrchestrationBoard`/
+  `WorkspaceOrchestrationRow` mirrored in `frontend/src/types/workspaceOrchestration.ts`
+  + exported from the types index, README endpoint list synced, 10 tests × 2 storage
+  backends green (3153 passed total, contract parity + route-surface guard + tsc
+  clean). Mocks/screens/CI wiring of the board is a follow-up. My owned backend
+  column had no unchecked items (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C686 was added under the Never-empty well.
+  ✅ 2026-11-25 — `65298fc`
+
+- 2026-11-25 — `65298fc` — C686 (backend): added authoritative
+  `GET /api/v1/workspace/orchestration?project_id=&kind=&limit=` — a bounded,
+  deterministic per-plan/run board reusing the canonical orchestration feed (rows/
+  order/total), stats (`by_stage`) and single-entry plan/run overviews (per-row
+  counts), with `project_id`/`kind` scopes, shared 404/422 envelopes and request-id.
+  Contracts mirrored in `frontend/src/types/workspaceOrchestration.ts` + types index,
+  README endpoint list synced, 10 tests × 2 storage backends green. Full backend
+  suite green (3153 passed); contract parity + route-surface guard + frontend tsc
+  clean. Committed only backend + frontend/src/types paths (code commit `65298fc`).
+  Mocks/screens/CI wiring remains a follow-up.
