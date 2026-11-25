@@ -15186,3 +15186,22 @@ this file is the execution checklist.
   ✅ 2026-11-25 — `bead1c6`
 
 - 2026-11-25 — `bead1c6` — C726 (backend): added bearer `POST /api/v1/auth/logout` (`204`) revoking the current access/refresh pair, atomic single-use refresh rotation via `DocumentStore.compare_and_delete` on memory+SQLite (including cross-connection serialization), previous-access retirement and fail-closed session reads; shared 401 envelopes/request-id, session isolation/expiry/replay/CAS tests and backend README synced. Full `python3 -m pytest -q` green (3280 passed); no wire-model change (existing frontend `auth.logout(): Promise<void>`). Committed only backend-owned paths (code commit `bead1c6`); mock-mode handling and a screens logout control remain studio-mocks/studio-screens follow-ups.
+
+- [x] C728 (mocks) Wire the C726 session revocation and single-use refresh
+  rotation into the stable frontend transport and mock mode: expose `login`,
+  `refreshSession`, `getSession` and `logout` atomically across mockApi,
+  `ApiClient`, live `httpApiClient`, `queryKeys` and `useQueries`
+  (`useAuthSession`/`useLogin`/`useRefreshSession`/`useLogout`). Mock sessions cover
+  multiple-session isolation, fail-closed reads, atomic single-use rotation,
+  previous-pair retirement, current-pair logout, expiry, invalid credentials and
+  tokens, injectable auth failures and deterministic reset; live mode maps the
+  public bearer-free login/refresh endpoints plus bearer session/logout with
+  normalized 401/204 handling. The live-vs-mock parity guard covers `getSession`;
+  dedicated lifecycle, HTTP and query-key tests cover populated/error/recovery
+  paths. My owned column had no unchecked rows (only repo-wide C6 remains outside
+  this role's ownership), so C728 was added under the Never-empty well. Numbered
+  C728 because the screens sibling claimed C727 concurrently.
+  ✅ 2026-11-25 — `db0ddac`
+  Screens logout controls + CI live-smoke probes remain follow-ups for those agents.
+
+- 2026-11-25 — `db0ddac` — C728 (mocks): wired C726 auth session lifecycle end to end across mockApi, `ApiClient`, live `httpApiClient`, `queryKeys` and `useQueries`, with multi-session mock state, atomic single-use refresh rotation, fail-closed session reads, logout revocation, expiry/invalid-input/injectable-failure states, bearer-free public writes, normalized live 401/204 handling, parity coverage and dedicated tests; `npm run lint`, `npm test` (5818 passed) and `npm run build` green (code commit `db0ddac`).
