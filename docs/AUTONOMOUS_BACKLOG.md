@@ -14621,3 +14621,32 @@ this file is the execution checklist.
   passed); contract parity + route-surface guard green. Committed only backend +
   frontend/src/types paths (code commit `2378d19`). Mocks/screens/CI wiring remains
   a follow-up.
+
+- [x] C708 (mocks) Wire the authoritative workspace feed-directory API (C707
+  backend follow-up) end to end: expose `getWorkspaceFeeds` / `useWorkspaceFeeds`
+  atomically across mockApi (zero-filled 23-domain feed-size/recency directory
+  reusing all per-domain feed/calendar derivations, project scope dropping the
+  five org/global domains, router-style 422 for a malformed domain/project id,
+  unknown-project 404 + injectable `workspaceFeeds` failure), the stable
+  `ApiClient` facade, live `httpApiClient` (`GET /workspace/feeds?domain=&project_id=`),
+  `queryKeys` and `useQueries`, with a shared `lib/workspaceFeeds`
+  derivation/validation helper (wire shapes declared in `lib`, leaving parity
+  contracts untouched) and populated/scoped/domain/empty/404/422 tests; parity
+  guard extended to both transports. My owned column had no unchecked rows (only
+  the repo-wide C6 docs pass remains, owned by other agents), so C708 was added
+  under the Never-empty well. Lint clean, 5592 tests, build green.
+  ✅ 2026-11-25 — `ec713d1`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-25 — `ec713d1` — C708 (mocks): wired the authoritative workspace feed
+  directory (`GET /api/v1/workspace/feeds`, backend C707) end to end. Added
+  `lib/workspaceFeeds` (shared derivation/validation reusing every canonical
+  per-domain feed + calendar derivation so each total/newest-day agrees with its
+  own domain view), exposed `getWorkspaceFeeds` on the ApiClient facade and live
+  httpApiClient plus a `useWorkspaceFeeds` hook and query key, registered the
+  `workspaceFeeds` failure domain, and extended the derivation, query-key, HTTP,
+  mock-failure and live-vs-mock parity suites (404/422 envelopes on both
+  transports). Verified `npm run lint`, `npm test -- --maxWorkers=6` (5592 passed)
+  and `npm run build` green from `frontend/`. Committed only mocks-owned paths
+  (code commit `ec713d1`). Screens rendering and the CI live-smoke probe remain
+  follow-ups.
