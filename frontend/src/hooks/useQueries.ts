@@ -161,6 +161,7 @@ import type { WorkspaceStats, WorkspaceStatsOptions } from "../lib/workspaceStat
 import type { WorkspaceDomains, WorkspaceDomainsOptions } from "../lib/workspaceDomains";
 import type { WorkspaceFeeds, WorkspaceFeedsOptions } from "../lib/workspaceFeeds";
 import type { WorkspacePeaks, WorkspacePeaksOptions } from "../lib/workspacePeaks";
+import type { WorkspaceTrends, WorkspaceTrendsOptions } from "../lib/workspaceTrends";
 import type { WorkspaceUsersBoardOptions } from "../lib/workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "../lib/workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "../lib/workspaceOperations";
@@ -742,6 +743,17 @@ export function useWorkspacePeaks(
   return useQuery({
     queryKey: queryKeys.workspacePeaks.snapshot(options),
     queryFn: () => api.getWorkspacePeaks(options),
+  });
+}
+
+/** Authoritative workspace activity-trend directory from `/workspace/trends`, optionally domain/project/window scoped. */
+export function useWorkspaceTrends(
+  options?: WorkspaceTrendsOptions,
+): UseQueryResult<WorkspaceTrends> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceTrends.snapshot(options),
+    queryFn: () => api.getWorkspaceTrends(options),
   });
 }
 

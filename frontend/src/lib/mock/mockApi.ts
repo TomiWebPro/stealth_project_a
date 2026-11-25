@@ -598,6 +598,12 @@ import type {
   WorkspacePeaksOptions,
   WorkspacePeaksSeeds,
 } from "../workspacePeaks";
+import { deriveWorkspaceTrends, validateWorkspaceTrendsArgs } from "../workspaceTrends";
+import type {
+  WorkspaceTrends,
+  WorkspaceTrendsOptions,
+  WorkspaceTrendsSeeds,
+} from "../workspaceTrends";
 import type {
   Asset,
   AssetCalendar,
@@ -836,7 +842,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceTags`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`, `workspaceCalendar`, `workspaceStats`, `workspaceDomains`, `workspaceFeeds`, `workspacePeaks`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceTags`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`, `workspaceCalendar`, `workspaceStats`, `workspaceDomains`, `workspaceFeeds`, `workspacePeaks`, `workspaceTrends`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -2033,6 +2039,46 @@ export async function fetchWorkspacePeaks(
     now: REFERENCE_NOW,
   };
   return delay(deriveWorkspacePeaks(seeds, options));
+}
+
+/**
+ * Authoritative workspace activity-trend directory from `/workspace/trends`: a
+ * zero-filled per-domain recent-vs-prior snapshot. Each count comes from that
+ * domain's own canonical calendar derivation on the same seeds, exactly as the
+ * live endpoint reads it. A `domain` filter narrows to one domain, a `project_id`
+ * scopes only the project-aware domains (unknown → 404) and `window` bounds both
+ * compared ranges (1..90); router-style 422 validation and the injectable
+ * `workspaceTrends` failure domain keep error and empty states at parity with
+ * live mode.
+ */
+export async function fetchWorkspaceTrends(
+  options?: WorkspaceTrendsOptions,
+): Promise<WorkspaceTrends> {
+  failIfEnabled("workspaceTrends");
+  validateWorkspaceTrendsArgs(options);
+  const seeds: WorkspaceTrendsSeeds = {
+    assets: ASSETS,
+    projects: PROJECTS,
+    conversations: CONVERSATIONS,
+    messages: MESSAGES,
+    comments: COMMENTS,
+    organizations: ORGANIZATIONS,
+    members: ORGANIZATION_MEMBERS,
+    users: USERS,
+    extensions: EXTENSIONS,
+    pipelineChains: PIPELINE_CHAINS,
+    relationships: ASSET_RELATIONSHIPS,
+    presences: PRESENCE,
+    plans: ORCHESTRATION_PLANS,
+    runs: ORCHESTRATION_RUNS,
+    jobs: JOBS,
+    uploads: UPLOADS,
+    events: JOB_EVENTS,
+    retries: JOB_RETRIES,
+    versions: ASSET_VERSIONS,
+    now: REFERENCE_NOW,
+  };
+  return delay(deriveWorkspaceTrends(seeds, options));
 }
 
 /**

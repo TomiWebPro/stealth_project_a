@@ -7780,6 +7780,78 @@ describe("createHttpApiClient workspace peaks", () => {
   });
 });
 
+describe("createHttpApiClient workspace trends", () => {
+  const directory = {
+    trends: [
+      {
+        domain: "asset",
+        recent_count: 12,
+        prior_count: 8,
+        trend: "up",
+        change_percent: 50,
+      },
+      {
+        domain: "job",
+        recent_count: 0,
+        prior_count: 0,
+        trend: "inactive",
+        change_percent: 0,
+      },
+    ],
+    total_recent: 12,
+    total_prior: 8,
+    trending_up: 1,
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /workspace/trends with domain/project/window filters and forwards the directory untouched", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/trends": directory });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getWorkspaceTrends({
+        domain: "job",
+        projectId: "0b5c1e2a-1000-4000-8000-000000000003",
+        window: 7,
+      }),
+    ).resolves.toEqual(directory);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/workspace/trends`);
+    expect(url.searchParams.get("domain")).toBe("job");
+    expect(url.searchParams.get("project_id")).toBe("0b5c1e2a-1000-4000-8000-000000000003");
+    expect(url.searchParams.get("window")).toBe("7");
+  });
+
+  it("omits the query string when no filter is supplied", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/trends": directory });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getWorkspaceTrends()).resolves.toEqual(directory);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          {
+            error: {
+              code: "validation_error",
+              message: "Trend window must be between 1 and 90 days.",
+            },
+          },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getWorkspaceTrends({ window: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Trend window must be between 1 and 90 days.",
+    });
+  });
+});
+
 describe("createHttpApiClient asset feed", () => {
   const feed = {
     items: [

@@ -150,6 +150,7 @@ import type { WorkspaceStatsOptions } from "./workspaceStats";
 import type { WorkspaceDomainsOptions } from "./workspaceDomains";
 import type { WorkspaceFeedsOptions } from "./workspaceFeeds";
 import type { WorkspacePeaksOptions } from "./workspacePeaks";
+import type { WorkspaceTrendsOptions } from "./workspaceTrends";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
@@ -442,6 +443,16 @@ export const queryKeys = {
   workspacePeaks: {
     snapshot: (options: WorkspacePeaksOptions = {}) =>
       ["workspace-peaks", "snapshot", options.domain ?? "all", options.projectId ?? "all"] as const,
+  },
+  workspaceTrends: {
+    snapshot: (options: WorkspaceTrendsOptions = {}) =>
+      [
+        "workspace-trends",
+        "snapshot",
+        options.domain ?? "all",
+        options.projectId ?? "all",
+        options.window ?? "all",
+      ] as const,
   },
   workspaceUsers: {
     board: (options: WorkspaceUsersBoardOptions = {}) =>

@@ -2075,6 +2075,19 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("scopes the workspace trends key by domain, project and window", () => {
+    expect(queryKeys.workspaceTrends.snapshot()).toEqual([
+      "workspace-trends",
+      "snapshot",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.workspaceTrends.snapshot({ domain: "asset", projectId: "p1", window: 7 }),
+    ).toEqual(["workspace-trends", "snapshot", "asset", "p1", 7]);
+  });
+
   it("returns a new array per call so cache keys compare by value", () => {
     expect(queryKeys.providers.all()).toEqual(queryKeys.providers.all());
     expect(queryKeys.providers.all()).not.toBe(queryKeys.providers.all());

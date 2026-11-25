@@ -215,6 +215,7 @@ import {
   fetchWorkspaceDomains,
   fetchWorkspaceFeeds,
   fetchWorkspacePeaks,
+  fetchWorkspaceTrends,
   fetchWorkspaceJobBoard,
   fetchWorkflowTemplates,
   setMockFailure,
@@ -379,6 +380,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchWorkspaceDomains()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchWorkspaceFeeds()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchWorkspacePeaks()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchWorkspaceTrends()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchEventOverview(JOB_EVENTS[0]?.job_id ?? "", JOB_EVENTS[0]?.seq ?? 0)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProjectExports(projectId)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchAssetExports(ASSETS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
@@ -490,6 +492,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchWorkspacePeaks()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the workspace trend directory domain", async () => {
+    setMockFailure("workspaceTrends");
+
+    await expect(fetchWorkspaceTrends()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchWorkspaceTrends()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the capability-domain overview domain", async () => {
@@ -2098,6 +2112,7 @@ describe("mock error-state fakes", () => {
         ["workspaceDomains", () => fetchWorkspaceDomains()],
         ["workspaceFeeds", () => fetchWorkspaceFeeds()],
         ["workspacePeaks", () => fetchWorkspacePeaks()],
+        ["workspaceTrends", () => fetchWorkspaceTrends()],
         ["tagDomainOverview", () => fetchTagDomainOverview()],
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],
@@ -2172,6 +2187,6 @@ describe("mock error-state fakes", () => {
         await expect(run(), `${domain} query should recover`).resolves.not.toBeInstanceOf(ApiError);
       }
     },
-    40_000,
+    60_000,
   );
 });
