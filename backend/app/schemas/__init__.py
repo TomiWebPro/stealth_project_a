@@ -843,6 +843,11 @@ from .workspace_stats import (
     WorkspaceStats,
     WorkspaceStatsDomain,
 )
+from .workspace_domains import (
+    WorkspaceDomain,
+    WorkspaceDomainEntry,
+    WorkspaceDomains,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1506,4 +1511,8 @@ __all__ = [
     "WorkspaceStatCount",
     "WorkspaceStats",
     "WorkspaceStatsDomain",
+    # workspace domain directory
+    "WorkspaceDomain",
+    "WorkspaceDomainEntry",
+    "WorkspaceDomains",
 ]

@@ -180,3 +180,4 @@ export * from "./workspaceTimeline";
 export * from "./workspaceOrchestration";
 export * from "./workspaceCalendar";
 export * from "./workspaceStats";
+export * from "./workspaceDomains";

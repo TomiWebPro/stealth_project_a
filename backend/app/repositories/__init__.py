@@ -72,6 +72,7 @@ from .workspace_timeline import WorkspaceTimelineRepository
 from .workspace_orchestration import WorkspaceOrchestrationRepository
 from .workspace_calendar import WorkspaceCalendarRepository
 from .workspace_stats import WorkspaceStatsRepository
+from .workspace_domains import WorkspaceDomainsRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -348,6 +349,7 @@ class Repositories:
     workspace_orchestration: WorkspaceOrchestrationRepository
     workspace_calendar: WorkspaceCalendarRepository
     workspace_stats: WorkspaceStatsRepository
+    workspace_domains: WorkspaceDomainsRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -741,68 +743,72 @@ class Repositories:
             run_overview,
             clock=clock,
         )
-        # Built after every canonical domain calendar so the unified workspace
-        # calendar can aggregate them without a second index.
+        # Canonical domain derivation maps, shared by the three workspace
+        # cross-domain views (calendar, stats rollup and domain directory) so they
+        # read exactly the same per-domain repo instances without a second index.
+        calendars = {
+            "activity": activity_calendar,
+            "asset": asset_calendar,
+            "collaboration": collaboration_calendar,
+            "comment": comment_calendar,
+            "conversation": conversation_calendar,
+            "event": event_calendar,
+            "extension": extension_calendar,
+            "job": job_calendar,
+            "lineage": lineage_calendar,
+            "membership": membership_calendar,
+            "message": message_calendar,
+            "orchestration": orchestration_calendar,
+            "organization": organization_calendar,
+            "pipeline": pipeline_calendar,
+            "project": project_calendar,
+            "publish": publish_calendar,
+            "retry": retry_calendar,
+            "search": search_calendar,
+            "tag": tag_calendar,
+            "timeline": timeline_calendar,
+            "upload": upload_calendar,
+            "user": user_calendar,
+            "version": version_calendar,
+        }
+        stats_repos = {
+            "activity": activity_stats,
+            "asset": asset_stats,
+            "collaboration": collaboration_stats,
+            "comment": comment_stats,
+            "conversation": conversation_stats,
+            "event": event_stats,
+            "extension": extension_stats,
+            "job": job_stats,
+            "lineage": lineage_stats,
+            "membership": membership_stats,
+            "message": message_stats,
+            "orchestration": orchestration_stats,
+            "organization": organization_stats,
+            "pipeline": pipeline_stats,
+            "project": project_stats,
+            "publish": publish_stats,
+            "retry": retry_stats,
+            "search": search_stats,
+            "tag": tag_stats,
+            "timeline": timeline_stats,
+            "upload": upload_stats,
+            "user": user_stats,
+            "version": version_stats,
+        }
+        # Built after every canonical domain derivation so the unified workspace
+        # calendar/stats/directory views can aggregate them without a second index.
         workspace_calendar = WorkspaceCalendarRepository(
-            store,
-            projects,
-            calendars={
-                "activity": activity_calendar,
-                "asset": asset_calendar,
-                "collaboration": collaboration_calendar,
-                "comment": comment_calendar,
-                "conversation": conversation_calendar,
-                "event": event_calendar,
-                "extension": extension_calendar,
-                "job": job_calendar,
-                "lineage": lineage_calendar,
-                "membership": membership_calendar,
-                "message": message_calendar,
-                "orchestration": orchestration_calendar,
-                "organization": organization_calendar,
-                "pipeline": pipeline_calendar,
-                "project": project_calendar,
-                "publish": publish_calendar,
-                "retry": retry_calendar,
-                "search": search_calendar,
-                "tag": tag_calendar,
-                "timeline": timeline_calendar,
-                "upload": upload_calendar,
-                "user": user_calendar,
-                "version": version_calendar,
-            },
-            clock=clock,
+            store, projects, calendars=calendars, clock=clock
         )
-        # Built after every canonical domain stats derivation so the unified
-        # workspace stats rollup can aggregate them without a second index.
         workspace_stats = WorkspaceStatsRepository(
+            store, projects, stats_repos=stats_repos, clock=clock
+        )
+        workspace_domains = WorkspaceDomainsRepository(
             store,
             projects,
-            stats_repos={
-                "activity": activity_stats,
-                "asset": asset_stats,
-                "collaboration": collaboration_stats,
-                "comment": comment_stats,
-                "conversation": conversation_stats,
-                "event": event_stats,
-                "extension": extension_stats,
-                "job": job_stats,
-                "lineage": lineage_stats,
-                "membership": membership_stats,
-                "message": message_stats,
-                "orchestration": orchestration_stats,
-                "organization": organization_stats,
-                "pipeline": pipeline_stats,
-                "project": project_stats,
-                "publish": publish_stats,
-                "retry": retry_stats,
-                "search": search_stats,
-                "tag": tag_stats,
-                "timeline": timeline_stats,
-                "upload": upload_stats,
-                "user": user_stats,
-                "version": version_stats,
-            },
+            stats_repos=stats_repos,
+            calendars=calendars,
             clock=clock,
         )
         return cls(
@@ -966,6 +972,7 @@ class Repositories:
             workspace_orchestration=workspace_orchestration,
             workspace_calendar=workspace_calendar,
             workspace_stats=workspace_stats,
+            workspace_domains=workspace_domains,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,
