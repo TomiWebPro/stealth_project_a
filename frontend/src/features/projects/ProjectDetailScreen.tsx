@@ -122,6 +122,7 @@ import { CollaborationDomainOverviewPanel } from "../workspaces/CollaborationDom
 import { CollaborationFeedPanel } from "../workspaces/CollaborationFeedPanel";
 import { CollaborationOverviewPanel } from "../workspaces/CollaborationOverviewPanel";
 import { CollaborationStatsPanel } from "../workspaces/CollaborationStatsPanel";
+import { WorkspaceCollaborationBoardPanel } from "../workspaces/WorkspaceCollaborationBoardPanel";
 import { formatProjectUpdatedAtLong } from "./helpers";
 
 function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
@@ -664,6 +665,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project collaboration feed"
         description="Newest-first presence and comment signals scoped to this project."
+      />
+      <WorkspaceCollaborationBoardPanel
+        projectId={projectId}
+        title="Project collaboration board"
+        description="Newest-first presence and comment signals in this project with authoritative overview counts and a zero-filled presence-state breakdown."
       />
       <CollaborationCalendarPanel
         projectId={projectId}

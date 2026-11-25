@@ -14,6 +14,7 @@ import { CollaborationFeedPanel } from "./CollaborationFeedPanel";
 import { CollaborationOverviewPanel } from "./CollaborationOverviewPanel";
 import { CollaborationPanel } from "./CollaborationPanel";
 import { CollaborationStatsPanel } from "./CollaborationStatsPanel";
+import { WorkspaceCollaborationBoardPanel } from "./WorkspaceCollaborationBoardPanel";
 import { buildWorkflowTemplateCards, templateDescription } from "./helpers";
 import { MembershipCalendarPanel } from "./MembershipCalendarPanel";
 import { MembershipDomainOverviewPanel } from "./MembershipDomainOverviewPanel";
@@ -187,6 +188,11 @@ export function WorkspacesScreen() {
       <CollaborationFeedPanel
         title="Workspace collaboration feed"
         description="Newest-first presence and comment signals across the workspace."
+      />
+
+      <WorkspaceCollaborationBoardPanel
+        title="Workspace collaboration board"
+        description="Authoritative per-signal board with overview counts, signal filters and a zero-filled presence-state breakdown."
       />
 
       <CollaborationCalendarPanel
