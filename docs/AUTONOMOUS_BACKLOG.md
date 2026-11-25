@@ -14768,6 +14768,38 @@ this file is the execution checklist.
   (code commit `ee193c0`). Screens rendering and the CI live-smoke probe remain
   follow-ups.
 
+- [x] C713 (backend) Authoritative workspace activity-trend directory API:
+  `GET /api/v1/workspace/trends?domain=&project_id=&window=` derives a zero-filled,
+  deterministic per-domain recent-vs-prior activity snapshot from the same canonical
+  `/{domain}/calendar` derivations the workspace calendar/domain/feed/peak directories
+  read (no second index) — each bucket carries `recent_count`/`prior_count` from two
+  bounded windows anchored on UTC today (default 30 days each, `window` 1..90), a
+  `trend` direction (`inactive`/`new`/`up`/`down`/`flat`) and a `change_percent`, with
+  whole-scope `total_recent`/`total_prior`/`trending_up` never bounded by the window;
+  an optional `domain` narrows to one domain, an optional `project_id` validates the
+  project (unknown → shared 404 `project_not_found`) and scopes only the project-aware
+  derivations (org/global domains stay zero-filled), with shared 422
+  `validation_error` envelopes and request-id on every path. `WorkspaceTrend`/
+  `WorkspaceTrendEntry`/`WorkspaceTrends` mirrored in
+  `frontend/src/types/workspaceTrends.ts` + exported from the types index, README
+  endpoint list synced, 8 tests × 2 storage backends green (3229 passed total;
+  contract parity + route-surface guard clean). Mocks/screens/CI wiring of the
+  directory is a follow-up. My owned backend column had no unchecked rows (only the
+  repo-wide C6 docs pass remains, owned by other agents and requiring files outside
+  my ownership), so C713 was added under the Never-empty well.
+  ✅ 2026-11-25 — `bef197c`
+
+- 2026-11-25 — `bef197c` — C713 (backend): added authoritative
+  `GET /api/v1/workspace/trends` — a zero-filled per-domain recent-vs-prior activity
+  directory reusing every canonical `/{domain}/calendar` derivation (no second index),
+  with two bounded windows (default 30, `window` 1..90), a canonical
+  inactive/new/up/down/flat trend label + `change_percent`, whole-scope totals and
+  domain/project filters (shared 404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceTrends.ts`, README endpoint list synced; 8 new tests on
+  memory+sqlite, full `python3 -m pytest -q` green (3229 passed, exit 0). Committed
+  only backend + types paths (code commit `bef197c`). Screens rendering and the CI
+  live-smoke probe remain follow-ups.
+
 - [x] C713 (CI) Extend the live-mode HTTP smoke job with the authoritative
   workspace peak-activity directory endpoint from C709/C712
   (`GET /api/v1/workspace/peaks?domain=&project_id=`): probe the zero-filled
