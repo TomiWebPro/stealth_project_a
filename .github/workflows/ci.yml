@@ -22386,6 +22386,242 @@ jobs:
                     and bool(wsbb.get("error", {}).get("request_id")),
                     ws_bad.text)
 
+          # Authoritative workspace activity weekday-profile directory (C721 backend /
+          # C723 mocks) is the newest live-wired cross-domain rollup the client calls
+          # (getWorkspaceWeekdays, GET /workspace/weekdays?domain=&project_id=&window=).
+          # Probe the zero-filled 23-domain Monday-first directory + whole-scope
+          # invariants, agreement with representative canonical /{domain}/calendar
+          # buckets, the domain/project/window scopes and shared 404/422 envelopes.
+          wd_weekdays = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+          wd = httpx.get(f"{base}/workspace/weekdays", timeout=5)
+          wdbody = wd.json() if wd.status_code == 200 else {}
+          check("workspace/weekdays 200 snapshot shape",
+                wd.status_code == 200
+                and set(wdbody) == {"weekdays", "total_records", "busiest_weekday",
+                                    "generated_at"}
+                and isinstance(wdbody.get("weekdays"), list)
+                and isinstance(wdbody.get("total_records"), int)
+                and wdbody["total_records"] >= 0
+                and (wdbody.get("busiest_weekday") in wd_weekdays
+                     or wdbody.get("busiest_weekday") is None)
+                and bool(wdbody.get("generated_at")),
+                wd.text)
+
+          def wd_aggregate(entries):
+              scope = [0] * 7
+              for entry in entries:
+                  if not isinstance(entry, dict):
+                      continue
+                  for index, bucket in enumerate(entry.get("by_weekday", [])):
+                      if index >= 7:
+                          continue
+                      try:
+                          scope[index] += int(bucket.get("count", 0))
+                      except (AttributeError, TypeError, ValueError):
+                          continue
+              return scope
+
+          def wd_peak(buckets):
+              padded = (list(buckets) + [0] * 7)[:7]
+              if sum(padded) <= 0:
+                  return None
+              return wd_weekdays[max(range(7), key=lambda index: (padded[index], -index))]
+
+          def wd_profile(days, anchor, window):
+              start = anchor - timedelta(days=window - 1)
+              buckets = [0] * 7
+              active_days = set()
+              for day in days:
+                  try:
+                      day_date = date.fromisoformat(day["date"])
+                      count = int(day.get("count", 0))
+                  except (AttributeError, KeyError, TypeError, ValueError):
+                      continue
+                  if count > 0 and start <= day_date <= anchor:
+                      buckets[day_date.weekday()] += count
+                      active_days.add(day_date)
+              return buckets, len(active_days), wd_peak(buckets)
+
+          def wd_metrics(entry):
+              counts = [bucket.get("count") if isinstance(bucket, dict) else None
+                        for bucket in entry.get("by_weekday", [])]
+              return counts, entry.get("active_days"), entry.get("peak_weekday")
+
+          wd_empty = ([0] * 7, 0, None)
+          wdentries = wdbody.get("weekdays", [])
+          wdmap = {entry.get("domain"): entry for entry in wdentries
+                   if isinstance(entry, dict)}
+          wd_scope = wd_aggregate(wdentries)
+          check("workspace/weekdays zero-filled 23-domain Monday-first directory + totals",
+                wd.status_code == 200
+                and [entry.get("domain") for entry in wdentries] == wf_domains
+                and set(wdmap) == set(wf_domains)
+                and all(isinstance(entry, dict)
+                        and set(entry) == {"domain", "by_weekday", "peak_weekday",
+                                           "active_days"}
+                        and isinstance(entry.get("by_weekday"), list)
+                        and [bucket.get("weekday") for bucket in entry["by_weekday"]]
+                            == wd_weekdays
+                        and all(isinstance(bucket, dict)
+                                and set(bucket) == {"weekday", "count"}
+                                and isinstance(bucket.get("count"), int)
+                                and bucket["count"] >= 0
+                                for bucket in entry["by_weekday"])
+                        and (entry.get("peak_weekday") in wd_weekdays
+                             or entry.get("peak_weekday") is None)
+                        and entry.get("peak_weekday") == wd_peak(
+                            [bucket["count"] for bucket in entry["by_weekday"]])
+                        and isinstance(entry.get("active_days"), int)
+                        and entry["active_days"] >= 0
+                        and entry["active_days"] <= min(
+                            90, sum(bucket["count"] for bucket in entry["by_weekday"]))
+                        for entry in wdentries)
+                and wdbody.get("total_records") == sum(wd_scope)
+                and wdbody.get("busiest_weekday") == wd_peak(wd_scope),
+                wd.text)
+          check("workspace/weekdays request-id header",
+                "x-request-id" in {key.lower() for key in wd.headers},
+                str(dict(wd.headers)))
+
+          # The directory reuses each domain's own /calendar buckets, so a client
+          # projecting the same 90-day UTC window must see identical weighted counts.
+          wd_anchor = datetime.now(timezone.utc).date()
+          wd_paths = {
+              "asset": "/assets/calendar",
+              "job": "/jobs/calendar",
+              "comment": "/comments/calendar",
+              "version": "/versions/calendar"}
+          wd_calendar_days = {domain: [] for domain in wd_paths}
+          wd_agree = True
+          for wd_domain, wd_calendar_path in wd_paths.items():
+              wd_calendar = httpx.get(
+                  f"{base}{wd_calendar_path}", params={"limit": 365}, timeout=5)
+              wd_calendar_body = wd_calendar.json() if wd_calendar.status_code == 200 else {}
+              wd_days = wd_calendar_body.get("days", [])
+              wd_calendar_days[wd_domain] = wd_days
+              if not (wd_calendar.status_code == 200
+                      and wd_metrics(wdmap.get(wd_domain, {}))
+                          == wd_profile(wd_days, wd_anchor, 90)):
+                  wd_agree = False
+                  break
+          check("workspace/weekdays agrees with canonical calendar buckets",
+                wd.status_code == 200 and wd_agree,
+                wd.text)
+
+          wd_active_domain = next(
+              (domain for domain in wf_domains
+               if wdmap.get(domain, {}).get("active_days", 0) > 0), None)
+          if wd_active_domain:
+              wd_filtered = httpx.get(
+                  f"{base}/workspace/weekdays", params={"domain": wd_active_domain}, timeout=5)
+              wd_fb = wd_filtered.json() if wd_filtered.status_code == 200 else {}
+              wd_fmap = {entry.get("domain"): entry for entry in wd_fb.get("weekdays", [])
+                         if isinstance(entry, dict)}
+              wd_target = wdmap[wd_active_domain]
+              check("workspace/weekdays domain filter narrows one derived domain",
+                    wd_filtered.status_code == 200
+                    and [entry.get("domain") for entry in wd_fb.get("weekdays", [])]
+                        == wf_domains
+                    and all(wd_metrics(wd_fmap.get(domain, {}))
+                            == (wd_metrics(wd_target)
+                                if domain == wd_active_domain else wd_empty)
+                            for domain in wf_domains)
+                    and wd_fb.get("total_records") == sum(wd_metrics(wd_target)[0])
+                    and wd_fb.get("busiest_weekday") == wd_target.get("peak_weekday")
+                    and set(wd_fb) == set(wdbody),
+                    wd_filtered.text)
+          else:
+              check("workspace/weekdays domain agreement setup", False,
+                    "no populated domain calendar available for the domain probe")
+
+          wd_global = {"extension", "membership", "organization", "project", "user"}
+          if project_id:
+              wd_scoped = httpx.get(
+                  f"{base}/workspace/weekdays", params={"project_id": project_id}, timeout=5)
+              wd_sb = wd_scoped.json() if wd_scoped.status_code == 200 else {}
+              wd_smap = {entry.get("domain"): entry for entry in wd_sb.get("weekdays", [])
+                         if isinstance(entry, dict)}
+              wd_sscope = wd_aggregate(wd_sb.get("weekdays", []))
+              check("workspace/weekdays project scope zeroes global domains, keeps 23",
+                    wd_scoped.status_code == 200
+                    and [entry.get("domain") for entry in wd_sb.get("weekdays", [])]
+                        == wf_domains
+                    and all(wd_metrics(wd_smap.get(domain, {})) == wd_empty
+                            for domain in wd_global)
+                    and wd_sb.get("total_records") == sum(wd_sscope)
+                    and wd_sb.get("busiest_weekday") == wd_peak(wd_sscope)
+                    and 0 <= wd_sb.get("total_records", 0) <= wdbody.get("total_records", 0)
+                    and set(wd_sb) == set(wdbody),
+                    wd_scoped.text)
+              wd_asset_calendar = httpx.get(
+                  f"{base}/assets/calendar",
+                  params={"project_id": project_id, "limit": 365}, timeout=5)
+              wd_ab = wd_asset_calendar.json() if wd_asset_calendar.status_code == 200 else {}
+              check("workspace/weekdays project scope agrees with canonical asset calendar",
+                    wd_asset_calendar.status_code == 200
+                    and wd_metrics(wd_smap.get("asset", {}))
+                        == wd_profile(wd_ab.get("days", []), wd_anchor, 90),
+                    wd_asset_calendar.text)
+          else:
+              check("workspace/weekdays project scope setup", False,
+                    "could not obtain a project id")
+
+          # A one-day window is an exact subset of the default 90-day profiles and can
+          # only shrink weighted counts/active-day metrics while preserving the shape.
+          wd_window = httpx.get(
+              f"{base}/workspace/weekdays", params={"window": 1}, timeout=5)
+          wd_wb = wd_window.json() if wd_window.status_code == 200 else {}
+          wd_wmap = {entry.get("domain"): entry for entry in wd_wb.get("weekdays", [])
+                     if isinstance(entry, dict)}
+          wd_wscope = wd_aggregate(wd_wb.get("weekdays", []))
+          check("workspace/weekdays window=1 bounds metrics and matches calendars",
+                wd_window.status_code == 200
+                and set(wd_wb) == set(wdbody)
+                and [entry.get("domain") for entry in wd_wb.get("weekdays", [])]
+                    == wf_domains
+                and wd_wb.get("total_records") == sum(wd_wscope)
+                and wd_wb.get("busiest_weekday") == wd_peak(wd_wscope)
+                and wd_wb.get("total_records", 0) <= wdbody.get("total_records", 0)
+                and all(
+                    wd_metrics(wd_wmap.get(domain, {})) == wd_profile(
+                        wd_calendar_days[domain], wd_anchor, 1)
+                    and all(narrow["count"] <= wide["count"]
+                            for narrow, wide in zip(
+                                wd_wmap[domain]["by_weekday"],
+                                wdmap[domain]["by_weekday"]))
+                    and wd_wmap[domain]["active_days"] <= wdmap[domain]["active_days"]
+                    for domain in wd_paths)
+                and all(
+                    wd_wmap.get(domain, {}).get("active_days", -1)
+                    <= wdmap.get(domain, {}).get("active_days", -1)
+                    for domain in wf_domains),
+                wd_window.text)
+
+          wd_error_cases = [
+              ("404 shared envelope",
+               {"project_id": "00000000-0000-4000-8000-000000000000"},
+               404, "project_not_found"),
+              ("422 malformed project id envelope", {"project_id": "not-a-uuid"},
+               422, "validation_error"),
+              ("422 invalid domain envelope", {"domain": "mystery"},
+               422, "validation_error"),
+              ("422 invalid window 0 envelope", {"window": 0},
+               422, "validation_error"),
+              ("422 invalid window 366 envelope", {"window": 366},
+               422, "validation_error"),
+              ("422 non-integer window envelope", {"window": "abc"},
+               422, "validation_error"),
+          ]
+          for wd_label, wd_params, wd_status, wd_code in wd_error_cases:
+              wd_bad = httpx.get(f"{base}/workspace/weekdays", params=wd_params, timeout=5)
+              wd_bad_body = wd_bad.json() if wd_bad.status_code in (404, 422) else {}
+              check(f"workspace/weekdays {wd_label}",
+                    wd_bad.status_code == wd_status
+                    and wd_bad_body.get("error", {}).get("code") == wd_code
+                    and bool(wd_bad_body.get("error", {}).get("request_id"))
+                    and "x-request-id" in {key.lower() for key in wd_bad.headers},
+                    wd_bad.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
