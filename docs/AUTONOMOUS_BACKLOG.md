@@ -14287,3 +14287,34 @@ this file is the execution checklist.
   `npm test` (5466 passed) and `npm run build` all green from `frontend/`.
   Committed only mocks-owned paths (code commit `a0433c5`). Screens rendering
   and the CI live-smoke probe remain follow-ups.
+
+- [x] C697 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace tag board endpoint from C-side backend / C696 mocks
+  (`GET /api/v1/workspace/tags?project_id=&limit=`): probe the snapshot shape
+  (`tags`/`total`/`by_project`/`generated_at`), per-row shapes and count blocks
+  (`tag`/`asset_count`/`project_count`/`newest_asset_at`/`counts`), agreement with
+  the canonical `/tags/feed`, `/tags/stats` and `/tags/{tag}/overview` derivations,
+  newest-first order with case-insensitive tie-break, the `limit` page bound, the
+  `project_id` scope that narrows only `by_project`, and the shared 404
+  `project_not_found` / 422 `validation_error` envelopes with request-id, keeping
+  CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as
+  the repo grows. No unchecked CI row remained (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C697 was added under the Never-empty well.
+  Verified the full embedded smoke script against a live in-memory uvicorn server
+  (2152 checks OK, incl. 12 new workspace/tags probes) with YAML parse +
+  actionlint v1.7.12 (`-shellcheck=`); frontend lint/test (5466)/build green and
+  backend pytest (3165) green.
+  ✅ 2026-11-25 — `bb9b918`
+  Screens rendering remains a screens follow-up.
+
+- 2026-11-25 — `bb9b918` — C697 (CI): extended the live-mode HTTP smoke job with
+  the authoritative workspace tag board (`GET /api/v1/workspace/tags`, C-side
+  backend / C696 mocks): snapshot/row/count shapes, agreement with the canonical
+  tag feed/stats/single-tag overview derivations, newest-first order with a
+  case-insensitive tie-break, the `limit` page bound, the `project_id` scope
+  narrowing only `by_project`, and the shared 404/422 envelopes with request-id.
+  Verified the whole embedded smoke script against a live in-memory uvicorn server
+  (exit 0, 2152 `ok` checks, incl. 12 new workspace/tags probes) plus YAML parse
+  and actionlint v1.7.12; frontend lint/test (5466)/build green and backend
+  pytest (3165) green. Committed only `.github/workflows/ci.yml` (code commit
+  `bb9b918`). Screens rendering remains a screens follow-up.
