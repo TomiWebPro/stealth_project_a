@@ -22,6 +22,7 @@ import { JobStatsPanel } from "./JobStatsPanel";
 import { JobsPanel } from "./JobsPanel";
 import { WorkspaceEventBoardPanel } from "./WorkspaceEventBoardPanel";
 import { WorkspaceJobBoardPanel } from "./WorkspaceJobBoardPanel";
+import { WorkspaceOrchestrationBoardPanel } from "./WorkspaceOrchestrationBoardPanel";
 import { WorkspaceRetryBoardPanel } from "./WorkspaceRetryBoardPanel";
 import { OrchestrationCalendarPanel } from "./OrchestrationCalendarPanel";
 import { OrchestrationFeedPanel } from "./OrchestrationFeedPanel";
@@ -157,6 +158,11 @@ export function JobsScreen() {
       <OrchestrationOverviewPanel
         title="Global orchestration overview"
         description="Authoritative orchestration counts, breakdowns and newest plans/runs across the workspace."
+      />
+
+      <WorkspaceOrchestrationBoardPanel
+        title="Global orchestration board"
+        description="Newest-first plans and runs with authoritative overview counts, kind filters and a zero-filled per-stage breakdown."
       />
 
       <PlanOverviewPanel

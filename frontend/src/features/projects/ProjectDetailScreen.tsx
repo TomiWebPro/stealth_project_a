@@ -39,6 +39,7 @@ import { OrchestrationCalendarPanel } from "../jobs/OrchestrationCalendarPanel";
 import { OrchestrationFeedPanel } from "../jobs/OrchestrationFeedPanel";
 import { OrchestrationOverviewPanel } from "../jobs/OrchestrationOverviewPanel";
 import { OrchestrationStatsPanel } from "../jobs/OrchestrationStatsPanel";
+import { WorkspaceOrchestrationBoardPanel } from "../jobs/WorkspaceOrchestrationBoardPanel";
 import { PlanOverviewPanel } from "../jobs/PlanOverviewPanel";
 import { RunOverviewPanel } from "../jobs/RunOverviewPanel";
 import { RetryCalendarPanel } from "../jobs/RetryCalendarPanel";
@@ -711,6 +712,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project orchestration overview"
         description="Authoritative orchestration counts, breakdowns and newest plans/runs scoped to this project."
+      />
+      <WorkspaceOrchestrationBoardPanel
+        projectId={projectId}
+        title="Project orchestration board"
+        description="Newest-first plans and runs in this project with authoritative overview counts and a zero-filled per-stage breakdown."
       />
       <PlanOverviewPanel
         projectId={projectId}
