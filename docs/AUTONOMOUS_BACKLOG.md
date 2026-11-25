@@ -13735,3 +13735,27 @@ this file is the execution checklist.
   frontend lint clean/5288 tests/build green and backend pytest (3093) green.
   Committed only the CI-owned path (code commit `af5da3f`). Screens search-board
   rendering remains a screens follow-up.
+
+- [x] C679 (screens) Render the authoritative workspace search board (C675/C677/C678
+  follow-up) via `useWorkspaceSearch`: a reusable `WorkspaceSearchBoardPanel` on
+  the Workspaces screen with project/kind/page-size filter chips, newest-first rows
+  carrying canonical search-feed identity/deep-link labels and single-document-
+  overview counts, plus zero-filled project/asset/conversation breakdowns agreeing
+  with `/search/stats` — and loading/error/missing/empty/populated states, every
+  display value derived in tested `workspaceSearchBoardHelpers`. Rows deep-link to
+  the existing project/asset/chat routes (assets scope the browser to the owning
+  project first); no new route was added. Resolves the C678 screens follow-up. My
+  owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C679 was added under the Never-empty well. Lint clean,
+  5309 tests, build green.
+  ✅ 2026-11-25 — `85b05b2`
+
+- 2026-11-25 — `85b05b2` — C679 (screens): added `WorkspaceSearchBoardPanel` and
+  `workspaceSearchBoardHelpers` (with 21 unit tests) in `features/workspaces`,
+  mounted on the Workspaces screen. Consumes `useWorkspaceSearch` only (mock/live
+  parity); project/kind/page-size chips drive the query, all five UI states render,
+  and rows/breakdowns reuse the canonical search-feed identity/navigation helpers,
+  the single-document-overview count derivation and the search-stats kind projection
+  so labels, counts and zero-filled breakdowns agree with `/search/feed`,
+  `/search/{kind}/{id}/overview` and `/search/stats`. Lint clean, 5309 tests, build
+  green; committed only screens-owned paths (code commit `85b05b2`).
