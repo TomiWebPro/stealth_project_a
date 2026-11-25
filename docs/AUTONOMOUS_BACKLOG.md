@@ -15003,3 +15003,37 @@ this file is the execution checklist.
   and `npm run build` green from `frontend/`. Committed only mocks-owned paths
   (code commit `e57a164`). Screens rendering and the CI live-smoke probe remain
   follow-ups.
+
+- [x] C720 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace activity-streak directory endpoint from C717/C719
+  (`GET /api/v1/workspace/streaks?domain=&project_id=&window=`): probe the
+  zero-filled 23-domain snapshot shape (`streaks`/`active_domains`/
+  `longest_streak`/`generated_at`) with each bucket's `current_streak`/
+  `longest_streak`/`active_days`/canonical tone, the whole-scope
+  `active_domains`/`longest_streak` invariants, agreement with representative
+  canonical `/{domain}/calendar` active-day buckets (same 90-day window + UTC
+  anchor + tone rules), the `domain` filter, the `project_id` scope (five global
+  domains zeroed plus scoped asset-calendar agreement), the `window=1` bound
+  (metrics can only shrink) and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes (malformed id/domain/window 0/366) with
+  request-id — keeping CI aligned with the exact `/api/v1` URLs the live client
+  calls as the repo grows. No unchecked CI row remained, so C720 was added under
+  the Never-empty well; resolves the C717/C719 CI live-smoke follow-up. Verified
+  the exact embedded smoke script against a real ASGI server on a dynamically
+  chosen free port (2219 checks OK, 13 new workspace/streaks checks, exit 0)
+  with YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/
+  5730 tests/build green and backend pytest green (3261 passed via xdist — the
+  serial run was SIGTERM'd twice by harness restarts). Screens
+  workspace-streaks rendering remains a screens follow-up.
+  ✅ 2026-11-25 — `b81e8a6`
+
+- 2026-11-25 — `b81e8a6` — C720 (CI): extended the live-mode HTTP smoke job with
+  `GET /api/v1/workspace/streaks?domain=&project_id=&window=` (backend C717 /
+  mocks C719), probing the zero-filled 23-domain streak directory and whole-scope
+  invariants, canonical calendar active-day agreement, domain/project/window
+  scoping and the shared 404/422 envelopes with request-id. Verified the exact
+  embedded script against a real ASGI server on a free port (2219 checks OK, 13
+  new streak checks, exit 0) with YAML parse + actionlint v1.7.12; frontend
+  lint/5730 tests/build and backend pytest (3261 passed) green. Committed only
+  `.github/workflows/ci.yml` (code commit `b81e8a6`). Screens rendering remains a
+  screens follow-up.
