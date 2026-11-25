@@ -118,6 +118,7 @@ jobs:
           python - <<'PY'
           import sys
           import httpx
+          from datetime import date, datetime, timedelta, timezone
           from urllib.parse import quote
 
           base = "http://127.0.0.1:8000/api/v1"
@@ -21917,6 +21918,234 @@ jobs:
                 and wpbd.get("error", {}).get("code") == "validation_error"
                 and bool(wpbd.get("error", {}).get("request_id")),
                 wp_bad_dom.text)
+
+          # Authoritative workspace activity-trend directory (C713 backend /
+          # C715 mocks) is the newest live-wired cross-domain rollup the client
+          # calls (getWorkspaceTrends, GET /workspace/trends?domain=&project_id=&window=).
+          # Probe the zero-filled 23-domain directory + whole-scope invariants,
+          # agreement with representative canonical /{domain}/calendar windows,
+          # the domain/project/window scopes and the shared 404/422 envelopes
+          # with request-id, keeping CI aligned with the exact /api/v1 URLs the
+          # live client calls as the repo grows.
+          wtr = httpx.get(f"{base}/workspace/trends", timeout=5)
+          wtbody = wtr.json() if wtr.status_code == 200 else {}
+          check("workspace/trends 200 snapshot shape",
+                wtr.status_code == 200
+                and set(wtbody) == {"trends", "total_recent", "total_prior",
+                                    "trending_up", "generated_at"}
+                and isinstance(wtbody.get("trends"), list)
+                and isinstance(wtbody.get("total_recent"), int)
+                and isinstance(wtbody.get("total_prior"), int)
+                and isinstance(wtbody.get("trending_up"), int)
+                and bool(wtbody.get("generated_at")),
+                wtr.text)
+          wt_domains = wf_domains  # same 23 canonical WorkspaceDomain values
+          wt_trends = {"inactive", "new", "up", "down", "flat"}
+          wtentries = wtbody.get("trends", [])
+          wtmap = {e.get("domain"): e for e in wtentries}
+          check("workspace/trends zero-filled 23-domain directory + totals",
+                wtr.status_code == 200
+                and [e.get("domain") for e in wtentries] == wt_domains
+                and set(wtmap) == set(wt_domains)
+                and all(set(e) == {"domain", "recent_count", "prior_count",
+                                   "trend", "change_percent"}
+                        and isinstance(e.get("recent_count"), int)
+                        and e["recent_count"] >= 0
+                        and isinstance(e.get("prior_count"), int)
+                        and e["prior_count"] >= 0
+                        and e.get("trend") in wt_trends
+                        and isinstance(e.get("change_percent"), (int, float))
+                        for e in wtentries)
+                and wtbody.get("total_recent") == sum(
+                    e["recent_count"] for e in wtentries)
+                and wtbody.get("total_prior") == sum(
+                    e["prior_count"] for e in wtentries)
+                and wtbody.get("trending_up") == sum(
+                    1 for e in wtentries if e["trend"] == "up"),
+                wtr.text)
+          check("workspace/trends request-id header",
+                "x-request-id" in {k.lower() for k in wtr.headers},
+                str(dict(wtr.headers)))
+          # The directory reuses each domain's /calendar derivation, so a client
+          # running the same two bounded windows must see identical counts.
+          wt_anchor = datetime.now(timezone.utc).date()
+          wt_recent_start = wt_anchor - timedelta(days=29)
+          wt_prior_start = wt_anchor - timedelta(days=59)
+          wt_prior_end = wt_anchor - timedelta(days=30)
+          wt_paths = {
+              "asset": "/assets/calendar",
+              "job": "/jobs/calendar",
+              "comment": "/comments/calendar",
+              "version": "/versions/calendar"}
+          wt_agree = True
+          for wt_d, wt_cal_path in wt_paths.items():
+              wt_cres = httpx.get(
+                  f"{base}{wt_cal_path}", params={"limit": 365}, timeout=5)
+              wt_cbody = wt_cres.json() if wt_cres.status_code == 200 else {}
+              wt_recent = 0
+              wt_prior = 0
+              for wt_day in wt_cbody.get("days", []):
+                  try:
+                      wt_date = date.fromisoformat(wt_day["date"])
+                  except (KeyError, TypeError, ValueError):
+                      continue
+                  if wt_recent_start <= wt_date <= wt_anchor:
+                      wt_recent += int(wt_day.get("count", 0))
+                  elif wt_prior_start <= wt_date <= wt_prior_end:
+                      wt_prior += int(wt_day.get("count", 0))
+              wt_change = (round((wt_recent - wt_prior) * 100 / wt_prior, 1)
+                           if wt_prior else 0.0)
+              if wt_recent == 0 and wt_prior == 0:
+                  wt_expected = "inactive"
+              elif wt_prior == 0:
+                  wt_expected = "new"
+              elif wt_recent > wt_prior:
+                  wt_expected = "up"
+              elif wt_recent < wt_prior:
+                  wt_expected = "down"
+              else:
+                  wt_expected = "flat"
+              wt_entry = wtmap.get(wt_d, {})
+              if not (wt_cres.status_code == 200
+                      and (wt_entry.get("recent_count"),
+                           wt_entry.get("prior_count"),
+                           wt_entry.get("trend"),
+                           wt_entry.get("change_percent"))
+                          == (wt_recent, wt_prior, wt_expected, wt_change)):
+                  wt_agree = False
+                  break
+          check("workspace/trends agrees with canonical calendar windows",
+                wtr.status_code == 200 and wt_agree,
+                wtr.text)
+          wt_active = next(
+              (d for d in ("asset", "job", "comment", "version")
+               if wtmap.get(d, {}).get("recent_count", 0) > 0), None)
+          if wt_active:
+              wt_dres = httpx.get(
+                  f"{base}/workspace/trends", params={"domain": wt_active}, timeout=5)
+              wt_db = wt_dres.json() if wt_dres.status_code == 200 else {}
+              wt_dmap = {e.get("domain"): e for e in wt_db.get("trends", [])}
+              wt_target = wtmap[wt_active]
+              check("workspace/trends domain filter narrows one domain",
+                    wt_dres.status_code == 200
+                    and [e.get("domain") for e in wt_db.get("trends", [])]
+                        == wt_domains
+                    and all(
+                        (wt_dmap[d]["recent_count"], wt_dmap[d]["prior_count"],
+                         wt_dmap[d]["trend"], wt_dmap[d]["change_percent"])
+                        == ((wt_target["recent_count"], wt_target["prior_count"],
+                             wt_target["trend"], wt_target["change_percent"])
+                            if d == wt_active else (0, 0, "inactive", 0.0))
+                        for d in wt_domains)
+                    and wt_db.get("total_recent") == wt_target["recent_count"]
+                    and wt_db.get("total_prior") == wt_target["prior_count"]
+                    and wt_db.get("trending_up") == (
+                        1 if wt_target["trend"] == "up" else 0)
+                    and set(wt_db) == set(wtbody),
+                    wt_dres.text)
+          else:
+              check("workspace/trends domain agreement setup", False,
+                    "no populated domain calendar available for the domain probe")
+          if project_id:
+              wt_scoped = httpx.get(
+                  f"{base}/workspace/trends", params={"project_id": project_id},
+                  timeout=5)
+              wt_sb = wt_scoped.json() if wt_scoped.status_code == 200 else {}
+              wt_smap = {e.get("domain"): e for e in wt_sb.get("trends", [])}
+              wt_global = {"extension", "membership", "organization", "project", "user"}
+              check("workspace/trends project scope zeroes global domains, keeps 23",
+                    wt_scoped.status_code == 200
+                    and [e.get("domain") for e in wt_sb.get("trends", [])]
+                        == wt_domains
+                    and all(wt_smap[d]["recent_count"] == 0
+                            and wt_smap[d]["prior_count"] == 0
+                            and wt_smap[d]["trend"] == "inactive"
+                            and wt_smap[d]["change_percent"] == 0.0
+                            for d in wt_global)
+                    and wt_sb.get("total_recent") == sum(
+                        e["recent_count"] for e in wt_sb.get("trends", []))
+                    and wt_sb.get("total_prior") == sum(
+                        e["prior_count"] for e in wt_sb.get("trends", []))
+                    and 0 <= wt_sb.get("total_recent", 0) <= wtbody.get(
+                        "total_recent", 0)
+                    and 0 <= wt_sb.get("total_prior", 0) <= wtbody.get(
+                        "total_prior", 0)
+                    and set(wt_sb) == set(wtbody),
+                    wt_scoped.text)
+              wt_asres = httpx.get(
+                  f"{base}/assets/calendar",
+                  params={"project_id": project_id, "limit": 365}, timeout=5)
+              wt_asbody = wt_asres.json() if wt_asres.status_code == 200 else {}
+              wt_arecent = 0
+              wt_aprior = 0
+              for wt_day in wt_asbody.get("days", []):
+                  try:
+                      wt_adate = date.fromisoformat(wt_day["date"])
+                  except (KeyError, TypeError, ValueError):
+                      continue
+                  if wt_recent_start <= wt_adate <= wt_anchor:
+                      wt_arecent += int(wt_day.get("count", 0))
+                  elif wt_prior_start <= wt_adate <= wt_prior_end:
+                      wt_aprior += int(wt_day.get("count", 0))
+              check("workspace/trends project scope agrees with canonical calendar",
+                    wt_asres.status_code == 200
+                    and (wt_smap.get("asset", {}).get("recent_count"),
+                         wt_smap.get("asset", {}).get("prior_count"))
+                        == (wt_arecent, wt_aprior),
+                    wt_asres.text)
+          else:
+              check("workspace/trends project scope setup", False,
+                    "could not obtain a project id")
+          # Window bounds both compared windows (nested ranges), so window=1 can
+          # only shrink counts while leaving the snapshot shape unchanged.
+          wt_win = httpx.get(f"{base}/workspace/trends", params={"window": 1}, timeout=5)
+          wt_wb = wt_win.json() if wt_win.status_code == 200 else {}
+          check("workspace/trends window bounds counts only",
+                wt_win.status_code == 200
+                and set(wt_wb) == set(wtbody)
+                and [e.get("domain") for e in wt_wb.get("trends", [])] == wt_domains
+                and wt_wb.get("total_recent") <= wtbody.get("total_recent", 0)
+                and wt_wb.get("total_prior") <= wtbody.get("total_prior", 0)
+                and all(w1["recent_count"] <= w30["recent_count"]
+                        and w1["prior_count"] <= w30["prior_count"]
+                        for w1, w30 in zip(wt_wb.get("trends", []), wtentries)),
+                wt_win.text)
+          wt_unknown = httpx.get(
+              f"{base}/workspace/trends",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wtub = wt_unknown.json() if wt_unknown.status_code == 404 else {}
+          check("workspace/trends 404 shared envelope",
+                wt_unknown.status_code == 404
+                and wtub.get("error", {}).get("code") == "project_not_found"
+                and bool(wtub.get("error", {}).get("request_id")),
+                wt_unknown.text)
+          wt_bad_id = httpx.get(
+              f"{base}/workspace/trends", params={"project_id": "not-a-uuid"}, timeout=5)
+          wtbib = wt_bad_id.json() if wt_bad_id.status_code == 422 else {}
+          check("workspace/trends 422 malformed project id envelope",
+                wt_bad_id.status_code == 422
+                and wtbib.get("error", {}).get("code") == "validation_error"
+                and bool(wtbib.get("error", {}).get("request_id")),
+                wt_bad_id.text)
+          wt_bad_dom = httpx.get(
+              f"{base}/workspace/trends", params={"domain": "mystery"}, timeout=5)
+          wtbd = wt_bad_dom.json() if wt_bad_dom.status_code == 422 else {}
+          check("workspace/trends 422 invalid domain envelope",
+                wt_bad_dom.status_code == 422
+                and wtbd.get("error", {}).get("code") == "validation_error"
+                and bool(wtbd.get("error", {}).get("request_id")),
+                wt_bad_dom.text)
+          for wt_bad_window in (0, 91):
+              wt_bad = httpx.get(
+                  f"{base}/workspace/trends", params={"window": wt_bad_window},
+                  timeout=5)
+              wtbb = wt_bad.json() if wt_bad.status_code == 422 else {}
+              check(f"workspace/trends 422 invalid window {wt_bad_window} envelope",
+                    wt_bad.status_code == 422
+                    and wtbb.get("error", {}).get("code") == "validation_error"
+                    and bool(wtbb.get("error", {}).get("request_id")),
+                    wt_bad.text)
 
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
