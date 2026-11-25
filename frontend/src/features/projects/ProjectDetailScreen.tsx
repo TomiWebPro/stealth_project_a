@@ -84,6 +84,7 @@ import { TimelineDomainOverviewPanel } from "../timeline/TimelineDomainOverviewP
 import { TimelinePanel } from "../timeline/TimelinePanel";
 import { TimelineOverviewPanel } from "../timeline/TimelineOverviewPanel";
 import { TimelineStatsPanel } from "../timeline/TimelineStatsPanel";
+import { WorkspaceTimelineBoardPanel } from "../timeline/WorkspaceTimelineBoardPanel";
 import { AssetStatsPanel } from "../assets/AssetStatsPanel";
 import { PublishCalendarPanel } from "../assets/PublishCalendarPanel";
 import { PublishDomainOverviewPanel } from "../assets/PublishDomainOverviewPanel";
@@ -287,6 +288,11 @@ function ProjectDetailContent({ projectId }: { readonly projectId: string }) {
         projectId={projectId}
         title="Project timeline domain overview"
         description="Authoritative entry counts, breakdowns and newest events from this project's unified timeline."
+      />
+      <WorkspaceTimelineBoardPanel
+        projectId={projectId}
+        title="Project timeline board"
+        description="Newest-first cross-domain entries in this project with authoritative overview counts and a zero-filled per-kind breakdown."
       />
       <ProjectFeedPanel
         orgId={project.org_id}

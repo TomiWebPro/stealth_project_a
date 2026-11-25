@@ -33,6 +33,7 @@ import { TimelineDomainOverviewPanel } from "../timeline/TimelineDomainOverviewP
 import { TimelinePanel } from "../timeline/TimelinePanel";
 import { TimelineOverviewPanel } from "../timeline/TimelineOverviewPanel";
 import { TimelineStatsPanel } from "../timeline/TimelineStatsPanel";
+import { WorkspaceTimelineBoardPanel } from "../timeline/WorkspaceTimelineBoardPanel";
 import { AssetStatsPanel } from "../assets/AssetStatsPanel";
 import { PublishCalendarPanel } from "../assets/PublishCalendarPanel";
 import { PublishDomainOverviewPanel } from "../assets/PublishDomainOverviewPanel";
@@ -239,6 +240,10 @@ export function HomeScreen() {
         <TimelineDomainOverviewPanel
           title="Workspace timeline domain overview"
           description="Authoritative entry counts, breakdowns and newest events across the unified workspace timeline."
+        />
+        <WorkspaceTimelineBoardPanel
+          title="Workspace timeline board"
+          description="Authoritative per-entry board with overview counts, kind filters and a zero-filled per-kind breakdown."
         />
         <ActivityFeedPanel />
         <WorkspaceActivityBoardPanel
