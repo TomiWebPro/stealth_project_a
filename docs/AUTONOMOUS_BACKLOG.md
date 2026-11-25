@@ -14237,3 +14237,23 @@ this file is the execution checklist.
   checks) plus YAML parse + actionlint; frontend lint/test (5433)/build and
   backend pytest (3165) green. Committed only `.github/workflows/ci.yml` (code
   commit `8b9726d`). Screens rendering remains a screens follow-up.
+
+- [x] C695 (screens) Render the authoritative cross-domain workspace calendar
+  (C690/C692/C694 follow-up) via `useWorkspaceCalendar`: a reusable
+  `WorkspaceCalendarPanel` on the Workspaces screen with a 23-domain filter
+  select, active-day page chips, four stat cards, a UTC activity heatmap, a
+  zero-filled per-domain legend and newest-first active-day rows with stacked
+  domain composition — with loading/error/missing/empty/populated states and
+  every display value derived in tested `workspaceCalendarHelpers`. Resolves the
+  C694 screens follow-up. My owned column had no unchecked rows (only the
+  repo-wide C6 docs pass remains, owned by other agents), so C695 was added under
+  the Never-empty well. Lint clean, 5452 tests, build green.
+  ✅ 2026-11-25 — `d5c9178`
+
+- 2026-11-25 — `d5c9178` — C695 (screens): rendered the authoritative workspace
+  calendar (`GET /api/v1/workspace/calendar`, C690 backend / C692 mocks / C694
+  CI) on the Workspaces screen via `useWorkspaceCalendar`, with domain/day
+  filters, heatmap, domain legend and active-day breakdown; mock and live mode
+  share one hook-backed view. All values derived in `workspaceCalendarHelpers`
+  with 19 new unit tests; lint clean, 5452 tests and build green. Committed only
+  screens-owned paths (code commit `d5c9178`).
