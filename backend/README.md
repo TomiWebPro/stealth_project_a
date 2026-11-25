@@ -339,6 +339,16 @@ All paths are prefixed with `/api/v1`.
   optional `kind` narrows rows and total only → unknown project → shared 404
   `project_not_found`, malformed id/invalid kind/out-of-range limit → shared
   422 `validation_error`) with the request-id header on every response
+- **Workspace calendar:** `GET /workspace/calendar?domain=&project_id=&days=` —
+  authoritative cross-domain daily-activity heatmap aggregating every canonical
+  per-domain `/{domain}/calendar` derivation (no second index; active days only,
+  newest-first ISO-date order); each day carries a zero-filled `by_domain`
+  breakdown, `total` counts distinct active days and `total_events` the recorded
+  events, both before the `days` page; an optional `domain` narrows to one
+  calendar, an optional `project_id` validates the project and scopes only the
+  project-aware calendars (unknown → shared 404 `project_not_found`), and a
+  malformed id/domain or out-of-range `days` → shared 422 `validation_error`,
+  with the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the

@@ -832,6 +832,12 @@ from .workspace_orchestration import (
     WorkspaceOrchestrationBoard,
     WorkspaceOrchestrationRow,
 )
+from .workspace_calendar import (
+    WorkspaceCalendar,
+    WorkspaceCalendarDay,
+    WorkspaceCalendarDomain,
+    WorkspaceCalendarDomainCount,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1486,4 +1492,9 @@ __all__ = [
     # workspace orchestration board
     "WorkspaceOrchestrationBoard",
     "WorkspaceOrchestrationRow",
+    # workspace calendar
+    "WorkspaceCalendar",
+    "WorkspaceCalendarDay",
+    "WorkspaceCalendarDomain",
+    "WorkspaceCalendarDomainCount",
 ]

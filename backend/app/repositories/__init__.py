@@ -70,6 +70,7 @@ from .workspace_search import WorkspaceSearchRepository
 from .workspace_collaboration import WorkspaceCollaborationRepository
 from .workspace_timeline import WorkspaceTimelineRepository
 from .workspace_orchestration import WorkspaceOrchestrationRepository
+from .workspace_calendar import WorkspaceCalendarRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -344,6 +345,7 @@ class Repositories:
     workspace_collaboration: WorkspaceCollaborationRepository
     workspace_timeline: WorkspaceTimelineRepository
     workspace_orchestration: WorkspaceOrchestrationRepository
+    workspace_calendar: WorkspaceCalendarRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -737,6 +739,38 @@ class Repositories:
             run_overview,
             clock=clock,
         )
+        # Built after every canonical domain calendar so the unified workspace
+        # calendar can aggregate them without a second index.
+        workspace_calendar = WorkspaceCalendarRepository(
+            store,
+            projects,
+            calendars={
+                "activity": activity_calendar,
+                "asset": asset_calendar,
+                "collaboration": collaboration_calendar,
+                "comment": comment_calendar,
+                "conversation": conversation_calendar,
+                "event": event_calendar,
+                "extension": extension_calendar,
+                "job": job_calendar,
+                "lineage": lineage_calendar,
+                "membership": membership_calendar,
+                "message": message_calendar,
+                "orchestration": orchestration_calendar,
+                "organization": organization_calendar,
+                "pipeline": pipeline_calendar,
+                "project": project_calendar,
+                "publish": publish_calendar,
+                "retry": retry_calendar,
+                "search": search_calendar,
+                "tag": tag_calendar,
+                "timeline": timeline_calendar,
+                "upload": upload_calendar,
+                "user": user_calendar,
+                "version": version_calendar,
+            },
+            clock=clock,
+        )
         return cls(
             activity=activity,
             activity_stats=activity_stats,
@@ -896,6 +930,7 @@ class Repositories:
             workspace_collaboration=workspace_collaboration,
             workspace_timeline=workspace_timeline,
             workspace_orchestration=workspace_orchestration,
+            workspace_calendar=workspace_calendar,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,
