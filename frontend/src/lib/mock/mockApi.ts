@@ -675,6 +675,7 @@ import type {
   LineageFeed,
   LineageOverview,
   LineageStats,
+  LoginRequest,
   MembershipDomainOverview,
   MembershipOverview,
   Message,
@@ -734,6 +735,7 @@ import type {
   RetryFeed,
   RetryOverview,
   RetryStats,
+  RefreshRequest,
   SearchCalendar,
   SearchDomainOverview,
   SearchFeed,
@@ -742,6 +744,7 @@ import type {
   SearchResultKind,
   SearchStats,
   SearchSuggestResponse,
+  SessionResponse,
   StorageStats,
   StreamEvent,
   TagCalendar,
@@ -754,6 +757,7 @@ import type {
   TimelineDomainOverview,
   TimelineOverview,
   TimelineStats,
+  TokenPair,
   UploadCalendar,
   UploadDomainOverview,
   UploadFeed,
@@ -846,7 +850,7 @@ function delay<T>(value: T): Promise<T> {
  * `activityCalendar`, `activityStats`, `activityDomainOverview`, `activityOverview`, `jobStats`, `jobDomainOverview`,
  * `assetStats`, `assetFeed`, `assetDomainOverview`, `assetCalendar`, `conversationStats`, `conversationDomainOverview`, `projectStats`, `projectDomainOverview`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `providerDomainOverview`, `extensionStats`, `extensionDomainOverview`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
- * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (user + orgs),
+ * `conversations`, `conversationFeed`, `conversationCalendar`, `commentFeed`, `commentCalendar`, `commentStats`, `commentDomainOverview`, `commentOverview`, `messages` (incl. sends), `stream`, `auth` (session/login/refresh/logout + user + orgs),
  * `orchestration`, `presence`, `comments`, `storage`, `extensions`, `search`, `searchSuggest`, `searchFeed`,
  * `searchOverview`, `searchDomainOverview`, `messageDomainOverview`,
  * `searchStats`, `uploadStats`, `uploadFeed`, `uploadCalendar`, `uploadDomainOverview`, `uploadOverview`, `eventStats`, `eventFeed`, `eventCalendar`, `eventDomainOverview`, `retryStats`, `retryFeed`, `retryCalendar`, `retryDomainOverview`, `retryOverview`, `versionStats`, `versionFeed`, `versionCalendar`, `versionDomainOverview`, `versionOverview`, `publishStats`, `publishDomainOverview`, `publishFeed`, `publishCalendar`, `publishOverview`, `tags`, `tagCalendar`, `tagDomainOverview`, `tagFeed`, `tagOverview`, `tagStats`, `messageFeed`, `messageCalendar`, `impact`, `operationStats`, `operationExecutionStats`, `operationJobFeed`, `operationFeed`, `operationDomainOverview`, `operationOverview`, `capabilityStats`, `capabilityFeed`, `capabilityDomainOverview`, `organizationStats`, `organizationDomainOverview`, `userStats`, `userDomainOverview`, `userCalendar`, `organizationFeed`, `organizationCalendar`, `extensionStats`, `extensionFeed`, `extensionDomainOverview`, `extensionCalendar`, `pipelineStats`, `pipelineFeed`, `pipelineCalendar`, `pipelineOverview`, `chainOverview`,
@@ -4880,10 +4884,158 @@ export function openConversationStream(
   };
 }
 
+/**
+ * Dev-local auth lifecycle (C726 follow-up). Sessions are kept separate from the
+ * deterministic seed arrays so login/refresh/logout never mutate shared fixtures.
+ * Refresh consumes the old pair before yielding, giving concurrent replay exactly
+ * one winner just like the backend's compare-and-delete rotation.
+ */
+const MOCK_DEV_PASSWORD = "studio-dev";
+const MOCK_ACCESS_TTL_SECONDS = 60 * 60;
+const MOCK_ACCESS_TTL_MS = MOCK_ACCESS_TTL_SECONDS * 1_000;
+const MOCK_REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1_000;
+
+interface MockAuthSession {
+  userId: User["id"];
+  accessToken: string;
+  refreshToken: string;
+  accessExpiresAt: number;
+  refreshExpiresAt: number;
+}
+
+const mockAuthSessions = new Set<MockAuthSession>();
+let activeMockAuthSession: MockAuthSession | null = null;
+let nextMockAuthSession = 1;
+
+function mockAuthError(code: string, message: string): ApiError {
+  return new ApiError({ status: 401, code, message });
+}
+
+function mockValidationError(message: string): ApiError {
+  return new ApiError({ status: 422, code: "validation_error", message });
+}
+
+function issueMockAuthSession(user: User): MockAuthSession {
+  const sequence = nextMockAuthSession++;
+  const now = Date.now();
+  const session: MockAuthSession = {
+    userId: user.id,
+    accessToken: `mock-access-${sequence}`,
+    refreshToken: `mock-refresh-${sequence}`,
+    accessExpiresAt: now + MOCK_ACCESS_TTL_MS,
+    refreshExpiresAt: now + MOCK_REFRESH_TTL_MS,
+  };
+  mockAuthSessions.add(session);
+  return session;
+}
+
+/** Restore the deterministic, signed-in dev-local fixture after auth writes. */
+export function resetMockAuth(): void {
+  mockAuthSessions.clear();
+  activeMockAuthSession = null;
+  nextMockAuthSession = 1;
+  activeMockAuthSession = issueMockAuthSession(CURRENT_USER);
+}
+
+resetMockAuth();
+
+function requireActiveMockAuthSession(): { session: MockAuthSession; user: User } {
+  const session = activeMockAuthSession;
+  if (!session || !mockAuthSessions.has(session)) {
+    throw mockAuthError("invalid_token", "Invalid access token.");
+  }
+  if (Date.now() >= session.accessExpiresAt) {
+    throw mockAuthError("token_expired", "Access token has expired.");
+  }
+  const user = USERS.find((candidate) => candidate.id === session.userId);
+  if (!user) throw mockAuthError("invalid_token", "Invalid access token.");
+  // Session reads fail closed when the paired refresh half is gone or expired;
+  // only POST /auth/refresh may rotate and mint replacement credentials.
+  if (Date.now() >= session.refreshExpiresAt) {
+    throw mockAuthError("invalid_token", "Invalid access token.");
+  }
+  return { session, user };
+}
+
+function mockTokenPair(session: MockAuthSession): TokenPair {
+  return {
+    access_token: session.accessToken,
+    refresh_token: session.refreshToken,
+    token_type: "bearer",
+    expires_in: MOCK_ACCESS_TTL_SECONDS,
+  };
+}
+
+function mockSessionResponse(session: MockAuthSession, user: User): SessionResponse {
+  return { user, tokens: mockTokenPair(session) };
+}
+
+function validateMockLogin(body: LoginRequest): void {
+  if (!body.email || !body.email.includes("@") || !body.password) {
+    throw mockValidationError("Email and password are required.");
+  }
+}
+
+function validateMockRefresh(body: RefreshRequest): void {
+  if (!body.refresh_token) {
+    throw mockValidationError("Refresh token is required.");
+  }
+}
+
+export async function login(body: LoginRequest): Promise<SessionResponse> {
+  failIfEnabled("auth");
+  validateMockLogin(body);
+  const user = USERS.find((candidate) => candidate.email === body.email);
+  if (!user || body.password !== MOCK_DEV_PASSWORD) {
+    throw mockAuthError("invalid_credentials", "Invalid email or password.");
+  }
+  const session = issueMockAuthSession(user);
+  activeMockAuthSession = session;
+  return delay(mockSessionResponse(session, user));
+}
+
+export async function refreshSession(body: RefreshRequest): Promise<TokenPair> {
+  failIfEnabled("auth");
+  validateMockRefresh(body);
+  const previous = [...mockAuthSessions].find(
+    (session) => session.refreshToken === body.refresh_token,
+  );
+  if (!previous) {
+    throw mockAuthError("invalid_refresh_token", "Invalid refresh token.");
+  }
+  if (Date.now() >= previous.refreshExpiresAt) {
+    throw mockAuthError("token_expired", "Refresh token has expired.");
+  }
+  const user = USERS.find((candidate) => candidate.id === previous.userId);
+  if (!user) {
+    throw mockAuthError("invalid_refresh_token", "Invalid refresh token.");
+  }
+  // Consume first: a concurrent refresh of this same token loses the lookup.
+  mockAuthSessions.delete(previous);
+  const session = issueMockAuthSession(user);
+  if (activeMockAuthSession === previous) activeMockAuthSession = session;
+  return delay(mockTokenPair(session));
+}
+
+export async function fetchSession(): Promise<SessionResponse> {
+  failIfEnabled("auth");
+  const { session, user } = requireActiveMockAuthSession();
+  return delay(mockSessionResponse(session, user));
+}
+
+export async function logout(): Promise<void> {
+  failIfEnabled("auth");
+  const { session } = requireActiveMockAuthSession();
+  mockAuthSessions.delete(session);
+  if (activeMockAuthSession === session) activeMockAuthSession = null;
+  return delay(undefined);
+}
+
 /** Current dev-local session user. */
 export async function fetchCurrentUser(): Promise<User> {
   failIfEnabled("auth");
-  return delay(CURRENT_USER);
+  const { user } = requireActiveMockAuthSession();
+  return delay(user);
 }
 
 export async function fetchOrganizations(): Promise<readonly Organization[]> {

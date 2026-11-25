@@ -240,6 +240,7 @@ import type {
   LineageFeed,
   LineageOverview,
   LineageStats,
+  LoginRequest,
   Message,
   MessageCalendar,
   MessageCreate,
@@ -300,6 +301,7 @@ import type {
   RetryFeed,
   RetryOverview,
   RetryStats,
+  RefreshRequest,
   SearchCalendar,
   SearchDomainOverview,
   SearchFeed,
@@ -308,6 +310,7 @@ import type {
   SearchResultKind,
   SearchStats,
   SearchSuggestResponse,
+  SessionResponse,
   StorageStats,
   StreamEvent,
   TagCalendar,
@@ -321,6 +324,7 @@ import type {
   TimelineDomainOverview,
   TimelineOverview,
   TimelineStats,
+  TokenPair,
   UploadCalendar,
   UploadDomainOverview,
   UploadFeed,
@@ -2168,6 +2172,51 @@ export function useConversationStream(
       stream.close();
     };
   }, [api, conversationId, resumeFrom, onEvent]);
+}
+
+/** Current session snapshot; reads never rotate or mint credentials (C726). */
+export function useAuthSession(): UseQueryResult<SessionResponse> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.auth.session(),
+    queryFn: () => api.getSession(),
+  });
+}
+
+export function useLogin(): UseMutationResult<SessionResponse, Error, LoginRequest> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => api.login(body),
+    onSuccess: (session) => {
+      queryClient.setQueryData(queryKeys.auth.session(), session);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.auth.organizations() });
+    },
+  });
+}
+
+export function useRefreshSession(): UseMutationResult<TokenPair, Error, RefreshRequest> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => api.refreshSession(body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.auth.all() });
+    },
+  });
+}
+
+export function useLogout(): UseMutationResult<void, Error, void> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.logout(),
+    onSuccess: () => {
+      // Signed-out screens must not retain cached user or workspace data.
+      queryClient.clear();
+    },
+  });
 }
 
 export function useCurrentUser(): UseQueryResult<User> {

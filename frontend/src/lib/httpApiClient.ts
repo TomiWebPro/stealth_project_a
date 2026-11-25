@@ -476,6 +476,7 @@ import type {
   SearchResultKind,
   SearchStats,
   SearchSuggestResponse,
+  SessionResponse,
   StorageStats,
   TagDomainOverview,
   TagCalendar,
@@ -488,6 +489,7 @@ import type {
   TimelineDomainOverview,
   TimelineOverview,
   TimelineStats,
+  TokenPair,
   UploadCalendar,
   UploadDomainOverview,
   UploadFeed,
@@ -648,11 +650,11 @@ export function createHttpApiClient(
   async function request<T>(
     path: string,
     query?: Record<string, QueryValue>,
-    options?: { method?: "GET" | "POST" | "PATCH"; body?: unknown },
+    options?: { method?: "GET" | "POST" | "PATCH"; body?: unknown; auth?: boolean },
   ): Promise<T> {
     const headers: Record<string, string> = { Accept: "application/json" };
     const token = getAccessToken();
-    if (token) headers.Authorization = `Bearer ${token}`;
+    if (options?.auth !== false && token) headers.Authorization = `Bearer ${token}`;
 
     let body: string | undefined;
     if (options?.body !== undefined) {
@@ -2211,6 +2213,24 @@ export function createHttpApiClient(
         },
       };
     },
+
+    login: (body) =>
+      request<SessionResponse>("/auth/login", undefined, {
+        method: "POST",
+        body,
+        auth: false,
+      }),
+
+    refreshSession: (body) =>
+      request<TokenPair>("/auth/refresh", undefined, {
+        method: "POST",
+        body,
+        auth: false,
+      }),
+
+    getSession: () => request<SessionResponse>("/auth/session"),
+
+    logout: () => request<void>("/auth/logout", undefined, { method: "POST" }),
 
     getCurrentUser: () => request<User>("/auth/me"),
 

@@ -23,6 +23,16 @@ function jsonResponse(body: unknown, init: FakeResponseInit = {}): Response {
   } as unknown as Response;
 }
 
+function noContentResponse(): Response {
+  return {
+    ok: true,
+    status: 204,
+    statusText: "No Content",
+    headers: { get: () => null },
+    text: async () => "",
+  } as unknown as Response;
+}
+
 function router(
   routes: Record<string, unknown>,
   init: Record<string, FakeResponseInit> = {},
@@ -403,6 +413,83 @@ describe("createHttpApiClient auth, orchestration and extension queries", () => 
     expect(commentCall).toBeDefined();
     const commentUrl = new URL(commentCall ?? "");
     expect(commentUrl.searchParams.get("asset_id")).toBe("a1");
+  });
+
+  it("maps the auth lifecycle endpoints and keeps public writes bearer-free", async () => {
+    const user = {
+      id: "u1",
+      email: "dev@studio.local",
+      display_name: "Studio Developer",
+      created_at: "2026-01-01T00:00:00Z",
+    };
+    const issuedTokens = {
+      access_token: "access-new",
+      refresh_token: "refresh-new",
+      token_type: "bearer",
+      expires_in: 3_600,
+    };
+    const currentSession = {
+      user,
+      tokens: { ...issuedTokens, access_token: "access-current" },
+    };
+    const seen: Array<{ url: string; init?: RequestInit }> = [];
+    const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      seen.push({ url, init });
+      const path = new URL(url, "http://local").pathname.replace(API_PREFIX, "");
+      if (path === "/auth/login") return jsonResponse({ user, tokens: issuedTokens });
+      if (path === "/auth/refresh") return jsonResponse(issuedTokens);
+      if (path === "/auth/session") return jsonResponse(currentSession);
+      if (path === "/auth/logout") return noContentResponse();
+      return jsonResponse({ error: { code: "not_found", message: "missing" } }, { status: 404 });
+    }) as typeof fetch;
+    const api = createHttpApiClient("http://localhost:8000", {
+      fetchImpl,
+      getAccessToken: () => "access-current",
+    });
+    const loginBody = { email: "dev@studio.local", password: "studio-dev" };
+    const refreshBody = { refresh_token: "refresh-old" };
+
+    await expect(api.login(loginBody)).resolves.toEqual({ user, tokens: issuedTokens });
+    await expect(api.refreshSession(refreshBody)).resolves.toEqual(issuedTokens);
+    await expect(api.getSession()).resolves.toEqual(currentSession);
+    await expect(api.logout()).resolves.toBeUndefined();
+
+    expect(seen.map(({ url }) => new URL(url).pathname)).toEqual([
+      `${API_PREFIX}/auth/login`,
+      `${API_PREFIX}/auth/refresh`,
+      `${API_PREFIX}/auth/session`,
+      `${API_PREFIX}/auth/logout`,
+    ]);
+    expect(seen.map(({ init }) => init?.method)).toEqual(["POST", "POST", "GET", "POST"]);
+    expect(JSON.parse(String(seen[0]?.init?.body))).toEqual(loginBody);
+    expect(JSON.parse(String(seen[1]?.init?.body))).toEqual(refreshBody);
+    expect(seen[0]?.init?.headers).not.toHaveProperty("Authorization");
+    expect(seen[1]?.init?.headers).not.toHaveProperty("Authorization");
+    expect(seen[2]?.init?.headers).toMatchObject({ Authorization: "Bearer access-current" });
+    expect(seen[3]?.init?.headers).toMatchObject({ Authorization: "Bearer access-current" });
+  });
+
+  it("preserves normalized 401 envelopes for refresh and logout failures", async () => {
+    const fetchImpl = (async () =>
+      jsonResponse(
+        { error: { code: "invalid_token", message: "Invalid access token." } },
+        { status: 401, headers: { "X-Request-ID": "auth-request-1" } },
+      )) as typeof fetch;
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.refreshSession({ refresh_token: "expired" })).rejects.toMatchObject({
+      name: "ApiError",
+      status: 401,
+      code: "invalid_token",
+      requestId: "auth-request-1",
+    });
+    await expect(api.logout()).rejects.toMatchObject({
+      name: "ApiError",
+      status: 401,
+      code: "invalid_token",
+      requestId: "auth-request-1",
+    });
   });
 });
 

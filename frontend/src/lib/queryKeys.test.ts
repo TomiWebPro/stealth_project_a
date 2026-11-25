@@ -7,6 +7,13 @@ describe("queryKeys", () => {
     expect(queryKeys.home.summary()).toEqual(["home", "summary"]);
   });
 
+  it("builds stable auth session and invalidation keys", () => {
+    expect(queryKeys.auth.all()).toEqual(["auth"]);
+    expect(queryKeys.auth.session()).toEqual(["auth", "session"]);
+    expect(queryKeys.auth.me()).toEqual(["auth", "me"]);
+    expect(queryKeys.auth.organizations()).toEqual(["auth", "organizations"]);
+  });
+
   it("scopes the workspace activity key by project, kind and limit", () => {
     expect(queryKeys.activity.feed()).toEqual([
       "activity",

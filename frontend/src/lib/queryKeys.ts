@@ -1214,8 +1214,10 @@ export const queryKeys = {
       ["messages", "by-conversation", conversationId, limit ?? "all"] as const,
   },
   auth: {
+    all: () => ["auth"] as const,
     me: () => ["auth", "me"] as const,
     organizations: () => ["auth", "organizations"] as const,
+    session: () => ["auth", "session"] as const,
   },
   orchestration: {
     run: (runId: string) => ["orchestration", "run", runId] as const,

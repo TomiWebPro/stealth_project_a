@@ -243,6 +243,7 @@ import type {
   LineageFeed,
   LineageOverview,
   LineageStats,
+  LoginRequest,
   MembershipCalendar,
   MembershipDomainOverview,
   MembershipOverview,
@@ -299,6 +300,7 @@ import type {
   RetryFeed,
   RetryOverview,
   RetryStats,
+  RefreshRequest,
   RunOverview,
   SearchCalendar,
   SearchDomainOverview,
@@ -308,6 +310,7 @@ import type {
   SearchResultKind,
   SearchStats,
   SearchSuggestResponse,
+  SessionResponse,
   StorageStats,
   TagCalendar,
   TagDomainOverview,
@@ -320,6 +323,7 @@ import type {
   TimelineDomainOverview,
   TimelineOverview,
   TimelineStats,
+  TokenPair,
   UploadCalendar,
   UploadDomainOverview,
   UploadFeed,
@@ -1371,6 +1375,14 @@ export interface ApiClient {
   sendMessage(conversationId: string, body: MessageCreate): Promise<Message>;
   /** Open a resumable, transport-agnostic conversation event stream. */
   openConversationStream(conversationId: string, resumeFrom?: number): ConversationStream;
+  /** Create a dev-local session; public endpoint, so no bearer token is required. */
+  login(body: LoginRequest): Promise<SessionResponse>;
+  /** Atomically consume a refresh token and rotate both session tokens (C726). */
+  refreshSession(body: RefreshRequest): Promise<TokenPair>;
+  /** Read the current session without minting replacement credentials (C726). */
+  getSession(): Promise<SessionResponse>;
+  /** Revoke the current access token and its paired refresh token (C726). */
+  logout(): Promise<void>;
   getCurrentUser(): Promise<User>;
   listOrganizations(): Promise<readonly Organization[]>;
   getOrchestrationRun(runId: string): Promise<OrchestrationRun | undefined>;
@@ -1727,6 +1739,10 @@ export const mockApiClient: ApiClient = {
   listMessages: mockApi.fetchMessages,
   sendMessage: mockApi.sendMessage,
   openConversationStream: mockApi.openConversationStream,
+  login: mockApi.login,
+  refreshSession: mockApi.refreshSession,
+  getSession: mockApi.fetchSession,
+  logout: mockApi.logout,
   getCurrentUser: mockApi.fetchCurrentUser,
   listOrganizations: mockApi.fetchOrganizations,
   getOrchestrationRun: mockApi.fetchOrchestrationRun,

@@ -5590,6 +5590,17 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     );
   }
 
+  if (path === "/auth/session") {
+    return {
+      user: CURRENT_USER,
+      tokens: {
+        access_token: "mock-access-1",
+        refresh_token: "mock-refresh-1",
+        token_type: "bearer",
+        expires_in: 3_600,
+      },
+    };
+  }
   if (path === "/auth/me") return CURRENT_USER;
   if (path === "/orgs") return ORGANIZATIONS;
   if (path.startsWith("/orchestration/runs/")) {
@@ -6838,6 +6849,7 @@ describe("live vs mock transport parity", () => {
       ["listConversations", (api) => api.listConversations(filmId)],
       ["getConversation", (api) => api.getConversation(conversationId)],
       ["listMessages", (api) => api.listMessages(conversationId)],
+      ["getSession", (api) => api.getSession()],
       ["getCurrentUser", (api) => api.getCurrentUser()],
       ["listOrganizations", (api) => api.listOrganizations()],
       ["getOrchestrationRun", (api) => api.getOrchestrationRun(runId)],
