@@ -13829,3 +13829,41 @@ this file is the execution checklist.
   `npm run lint`, `npm test` (5328 passed) and `npm run build` all green from
   `frontend/`. Committed only mocks-owned paths (code commit `548e7c5`). Screens
   board rendering and the CI live-smoke probe remain follow-ups.
+
+- [x] C682 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace collaboration board endpoint from C680/C681
+  (`GET /api/v1/workspace/collaboration?project_id=&signal=&limit=`), the CI
+  follow-up to the newest live-wired `/api/v1` URL. Re-fetches
+  `/collaboration/feed` (limit 200) and `/collaboration/stats` so agreement
+  checks see the same store state (the presence/comment signals seeded in the
+  earlier probes are reused), then probes the board shape (`signals`/`total`/
+  `by_state`/`generated_at`), per-row identity and count-block shapes, agreement
+  with the feed (`total`, row identity set) and stats (`total_presence +
+  total_comments`, `by_state`), newest-first
+  `(occurred_at, signal_id, signal, project_id)` ordering, the `limit=1` page
+  bound (totals/breakdown unchanged), the `signal` filter (narrows rows/total
+  only) and the `project_id` scope (narrows rows/total/breakdown and agrees with
+  the scoped feed/stats), plus the shared 404 `project_not_found` / 422
+  `validation_error` envelopes (malformed id + invalid signal + invalid limit
+  0/101) with request-id — keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C682 was added under the Never-empty well; resolves the C681 CI live-smoke
+  follow-up. Verified the exact embedded smoke script against a real ASGI server
+  on a dynamically chosen free port (2097 checks OK, 15 new
+  workspace/collaboration checks, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`, no findings); frontend lint clean/5328 tests/build green and
+  backend pytest (3113) green. Screens board rendering remains a screens
+  follow-up.
+  ✅ 2026-11-25 — `e060eb6`
+
+- 2026-11-25 — `e060eb6` — C682 (CI): extended the live-mode HTTP smoke job in
+  `.github/workflows/ci.yml` with the authoritative workspace collaboration board
+  (`GET /api/v1/workspace/collaboration`, C680 backend / C681 mocks) — 15 checks
+  covering snapshot/row/count shapes, agreement with `/collaboration/feed` +
+  `/collaboration/stats`, newest-first ordering, `limit`/`signal`/`project_id`
+  filters, request-id and shared 404/422 envelopes. Verified the exact embedded
+  smoke script against a real ASGI server (2097 checks OK, exit 0), YAML parse +
+  actionlint v1.7.12 clean, frontend lint/5328 tests/build green, backend pytest
+  3113 green. Committed only CI-owned paths (code commit `e060eb6`). Screens
+  board rendering remains a screens follow-up.
