@@ -21332,6 +21332,132 @@ jobs:
                     and bool(wstblbody.get("error", {}).get("request_id")),
                     wstag_bad_limit_res.text)
 
+          # Authoritative workspace statistics rollup (C698 backend / C700 mocks)
+          # is the newest live-wired cross-domain rollup the client calls
+          # (getWorkspaceStats, GET /workspace/stats?domain=&project_id=). Probe the
+          # snapshot shape, the zero-filled 23-domain breakdown and its total
+          # invariant, agreement with representative canonical /{domain}/stats
+          # headlines, the domain/project scopes (project narrows only the 18
+          # project-aware domains) and the shared 404/422 envelopes with request-id,
+          # keeping CI aligned with the exact /api/v1 URLs the live client calls.
+          wsumres = httpx.get(f"{base}/workspace/stats", timeout=5)
+          wsumbody = wsumres.json() if wsumres.status_code == 200 else {}
+          check("workspace/stats 200 snapshot shape",
+                wsumres.status_code == 200
+                and set(wsumbody) == {"by_domain", "total", "generated_at"}
+                and isinstance(wsumbody.get("by_domain"), list)
+                and isinstance(wsumbody.get("total"), int)
+                and bool(wsumbody.get("generated_at")),
+                wsumres.text)
+          wsum_domains = [
+              "activity", "asset", "collaboration", "comment", "conversation",
+              "event", "extension", "job", "lineage", "membership", "message",
+              "orchestration", "organization", "pipeline", "project", "publish",
+              "retry", "search", "tag", "timeline", "upload", "user", "version"]
+          wsumdom = {b.get("domain"): b.get("count")
+                     for b in wsumbody.get("by_domain", [])}
+          check("workspace/stats zero-filled 23-domain breakdown + total",
+                wsumres.status_code == 200
+                and [b.get("domain") for b in wsumbody.get("by_domain", [])]
+                == wsum_domains
+                and set(wsumdom) == set(wsum_domains)
+                and all(isinstance(c, int) and c >= 0 for c in wsumdom.values())
+                and sum(wsumdom.values()) == wsumbody.get("total"),
+                wsumres.text)
+          check("workspace/stats request-id header",
+                "x-request-id" in {k.lower() for k in wsumres.headers},
+                str(dict(wsumres.headers)))
+          wsum_paths = {
+              "project": ("/projects/stats", "total"),
+              "asset": ("/assets/stats", "total"),
+              "job": ("/jobs/stats", "total"),
+              "tag": ("/tags/stats", "total_tags"),
+              "conversation": ("/conversations/stats", "total_conversations"),
+              "version": ("/versions/stats", "total_versions")}
+          wsum_agree = True
+          for wsum_d, (wsum_path, wsum_field) in wsum_paths.items():
+              wsum_dres = httpx.get(f"{base}{wsum_path}", timeout=5)
+              wsum_dbody = wsum_dres.json() if wsum_dres.status_code == 200 else {}
+              if not (wsum_dres.status_code == 200
+                      and wsum_dbody.get(wsum_field) == wsumdom.get(wsum_d)):
+                  wsum_agree = False
+                  break
+          check("workspace/stats agrees with canonical per-domain stats headlines",
+                wsumres.status_code == 200 and wsum_agree,
+                wsumres.text)
+          wsum_active = next(
+              (d for d in ("project", "asset", "job", "tag", "conversation", "version")
+               if wsumdom.get(d, 0) > 0), None)
+          if wsum_active:
+              wsum_dres = httpx.get(
+                  f"{base}/workspace/stats", params={"domain": wsum_active}, timeout=5)
+              wsumdb = (wsum_dres.json() if wsum_dres.status_code == 200 else {})
+              wsumddom = {b.get("domain"): b.get("count")
+                          for b in wsumdb.get("by_domain", [])}
+              check("workspace/stats domain filter narrows to one headline",
+                    wsum_dres.status_code == 200
+                    and set(wsumddom) == set(wsum_domains)
+                    and wsumddom.get(wsum_active) == wsumdom[wsum_active]
+                    and all(c == 0 for d, c in wsumddom.items() if d != wsum_active)
+                    and wsumdb.get("total") == wsumdom[wsum_active]
+                    and set(wsumdb) == set(wsumbody),
+                    wsum_dres.text)
+          else:
+              check("workspace/stats domain agreement setup", False,
+                    "no populated domain headline available for the domain probe")
+          if project_id:
+              wsum_scoped = httpx.get(
+                  f"{base}/workspace/stats", params={"project_id": project_id}, timeout=5)
+              wsumsbody = (wsum_scoped.json() if wsum_scoped.status_code == 200 else {})
+              wsumsdom = {b.get("domain"): b.get("count")
+                          for b in wsumsbody.get("by_domain", [])}
+              wsum_global = {"extension", "membership", "organization", "project", "user"}
+              check("workspace/stats project scope zeroes global domains, keeps 23",
+                    wsum_scoped.status_code == 200
+                    and [b.get("domain") for b in wsumsbody.get("by_domain", [])]
+                    == wsum_domains
+                    and all(wsumsdom.get(d, 0) == 0 for d in wsum_global)
+                    and sum(wsumsdom.values()) == wsumsbody.get("total")
+                    and 0 <= wsumsbody.get("total", 0) <= wsumbody.get("total", 0)
+                    and set(wsumsbody) == set(wsumbody),
+                    wsum_scoped.text)
+              wsum_asres = httpx.get(
+                  f"{base}/assets/stats", params={"project_id": project_id}, timeout=5)
+              wsum_asbody = (wsum_asres.json() if wsum_asres.status_code == 200 else {})
+              check("workspace/stats project scope agrees with canonical domain stats",
+                    wsum_asres.status_code == 200
+                    and wsum_asbody.get("total") == wsumsdom.get("asset"),
+                    wsum_asres.text)
+          else:
+              check("workspace/stats project scope setup", False,
+                    "could not obtain a project id")
+          wsum_unknown = httpx.get(
+              f"{base}/workspace/stats",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wsumub = wsum_unknown.json() if wsum_unknown.status_code == 404 else {}
+          check("workspace/stats 404 shared envelope",
+                wsum_unknown.status_code == 404
+                and wsumub.get("error", {}).get("code") == "project_not_found"
+                and bool(wsumub.get("error", {}).get("request_id")),
+                wsum_unknown.text)
+          wsum_bad_id = httpx.get(
+              f"{base}/workspace/stats", params={"project_id": "not-a-uuid"}, timeout=5)
+          wsumbib = wsum_bad_id.json() if wsum_bad_id.status_code == 422 else {}
+          check("workspace/stats 422 malformed project id envelope",
+                wsum_bad_id.status_code == 422
+                and wsumbib.get("error", {}).get("code") == "validation_error"
+                and bool(wsumbib.get("error", {}).get("request_id")),
+                wsum_bad_id.text)
+          wsum_bad_dom = httpx.get(
+              f"{base}/workspace/stats", params={"domain": "mystery"}, timeout=5)
+          wsumbd = wsum_bad_dom.json() if wsum_bad_dom.status_code == 422 else {}
+          check("workspace/stats 422 invalid domain envelope",
+                wsum_bad_dom.status_code == 422
+                and wsumbd.get("error", {}).get("code") == "validation_error"
+                and bool(wsumbd.get("error", {}).get("request_id")),
+                wsum_bad_dom.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
