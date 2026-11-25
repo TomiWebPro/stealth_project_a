@@ -14403,3 +14403,37 @@ this file is the execution checklist.
   `npm run build` green from `frontend/`. Committed only mocks-owned paths (code
   commit `8bbb9eb`). Screens rendering and the CI live-smoke probe remain
   follow-ups.
+
+- [x] C701 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace statistics rollup endpoint from C698/C700
+  (`GET /api/v1/workspace/stats?domain=&project_id=`): probe the snapshot shape
+  (`by_domain`/`total`/`generated_at`), the zero-filled 23-domain breakdown in
+  canonical order with the `sum(by_domain) == total` invariant and request-id,
+  agreement with six representative canonical `/{domain}/stats` headlines
+  (project/asset/job/tag/conversation/version), the `domain` filter narrowing to
+  one headline (other domains zeroed), the `project_id` scope zeroing the five
+  global domains while keeping 23 and agreeing with `/assets/stats?project_id=`,
+  and the shared 404 `project_not_found` / 422 `validation_error` envelopes
+  (malformed id + invalid domain) with request-id, keeping CI aligned with the
+  exact `/api/v1` URLs the `VITE_API_MODE=live` client calls as the repo grows.
+  No unchecked CI row remained (only the repo-wide C6 docs pass remains, owned by
+  other agents), so C701 was added under the Never-empty well; resolves the C700
+  CI live-smoke follow-up. Verified the exact embedded smoke script against a live
+  in-memory uvicorn server on a dynamically chosen free port (exit 0, 2162 `ok`
+  checks, incl. 10 new workspace/stats probes) with YAML parse + actionlint
+  v1.7.12 (`-shellcheck=`, no findings); both suites green (frontend lint clean/
+  5504 tests/build, backend pytest 3177).
+  ✅ 2026-11-25 — `e06a1a0`
+  Screens rendering remains a screens follow-up.
+
+- 2026-11-25 — `e06a1a0` — C701 (CI): extended the live-mode HTTP smoke job with
+  the authoritative workspace statistics rollup (`GET /api/v1/workspace/stats`,
+  C698 backend / C700 mocks): full snapshot shape, zero-filled 23-domain
+  breakdown + total invariant, agreement with six canonical per-domain stats
+  headlines, `domain`/`project_id` scopes (project zeroes the five global domains)
+  and the shared 404/422 envelopes with request-id. Verified the whole embedded
+  smoke script against a live in-memory uvicorn server (exit 0, 2162 `ok` checks,
+  incl. 10 new workspace/stats probes) plus YAML parse + actionlint v1.7.12;
+  frontend lint/test (5504)/build and backend pytest (3177) green. Committed only
+  `.github/workflows/ci.yml` (code commit `e06a1a0`). Screens rendering remains a
+  screens follow-up.
