@@ -14495,3 +14495,34 @@ this file is the execution checklist.
   tests) so labels/counts agree with the canonical per-domain stats. Verified
   `npm run lint`, `npm test` (5533 passed) and `npm run build` green from
   `frontend/`. Committed only screens-owned paths (code commit `92e4d37`).
+
+- [x] C705 (mocks) Wire the authoritative workspace domain-directory API (C703
+  follow-up) end to end: expose `getWorkspaceDomains` / `useWorkspaceDomains`
+  atomically across mockApi, the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /workspace/domains?domain=&project_id=`), `queryKeys` and `useQueries`,
+  with a shared `lib/workspaceDomains` derivation/validation helper that reads
+  each domain's `records` from its own canonical `/{domain}/stats` headline and
+  `active_days` from its `/{domain}/calendar` total (reusing the exported
+  per-domain derivations so the directory cannot drift), zero-fills all 23
+  domains in canonical order, narrows with `domain`, scopes only the 18
+  project-aware domains with `project_id`, and uses router-style 422 for an
+  invalid domain/malformed id plus a normalized 404 for an unknown project and
+  an injectable `workspaceDomains` failure, with populated/scoped/filtered/
+  empty/error tests and the live-vs-mock parity guard extended to both
+  transports. My owned column had no unchecked rows, so C705 was added under
+  the Never-empty well. Lint clean, 5550 tests, build green.
+  ✅ 2026-11-25 — `77b321e`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-25 — `77b321e` — C705 (mocks): wired the authoritative workspace
+  domain directory (`GET /api/v1/workspace/domains`, backend C703) end to end.
+  Added `lib/workspaceDomains` (re-exporting the per-domain stats/calendar
+  derivations from `workspaceStats`/`workspaceCalendar` so every record/day
+  count agrees with its own domain view), exposed `getWorkspaceDomains` on the
+  ApiClient facade and live httpApiClient plus a `useWorkspaceDomains` hook and
+  query key, registered the `workspaceDomains` failure domain, and extended the
+  derivation/validation, query-key, HTTP, mock-failure and live-vs-mock parity
+  suites (404/422 envelopes on both transports). Verified `npm run lint`,
+  `npm test` (5550 passed) and `npm run build` green from `frontend/`. Committed
+  only mocks-owned paths (code commit `77b321e`). Screens rendering and the CI
+  live-smoke probe remain follow-ups.
