@@ -14650,3 +14650,32 @@ this file is the execution checklist.
   and `npm run build` green from `frontend/`. Committed only mocks-owned paths
   (code commit `ec713d1`). Screens rendering and the CI live-smoke probe remain
   follow-ups.
+
+
+- [x] C710 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace feed-directory endpoint from C707/C708
+  (`GET /api/v1/workspace/feeds?domain=&project_id=`): probe the zero-filled
+  23-domain directory shape (`feeds`/`total_items`/`latest_day`/`generated_at`) and
+  its whole-scope total/latest-day invariants, agreement with representative
+  canonical `/{domain}/feed` + `/{domain}/calendar` derivations (so the directory
+  cannot drift), the `domain` filter (other domains zeroed), the `project_id` scope
+  (five org/global domains zeroed, asset bucket agreeing with `/assets/feed`) and
+  the shared 404 `project_not_found` / 422 `validation_error` envelopes with
+  request-id, keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained (only the repo-wide C6 docs pass remains, owned by other agents), so
+  C710 was added under the Never-empty well; resolves the C707/C708 CI live-smoke
+  follow-up. Verified the exact embedded smoke script against a real ASGI server
+  (2183 checks OK, dynamically chosen free port) with YAML parse + actionlint
+  v1.7.12 (`-shellcheck=`); frontend lint clean/5592 tests/build green and backend
+  pytest (3201) green.
+  ✅ 2026-11-25 — `7961796`
+  Screens workspace-feed-directory rendering remains a screens follow-up.
+
+- 2026-11-25 — `7961796` — C710 (CI): extended the live-mode HTTP smoke job with
+  `GET /api/v1/workspace/feeds?domain=&project_id=` (backend C707 / mocks C708) —
+  snapshot shape, zero-filled 23-domain totals/latest-day invariants, canonical
+  feed + calendar agreement, domain filter, project scope and shared 404/422
+  envelopes with request-id. Verified the embedded script end to end (2183 checks
+  OK), YAML parse + actionlint, frontend lint/test (5592)/build and backend pytest
+  (3201). Committed only `.github/workflows/ci.yml` (code commit `7961796`).
