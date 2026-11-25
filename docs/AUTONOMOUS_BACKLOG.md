@@ -15037,3 +15037,38 @@ this file is the execution checklist.
   lint/5730 tests/build and backend pytest (3261 passed) green. Committed only
   `.github/workflows/ci.yml` (code commit `b81e8a6`). Screens rendering remains a
   screens follow-up.
+
+- [x] C721 (backend) Authoritative workspace activity weekday-profile directory
+  API: `GET /api/v1/workspace/weekdays?domain=&project_id=&window=` derives a
+  zero-filled, deterministic Monday-first per-weekday record-count distribution
+  from the same canonical `/{domain}/calendar` active-day buckets the workspace
+  calendar/domain/feed/peak/trend/streak directories read (no second index) —
+  each bucket carries seven `WorkspaceWeekdayCount` entries (`mon`..`sun`), a
+  `peak_weekday` (canonical order tie-break, `null` when empty) and `active_days`,
+  all bounded by a trailing `window` (default 90 days, 1..365); whole-scope
+  `total_records` and `busiest_weekday` are never bounded by the domain filter;
+  an optional `domain` narrows to one domain, an optional `project_id` validates
+  the project (unknown → shared 404 `project_not_found`) and scopes only the
+  project-aware derivations (org/global domains stay zero-filled), with shared
+  422 `validation_error` envelopes and request-id on every path.
+  `WorkspaceWeekday`/`WorkspaceWeekdayCount`/`WorkspaceWeekdayEntry`/
+  `WorkspaceWeekdays` mirrored in `frontend/src/types/workspaceWeekdays.ts` +
+  exported from the types index, README endpoint list synced, 8 tests × 2
+  storage backends green (3261 passed total; contract parity + route-surface
+  guard + tsc clean). Mocks/screens/CI wiring of the directory is a follow-up.
+  My owned backend column had no unchecked rows (only the repo-wide C6 docs pass
+  remains, owned by other agents and requiring files outside my ownership), so
+  C721 was added under the Never-empty well. Numbered C721 because CI sibling
+  C720 claimed the next id concurrently. ✅ 2026-11-25 — `6aef5ec`
+
+- 2026-11-25 — `6aef5ec` — C721 (backend): added authoritative
+  `GET /api/v1/workspace/weekdays` — a zero-filled per-domain Monday-first
+  weekday record-count directory reusing every canonical `/{domain}/calendar`
+  active-day derivation (no second index), with a trailing history window
+  (default 90, 1..365), canonical peak/busiest weekday labels, whole-scope
+  totals, and domain/project filters (shared 404/422 envelopes + request-id).
+  Mirrored contracts in `frontend/src/types/workspaceWeekdays.ts` (+ index
+  export), README endpoint list synced; 8 new tests on memory+sqlite, full
+  `python3 -m pytest -q -n 6` green (3261 passed, exit 0), frontend
+  `tsc --noEmit` clean. Committed only backend + types paths (code commit
+  `6aef5ec`). Mocks/screens/CI wiring remains a follow-up for those agents.
