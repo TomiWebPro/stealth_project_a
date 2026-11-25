@@ -14885,3 +14885,31 @@ this file is the execution checklist.
   and surface guards extended. Verified `npm run lint`, `npm test` (5679 passed)
   and `npm run build` green from `frontend/`. Committed only mocks-owned paths
   (code commit `0eb781e`).
+
+- [x] C716 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace activity-trend directory endpoint from C713/C715
+  (`GET /api/v1/workspace/trends?domain=&project_id=&window=`): probe the
+  zero-filled 23-domain snapshot shape (`trends`/`total_recent`/`total_prior`/
+  `trending_up`/`generated_at`) with each bucket's `recent_count`/`prior_count`/
+  `trend`/`change_percent`, the whole-scope count/list invariants, agreement with
+  representative canonical `/{domain}/calendar` recent/prior windows, the `domain`
+  filter, the `project_id` scope (global domains zeroed), the nested `window`
+  bound (1 shrinks counts only) and the shared 404 `project_not_found` / 422
+  `validation_error` envelopes (malformed id/domain/window) with request-id,
+  keeping CI aligned with the exact `/api/v1` URLs the live client calls as the
+  repo grows. No unchecked CI row remained, so C716 was added under the
+  Never-empty well; resolves the C713/C715 CI live-smoke follow-up. Verified the
+  exact embedded smoke script against a real ASGI server on a dynamically
+  chosen free port (2206 checks OK, exit 0) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`); both suites green (frontend lint clean/5679 tests/build,
+  backend pytest 3229).
+  ✅ 2026-11-25 — `efdb525`
+
+- 2026-11-25 — `efdb525` — C716 (CI): extended the live-mode HTTP smoke job with
+  `GET /api/v1/workspace/trends?domain=&project_id=&window=` (backend C713 /
+  mocks C715), probing the zero-filled 23-domain snapshot and count invariants,
+  canonical calendar-window agreement, domain/project/window scoping and the
+  shared 404/422 envelopes with request-id. Verified the exact embedded script
+  against a real ASGI server (2206 checks OK, exit 0) with YAML parse +
+  actionlint v1.7.12; frontend lint/5679 tests/build and backend pytest (3229)
+  green.
