@@ -18,6 +18,7 @@ import { WorkspaceCollaborationBoardPanel } from "./WorkspaceCollaborationBoardP
 import { WorkspaceCalendarPanel } from "./WorkspaceCalendarPanel";
 import { WorkspaceDomainsPanel } from "./WorkspaceDomainsPanel";
 import { WorkspaceFeedsPanel } from "./WorkspaceFeedsPanel";
+import { WorkspacePeaksPanel } from "./WorkspacePeaksPanel";
 import { buildWorkflowTemplateCards, templateDescription } from "./helpers";
 import { MembershipCalendarPanel } from "./MembershipCalendarPanel";
 import { MembershipDomainOverviewPanel } from "./MembershipDomainOverviewPanel";
@@ -228,6 +229,11 @@ export function WorkspacesScreen() {
       <WorkspaceFeedsPanel
         title="Cross-domain workspace feed directory"
         description="Authoritative per-domain feed item counts and newest active days from the canonical workspace feed and calendar derivations, with domain and project filters."
+      />
+
+      <WorkspacePeaksPanel
+        title="Cross-domain workspace peak-activity directory"
+        description="Authoritative per-domain busiest days and their record counts from the canonical workspace calendar derivations, with domain and project filters."
       />
 
       <CollaborationOverviewPanel
