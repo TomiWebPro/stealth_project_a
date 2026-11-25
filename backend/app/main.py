@@ -87,6 +87,7 @@ from .routers import (
     workspace_search,
     workspace_collaboration,
     workspace_timeline,
+    workspace_orchestration,
     events,
     event_feed,
     event_calendar,
@@ -821,6 +822,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # "/workspace/timeline" is a literal per-entry board reusing the canonical
     # timeline feed/stats/overview derivations; mount it beside the other boards.
     app.include_router(workspace_timeline.router, prefix=API_PREFIX)
+    # "/workspace/orchestration" is a literal per-entry board reusing the canonical
+    # orchestration feed/stats and single-entry plan/run overview derivations;
+    # mount it beside the other workspace boards.
+    app.include_router(workspace_orchestration.router, prefix=API_PREFIX)
     # "/timeline/stats" is a literal aggregate path; register it beside the
     # timeline feed so the snapshot stays explicit against the stream endpoint.
     app.include_router(timeline_stats.router, prefix=API_PREFIX)

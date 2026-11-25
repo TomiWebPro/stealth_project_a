@@ -828,6 +828,10 @@ from .workspace_timeline import (
     WorkspaceTimelineBoard,
     WorkspaceTimelineRow,
 )
+from .workspace_orchestration import (
+    WorkspaceOrchestrationBoard,
+    WorkspaceOrchestrationRow,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1479,4 +1483,7 @@ __all__ = [
     # workspace timeline board
     "WorkspaceTimelineBoard",
     "WorkspaceTimelineRow",
+    # workspace orchestration board
+    "WorkspaceOrchestrationBoard",
+    "WorkspaceOrchestrationRow",
 ]

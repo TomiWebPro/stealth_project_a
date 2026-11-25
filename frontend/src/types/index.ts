@@ -177,3 +177,4 @@ export * from "./workspaceMemberships";
 export * from "./workspaceSearch";
 export * from "./workspaceCollaboration";
 export * from "./workspaceTimeline";
+export * from "./workspaceOrchestration";

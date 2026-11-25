@@ -328,6 +328,17 @@ All paths are prefixed with `/api/v1`.
   together; optional `kind` narrows rows and total only → unknown project → shared
   404 `project_not_found`, malformed id/invalid kind/out-of-range limit → shared
   422 `validation_error`) with the request-id header on every response
+- **Workspace orchestration board:** `GET /workspace/orchestration?project_id=&kind=&limit=` —
+  authoritative deterministic page of per-plan/run snapshots, each carrying the
+  whole-entry count block reused from that entry's `/orchestration/plans/{id}/overview`
+  or `/orchestration/runs/{id}/overview` derivation (no second index; the board cannot
+  drift from those views); rows follow the `/orchestration/feed` newest-first
+  `(created_at, kind, id)` order, `total` counts every entry in scope before the
+  bounded `limit` page and the zero-filled `by_stage` breakdown reuses
+  `/orchestration/stats` (optional `project_id` narrows rows and total together;
+  optional `kind` narrows rows and total only → unknown project → shared 404
+  `project_not_found`, malformed id/invalid kind/out-of-range limit → shared
+  422 `validation_error`) with the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the

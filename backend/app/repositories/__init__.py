@@ -69,6 +69,7 @@ from .workspace_memberships import WorkspaceMembershipsRepository
 from .workspace_search import WorkspaceSearchRepository
 from .workspace_collaboration import WorkspaceCollaborationRepository
 from .workspace_timeline import WorkspaceTimelineRepository
+from .workspace_orchestration import WorkspaceOrchestrationRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -342,6 +343,7 @@ class Repositories:
     workspace_search: WorkspaceSearchRepository
     workspace_collaboration: WorkspaceCollaborationRepository
     workspace_timeline: WorkspaceTimelineRepository
+    workspace_orchestration: WorkspaceOrchestrationRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -724,6 +726,17 @@ class Repositories:
         workspace_timeline = WorkspaceTimelineRepository(
             store, timeline, timeline_stats, timeline_overview, clock=clock
         )
+        # Built after the canonical orchestration feed/stats and single-entry
+        # plan/run overviews so the per-entry board can reuse all four derivations
+        # (rows, breakdown, counts) without a second index.
+        workspace_orchestration = WorkspaceOrchestrationRepository(
+            store,
+            orchestration_feed,
+            orchestration_stats,
+            plan_overview,
+            run_overview,
+            clock=clock,
+        )
         return cls(
             activity=activity,
             activity_stats=activity_stats,
@@ -882,6 +895,7 @@ class Repositories:
             workspace_search=workspace_search,
             workspace_collaboration=workspace_collaboration,
             workspace_timeline=workspace_timeline,
+            workspace_orchestration=workspace_orchestration,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,
