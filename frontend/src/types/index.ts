@@ -185,3 +185,4 @@ export * from "./workspaceFeeds";
 export * from "./workspacePeaks";
 export * from "./workspaceTrends";
 export * from "./workspaceStreaks";
+export * from "./workspaceWeekdays";

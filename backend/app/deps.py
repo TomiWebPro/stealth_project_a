@@ -88,6 +88,7 @@ from .repositories.workspace_feeds import WorkspaceFeedsRepository
 from .repositories.workspace_peaks import WorkspacePeaksRepository
 from .repositories.workspace_trends import WorkspaceTrendsRepository
 from .repositories.workspace_streaks import WorkspaceStreaksRepository
+from .repositories.workspace_weekdays import WorkspaceWeekdaysRepository
 from .repositories.event_feed import EventFeedRepository
 from .repositories.event_calendar import EventCalendarRepository
 from .repositories.event_stats import EventStatsRepository
@@ -1271,6 +1272,12 @@ def get_workspace_streaks_repository(
     return repositories.workspace_streaks
 
 
+def get_workspace_weekdays_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> WorkspaceWeekdaysRepository:
+    return repositories.workspace_weekdays
+
+
 def get_tag_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> TagRepository:
@@ -1483,6 +1490,7 @@ __all__ = [
     "get_workspace_peaks_repository",
     "get_workspace_trends_repository",
     "get_workspace_streaks_repository",
+    "get_workspace_weekdays_repository",
     "get_event_feed_repository",
     "get_event_calendar_repository",
     "get_event_stats_repository",

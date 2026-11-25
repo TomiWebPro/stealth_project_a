@@ -866,6 +866,12 @@ from .workspace_streaks import (
     WorkspaceStreakEntry,
     WorkspaceStreaks,
 )
+from .workspace_weekdays import (
+    WorkspaceWeekday,
+    WorkspaceWeekdayCount,
+    WorkspaceWeekdayEntry,
+    WorkspaceWeekdays,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1547,4 +1553,9 @@ __all__ = [
     "WorkspaceStreakTone",
     "WorkspaceStreakEntry",
     "WorkspaceStreaks",
+    # workspace weekday directory
+    "WorkspaceWeekday",
+    "WorkspaceWeekdayCount",
+    "WorkspaceWeekdayEntry",
+    "WorkspaceWeekdays",
 ]
