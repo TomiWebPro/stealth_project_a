@@ -397,6 +397,17 @@ All paths are prefixed with `/api/v1`.
   validates the project and scopes only the project-aware derivations (unknown → shared
   404 `project_not_found`), and a malformed id/domain/window → shared 422
   `validation_error`, with the request-id header on every response
+- **Workspace streak directory:** `GET /workspace/streaks?domain=&project_id=&window=` —
+  authoritative per-domain activity-consistency directory reusing every canonical
+  `/{domain}/calendar` active-day derivation (no second index); each bucket carries
+  `current_streak` (consecutive active days ending today), `longest_streak`,
+  `active_days` and a `tone` (`inactive`/`emerging`/`consistent`/`strong`), bounded
+  by a trailing `window` (default 90 days, 1..365), zero-filled over the canonical
+  domain order with whole-scope `active_domains` and `longest_streak`; an optional
+  `domain` narrows to one domain, an optional `project_id` validates the project and
+  scopes only the project-aware derivations (unknown → shared 404
+  `project_not_found`), and a malformed id/domain/window → shared 422
+  `validation_error`, with the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the

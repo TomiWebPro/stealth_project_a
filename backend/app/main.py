@@ -94,6 +94,7 @@ from .routers import (
     workspace_feeds,
     workspace_peaks,
     workspace_trends,
+    workspace_streaks,
     events,
     event_feed,
     event_calendar,
@@ -856,6 +857,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # reuses the canonical per-domain calendar derivations; mount it beside the
     # other workspace snapshots so the path stays explicit.
     app.include_router(workspace_trends.router, prefix=API_PREFIX)
+    # "/workspace/streaks" is a literal cross-domain activity-streak directory that
+    # reuses the canonical per-domain calendar derivations; mount it beside the
+    # other workspace snapshots so the path stays explicit.
+    app.include_router(workspace_streaks.router, prefix=API_PREFIX)
     # "/timeline/stats" is a literal aggregate path; register it beside the
     # timeline feed so the snapshot stays explicit against the stream endpoint.
     app.include_router(timeline_stats.router, prefix=API_PREFIX)

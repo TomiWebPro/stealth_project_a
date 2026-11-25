@@ -861,6 +861,11 @@ from .workspace_trends import (
     WorkspaceTrendEntry,
     WorkspaceTrends,
 )
+from .workspace_streaks import (
+    WorkspaceStreakTone,
+    WorkspaceStreakEntry,
+    WorkspaceStreaks,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1538,4 +1543,8 @@ __all__ = [
     "WorkspaceTrend",
     "WorkspaceTrendEntry",
     "WorkspaceTrends",
+    # workspace streak directory
+    "WorkspaceStreakTone",
+    "WorkspaceStreakEntry",
+    "WorkspaceStreaks",
 ]
