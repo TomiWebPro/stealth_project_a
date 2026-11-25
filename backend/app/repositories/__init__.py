@@ -67,6 +67,7 @@ from .workspace_users import WorkspaceUsersRepository
 from .workspace_organizations import WorkspaceOrganizationsRepository
 from .workspace_memberships import WorkspaceMembershipsRepository
 from .workspace_search import WorkspaceSearchRepository
+from .workspace_collaboration import WorkspaceCollaborationRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -338,6 +339,7 @@ class Repositories:
     workspace_organizations: WorkspaceOrganizationsRepository
     workspace_memberships: WorkspaceMembershipsRepository
     workspace_search: WorkspaceSearchRepository
+    workspace_collaboration: WorkspaceCollaborationRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -404,6 +406,16 @@ class Repositories:
         )
         collaboration_overview = CollaborationOverviewRepository(
             store, collaboration_feed, clock=clock
+        )
+        # Built after the canonical collaboration feed/stats/overview so the
+        # per-signal board can reuse all three derivations (rows, breakdown,
+        # counts) without a second index.
+        workspace_collaboration = WorkspaceCollaborationRepository(
+            store,
+            collaboration_feed,
+            collaboration_stats,
+            collaboration_overview,
+            clock=clock,
         )
         comment_feed = CommentFeedRepository(store, projects, clock=clock)
         comment_calendar = CommentCalendarRepository(comment_feed, clock=clock)
@@ -860,6 +872,7 @@ class Repositories:
             workspace_organizations=workspace_organizations,
             workspace_memberships=workspace_memberships,
             workspace_search=workspace_search,
+            workspace_collaboration=workspace_collaboration,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,

@@ -820,6 +820,10 @@ from .workspace_search import (
     WorkspaceSearchBoard,
     WorkspaceSearchRow,
 )
+from .workspace_collaboration import (
+    WorkspaceCollaborationBoard,
+    WorkspaceCollaborationRow,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1465,4 +1469,7 @@ __all__ = [
     # workspace search board
     "WorkspaceSearchBoard",
     "WorkspaceSearchRow",
+    # workspace collaboration board
+    "WorkspaceCollaborationBoard",
+    "WorkspaceCollaborationRow",
 ]

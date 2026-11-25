@@ -305,6 +305,18 @@ All paths are prefixed with `/api/v1`.
   together; optional `kind` narrows rows and total only → unknown project →
   shared 404 `project_not_found`, malformed id/invalid kind/out-of-range limit →
   shared 422 `validation_error`) with the request-id header on every response
+- **Workspace collaboration board:** `GET /workspace/collaboration?project_id=&signal=&limit=` —
+  authoritative deterministic page of per-signal snapshots, each carrying joined
+  project context and the project-scoped count block reused from the
+  `/collaboration/{signal_key}/overview` derivation (no second index; the board
+  cannot drift from that view); rows follow the `/collaboration/feed` newest-first
+  `(occurred_at, signal_id, signal, project_id)` order, `total` counts every signal
+  in scope before the bounded `limit` page and the zero-filled `by_state`
+  breakdown reuses `/collaboration/stats` (optional `project_id` narrows rows,
+  total and breakdown together; optional `signal` narrows rows and total only →
+  unknown project → shared 404 `project_not_found`, malformed id/invalid
+  signal/out-of-range limit → shared 422 `validation_error`) with the request-id
+  header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the
