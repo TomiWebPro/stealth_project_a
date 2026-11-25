@@ -217,6 +217,11 @@ import {
   validateWorkspaceCollaborationBoardArgs,
 } from "./workspaceCollaboration";
 import type { WorkspaceCollaborationBoardOptions } from "./workspaceCollaboration";
+import {
+  deriveWorkspaceTimeline,
+  validateWorkspaceTimelineBoardArgs,
+} from "./workspaceTimeline";
+import type { WorkspaceTimelineBoardOptions } from "./workspaceTimeline";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -2505,6 +2510,46 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveWorkspaceCollaboration(
       { presences: PRESENCE, comments: COMMENTS, projects: PROJECTS, now: REFERENCE_NOW },
+      options,
+    );
+  }
+
+  // Authoritative workspace timeline board reuses the canonical timeline feed,
+  // single-entry-overview and timeline-stats derivations over the shared
+  // cross-domain stores; reproduce the router's 422 validation, unknown-project
+  // 404 and repository derivation so both transports agree (C683).
+  if (path === "/workspace/timeline") {
+    const projectId = params.get("project_id") ?? undefined;
+    const kindRaw = params.get("kind");
+    const limitRaw = params.get("limit");
+    const options: WorkspaceTimelineBoardOptions = {
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(kindRaw !== null ? { kind: kindRaw as WorkspaceTimelineBoardOptions["kind"] } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceTimelineBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveWorkspaceTimeline(
+      {
+        projects: PROJECTS,
+        assets: ASSETS,
+        jobs: JOBS,
+        conversations: CONVERSATIONS,
+        messages: MESSAGES,
+        comments: COMMENTS,
+        uploads: UPLOADS,
+        now: REFERENCE_NOW,
+      },
       options,
     );
   }
@@ -5878,6 +5923,10 @@ describe("live vs mock transport parity", () => {
       ["getWorkspaceCollaboration scoped", (api) => api.getWorkspaceCollaboration({ projectId: filmId })],
       ["getWorkspaceCollaboration signal", (api) => api.getWorkspaceCollaboration({ signal: "comment" })],
       ["getWorkspaceCollaboration limited", (api) => api.getWorkspaceCollaboration({ limit: 1 })],
+      ["getWorkspaceTimeline", (api) => api.getWorkspaceTimeline()],
+      ["getWorkspaceTimeline scoped", (api) => api.getWorkspaceTimeline({ projectId: filmId })],
+      ["getWorkspaceTimeline kind", (api) => api.getWorkspaceTimeline({ kind: "asset" })],
+      ["getWorkspaceTimeline limited", (api) => api.getWorkspaceTimeline({ limit: 1 })],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
       ["getJobQueue", (api) => api.getJobQueue()],
@@ -9589,6 +9638,47 @@ describe("live vs mock transport parity", () => {
     expect(mockCollabBoardId422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveCollabBoardId422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // The workspace timeline board narrows rows/total identically on both
+    // transports, keeps by_kind whole-scope for a kind filter, 404s an unknown
+    // project and rejects an invalid scope/page with the same 422 (C683).
+    expect(await live.getWorkspaceTimeline()).toEqual(
+      await mockApiClient.getWorkspaceTimeline(),
+    );
+    expect(await live.getWorkspaceTimeline({ projectId: filmId })).toEqual(
+      await mockApiClient.getWorkspaceTimeline({ projectId: filmId }),
+    );
+    expect(await live.getWorkspaceTimeline({ kind: "asset" })).toEqual(
+      await mockApiClient.getWorkspaceTimeline({ kind: "asset" }),
+    );
+    expect(await live.getWorkspaceTimeline({ limit: 1 })).toEqual(
+      await mockApiClient.getWorkspaceTimeline({ limit: 1 }),
+    );
+    const missingTimelineProject = "00000000-0000-4000-8000-000000000000";
+    const [mockTimelineBoard404, liveTimelineBoard404] = await Promise.all([
+      mockApiClient.getWorkspaceTimeline({ projectId: missingTimelineProject }).catch((cause) => cause),
+      live.getWorkspaceTimeline({ projectId: missingTimelineProject }).catch((cause) => cause),
+    ]);
+    expect(mockTimelineBoard404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveTimelineBoard404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockTimelineBoardKind422, liveTimelineBoardKind422] = await Promise.all([
+      mockApiClient.getWorkspaceTimeline({ kind: "bogus" as never }).catch((cause) => cause),
+      live.getWorkspaceTimeline({ kind: "bogus" as never }).catch((cause) => cause),
+    ]);
+    expect(mockTimelineBoardKind422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveTimelineBoardKind422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockTimelineBoardLimit422, liveTimelineBoardLimit422] = await Promise.all([
+      mockApiClient.getWorkspaceTimeline({ limit: 0 }).catch((cause) => cause),
+      live.getWorkspaceTimeline({ limit: 0 }).catch((cause) => cause),
+    ]);
+    expect(mockTimelineBoardLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveTimelineBoardLimit422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockTimelineBoardId422, liveTimelineBoardId422] = await Promise.all([
+      mockApiClient.getWorkspaceTimeline({ projectId: "not-a-uuid" }).catch((cause) => cause),
+      live.getWorkspaceTimeline({ projectId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockTimelineBoardId422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveTimelineBoardId422).toMatchObject({ status: 422, code: "validation_error" });
+
     // The operation-domain overview narrows the whole snapshot identically on
     // both transports and rejects invalid filters/page bounds with the same 422.
     expect(await live.getOperationDomainOverview({ streaming: true })).toEqual(
@@ -10549,6 +10639,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceMemberships).toBe("function");
     expect(typeof typed.getWorkspaceSearch).toBe("function");
     expect(typeof typed.getWorkspaceCollaboration).toBe("function");
+    expect(typeof typed.getWorkspaceTimeline).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

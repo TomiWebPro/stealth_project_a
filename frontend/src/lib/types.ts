@@ -400,6 +400,8 @@ export type {
   WorkspaceSearchRow,
   WorkspaceCollaborationBoard,
   WorkspaceCollaborationRow,
+  WorkspaceTimelineBoard,
+  WorkspaceTimelineRow,
   WorkspaceRetryBoard,
   WorkspaceRetryRow,
   WorkspaceEventBoard,

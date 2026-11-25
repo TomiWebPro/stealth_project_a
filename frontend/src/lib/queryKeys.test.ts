@@ -1804,6 +1804,26 @@ describe("queryKeys", () => {
       "presence",
       5,
     ]);
+    expect(queryKeys.workspaceTimeline.board()).toEqual([
+      "workspace-timeline",
+      "board",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.workspaceTimeline.board({
+        projectId: "0b5c1e2a-1000-4000-8000-000000000001",
+        kind: "asset",
+        limit: 5,
+      }),
+    ).toEqual([
+      "workspace-timeline",
+      "board",
+      "0b5c1e2a-1000-4000-8000-000000000001",
+      "asset",
+      5,
+    ]);
     expect(queryKeys.operationDomainOverview.overview()).toEqual([
       "operation-domain-overview",
       "overview",

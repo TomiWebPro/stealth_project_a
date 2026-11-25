@@ -554,6 +554,11 @@ import {
   validateWorkspaceCollaborationBoardArgs,
 } from "../workspaceCollaboration";
 import type { WorkspaceCollaborationBoardOptions } from "../workspaceCollaboration";
+import {
+  deriveWorkspaceTimeline,
+  validateWorkspaceTimelineBoardArgs,
+} from "../workspaceTimeline";
+import type { WorkspaceTimelineBoardOptions } from "../workspaceTimeline";
 import type {
   Asset,
   AssetCalendar,
@@ -725,6 +730,7 @@ import type {
   WorkspaceMembershipBoard,
   WorkspaceSearchBoard,
   WorkspaceCollaborationBoard,
+  WorkspaceTimelineBoard,
   WorkspaceRetryBoard,
   WorkspaceEventBoard,
   WorkspaceVersionBoard,
@@ -789,7 +795,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1671,6 +1677,47 @@ export async function fetchWorkspaceCollaboration(
         presences: PRESENCE,
         comments: COMMENTS,
         projects: PROJECTS,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace timeline board derived from the same cross-domain
+ * stores as the live `/workspace/timeline` endpoint. Every row reuses the
+ * canonical single-entry overview's joined project context and count block so
+ * it cannot drift from `/timeline/{entry_key}/overview`; the whole-scope total
+ * and zero-filled `by_kind` buckets agree with `/timeline` and `/timeline/stats`.
+ * An optional `project_id` narrows rows, total and the breakdown together, while
+ * an optional `kind` narrows rows and total only; a malformed id/kind or
+ * out-of-range limit surfaces a router-style 422, an unknown project a
+ * normalized 404, and the injectable `workspaceTimeline` failure domain keeps
+ * error and empty states at parity with live mode (C683).
+ */
+export async function fetchWorkspaceTimeline(
+  options?: WorkspaceTimelineBoardOptions,
+): Promise<WorkspaceTimelineBoard> {
+  failIfEnabled("workspaceTimeline");
+  validateWorkspaceTimelineBoardArgs(options);
+  if (options?.projectId && !PROJECTS.some((project) => project.id === options.projectId)) {
+    throw new ApiError({
+      status: 404,
+      code: "not_found",
+      message: `Project '${options.projectId}' not found.`,
+    });
+  }
+  return delay(
+    deriveWorkspaceTimeline(
+      {
+        projects: PROJECTS,
+        assets: ASSETS.map(withAssetOverrides),
+        jobs: JOBS,
+        conversations: CONVERSATIONS,
+        messages: MESSAGES,
+        comments: COMMENTS,
+        uploads: UPLOADS,
         now: REFERENCE_NOW,
       },
       options,
