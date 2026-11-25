@@ -522,6 +522,8 @@ import type {
   WorkspaceCapabilityBoard,
   WorkspaceCapabilityBoardOptions,
 } from "../workspaceCapabilities";
+import { deriveWorkspaceTags, validateWorkspaceTagBoardArgs } from "../workspaceTags";
+import type { WorkspaceTagBoard, WorkspaceTagBoardOptions } from "../workspaceTags";
 import {
   deriveWorkspaceUsers,
   validateWorkspaceUsersBoardArgs,
@@ -810,7 +812,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`, `workspaceCalendar`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceTags`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`, `workspaceCalendar`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1459,6 +1461,33 @@ export async function fetchWorkspaceCapabilities(
       {
         providers: PROVIDERS,
         catalog: OPERATION_CATALOG,
+        now: REFERENCE_NOW,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * Authoritative workspace tag board derived from the same asset/project seeds as
+ * the live `/workspace/tags` endpoint. Every row reuses the canonical single-tag
+ * overview derivation so it cannot drift from `/tags/{tag}/overview`; the
+ * whole-scope total and zero-filled `by_project` buckets agree with `/tags/feed`
+ * and `/tags/stats`. The `project_id` scope narrows only the breakdown, a
+ * malformed id or out-of-range limit surfaces a router-style 422, an unknown
+ * project a normalized 404, and the injectable `workspaceTags` failure domain
+ * keeps error and empty states at parity with live mode (C696).
+ */
+export async function fetchWorkspaceTags(
+  options?: WorkspaceTagBoardOptions,
+): Promise<WorkspaceTagBoard> {
+  failIfEnabled("workspaceTags");
+  validateWorkspaceTagBoardArgs(options);
+  return delay(
+    deriveWorkspaceTags(
+      {
+        assets: ASSETS.map(withAssetOverrides),
+        projects: PROJECTS,
         now: REFERENCE_NOW,
       },
       options,

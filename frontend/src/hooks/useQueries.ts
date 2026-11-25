@@ -156,6 +156,7 @@ import type {
   WorkspaceCapabilityBoard,
   WorkspaceCapabilityBoardOptions,
 } from "../lib/workspaceCapabilities";
+import type { WorkspaceTagBoard, WorkspaceTagBoardOptions } from "../lib/workspaceTags";
 import type { WorkspaceUsersBoardOptions } from "../lib/workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "../lib/workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "../lib/workspaceOperations";
@@ -682,6 +683,17 @@ export function useWorkspaceCapabilities(
   return useQuery({
     queryKey: queryKeys.workspaceCapabilities.board(options),
     queryFn: () => api.getWorkspaceCapabilities(options),
+  });
+}
+
+/** Authoritative workspace tag board from `/workspace/tags`, optionally project/limit scoped (C696). */
+export function useWorkspaceTags(
+  options?: WorkspaceTagBoardOptions,
+): UseQueryResult<WorkspaceTagBoard> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceTags.board(options),
+    queryFn: () => api.getWorkspaceTags(options),
   });
 }
 

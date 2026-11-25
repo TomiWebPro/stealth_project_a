@@ -312,6 +312,8 @@ import type {
   WorkspaceCapabilityBoard,
   WorkspaceCapabilityBoardOptions,
 } from "./workspaceCapabilities";
+import { workspaceTagBoardQueryParams } from "./workspaceTags";
+import type { WorkspaceTagBoard, WorkspaceTagBoardOptions } from "./workspaceTags";
 import { workspaceUsersBoardQueryParams } from "./workspaceUsers";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import { workspaceOrganizationsBoardQueryParams } from "./workspaceOrganizations";
@@ -952,6 +954,14 @@ export function createHttpApiClient(
       return request<WorkspaceCapabilityBoard>(
         "/workspace/capabilities",
         workspaceCapabilityBoardQueryParams(options),
+      );
+    },
+
+    /** Authoritative workspace tag board from `/workspace/tags` (C696). */
+    getWorkspaceTags(options?: WorkspaceTagBoardOptions): Promise<WorkspaceTagBoard> {
+      return request<WorkspaceTagBoard>(
+        "/workspace/tags",
+        workspaceTagBoardQueryParams(options),
       );
     },
 

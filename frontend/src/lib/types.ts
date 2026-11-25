@@ -408,6 +408,8 @@ export type {
   WorkspaceCalendarDay,
   WorkspaceCalendarDomain,
   WorkspaceCalendarDomainCount,
+  WorkspaceTagBoard,
+  WorkspaceTagRow,
   WorkspaceRetryBoard,
   WorkspaceRetryRow,
   WorkspaceEventBoard,

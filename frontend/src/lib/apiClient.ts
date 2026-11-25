@@ -43,6 +43,7 @@ import type { ExtensionFeedOptions } from "./extensionFeed";
 import type { ExtensionStatsOptions } from "./extensionStats";
 import type { ExportRow } from "./exports";
 import type { WorkspaceCapabilityBoard } from "./workspaceCapabilities";
+import type { WorkspaceTagBoard } from "./workspaceTags";
 import type { HomeSummary } from "./homeSummary";
 import type { LineageCalendarOptions } from "./lineageCalendar";
 import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
@@ -152,6 +153,7 @@ import type { WorkspaceRetriesBoardOptions } from "./workspaceRetries";
 import type { WorkspaceExtensionsBoardOptions } from "./workspaceExtensions";
 import type { WorkspaceProvidersBoardOptions } from "./workspaceProviders";
 import type { WorkspaceCapabilityBoardOptions } from "./workspaceCapabilities";
+import type { WorkspaceTagBoardOptions } from "./workspaceTags";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
@@ -732,6 +734,15 @@ export interface ApiClient {
   getWorkspaceCapabilities(
     options?: WorkspaceCapabilityBoardOptions,
   ): Promise<WorkspaceCapabilityBoard>;
+  /**
+   * Authoritative workspace tag board from `/workspace/tags`: a bounded page of
+   * per-tag snapshots ordered by the canonical tag feed whose whole-scope `total`
+   * and zero-filled `by_project` breakdown are never bounded by `limit`. Each
+   * row reuses the canonical single-tag overview derivation. An optional
+   * `project_id` narrows only the breakdown; a malformed id / out-of-range
+   * `limit` surfaces a 422 and an unknown project a 404 on both transports.
+   */
+  getWorkspaceTags(options?: WorkspaceTagBoardOptions): Promise<WorkspaceTagBoard>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1507,6 +1518,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceExtensions: mockApi.fetchWorkspaceExtensions,
   getWorkspaceProviders: mockApi.fetchWorkspaceProviders,
   getWorkspaceCapabilities: mockApi.fetchWorkspaceCapabilities,
+  getWorkspaceTags: mockApi.fetchWorkspaceTags,
   getWorkspaceUsers: mockApi.fetchWorkspaceUsers,
   getWorkspaceOrganizations: mockApi.fetchWorkspaceOrganizations,
   getWorkspaceOperations: mockApi.fetchWorkspaceOperations,

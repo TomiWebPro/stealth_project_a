@@ -185,6 +185,8 @@ import {
   validateWorkspaceCapabilityBoardArgs,
 } from "./workspaceCapabilities";
 import type { WorkspaceCapabilityBoardOptions } from "./workspaceCapabilities";
+import { deriveWorkspaceTags, validateWorkspaceTagBoardArgs } from "./workspaceTags";
+import type { WorkspaceTagBoardOptions } from "./workspaceTags";
 import {
   deriveWorkspaceUsers,
   validateWorkspaceUsersBoardArgs,
@@ -2318,6 +2320,39 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
       { providers: PROVIDERS, catalog: OPERATION_CATALOG, now: REFERENCE_NOW },
       options,
     );
+  }
+
+  // Authoritative workspace tag board reuses the canonical tag-feed,
+  // single-tag-overview and tag-stats derivations over the same asset/project
+  // seeds; project_id narrows only the breakdown and the router's 422/404
+  // handling is reproduced so both transports agree (C696).
+  if (path === "/workspace/tags") {
+    const projectId = params.get("project_id") ?? undefined;
+    const limitRaw = params.get("limit");
+    const options: WorkspaceTagBoardOptions = {
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(limitRaw !== null ? { limit: Number(limitRaw) } : {}),
+    };
+    try {
+      validateWorkspaceTagBoardArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    try {
+      return deriveWorkspaceTags(
+        { assets: ASSETS, projects: PROJECTS, now: REFERENCE_NOW },
+        options,
+      );
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 404) return NOT_FOUND;
+      throw cause;
+    }
   }
 
   // Authoritative workspace user board reuses the canonical user-feed,
@@ -5963,6 +5998,13 @@ describe("live vs mock transport parity", () => {
       [
         "getWorkspaceCapabilities location, status and limited",
         (api) => api.getWorkspaceCapabilities({ location: "cloud", status: "degraded", limit: 1 }),
+      ],
+      ["getWorkspaceTags", (api) => api.getWorkspaceTags()],
+      ["getWorkspaceTags scoped", (api) => api.getWorkspaceTags({ projectId: filmId })],
+      ["getWorkspaceTags limited", (api) => api.getWorkspaceTags({ limit: 2 })],
+      [
+        "getWorkspaceTags scoped and limited",
+        (api) => api.getWorkspaceTags({ projectId: filmId, limit: 2 }),
       ],
       ["getWorkspaceProviders", (api) => api.getWorkspaceProviders()],
       ["getWorkspaceProviders location", (api) => api.getWorkspaceProviders({ location: "cloud" })],
@@ -10830,6 +10872,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceExtensions).toBe("function");
     expect(typeof typed.getWorkspaceProviders).toBe("function");
     expect(typeof typed.getWorkspaceCapabilities).toBe("function");
+    expect(typeof typed.getWorkspaceTags).toBe("function");
     expect(typeof typed.getWorkspaceUsers).toBe("function");
     expect(typeof typed.getWorkspaceOrganizations).toBe("function");
     expect(typeof typed.getWorkspaceOperations).toBe("function");
