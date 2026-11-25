@@ -14374,3 +14374,32 @@ this file is the execution checklist.
   tag-detail route). Verified `npm run lint`, `npm test` (5488 passed) and
   `npm run build` green from `frontend/`. Committed only screens-owned paths
   (code commit `21cbd53`).
+
+- [x] C700 (mocks) Wire the authoritative workspace statistics rollup API (C698
+  follow-up) end to end: expose `getWorkspaceStats` / `useWorkspaceStats`
+  atomically across mockApi, the stable `ApiClient` facade, live `httpApiClient`
+  (`GET /workspace/stats?domain=&project_id=`), `queryKeys` and `useQueries`,
+  with a shared `lib/workspaceStats` derivation/validation helper that reads each
+  headline verbatim from one of the 23 canonical per-domain stats derivations
+  (zero-filled canonical `by_domain`, `total` = sum of selected headlines;
+  `domain` narrows to one headline and `project_id` scopes only the 18
+  project-aware domains), router-style 422 for an invalid domain/malformed id,
+  normalized 404 for an unknown project and an injectable `workspaceStats`
+  failure, with populated/scoped/empty/error tests and the live-vs-mock parity
+  guard extended to both transports. My owned column had no unchecked rows, so
+  C700 was added under the Never-empty well. Lint clean, 5504 tests, build green.
+  ✅ 2026-11-25 — `8bbb9eb`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-25 — `8bbb9eb` — C700 (mocks): wired the authoritative workspace
+  statistics rollup (`GET /api/v1/workspace/stats`, backend C698) end to end.
+  Added `lib/workspaceStats` (reusing all 23 canonical per-domain stats
+  derivations so every headline agrees with `/{domain}/stats`), exposed
+  `getWorkspaceStats` on the ApiClient facade and live httpApiClient plus a
+  `useWorkspaceStats` hook and query key, registered the `workspaceStats`
+  failure domain, and extended the derivation/validation, query-key, HTTP,
+  mock-failure, live-vs-mock parity and typed-surface suites (404/422 envelopes
+  on both transports). Verified `npm run lint`, `npm test` (5504 passed) and
+  `npm run build` green from `frontend/`. Committed only mocks-owned paths (code
+  commit `8bbb9eb`). Screens rendering and the CI live-smoke probe remain
+  follow-ups.
