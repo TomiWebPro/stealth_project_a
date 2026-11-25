@@ -35,6 +35,7 @@ import { UserStatsPanel } from "./UserStatsPanel";
 import { WorkspaceMembershipBoardPanel } from "./WorkspaceMembershipBoardPanel";
 import { WorkspaceOrganizationBoardPanel } from "./WorkspaceOrganizationBoardPanel";
 import { WorkspaceSearchBoardPanel } from "./WorkspaceSearchBoardPanel";
+import { WorkspaceStatsPanel } from "./WorkspaceStatsPanel";
 import { WorkspaceTagBoardPanel } from "./WorkspaceTagBoardPanel";
 import { WorkspaceUserBoardPanel } from "./WorkspaceUserBoardPanel";
 
@@ -210,6 +211,11 @@ export function WorkspacesScreen() {
       <WorkspaceCalendarPanel
         title="Cross-domain workspace calendar"
         description="Authoritative UTC activity days aggregated from all 23 canonical workspace calendars, with domain and day filters."
+      />
+
+      <WorkspaceStatsPanel
+        title="Cross-domain workspace statistics"
+        description="Authoritative zero-filled headline counts aggregated from all 23 canonical workspace stats derivations, with domain and project filters."
       />
 
       <CollaborationOverviewPanel
