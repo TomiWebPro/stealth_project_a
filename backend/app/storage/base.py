@@ -65,6 +65,18 @@ class DocumentStore(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def compare_and_delete(
+        self, collection: str, doc_id: str, expected: Document
+    ) -> bool:
+        """Atomically delete a document only if it still equals ``expected``.
+
+        The comparison covers the whole JSON document. Returning ``False`` means
+        the document was absent or changed, and it is left untouched. Repositories
+        use this compare-and-delete primitive for single-use token rotation.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
     def all(self, collection: str) -> list[Document]:
         raise NotImplementedError
 

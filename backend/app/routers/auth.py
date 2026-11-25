@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 
 from ..deps import (
     get_auth_repository,
@@ -53,6 +53,16 @@ def session(
     auth: Annotated[AuthRepository, Depends(get_auth_repository)],
 ) -> SessionResponse:
     return auth.session(token)
+
+
+@router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    token: Annotated[str, Depends(get_bearer_token)],
+    auth: Annotated[AuthRepository, Depends(get_auth_repository)],
+) -> Response:
+    """Revoke the bearer access token and its paired refresh token."""
+    auth.logout(token)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/auth/me", response_model=User)

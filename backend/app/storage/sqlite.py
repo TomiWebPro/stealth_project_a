@@ -71,6 +71,31 @@ class SqliteStore(DocumentStore):
             self._connection.commit()
         return cursor.rowcount > 0
 
+    def compare_and_delete(
+        self, collection: str, doc_id: str, expected: Document
+    ) -> bool:
+        with self._lock:
+            # BEGIN IMMEDIATE serializes the read/compare/delete across SQLite
+            # connections too, not just threads sharing this store instance.
+            self._connection.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._connection.execute(
+                    "SELECT payload FROM documents WHERE collection = ? AND doc_id = ?",
+                    (collection, doc_id),
+                ).fetchone()
+                if row is None or json.loads(row["payload"]) != expected:
+                    self._connection.rollback()
+                    return False
+                self._connection.execute(
+                    "DELETE FROM documents WHERE collection = ? AND doc_id = ?",
+                    (collection, doc_id),
+                )
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
+            return True
+
     def all(self, collection: str) -> list[Document]:
         with self._lock:
             rows = self._connection.execute(

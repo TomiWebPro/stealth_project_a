@@ -26,6 +26,16 @@ class InMemoryStore(DocumentStore):
         with self._lock:
             return self._documents.get(collection, {}).pop(doc_id, None) is not None
 
+    def compare_and_delete(
+        self, collection: str, doc_id: str, expected: Document
+    ) -> bool:
+        with self._lock:
+            documents = self._documents.get(collection, {})
+            if doc_id not in documents or documents[doc_id] != expected:
+                return False
+            del documents[doc_id]
+            return True
+
     def all(self, collection: str) -> list[Document]:
         with self._lock:
             return [copy.deepcopy(doc) for doc in self._documents.get(collection, {}).values()]

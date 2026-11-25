@@ -901,7 +901,7 @@ All paths are prefixed with `/api/v1`.
   and same-thread comment activity shared with `/comments/stats`, newest-first
   same-thread comments bounded by `recent_limit`) derived fresh from the comment
   store; unknown comment uses the shared 404 `comment_not_found` envelope
-- **Auth/orgs:** `POST /auth/login|refresh`, `GET /auth/session|me`,
+- **Auth/orgs:** `POST /auth/login|refresh|logout`, `GET /auth/session|me`,
   `GET|POST /orgs` (alias `/organizations`), `GET /orgs/{id}`,
   `GET|POST /orgs/{id}/members`,
   `GET /orgs/stats?org_id=` (alias `/organizations/stats`) — authoritative
@@ -1104,8 +1104,11 @@ All paths are prefixed with `/api/v1`.
 
 All non-2xx responses use the shared `ErrorResponse` envelope with an
 `X-Request-ID` header. Bearer tokens from `POST /auth/login` authenticate
-`/auth/me` and `/auth/session`; other endpoints accept `X-User-Id`/`X-Org-Id`
-headers or the configured development identities.
+`/auth/me`, `/auth/session` and `POST /auth/logout`; other endpoints accept
+`X-User-Id`/`X-Org-Id` headers or the configured development identities.
+Logout returns `204` and revokes both the bearer access token and its paired
+refresh token. Refresh rotation is single-use under concurrent replay and
+retires the previous pair; session reads never mint replacement tokens.
 
 ## Testing
 
@@ -1122,6 +1125,9 @@ persistence across restarts, and check Pydantic/TypeScript contract parity in
 
 - **Auth**: dev-local adapter only. Tokens are opaque random strings in the
   document store; no external IdP, JWT verification or password hashing yet.
+  Access/refresh pairs are revocable via `POST /auth/logout`; refresh rotation
+  uses the store's atomic compare-and-delete primitive so only one concurrent
+  replay can succeed.
 - **Uploads**: dev-local filesystem adapter. The ticket contract is stable; an
   S3 adapter will return real presigned URLs.
 - **Assets**: version 1 is recorded on registration; `POST /assets/{id}/versions`

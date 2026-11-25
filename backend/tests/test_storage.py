@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -51,6 +54,57 @@ def test_document_store_isolates_writes(store):
     fetched = store.get("assets", "x")
     fetched["tags"].append("two")
     assert store.get("assets", "x")["tags"] == ["one"]
+
+
+def test_document_store_compare_and_delete_is_exact_and_single_use(store):
+    original = {"name": "Alpha", "tags": ["one"]}
+    store.put("assets", "x", original)
+    assert store.compare_and_delete("assets", "x", original) is True
+    assert store.compare_and_delete("assets", "x", original) is False
+    assert store.get("assets", "x") is None
+
+    store.put("assets", "x", {"name": "Alpha", "tags": ["two"]})
+    assert store.compare_and_delete("assets", "x", original) is False
+    assert store.get("assets", "x") == {"name": "Alpha", "tags": ["two"]}
+    assert store.compare_and_delete("assets", "missing", original) is False
+
+
+def test_document_store_compare_and_delete_has_one_concurrent_winner(store):
+    expected = {"kind": "refresh", "user_id": "u"}
+    store.put("auth_tokens", "token", expected)
+    barrier = Barrier(2)
+
+    def consume(_):
+        barrier.wait(timeout=5)
+        return store.compare_and_delete("auth_tokens", "token", expected)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(consume, range(2)))
+    assert sorted(results) == [False, True]
+    assert store.get("auth_tokens", "token") is None
+
+
+def test_sqlite_compare_and_delete_serializes_connections(tmp_path):
+    path = tmp_path / "shared.db"
+    first = SqliteStore(path)
+    second = SqliteStore(path)
+    expected = {"kind": "refresh", "user_id": "u"}
+    first.put("auth_tokens", "token", expected)
+    barrier = Barrier(2)
+
+    def consume(store):
+        barrier.wait(timeout=5)
+        return store.compare_and_delete("auth_tokens", "token", expected)
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(consume, (first, second)))
+        assert sorted(results) == [False, True]
+        assert first.get("auth_tokens", "token") is None
+        assert second.get("auth_tokens", "token") is None
+    finally:
+        first.close()
+        second.close()
 
 
 def test_sqlite_persists_across_restart(tmp_path):

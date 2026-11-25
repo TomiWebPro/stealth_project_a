@@ -101,8 +101,19 @@ class AuthRepository(BaseRepository):
         user = self._load(Collections.USERS, record["user_id"], User)
         if user is None:
             raise _unauthorized("invalid_refresh_token", "Invalid refresh token.")
-        # Rotate: invalidate the presented refresh token and issue a fresh pair.
-        self.store.delete(Collections.AUTH_TOKENS, payload.refresh_token)
+        # Consume exactly the record validated above. A concurrent replay loses
+        # the compare-and-delete and cannot mint a second token pair.
+        if not self.store.compare_and_delete(
+            Collections.AUTH_TOKENS, payload.refresh_token, record
+        ):
+            raise _unauthorized("invalid_refresh_token", "Invalid refresh token.")
+        # Rotation retires both halves of the old pair. The reverse link is
+        # written on every newly issued refresh token; older records remain
+        # readable but their access token is rejected by session() once the
+        # paired refresh token is gone.
+        access_token = record.get("access_token")
+        if access_token:
+            self.store.delete(Collections.AUTH_TOKENS, access_token)
         return self._issue_tokens(user)
 
     def session(self, access_token: str) -> SessionResponse:
@@ -119,17 +130,45 @@ class AuthRepository(BaseRepository):
         if (
             refresh_record is None
             or refresh_record.get("kind") != "refresh"
+            or refresh_record.get("user_id") != record.get("user_id")
             or self._expired(refresh_record)
         ):
-            # The paired refresh token was rotated away — issue a fresh pair.
-            tokens = self._issue_tokens(user)
-        else:
-            tokens = TokenPair(
+            # Session reads never mint credentials. A missing/expired paired
+            # refresh token means this access token is no longer active; only
+            # POST /auth/refresh may rotate a live refresh token.
+            raise _unauthorized("invalid_token", "Invalid access token.")
+        return SessionResponse(
+            user=user,
+            tokens=TokenPair(
                 access_token=access_token,
                 refresh_token=refresh_token,
                 expires_in=int(ACCESS_TTL.total_seconds()),
-            )
-        return SessionResponse(user=user, tokens=tokens)
+            ),
+        )
+
+    def logout(self, access_token: str) -> None:
+        """Revoke the current access token and its paired refresh token."""
+        record = self._token(access_token)
+        if record is None or record.get("kind") != "access":
+            raise _unauthorized("invalid_token", "Invalid access token.")
+        if self._expired(record):
+            raise _unauthorized("token_expired", "Access token has expired.")
+        refresh_token = record.get("refresh_token")
+        # Revoke the refresh half first. If the process stops between the two
+        # deletes, the remaining access token is already unusable because
+        # session() requires its paired refresh token (fail closed).
+        if refresh_token:
+            refresh_record = self._token(refresh_token)
+            if (
+                refresh_record is not None
+                and refresh_record.get("kind") == "refresh"
+                and refresh_record.get("user_id") == record.get("user_id")
+            ):
+                self.store.delete(Collections.AUTH_TOKENS, refresh_token)
+        if not self.store.compare_and_delete(
+            Collections.AUTH_TOKENS, access_token, record
+        ):
+            raise _unauthorized("invalid_token", "Invalid access token.")
 
     def current_user(self, access_token: str) -> User:
         return self.session(access_token).user
@@ -241,7 +280,11 @@ class AuthRepository(BaseRepository):
             access_token, "access", user.id, now + ACCESS_TTL, refresh_token
         )
         self._store_token(
-            refresh_token, "refresh", user.id, now + REFRESH_TTL
+            refresh_token,
+            "refresh",
+            user.id,
+            now + REFRESH_TTL,
+            access_token=access_token,
         )
         return TokenPair(
             access_token=access_token,
@@ -256,6 +299,7 @@ class AuthRepository(BaseRepository):
         user_id: UUID,
         expires_at,
         refresh_token: str | None = None,
+        access_token: str | None = None,
     ) -> None:
         document = {
             "kind": kind,
@@ -264,6 +308,8 @@ class AuthRepository(BaseRepository):
         }
         if refresh_token is not None:
             document["refresh_token"] = refresh_token
+        if access_token is not None:
+            document["access_token"] = access_token
         self.store.put(Collections.AUTH_TOKENS, token, document)
 
     def _token(self, token: str) -> dict | None:
