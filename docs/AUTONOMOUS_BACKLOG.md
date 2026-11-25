@@ -14146,3 +14146,34 @@ this file is the execution checklist.
   `npm run build` all green from `frontend/`. Committed only screens-owned paths
   (code commit `0cacd11`). The CI live-smoke probe for the orchestration board
   remains a CI follow-up.
+
+- [x] C692 (mocks) Wire the authoritative workspace calendar API (C690 follow-up)
+  end to end: expose `getWorkspaceCalendar` / `useWorkspaceCalendar` atomically
+  across mockApi, ApiClient, httpApiClient, queryKeys and useQueries, with a shared
+  `lib/workspaceCalendar` derivation/validation helper that aggregates the same 23
+  canonical per-domain calendar derivations the backend repository reads (active
+  days only, newest-first ISO-date order, zero-filled whole-scope `by_domain` and
+  per-day `by_domain`, whole-scope `total`/`total_events` before the `days` page,
+  `domain` narrowing and a project scope that drops the non-project-aware
+  calendars), router-style 422 for an invalid domain / malformed project id /
+  out-of-range `days`, unknown-project 404 and injectable `workspaceCalendar`
+  failure; populated/empty/error derivation and query-param tests, mock-failure
+  coverage and the live-vs-mock parity guard extended to both transports.
+  Resolves the C690 mocks-transport follow-up. My owned column had no unchecked
+  rows, so C692 was added under the Never-empty well. Lint clean, 5433 tests,
+  build green.
+  ✅ 2026-11-25 — `b330a40`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-25 — `b330a40` — C692 (mocks): wired the authoritative workspace
+  calendar (`GET /api/v1/workspace/calendar`, C690 backend) end to end. Added
+  `lib/workspaceCalendar` (reusing all 23 canonical per-domain calendar
+  derivations so days, totals and breakdowns agree with `/{domain}/calendar`),
+  exposed `getWorkspaceCalendar` on the ApiClient facade and live httpApiClient
+  plus a `useWorkspaceCalendar` hook and query key, registered the
+  `workspaceCalendar` failure domain, and extended the derivation/validation,
+  mock-failure, live-vs-mock parity, live HTTP and typed-surface suites (404 +
+  422 envelopes on both transports). Verified `npm run lint`, `npm test` (5433
+  passed) and `npm run build` all green from `frontend/`. Committed only
+  mocks-owned paths (code commit `b330a40`). Screens rendering and the CI
+  live-smoke probe remain follow-ups.
