@@ -44,6 +44,14 @@ Rules for scheduled agents:
   + `queryKeys` + `useQueries` + test, in one run.
 - Definition of done: `npm run lint`, `npm test`, `npm run build` green
   (frontend jobs); `python3 -m pytest -q` green (backend job).
+- `studio-ci` keeps HTTP smoke checks in `backend/scripts/live_smoke.py` and
+  calls that script from the workflow. Never append inline smoke heredocs to
+  `.github/workflows/ci.yml`; GitHub rejects any workflow file over 500 KB
+  before the size guard can run.
+- Before committing CI changes, run
+  `python3 backend/scripts/check_workflow_sizes.py`, `actionlint` over the
+  workflows, and the live smoke script against a local in-memory API. Coverage
+  steps are the single test execution for the frontend and backend suites.
 - Blocked by another area: note owner in the final report, move to next item.
 - **Never idle.** Do not report `QUEUE-EMPTY` / `ALL-GREEN` and exit while any
   unchecked backlog item exists that you could start. If your owned column is
