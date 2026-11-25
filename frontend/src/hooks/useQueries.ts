@@ -162,6 +162,7 @@ import type { WorkspaceDomains, WorkspaceDomainsOptions } from "../lib/workspace
 import type { WorkspaceFeeds, WorkspaceFeedsOptions } from "../lib/workspaceFeeds";
 import type { WorkspacePeaks, WorkspacePeaksOptions } from "../lib/workspacePeaks";
 import type { WorkspaceTrends, WorkspaceTrendsOptions } from "../lib/workspaceTrends";
+import type { WorkspaceStreaks, WorkspaceStreaksOptions } from "../lib/workspaceStreaks";
 import type { WorkspaceUsersBoardOptions } from "../lib/workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "../lib/workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "../lib/workspaceOperations";
@@ -754,6 +755,17 @@ export function useWorkspaceTrends(
   return useQuery({
     queryKey: queryKeys.workspaceTrends.snapshot(options),
     queryFn: () => api.getWorkspaceTrends(options),
+  });
+}
+
+/** Authoritative workspace activity-streak directory from `/workspace/streaks`, optionally domain/project/window scoped. */
+export function useWorkspaceStreaks(
+  options?: WorkspaceStreaksOptions,
+): UseQueryResult<WorkspaceStreaks> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceStreaks.snapshot(options),
+    queryFn: () => api.getWorkspaceStreaks(options),
   });
 }
 

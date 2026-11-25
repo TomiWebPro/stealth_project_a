@@ -2088,6 +2088,19 @@ describe("queryKeys", () => {
     ).toEqual(["workspace-trends", "snapshot", "asset", "p1", 7]);
   });
 
+  it("scopes the workspace streaks key by domain, project and window", () => {
+    expect(queryKeys.workspaceStreaks.snapshot()).toEqual([
+      "workspace-streaks",
+      "snapshot",
+      "all",
+      "all",
+      "all",
+    ]);
+    expect(
+      queryKeys.workspaceStreaks.snapshot({ domain: "asset", projectId: "p1", window: 30 }),
+    ).toEqual(["workspace-streaks", "snapshot", "asset", "p1", 30]);
+  });
+
   it("returns a new array per call so cache keys compare by value", () => {
     expect(queryKeys.providers.all()).toEqual(queryKeys.providers.all());
     expect(queryKeys.providers.all()).not.toBe(queryKeys.providers.all());

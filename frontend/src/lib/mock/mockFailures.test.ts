@@ -216,6 +216,7 @@ import {
   fetchWorkspaceFeeds,
   fetchWorkspacePeaks,
   fetchWorkspaceTrends,
+  fetchWorkspaceStreaks,
   fetchWorkspaceJobBoard,
   fetchWorkflowTemplates,
   setMockFailure,
@@ -381,6 +382,7 @@ describe("mock error-state fakes", () => {
     await expect(fetchWorkspaceFeeds()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchWorkspacePeaks()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchWorkspaceTrends()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchWorkspaceStreaks()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchEventOverview(JOB_EVENTS[0]?.job_id ?? "", JOB_EVENTS[0]?.seq ?? 0)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProjectExports(projectId)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchAssetExports(ASSETS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
@@ -504,6 +506,18 @@ describe("mock error-state fakes", () => {
 
     clearMockFailures();
     await expect(fetchWorkspaceTrends()).resolves.toBeDefined();
+  });
+
+  it("exposes an injectable failure for the workspace streak directory domain", async () => {
+    setMockFailure("workspaceStreaks");
+
+    await expect(fetchWorkspaceStreaks()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+
+    clearMockFailures();
+    await expect(fetchWorkspaceStreaks()).resolves.toBeDefined();
   });
 
   it("exposes an injectable failure for the capability-domain overview domain", async () => {
@@ -2113,6 +2127,7 @@ describe("mock error-state fakes", () => {
         ["workspaceFeeds", () => fetchWorkspaceFeeds()],
         ["workspacePeaks", () => fetchWorkspacePeaks()],
         ["workspaceTrends", () => fetchWorkspaceTrends()],
+        ["workspaceStreaks", () => fetchWorkspaceStreaks()],
         ["tagDomainOverview", () => fetchTagDomainOverview()],
         ["tagFeed", () => fetchTagFeed()],
         ["tagStats", () => fetchTagStats()],

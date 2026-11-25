@@ -49,6 +49,7 @@ import type { WorkspaceDomains } from "./workspaceDomains";
 import type { WorkspaceFeeds } from "./workspaceFeeds";
 import type { WorkspacePeaks } from "./workspacePeaks";
 import type { WorkspaceTrends } from "./workspaceTrends";
+import type { WorkspaceStreaks } from "./workspaceStreaks";
 import type { HomeSummary } from "./homeSummary";
 import type { LineageCalendarOptions } from "./lineageCalendar";
 import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
@@ -164,6 +165,7 @@ import type { WorkspaceDomainsOptions } from "./workspaceDomains";
 import type { WorkspaceFeedsOptions } from "./workspaceFeeds";
 import type { WorkspacePeaksOptions } from "./workspacePeaks";
 import type { WorkspaceTrendsOptions } from "./workspaceTrends";
+import type { WorkspaceStreaksOptions } from "./workspaceStreaks";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
@@ -800,6 +802,15 @@ export interface ApiClient {
    * filters surface a 422 on both transports.
    */
   getWorkspaceTrends(options?: WorkspaceTrendsOptions): Promise<WorkspaceTrends>;
+  /**
+   * Authoritative workspace activity-streak directory from `/workspace/streaks`: a
+   * zero-filled per-domain current/longest active-day snapshot whose active days
+   * come from each domain's own `/{domain}/calendar` derivation. An optional
+   * `domain` narrows to one domain, `project_id` scopes only the project-aware
+   * domains (404 on an unknown project) and `window` bounds the trailing history
+   * (1..365). Malformed filters surface a 422 on both transports.
+   */
+  getWorkspaceStreaks(options?: WorkspaceStreaksOptions): Promise<WorkspaceStreaks>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1581,6 +1592,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceFeeds: mockApi.fetchWorkspaceFeeds,
   getWorkspacePeaks: mockApi.fetchWorkspacePeaks,
   getWorkspaceTrends: mockApi.fetchWorkspaceTrends,
+  getWorkspaceStreaks: mockApi.fetchWorkspaceStreaks,
   getWorkspaceUsers: mockApi.fetchWorkspaceUsers,
   getWorkspaceOrganizations: mockApi.fetchWorkspaceOrganizations,
   getWorkspaceOperations: mockApi.fetchWorkspaceOperations,

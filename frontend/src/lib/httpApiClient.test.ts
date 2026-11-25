@@ -7852,6 +7852,77 @@ describe("createHttpApiClient workspace trends", () => {
   });
 });
 
+describe("createHttpApiClient workspace streaks", () => {
+  const directory = {
+    streaks: [
+      {
+        domain: "job",
+        current_streak: 3,
+        longest_streak: 5,
+        active_days: 12,
+        tone: "consistent",
+      },
+      {
+        domain: "user",
+        current_streak: 0,
+        longest_streak: 0,
+        active_days: 0,
+        tone: "inactive",
+      },
+    ],
+    active_domains: 1,
+    longest_streak: 5,
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /workspace/streaks with domain/project/window filters and forwards the directory untouched", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/streaks": directory });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getWorkspaceStreaks({
+        domain: "job",
+        projectId: "0b5c1e2a-1000-4000-8000-000000000003",
+        window: 30,
+      }),
+    ).resolves.toEqual(directory);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/workspace/streaks`);
+    expect(url.searchParams.get("domain")).toBe("job");
+    expect(url.searchParams.get("project_id")).toBe("0b5c1e2a-1000-4000-8000-000000000003");
+    expect(url.searchParams.get("window")).toBe("30");
+  });
+
+  it("omits the query string when no filter is supplied", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/streaks": directory });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getWorkspaceStreaks()).resolves.toEqual(directory);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          {
+            error: {
+              code: "validation_error",
+              message: "Streak window must be between 1 and 365 days.",
+            },
+          },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getWorkspaceStreaks({ window: 0 })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Streak window must be between 1 and 365 days.",
+    });
+  });
+});
+
 describe("createHttpApiClient asset feed", () => {
   const feed = {
     items: [
