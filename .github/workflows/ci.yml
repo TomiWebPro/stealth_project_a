@@ -20668,6 +20668,195 @@ jobs:
                     and bool(wscblbadbody.get("error", {}).get("request_id")),
                     wscb_bad_limit_res.text)
 
+          # Authoritative workspace timeline board (C683 backend / C685 mocks) is
+          # the newest live-wired /api/v1 URL the client calls (getWorkspaceTimeline,
+          # GET /workspace/timeline?project_id=&kind=&limit=). Re-fetch the canonical
+          # /timeline feed and /timeline/stats so agreement checks see the same store
+          # state (cross-domain entities were seeded by the probes above), then probe
+          # the board shape, per-row identity/count shapes, agreement with the feed,
+          # stats and single-entry overview, newest-first order, the limit page bound,
+          # the kind/project filters and the shared 404/422 envelopes.
+          wstl_feed = httpx.get(f"{base}/timeline", params={"limit": 100}, timeout=5)
+          wstlfbody = wstl_feed.json() if wstl_feed.status_code == 200 else {}
+          wstl_stats = httpx.get(f"{base}/timeline/stats", timeout=5)
+          wstlsbody = wstl_stats.json() if wstl_stats.status_code == 200 else {}
+          wstl = httpx.get(f"{base}/workspace/timeline", timeout=5)
+          wstlbody = wstl.json() if wstl.status_code == 200 else {}
+          check("workspace/timeline 200 snapshot shape",
+                wstl.status_code == 200
+                and set(wstlbody) == {"entries", "total", "by_kind", "generated_at"}
+                and isinstance(wstlbody.get("entries"), list)
+                and isinstance(wstlbody.get("total"), int)
+                and isinstance(wstlbody.get("by_kind"), list)
+                and bool(wstlbody.get("generated_at")),
+                wstl.text)
+          wstl_kinds = {"project", "asset", "job", "conversation", "message",
+                        "comment", "upload"}
+          wstl_row_keys = {
+              "kind", "entry_id", "project_id", "project_name", "occurred_at",
+              "label", "detail", "tone", "counts"}
+          wstl_count_keys = {
+              "project_entries", "project_kinds", "workspace_entries", "by_kind"}
+          check("workspace/timeline derived row + count shapes",
+                wstl.status_code == 200
+                and wstlbody.get("total", 0) >= 1
+                and len(wstlbody.get("entries", [])) >= 1
+                and all(set(row) == wstl_row_keys
+                        and row.get("kind") in wstl_kinds
+                        and isinstance(row.get("entry_id"), str)
+                        and bool(row.get("occurred_at"))
+                        and isinstance(row.get("project_name"), str)
+                        and set(row.get("counts", {})) == wstl_count_keys
+                        and all(set(bucket) == {"kind", "count"}
+                                for bucket in row["counts"].get("by_kind", []))
+                        for row in wstlbody["entries"])
+                and all(set(bucket) == {"kind", "count"}
+                        for bucket in wstlbody["by_kind"]),
+                wstl.text)
+          wstl_feed_keys = {
+              (i.get("kind"), i.get("id")) for i in wstlfbody.get("items", [])}
+          wstl_board_keys = {
+              (r.get("kind"), r.get("entry_id"))
+              for r in wstlbody.get("entries", [])}
+          wstl_feed_first = next(iter(wstlfbody.get("items", [])), {})
+          wstl_board_first = next(iter(wstlbody.get("entries", [])), {})
+          check("workspace/timeline agrees with feed + stats",
+                wstl.status_code == 200
+                and wstl_feed.status_code == 200
+                and wstl_stats.status_code == 200
+                and wstlbody.get("total") == wstlfbody.get("total")
+                == wstlsbody.get("total_entries")
+                and wstlbody.get("by_kind") == wstlsbody.get("by_kind")
+                and wstl_board_keys <= wstl_feed_keys
+                and (wstl_board_first.get("kind"), wstl_board_first.get("entry_id"))
+                == (wstl_feed_first.get("kind"), wstl_feed_first.get("id")),
+                wstl.text)
+          check("workspace/timeline request-id header",
+                "x-request-id" in {k.lower() for k in wstl.headers},
+                str(dict(wstl.headers)))
+          if wstl_feed_first:
+              wstl_key = f"{wstl_feed_first['kind']}:{wstl_feed_first['id']}"
+              wstl_ov = httpx.get(
+                  f"{base}/timeline/{quote(wstl_key, safe='')}/overview", timeout=5)
+              wstlovbody = (wstl_ov.json() if wstl_ov.status_code == 200 else {})
+              wstl_row = next(
+                  (r for r in wstlbody.get("entries", [])
+                   if r.get("kind") == wstl_feed_first.get("kind")
+                   and r.get("entry_id") == wstl_feed_first.get("id")), None)
+              check("workspace/timeline board row agrees with single-entry overview",
+                    wstl_ov.status_code == 200 and wstl_row is not None
+                    and all(wstl_row.get(k) == wstlovbody.get(k)
+                            for k in ("entry_id", "kind", "project_id",
+                                      "project_name", "occurred_at", "label",
+                                      "detail", "tone", "counts")),
+                    wstl.text)
+          else:
+              check("workspace/timeline board row setup", False,
+                    "no canonical feed entry available for the board probe")
+          wstl_order = [
+              (r.get("occurred_at"), r.get("kind"), r.get("entry_id"))
+              for r in wstlbody.get("entries", [])]
+          check("workspace/timeline newest-first order",
+                wstl.status_code == 200
+                and wstl_order == sorted(wstl_order, reverse=True),
+                wstl.text)
+          wstl_page = httpx.get(
+              f"{base}/workspace/timeline", params={"limit": 1}, timeout=5)
+          wstlpagebody = (wstl_page.json() if wstl_page.status_code == 200 else {})
+          check("workspace/timeline limit bounds page only",
+                wstl_page.status_code == 200
+                and len(wstlpagebody.get("entries", [])) <= 1
+                and wstlpagebody.get("total") == wstlbody.get("total")
+                and wstlpagebody.get("by_kind") == wstlbody.get("by_kind"),
+                wstl_page.text)
+          wstl_active_kind = next(
+              (kc.get("kind") for kc in wstlbody.get("by_kind", [])
+               if kc.get("count", 0) > 0), None)
+          if wstl_active_kind:
+              wstl_kind = httpx.get(
+                  f"{base}/workspace/timeline",
+                  params={"kind": wstl_active_kind}, timeout=5)
+              wstlkb = wstl_kind.json() if wstl_kind.status_code == 200 else {}
+              check("workspace/timeline kind narrows rows/total not breakdown",
+                    wstl_kind.status_code == 200
+                    and 0 < wstlkb.get("total", 0) <= wstlbody.get("total", 0)
+                    and all(r.get("kind") == wstl_active_kind
+                            for r in wstlkb.get("entries", []))
+                    and wstlkb.get("by_kind") == wstlbody.get("by_kind"),
+                    wstl_kind.text)
+          else:
+              check("workspace/timeline kind setup", False,
+                    "no populated timeline kind available for the filter probe")
+          if project_id:
+              wstl_scoped = httpx.get(
+                  f"{base}/workspace/timeline",
+                  params={"project_id": project_id}, timeout=5)
+              wstlscopedbody = (wstl_scoped.json()
+                                if wstl_scoped.status_code == 200 else {})
+              wstl_scoped_feed = httpx.get(
+                  f"{base}/timeline",
+                  params={"project_id": project_id, "limit": 100}, timeout=5)
+              wstlscopedfbody = (wstl_scoped_feed.json()
+                                 if wstl_scoped_feed.status_code == 200 else {})
+              wstl_scoped_stats = httpx.get(
+                  f"{base}/timeline/stats",
+                  params={"project_id": project_id}, timeout=5)
+              wstlscopedstbody = (wstl_scoped_stats.json()
+                                  if wstl_scoped_stats.status_code == 200 else {})
+              check("workspace/timeline project scope narrows rows/total/breakdown",
+                    wstl_scoped.status_code == 200
+                    and 0 <= wstlscopedbody.get("total", -1) <= wstlbody.get("total", 0)
+                    and all(r.get("project_id") == project_id
+                            for r in wstlscopedbody.get("entries", []))
+                    and wstlscopedbody.get("total")
+                    == wstlscopedfbody.get("total")
+                    and wstlscopedbody.get("by_kind")
+                    == wstlscopedstbody.get("by_kind"),
+                    wstl_scoped.text)
+          else:
+              check("workspace/timeline project scope setup", False,
+                    "could not obtain a project id")
+          wstl_unknown = httpx.get(
+              f"{base}/workspace/timeline",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"},
+              timeout=5)
+          wstlub = wstl_unknown.json() if wstl_unknown.status_code == 404 else {}
+          check("workspace/timeline 404 shared envelope",
+                wstl_unknown.status_code == 404
+                and wstlub.get("error", {}).get("code") == "project_not_found"
+                and bool(wstlub.get("error", {}).get("request_id")),
+                wstl_unknown.text)
+          wstl_bad_proj = httpx.get(
+              f"{base}/workspace/timeline", params={"project_id": "not-a-uuid"},
+              timeout=5)
+          wstlbpb = (wstl_bad_proj.json()
+                     if wstl_bad_proj.status_code == 422 else {})
+          check("workspace/timeline 422 malformed project id envelope",
+                wstl_bad_proj.status_code == 422
+                and wstlbpb.get("error", {}).get("code") == "validation_error"
+                and bool(wstlbpb.get("error", {}).get("request_id")),
+                wstl_bad_proj.text)
+          wstl_bad_kind = httpx.get(
+              f"{base}/workspace/timeline", params={"kind": "mystery"}, timeout=5)
+          wstlbkb = (wstl_bad_kind.json()
+                     if wstl_bad_kind.status_code == 422 else {})
+          check("workspace/timeline 422 invalid kind envelope",
+                wstl_bad_kind.status_code == 422
+                and wstlbkb.get("error", {}).get("code") == "validation_error"
+                and bool(wstlbkb.get("error", {}).get("request_id")),
+                wstl_bad_kind.text)
+          for wstl_bad_limit in (0, 101):
+              wstl_bad_limit_res = httpx.get(
+                  f"{base}/workspace/timeline", params={"limit": wstl_bad_limit},
+                  timeout=5)
+              wstllbadbody = (wstl_bad_limit_res.json()
+                              if wstl_bad_limit_res.status_code == 422 else {})
+              check(f"workspace/timeline 422 invalid limit {wstl_bad_limit} envelope",
+                    wstl_bad_limit_res.status_code == 422
+                    and wstllbadbody.get("error", {}).get("code") == "validation_error"
+                    and bool(wstllbadbody.get("error", {}).get("request_id")),
+                    wstl_bad_limit_res.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
