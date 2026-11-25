@@ -14711,3 +14711,28 @@ this file is the execution checklist.
   envelopes with request-id. Verified the embedded script end to end (2183 checks
   OK), YAML parse + actionlint, frontend lint/test (5592)/build and backend pytest
   (3201). Committed only `.github/workflows/ci.yml` (code commit `7961796`).
+
+- [x] C711 (screens) Render the authoritative workspace feed directory (C707
+  backend / C708 mocks / C710 CI follow-up) via `useWorkspaceFeeds`: a reusable
+  `WorkspaceFeedsPanel` on the Workspaces screen with a 23-domain filter select
+  and project-scope chips, four stat cards (indexed feed items, active feeds,
+  largest feed, latest activity day), a zero-filled 23-domain size/recency
+  breakdown with item-share bars, and a generated-at footer — with loading/error/
+  missing/empty/populated states and every display value derived in tested
+  `workspaceFeedsHelpers` (24 new unit tests) that reuse the canonical domain
+  labels and scope chips so the view cannot drift from the record directory.
+  Resolves the C708/C710 screens follow-up. Read-only (a feed headline has no
+  detail route); no new route was added. My owned column had no unchecked rows
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C711 was
+  added under the Never-empty well. Lint clean, 5616 tests, build green.
+  ✅ 2026-11-25 — `dd448b7`
+
+- 2026-11-25 — `dd448b7` — C711 (screens): rendered the authoritative workspace
+  feed directory (`GET /api/v1/workspace/feeds`, C707 backend / C708 mocks / C710
+  CI) on the Workspaces screen via `useWorkspaceFeeds`, with a domain select,
+  project-scope chips, four derived stat cards, a zero-filled 23-domain
+  item/recency breakdown with share bars and a generated-at footer; all five UI
+  states render and all values come from `workspaceFeedsHelpers` (24 new tests)
+  reusing the canonical domain vocabulary. Verified `npm run lint`, `npm test`
+  (5616 passed) and `npm run build` green from `frontend/`. Committed only
+  screens-owned paths (code commit `dd448b7`).
