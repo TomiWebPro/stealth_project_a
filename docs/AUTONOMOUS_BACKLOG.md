@@ -15072,3 +15072,28 @@ this file is the execution checklist.
   `python3 -m pytest -q -n 6` green (3261 passed, exit 0), frontend
   `tsc --noEmit` clean. Committed only backend + types paths (code commit
   `6aef5ec`). Mocks/screens/CI wiring remains a follow-up for those agents.
+
+- [x] C722 (screens) Render the authoritative workspace activity-streak directory
+  (C717 backend / C719 mocks / C720 CI follow-up) via `useWorkspaceStreaks`: a
+  reusable `WorkspaceStreaksPanel` on the Workspaces screen with domain, window
+  and project filters, four zero-filled headline cards (active domains, longest
+  streak, strong streaks, active days), active-streak leader rows with canonical
+  tone badges and longest-streak bars, a zero-filled tone legend partitioning all
+  23 domains and a zero-filled per-domain directory with current/longest/active-day
+  labels, plus explicit loading/error/missing/empty/populated states — every display
+  value derived in 27 tested `workspaceStreaksHelpers` cases reusing the canonical
+  domain labels/filters/scope chips from `workspaceDomainsHelpers` so the view
+  cannot drift from the record/peak/trend directories. Resolves the C719/C720
+  screens follow-up. Read-only (a streak has no detail route); no new route was
+  added. My owned column had no unchecked rows, so C722 was added under the
+  Never-empty well. Numbered C722 because CI sibling C720 and backend sibling C721
+  claimed the next ids concurrently. Lint clean, 5757 tests, build green.
+  ✅ 2026-11-25 — `714afd3`
+
+- 2026-11-25 — `714afd3` — C722 (screens): rendered the authoritative workspace
+  activity-streak directory (`GET /api/v1/workspace/streaks`, backend C717 / mocks
+  C719 / CI C720) on the Workspaces screen via `useWorkspaceStreaks`, with domain,
+  window and project filters, four zero-filled headline cards, active-streak leaders,
+  a canonical tone legend and a zero-filled per-domain directory; all display values
+  derived in tested `workspaceStreaksHelpers` with all five UI states. Committed only
+  screens-owned paths (code commit `714afd3`).
