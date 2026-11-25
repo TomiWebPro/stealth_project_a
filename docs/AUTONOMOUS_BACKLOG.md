@@ -14118,3 +14118,31 @@ this file is the execution checklist.
   passed); contract parity + route-surface guard + frontend tsc clean.
   Committed only backend + frontend/src/types paths (code commit `34bea84`).
   Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C691 (screens) Render the authoritative workspace orchestration board (C686
+  backend / C688 mocks follow-up) via `useWorkspaceOrchestration`: a reusable
+  `WorkspaceOrchestrationBoardPanel` with workspace-wide (Jobs) and project-scoped
+  (project detail) variants, kind and page-size filter chips, newest-first rows
+  carrying canonical single-entry plan/run overview counts, joined project names,
+  stage badges and recency, a zero-filled per-stage breakdown and a generated-at
+  footer, with deep links reusing the canonical orchestration feed navigation —
+  plus loading/error/missing/empty/populated states, every display value derived
+  in tested `workspaceOrchestrationBoardHelpers`. Resolves the C688 screens
+  follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs
+  pass remains, owned by other agents), so C691 was added under the Never-empty
+  well. Lint clean, 5415 tests, build green.
+  ✅ 2026-11-25 — `0cacd11`
+
+- 2026-11-25 — `0cacd11` — C691 (screens): rendered the authoritative workspace
+  orchestration board (`GET /api/v1/workspace/orchestration`, C686 backend / C688
+  mocks) via `useWorkspaceOrchestration` — a `WorkspaceOrchestrationBoardPanel` on
+  Jobs (workspace-wide) and project detail (project-scoped) with kind/page-size
+  filter chips, newest-first plan/run rows showing canonical single-entry overview
+  counts, joined project names, stage badges and recency, a zero-filled per-stage
+  breakdown and a generated-at footer, plus explicit loading/error/missing/empty/
+  populated states. All display values are derived in tested
+  `workspaceOrchestrationBoardHelpers` that reuse the canonical orchestration feed
+  and stats helpers. Verified `npm run lint`, `npm test` (5415 passed) and
+  `npm run build` all green from `frontend/`. Committed only screens-owned paths
+  (code commit `0cacd11`). The CI live-smoke probe for the orchestration board
+  remains a CI follow-up.
