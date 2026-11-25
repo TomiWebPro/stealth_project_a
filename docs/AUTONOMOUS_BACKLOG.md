@@ -14438,6 +14438,40 @@ this file is the execution checklist.
   `.github/workflows/ci.yml` (code commit `e06a1a0`). Screens rendering remains a
   screens follow-up.
 
+- [x] C702 (backend) Authoritative workspace domain-directory API:
+  `GET /api/v1/workspace/domains?domain=&project_id=` derives a zero-filled,
+  deterministic per-domain size/activity directory reusing all 23 canonical
+  per-domain stats + calendar derivations (no second index; each `records` is read
+  verbatim from its own `/{domain}/stats` headline and each `active_days` from its
+  `/{domain}/calendar` total, so the directory cannot drift from either view) —
+  one request answers "how large and how recently active is each domain", which
+  previously required 46 calls. `total_domains`/`total_records`/`total_active_days`
+  describe the whole filtered scope; an optional `domain` narrows to one domain,
+  an optional `project_id` is validated through `ProjectRepository.get_or_raise`
+  and forwarded only to the 18 project-aware derivations (org/global domains
+  skipped), with shared 404 `project_not_found` / 422 `validation_error` envelopes
+  and the request-id header on every response. `WorkspaceDomain`/
+  `WorkspaceDomainEntry`/`WorkspaceDomains` mirrored in
+  `frontend/src/types/workspaceDomains.ts` + exported from the types index, README
+  endpoint list synced, 6 tests × 2 storage backends green (12 new; 3189 passed,
+  contract parity + route-surface guard + frontend tsc clean). Mocks/screens/CI
+  wiring of the directory is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so C702
+  was added under the Never-empty well.
+  ✅ 2026-11-25 — `d09b71e`
+
+- 2026-11-25 — `d09b71e` — C702 (backend): added authoritative
+  `GET /api/v1/workspace/domains?domain=&project_id=` — a zero-filled cross-domain
+  size/activity directory reusing all 23 canonical per-domain stats + calendar
+  derivations (no second index), with `records` + `active_days` per domain, three
+  whole-scope totals, `domain`/`project_id` scopes, shared 404/422 envelopes and
+  request-id. Contracts mirrored atomically in
+  `frontend/src/types/workspaceDomains.ts` + types index, README endpoint list
+  synced, 6 tests × 2 storage backends green. Full backend suite green (3189
+  passed); contract parity + route-surface guard + frontend tsc clean. Committed
+  only backend + frontend/src/types paths (code commit `d09b71e`). Mocks/screens/CI
+  wiring remains a follow-up.
+
 - [x] C702 (screens) Render the authoritative cross-domain workspace statistics
   rollup (C698 backend / C700 mocks / C701 CI follow-up) via `useWorkspaceStats`:
   a reusable `WorkspaceStatsPanel` on the Workspaces screen with a 23-domain
