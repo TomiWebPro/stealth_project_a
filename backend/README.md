@@ -317,6 +317,17 @@ All paths are prefixed with `/api/v1`.
   unknown project → shared 404 `project_not_found`, malformed id/invalid
   signal/out-of-range limit → shared 422 `validation_error`) with the request-id
   header on every response
+- **Workspace timeline board:** `GET /workspace/timeline?project_id=&kind=&limit=` —
+  authoritative deterministic page of per-entry snapshots, each carrying joined
+  project context and the project-scoped count block reused from the
+  `/timeline/{entry_key}/overview` derivation (no second index; the board cannot
+  drift from that view); rows follow the `/timeline` newest-first
+  `(occurred_at, kind, id)` order, `total` counts every entry in scope before the
+  bounded `limit` page and the zero-filled `by_kind` breakdown reuses
+  `/timeline/stats` (optional `project_id` narrows rows, total and breakdown
+  together; optional `kind` narrows rows and total only → unknown project → shared
+  404 `project_not_found`, malformed id/invalid kind/out-of-range limit → shared
+  422 `validation_error`) with the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the

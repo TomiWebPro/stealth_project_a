@@ -79,6 +79,7 @@ from .repositories.workspace_organizations import WorkspaceOrganizationsReposito
 from .repositories.workspace_memberships import WorkspaceMembershipsRepository
 from .repositories.workspace_search import WorkspaceSearchRepository
 from .repositories.workspace_collaboration import WorkspaceCollaborationRepository
+from .repositories.workspace_timeline import WorkspaceTimelineRepository
 from .repositories.event_feed import EventFeedRepository
 from .repositories.event_calendar import EventCalendarRepository
 from .repositories.event_stats import EventStatsRepository
@@ -1208,6 +1209,12 @@ def get_workspace_collaboration_repository(
     return repositories.workspace_collaboration
 
 
+def get_workspace_timeline_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> WorkspaceTimelineRepository:
+    return repositories.workspace_timeline
+
+
 def get_tag_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> TagRepository:
@@ -1411,6 +1418,7 @@ __all__ = [
     "get_workspace_memberships_repository",
     "get_workspace_search_repository",
     "get_workspace_collaboration_repository",
+    "get_workspace_timeline_repository",
     "get_event_feed_repository",
     "get_event_calendar_repository",
     "get_event_stats_repository",

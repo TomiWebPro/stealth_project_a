@@ -68,6 +68,7 @@ from .workspace_organizations import WorkspaceOrganizationsRepository
 from .workspace_memberships import WorkspaceMembershipsRepository
 from .workspace_search import WorkspaceSearchRepository
 from .workspace_collaboration import WorkspaceCollaborationRepository
+from .workspace_timeline import WorkspaceTimelineRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -340,6 +341,7 @@ class Repositories:
     workspace_memberships: WorkspaceMembershipsRepository
     workspace_search: WorkspaceSearchRepository
     workspace_collaboration: WorkspaceCollaborationRepository
+    workspace_timeline: WorkspaceTimelineRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -716,6 +718,12 @@ class Repositories:
         )
         timeline_overview = TimelineOverviewRepository(store, timeline, clock=clock)
         timeline_calendar = TimelineCalendarRepository(timeline, clock=clock)
+        # Built after the canonical timeline feed/stats/overview so the per-entry
+        # board can reuse all three derivations (rows, breakdown, counts) without
+        # a second index.
+        workspace_timeline = WorkspaceTimelineRepository(
+            store, timeline, timeline_stats, timeline_overview, clock=clock
+        )
         return cls(
             activity=activity,
             activity_stats=activity_stats,
@@ -873,6 +881,7 @@ class Repositories:
             workspace_memberships=workspace_memberships,
             workspace_search=workspace_search,
             workspace_collaboration=workspace_collaboration,
+            workspace_timeline=workspace_timeline,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,

@@ -824,6 +824,10 @@ from .workspace_collaboration import (
     WorkspaceCollaborationBoard,
     WorkspaceCollaborationRow,
 )
+from .workspace_timeline import (
+    WorkspaceTimelineBoard,
+    WorkspaceTimelineRow,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1472,4 +1476,7 @@ __all__ = [
     # workspace collaboration board
     "WorkspaceCollaborationBoard",
     "WorkspaceCollaborationRow",
+    # workspace timeline board
+    "WorkspaceTimelineBoard",
+    "WorkspaceTimelineRow",
 ]
