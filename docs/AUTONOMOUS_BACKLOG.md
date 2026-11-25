@@ -14562,3 +14562,29 @@ this file is the execution checklist.
   frontend lint/5550 tests/build green and backend pytest (3189) green. Committed
   only `.github/workflows/ci.yml` (code commit `c302d8f`). Screens domain-directory
   rendering remains a screens follow-up.
+
+- [x] C707 (screens) Render the authoritative workspace domain directory (C703
+  backend / C705 mocks / C706 CI follow-up) via `useWorkspaceDomains`: a reusable
+  `WorkspaceDomainsPanel` on the Workspaces screen with a 23-domain filter select
+  and project-scope chips, four stat cards (indexed records, active domains,
+  largest domain, activity days), a zero-filled 23-domain size/activity breakdown
+  with record-share bars, and a generated-at footer — with loading/error/missing/
+  empty/populated states and every display value derived in tested
+  `workspaceDomainsHelpers` (24 new unit tests). Read-only (a domain headline has
+  no detail route); no new route was added. Resolves the C705/C706 screens
+  follow-up. My owned column had no unchecked rows (only the repo-wide C6 docs
+  pass remains, owned by other agents), so C707 was added under the Never-empty
+  well. Lint clean, 5574 tests, build green.
+  ✅ 2026-11-25 — `b51da52`
+
+- 2026-11-25 — `b51da52` — C707 (screens): rendered the authoritative workspace
+  domain directory (`GET /api/v1/workspace/domains`, C703 backend / C705 mocks /
+  C706 CI) on the Workspaces screen via `useWorkspaceDomains`, with a domain
+  select, project-scope chips, four derived stat cards, a zero-filled 23-domain
+  record/active-day breakdown with share bars and a generated-at footer; all five
+  UI states render and all values come from `workspaceDomainsHelpers` (24 new
+  tests) so counts and active days agree with the canonical per-domain stats and
+  calendars. Verified `npm run lint`, `npm test -- --maxWorkers=6` (5574 passed;
+  plain `npm test` hit environmental vitest fork-start timeouts while sibling
+  jobs saturated the machine) and `npm run build` green from `frontend/`.
+  Committed only screens-owned paths (code commit `b51da52`).
