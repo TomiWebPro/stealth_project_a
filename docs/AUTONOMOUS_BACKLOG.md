@@ -13926,3 +13926,36 @@ this file is the execution checklist.
   `workspaceCollaborationBoardHelpers`. Verified `npm run lint`, `npm test`
   (5344 passed) and `npm run build` all green from `frontend/`. Committed only
   screens-owned paths (code commit `8cb68aa`).
+
+- [x] C685 (mocks) Wire the authoritative workspace timeline board API (C683
+  follow-up) end to end: expose `getWorkspaceTimeline` / `useWorkspaceTimeline`
+  atomically across mockApi, ApiClient, httpApiClient, queryKeys and useQueries,
+  with a shared `lib/workspaceTimeline` derivation/validation helper (canonical
+  newest-first `(occurred_at, kind, id)` timeline-feed rows, joined project names
+  and per-project counts reused from the single-entry overview so rows cannot
+  drift, whole-scope `total` and zero-filled `by_kind` reused from timeline stats,
+  `project_id`/`kind` scopes with breakdown staying project-wide for a kind
+  filter, router-style 422 for a malformed id / invalid kind / out-of-range
+  limit, unknown-project 404 + injectable `workspaceTimeline` failure) over the
+  existing cross-domain timeline seeds; populated/empty/error derivation and
+  query-param tests, mock-failure coverage and the live-vs-mock parity guard
+  extended to both transports. Resolves the C683 mocks-transport follow-up. My
+  owned column had no unchecked rows (only the repo-wide C6 docs pass remains,
+  owned by other agents), so C685 was added under the Never-empty well. Lint
+  clean, 5363 tests, build green.
+  ✅ 2026-11-25 — `0db8b84`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-25 — `0db8b84` — C685 (mocks): wired the authoritative workspace
+  timeline board (`GET /api/v1/workspace/timeline`, C683 backend) end to end.
+  Added `lib/workspaceTimeline` (reusing the canonical timeline feed,
+  single-entry overview and timeline-stats helpers so board rows, totals and
+  breakdowns agree with `/timeline`, `/timeline/{key}/overview` and
+  `/timeline/stats`), exposed `getWorkspaceTimeline` on the ApiClient, mock facade
+  and live httpApiClient plus a `useWorkspaceTimeline` hook, registered the
+  `workspaceTimeline` failure domain, and extended the derivation/validation,
+  mock-failure, live-vs-mock parity, query-key, live HTTP and surface-guard
+  suites (404 + 422 envelopes on both transports). Verified `npm run lint`,
+  `npm test` (5363 passed) and `npm run build` all green from `frontend/`.
+  Committed only mocks-owned paths (code commit `0db8b84`). Screens board
+  rendering and the CI live-smoke probe remain follow-ups.
