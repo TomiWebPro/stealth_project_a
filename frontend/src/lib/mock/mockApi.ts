@@ -574,6 +574,12 @@ import type {
   WorkspaceCalendarOptions,
   WorkspaceCalendarSeeds,
 } from "../workspaceCalendar";
+import { deriveWorkspaceStats, validateWorkspaceStatsArgs } from "../workspaceStats";
+import type {
+  WorkspaceStats,
+  WorkspaceStatsOptions,
+  WorkspaceStatsSeeds,
+} from "../workspaceStats";
 import type {
   Asset,
   AssetCalendar,
@@ -812,7 +818,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceTags`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`, `workspaceCalendar`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceTags`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`, `workspaceCalendar`, `workspaceStats`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1852,6 +1858,45 @@ export async function fetchWorkspaceCalendar(
     now: REFERENCE_NOW,
   };
   return delay(deriveWorkspaceCalendar(seeds, options));
+}
+
+/**
+ * Authoritative workspace statistics rollup derived from the same 23 canonical
+ * per-domain stats derivations as the live `/workspace/stats` endpoint. Every
+ * headline is read from its own domain's stats derivation, so the snapshot
+ * cannot drift from `/{domain}/stats`. A `domain` filter narrows to one headline
+ * and a `project_id` scopes only the project-aware domains (unknown → 404);
+ * router-style 422 validation and the injectable `workspaceStats` failure domain
+ * keep error and empty states at parity with live mode (C698).
+ */
+export async function fetchWorkspaceStats(
+  options?: WorkspaceStatsOptions,
+): Promise<WorkspaceStats> {
+  failIfEnabled("workspaceStats");
+  validateWorkspaceStatsArgs(options);
+  const seeds: WorkspaceStatsSeeds = {
+    assets: ASSETS,
+    projects: PROJECTS,
+    conversations: CONVERSATIONS,
+    messages: MESSAGES,
+    comments: COMMENTS,
+    organizations: ORGANIZATIONS,
+    members: ORGANIZATION_MEMBERS,
+    users: USERS,
+    extensions: EXTENSIONS,
+    pipelineChains: PIPELINE_CHAINS,
+    relationships: ASSET_RELATIONSHIPS,
+    presences: PRESENCE,
+    plans: ORCHESTRATION_PLANS,
+    runs: ORCHESTRATION_RUNS,
+    jobs: JOBS,
+    uploads: UPLOADS,
+    events: JOB_EVENTS,
+    retries: JOB_RETRIES,
+    versions: ASSET_VERSIONS,
+    now: REFERENCE_NOW,
+  };
+  return delay(deriveWorkspaceStats(seeds, options));
 }
 
 /**

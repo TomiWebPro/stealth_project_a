@@ -157,6 +157,7 @@ import type {
   WorkspaceCapabilityBoardOptions,
 } from "../lib/workspaceCapabilities";
 import type { WorkspaceTagBoard, WorkspaceTagBoardOptions } from "../lib/workspaceTags";
+import type { WorkspaceStats, WorkspaceStatsOptions } from "../lib/workspaceStats";
 import type { WorkspaceUsersBoardOptions } from "../lib/workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "../lib/workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "../lib/workspaceOperations";
@@ -694,6 +695,17 @@ export function useWorkspaceTags(
   return useQuery({
     queryKey: queryKeys.workspaceTags.board(options),
     queryFn: () => api.getWorkspaceTags(options),
+  });
+}
+
+/** Authoritative workspace statistics rollup from `/workspace/stats`, optionally domain/project scoped (C698). */
+export function useWorkspaceStats(
+  options?: WorkspaceStatsOptions,
+): UseQueryResult<WorkspaceStats> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspaceStats.snapshot(options),
+    queryFn: () => api.getWorkspaceStats(options),
   });
 }
 

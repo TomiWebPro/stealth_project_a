@@ -44,6 +44,7 @@ import type { ExtensionStatsOptions } from "./extensionStats";
 import type { ExportRow } from "./exports";
 import type { WorkspaceCapabilityBoard } from "./workspaceCapabilities";
 import type { WorkspaceTagBoard } from "./workspaceTags";
+import type { WorkspaceStats } from "./workspaceStats";
 import type { HomeSummary } from "./homeSummary";
 import type { LineageCalendarOptions } from "./lineageCalendar";
 import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
@@ -154,6 +155,7 @@ import type { WorkspaceExtensionsBoardOptions } from "./workspaceExtensions";
 import type { WorkspaceProvidersBoardOptions } from "./workspaceProviders";
 import type { WorkspaceCapabilityBoardOptions } from "./workspaceCapabilities";
 import type { WorkspaceTagBoardOptions } from "./workspaceTags";
+import type { WorkspaceStatsOptions } from "./workspaceStats";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
@@ -743,6 +745,15 @@ export interface ApiClient {
    * `limit` surfaces a 422 and an unknown project a 404 on both transports.
    */
   getWorkspaceTags(options?: WorkspaceTagBoardOptions): Promise<WorkspaceTagBoard>;
+  /**
+   * Authoritative workspace statistics rollup from `/workspace/stats`: a
+   * zero-filled per-domain headline snapshot whose every count is read from its
+   * own canonical `/{domain}/stats` derivation. An optional `domain` narrows to
+   * one headline; an optional `project_id` validates the project (404) and
+   * scopes only the domain derivations with a project axis. A malformed id or
+   * domain surfaces a 422 on both transports.
+   */
+  getWorkspaceStats(options?: WorkspaceStatsOptions): Promise<WorkspaceStats>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1519,6 +1530,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceProviders: mockApi.fetchWorkspaceProviders,
   getWorkspaceCapabilities: mockApi.fetchWorkspaceCapabilities,
   getWorkspaceTags: mockApi.fetchWorkspaceTags,
+  getWorkspaceStats: mockApi.fetchWorkspaceStats,
   getWorkspaceUsers: mockApi.fetchWorkspaceUsers,
   getWorkspaceOrganizations: mockApi.fetchWorkspaceOrganizations,
   getWorkspaceOperations: mockApi.fetchWorkspaceOperations,
