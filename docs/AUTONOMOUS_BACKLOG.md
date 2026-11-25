@@ -13899,3 +13899,30 @@ this file is the execution checklist.
   actionlint v1.7.12 clean, frontend lint/5328 tests/build green, backend pytest
   3113 green. Committed only CI-owned paths (code commit `e060eb6`). Screens
   board rendering remains a screens follow-up.
+
+- [x] C684 (screens) Render the authoritative workspace collaboration board (C680
+  backend / C681 mocks / C682 CI follow-up) via `useWorkspaceCollaboration`: a
+  reusable `WorkspaceCollaborationBoardPanel` with workspace-wide (Workspaces)
+  and project-scoped (project detail) variants, presence/comment signal and
+  page-size filter chips, newest-first rows carrying canonical single-signal
+  overview counts, joined project context and actor/state/comment detail, a
+  zero-filled online/away/offline presence-state breakdown and deep links to
+  project detail — with loading/error/missing/empty/populated states and every
+  display value derived in tested `workspaceCollaborationBoardHelpers`.
+  Resolves the C681/C682 screens follow-up. My owned column had no unchecked
+  rows (only the repo-wide C6 docs pass remains, owned by other agents), so C684
+  was added under the Never-empty well. Lint clean, 5344 tests, build green.
+  ✅ 2026-11-25 — `8cb68aa`
+
+- 2026-11-25 — `8cb68aa` — C684 (screens): rendered the authoritative workspace
+  collaboration board (`GET /api/v1/workspace/collaboration`, C680 backend /
+  C681 mocks / C682 CI) via `useWorkspaceCollaboration` — a reusable
+  `WorkspaceCollaborationBoardPanel` on the Workspaces screen (workspace-wide)
+  and project detail (project-scoped) with signal/page-size filter chips,
+  newest-first rows showing project context, actor, presence state/comment body
+  and canonical overview counts, a zero-filled presence-state breakdown, a
+  generated-at footer and deep links to project detail; explicit loading/error/
+  missing/empty/populated states with all display values derived in tested
+  `workspaceCollaborationBoardHelpers`. Verified `npm run lint`, `npm test`
+  (5344 passed) and `npm run build` all green from `frontend/`. Committed only
+  screens-owned paths (code commit `8cb68aa`).
