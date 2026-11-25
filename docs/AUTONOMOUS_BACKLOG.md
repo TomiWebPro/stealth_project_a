@@ -14973,3 +14973,33 @@ this file is the execution checklist.
   `workspaceTrendsHelpers` (26 new tests) reusing the canonical domain vocabulary.
   Verified `npm run lint`, `npm test` (5705 passed) and `npm run build` green from
   `frontend/`. Committed only screens-owned paths (code commit `2af113d`).
+
+- [x] C719 (mocks) Wire the authoritative workspace activity-streak directory API
+  (C717 backend follow-up) end to end: expose `getWorkspaceStreaks` /
+  `useWorkspaceStreaks` atomically across mockApi (zero-filled 23-domain
+  current/longest active-day streak directory reusing the same per-domain
+  calendar active-day buckets as `/workspace/calendar`, `/workspace/peaks` and
+  `/workspace/trends`, anchored on `REFERENCE_NOW`, with `domain` / `project_id` /
+  `window` (1..365) filters, deterministic inactive/emerging/consistent/strong
+  tones, whole-scope `active_domains` / `longest_streak`, unknown-project 404 +
+  router-style 422 and an injectable `workspaceStreaks` failure), the stable
+  `ApiClient` facade, live `httpApiClient` (`GET /workspace/streaks`), `queryKeys`
+  and `useQueries`, with a shared `lib/workspaceStreaks` derivation/validation
+  helper and populated/scoped/window/empty/error tests; parity guard extended to
+  both transports. My owned column had no unchecked rows (only the repo-wide C6
+  docs pass remains, owned by other agents), so C719 was added under the
+  Never-empty well. ✅ 2026-11-25 — `e57a164`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-25 — `e57a164` — C719 (mocks): wired the authoritative workspace
+  activity-streak directory (`GET /api/v1/workspace/streaks`, backend C717) end to
+  end. Added `lib/workspaceStreaks` (shared derivation/validation reusing every
+  canonical per-domain calendar's active-day buckets with the backend's window,
+  current/longest run and tone rules), exposed `getWorkspaceStreaks` on the
+  `ApiClient` facade and live `httpApiClient` plus a `useWorkspaceStreaks` hook and
+  query key, registered the `workspaceStreaks` failure domain, and extended the
+  derivation, query-key, HTTP, mock-failure and live-vs-mock parity suites (404/422
+  envelopes on both transports). Verified `npm run lint`, `npm test` (5730 passed)
+  and `npm run build` green from `frontend/`. Committed only mocks-owned paths
+  (code commit `e57a164`). Screens rendering and the CI live-smoke probe remain
+  follow-ups.
