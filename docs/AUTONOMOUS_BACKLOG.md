@@ -14177,3 +14177,63 @@ this file is the execution checklist.
   passed) and `npm run build` all green from `frontend/`. Committed only
   mocks-owned paths (code commit `b330a40`). Screens rendering and the CI
   live-smoke probe remain follow-ups.
+
+- [x] C693 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace orchestration board endpoint from C686/C688/C691
+  (`GET /api/v1/workspace/orchestration?project_id=&kind=&limit=`): re-fetch the
+  canonical `/orchestration/feed` and `/orchestration/stats` so agreement checks
+  see the same store state, then probe the board snapshot shape
+  (`entries`/`total`/`by_stage`/`generated_at`), per-row identity and the
+  exclusive `plan_counts`/`run_counts` blocks, agreement with the feed, stats and
+  the on-demand single-plan/single-run overviews, newest-first order, the `limit`
+  page bound, both `kind` filters, the `project_id` scope and the shared 404
+  `project_not_found` / 422 `validation_error` envelopes with request-id, keeping
+  CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client calls
+  as the repo grows. No unchecked CI row remained (only the repo-wide C6 docs
+  pass remains, owned by other agents), so C693 was added under the Never-empty
+  well. Verified the full embedded smoke script against a live in-memory uvicorn
+  server (2140 checks OK, incl. 16 new orchestration-board probes) with YAML
+  parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint/test (5433)/build
+  green and backend pytest (3165) green.
+  ✅ 2026-11-25 — `8b9726d`
+  Screens rendering was already shipped by C691.
+
+- 2026-11-25 — `8b9726d` — C693 (CI): extended the live-mode HTTP smoke job
+  with the authoritative workspace orchestration board
+  (`GET /api/v1/workspace/orchestration`, C686 backend / C688 mocks / C691
+  screens): board shape and per-row count-block shapes, agreement with the
+  canonical orchestration feed/stats and the single-plan/run overviews,
+  newest-first order, `limit` bound, `kind`/`project_id` filters and the shared
+  404/422 envelopes with request-id. Verified the whole embedded smoke script
+  against a live in-memory server (exit 0, 2140 `ok` checks) plus YAML parse +
+  actionlint; frontend lint/test (5433)/build and backend pytest (3165) green.
+  Committed only `.github/workflows/ci.yml` (code commit `8b9726d`).
+
+- [x] C694 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace calendar endpoint from C690/C692
+  (`GET /api/v1/workspace/calendar?domain=&project_id=&days=`): probe the
+  snapshot shape (`days`/`total`/`total_events`/`by_domain`/`generated_at`), the
+  zero-filled 23-domain breakdown whose buckets sum to `total_events`, day
+  shapes and newest-first ISO-date order, agreement with one canonical
+  per-domain calendar, the `domain`/`project_id` scopes, the `days` page bound
+  and the shared 404 `project_not_found` / 422 `validation_error` envelopes with
+  request-id, keeping CI aligned with the exact `/api/v1` URLs the
+  `VITE_API_MODE=live` client calls as the repo grows. No unchecked CI row
+  remained, so C694 was added under the Never-empty well. Verified the full
+  embedded smoke script against a live in-memory uvicorn server (2140 checks OK,
+  incl. 13 new workspace-calendar probes) with YAML parse + actionlint v1.7.12
+  (`-shellcheck=`); frontend lint/test (5433)/build and backend pytest (3165)
+  green.
+  ✅ 2026-11-25 — `8b9726d`
+  Screens rendering remains a screens follow-up.
+
+- 2026-11-25 — `8b9726d` — C694 (CI): extended the live-mode HTTP smoke job
+  with the authoritative workspace calendar (`GET /api/v1/workspace/calendar`,
+  C690 backend / C692 mocks): full snapshot shape, zero-filled 23-domain
+  breakdown with count invariants, day shapes/newest-first order, agreement with
+  a canonical per-domain calendar, `domain`/`project_id` filters, `days` page
+  bound and the shared 404/422 envelopes with request-id. Verified the whole
+  embedded smoke script against a live in-memory server (exit 0, 2140 `ok`
+  checks) plus YAML parse + actionlint; frontend lint/test (5433)/build and
+  backend pytest (3165) green. Committed only `.github/workflows/ci.yml` (code
+  commit `8b9726d`). Screens rendering remains a screens follow-up.
