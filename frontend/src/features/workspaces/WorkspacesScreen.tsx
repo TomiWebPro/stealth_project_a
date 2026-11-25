@@ -21,6 +21,7 @@ import { WorkspaceFeedsPanel } from "./WorkspaceFeedsPanel";
 import { WorkspacePeaksPanel } from "./WorkspacePeaksPanel";
 import { WorkspaceStreaksPanel } from "./WorkspaceStreaksPanel";
 import { WorkspaceTrendsPanel } from "./WorkspaceTrendsPanel";
+import { WorkspaceWeekdaysPanel } from "./WorkspaceWeekdaysPanel";
 import { buildWorkflowTemplateCards, templateDescription } from "./helpers";
 import { MembershipCalendarPanel } from "./MembershipCalendarPanel";
 import { MembershipDomainOverviewPanel } from "./MembershipDomainOverviewPanel";
@@ -246,6 +247,11 @@ export function WorkspacesScreen() {
       <WorkspaceStreaksPanel
         title="Cross-domain workspace activity-streak directory"
         description="Authoritative per-domain current and longest active-day streaks from the canonical workspace calendar derivations, with domain, window and project filters."
+      />
+
+      <WorkspaceWeekdaysPanel
+        title="Cross-domain workspace weekday-profile directory"
+        description="Authoritative Monday-first per-domain weekday record distributions from the canonical workspace calendar derivations, with domain, window and project filters."
       />
 
       <CollaborationOverviewPanel
