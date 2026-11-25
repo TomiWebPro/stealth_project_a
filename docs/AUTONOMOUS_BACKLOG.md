@@ -14886,7 +14886,7 @@ this file is the execution checklist.
   and `npm run build` green from `frontend/`. Committed only mocks-owned paths
   (code commit `0eb781e`).
 
-- [x] C716 (backend) Authoritative workspace activity-streak directory API:
+- [x] C717 (backend) Authoritative workspace activity-streak directory API:
   `GET /api/v1/workspace/streaks?domain=&project_id=&window=` derives a zero-filled,
   deterministic per-domain activity-consistency directory from the same canonical
   `/{domain}/calendar` active-day buckets the workspace calendar/domain/feed/peak/
@@ -14905,10 +14905,10 @@ this file is the execution checklist.
   green (3245 passed total; contract parity + route-surface guard + tsc clean).
   Mocks/screens/CI wiring of the directory is a follow-up. My owned backend column
   had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
-  agents and requiring files outside my ownership), so C716 was added under the
+  agents and requiring files outside my ownership), so C717 was added under the
   Never-empty well. ✅ 2026-11-25 — `b72077a`
 
-- 2026-11-25 — `b72077a` — C716 (backend): added authoritative
+- 2026-11-25 — `b72077a` — C717 (backend): added authoritative
   `GET /api/v1/workspace/streaks` — a zero-filled per-domain activity-streak
   directory reusing every canonical `/{domain}/calendar` active-day derivation (no
   second index), with a trailing history window (default 90, 1..365), canonical
