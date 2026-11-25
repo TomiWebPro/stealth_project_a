@@ -14651,6 +14651,38 @@ this file is the execution checklist.
   (code commit `ec713d1`). Screens rendering and the CI live-smoke probe remain
   follow-ups.
 
+- [x] C709 (backend) Authoritative workspace peak-activity directory API:
+  `GET /api/v1/workspace/peaks?domain=&project_id=` derives a zero-filled,
+  deterministic per-domain busiest-day directory reusing all 23 canonical
+  `/{domain}/calendar` derivations (no second index; each `peak_day`/`peak_count`
+  is read verbatim from that domain's own active-day buckets, so the directory
+  cannot drift from the per-domain views) — one request answers "when was each
+  domain busiest and how busy was it", which previously required 23 calls.
+  `total_peak_records` sums the per-domain peaks and `busiest_day` is the date of
+  the highest single-domain peak, both describing the whole filtered scope; an
+  optional `domain` narrows to one domain, an optional `project_id` is validated
+  through `ProjectRepository.get_or_raise` and forwarded only to the 18
+  project-aware derivations (org/global domains skipped), with shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id header
+  on every response. `WorkspacePeakEntry`/`WorkspacePeaks` mirrored in
+  `frontend/src/types/workspacePeaks.ts` + exported from the types index, README
+  endpoint list synced, 6 tests × 2 storage backends green. Mocks/screens/CI wiring
+  of the directory is a follow-up. My owned backend column had no unchecked items
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C709 was
+  added under the Never-empty well.
+  ✅ 2026-11-25 — `ec77a4d`
+
+- 2026-11-25 — `ec77a4d` — C709 (backend): added authoritative
+  `GET /api/v1/workspace/peaks?domain=&project_id=` — a zero-filled, cross-domain
+  calendar-peak directory reusing all 23 canonical `/{domain}/calendar`
+  derivations (no second index), with per-domain `peak_day`/`peak_count` from each
+  domain's active-day buckets, whole-scope `total_peak_records`/`busiest_day`,
+  `domain`/`project_id` scopes, shared 404/422 envelopes and request-id.
+  Contracts mirrored atomically in `frontend/src/types/workspacePeaks.ts` + types
+  index, README endpoint list synced, 6 tests × 2 storage backends green. Full
+  backend suite green; contract parity + route-surface guard + frontend tsc clean.
+  Committed only backend + frontend/src/types paths (code commit `ec77a4d`).
+  Mocks/screens/CI wiring remains a follow-up.
 
 - [x] C710 (CI) Extend the live-mode HTTP smoke job with the authoritative
   workspace feed-directory endpoint from C707/C708
