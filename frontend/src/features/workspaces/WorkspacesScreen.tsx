@@ -32,6 +32,7 @@ import { UserOverviewPanel } from "./UserOverviewPanel";
 import { UserStatsPanel } from "./UserStatsPanel";
 import { WorkspaceMembershipBoardPanel } from "./WorkspaceMembershipBoardPanel";
 import { WorkspaceOrganizationBoardPanel } from "./WorkspaceOrganizationBoardPanel";
+import { WorkspaceSearchBoardPanel } from "./WorkspaceSearchBoardPanel";
 import { WorkspaceUserBoardPanel } from "./WorkspaceUserBoardPanel";
 
 export function WorkspacesScreen() {
@@ -77,6 +78,11 @@ export function WorkspacesScreen() {
       <WorkspaceMembershipBoardPanel
         title="Workspace membership board"
         description="Authoritative per-membership board with overview counts, role filters and zero-filled role/organization breakdowns."
+      />
+
+      <WorkspaceSearchBoardPanel
+        title="Workspace search board"
+        description="Authoritative per-document board with overview counts, project/kind filters and a zero-filled kind breakdown."
       />
 
       <OrganizationFeedPanel />
