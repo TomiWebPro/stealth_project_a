@@ -14767,3 +14767,32 @@ this file is the execution checklist.
   and `npm run build` green from `frontend/`. Committed only mocks-owned paths
   (code commit `ee193c0`). Screens rendering and the CI live-smoke probe remain
   follow-ups.
+
+- [x] C713 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace peak-activity directory endpoint from C709/C712
+  (`GET /api/v1/workspace/peaks?domain=&project_id=`): probe the zero-filled
+  23-domain directory shape (`peaks`/`total_peak_records`/`busiest_day`/
+  `generated_at`) and its whole-scope total/busiest-day invariants (highest
+  peak count, latest date wins ties), agreement with representative canonical
+  `/{domain}/calendar` peak derivations (so the directory cannot drift), the
+  `domain` filter (other domains zeroed), the `project_id` scope (five org/global
+  domains zeroed, asset bucket agreeing with `/assets/calendar`) and the shared
+  404 `project_not_found` / 422 `validation_error` envelopes with request-id,
+  keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live`
+  client calls as the repo grows. No unchecked CI row remained, so C713 was
+  added under the Never-empty well; resolves the C709/C712 CI live-smoke
+  follow-up. Verified the exact embedded smoke script against a real ASGI server
+  on a dynamically chosen free port (all probes OK, `live-mode smoke OK`) with
+  YAML parse + actionlint v1.7.12 (`-shellcheck=`); frontend lint clean/5634
+  tests/build green and backend pytest (3213) green.
+  ✅ 2026-11-25 — `d90bbb1`
+  Screens workspace-peak-directory rendering remains a screens follow-up.
+
+- 2026-11-25 — `d90bbb1` — C713 (CI): extended the live-mode HTTP smoke job with
+  `GET /api/v1/workspace/peaks?domain=&project_id=` (backend C709 / mocks C712) —
+  snapshot shape, zero-filled 23-domain totals/busiest-day invariants, canonical
+  calendar peak agreement, domain filter, project scope and shared 404/422
+  envelopes with request-id. Verified the embedded script end to end against a
+  real ASGI server (11 new probes OK), YAML parse + actionlint, frontend
+  lint/test (5634)/build and backend pytest (3213). Committed only
+  `.github/workflows/ci.yml` (code commit `d90bbb1`).
