@@ -7723,6 +7723,63 @@ describe("createHttpApiClient workspace feeds", () => {
   });
 });
 
+describe("createHttpApiClient workspace peaks", () => {
+  const directory = {
+    peaks: [
+      { domain: "asset", peak_day: "2026-01-05", peak_count: 12 },
+      { domain: "job", peak_day: null, peak_count: 0 },
+    ],
+    total_peak_records: 12,
+    busiest_day: "2026-01-05",
+    generated_at: "2026-01-06T00:00:00Z",
+  };
+
+  it("GETs /workspace/peaks with domain/project filters and forwards the directory untouched", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/peaks": directory });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(
+      api.getWorkspacePeaks({
+        domain: "job",
+        projectId: "0b5c1e2a-1000-4000-8000-000000000003",
+      }),
+    ).resolves.toEqual(directory);
+
+    const url = new URL(calls[0] ?? "");
+    expect(url.pathname).toBe(`${API_PREFIX}/workspace/peaks`);
+    expect(url.searchParams.get("domain")).toBe("job");
+    expect(url.searchParams.get("project_id")).toBe("0b5c1e2a-1000-4000-8000-000000000003");
+  });
+
+  it("omits the query string when no filter is supplied", async () => {
+    const { fetchImpl, calls } = router({ "/workspace/peaks": directory });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl });
+
+    await expect(api.getWorkspacePeaks()).resolves.toEqual(directory);
+    expect(new URL(calls[0] ?? "").search).toBe("");
+  });
+
+  it("normalizes a backend failure into an ApiError", async () => {
+    const failing = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: (async () =>
+        jsonResponse(
+          {
+            error: {
+              code: "validation_error",
+              message: "Invalid workspace peak domain.",
+            },
+          },
+          { status: 422 },
+        )) as typeof fetch,
+    });
+    await expect(failing.getWorkspacePeaks({ domain: "bogus" as never })).rejects.toMatchObject({
+      status: 422,
+      code: "validation_error",
+      message: "Invalid workspace peak domain.",
+    });
+  });
+});
+
 describe("createHttpApiClient asset feed", () => {
   const feed = {
     items: [

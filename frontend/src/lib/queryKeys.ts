@@ -149,6 +149,7 @@ import type { WorkspaceTagBoardOptions } from "./workspaceTags";
 import type { WorkspaceStatsOptions } from "./workspaceStats";
 import type { WorkspaceDomainsOptions } from "./workspaceDomains";
 import type { WorkspaceFeedsOptions } from "./workspaceFeeds";
+import type { WorkspacePeaksOptions } from "./workspacePeaks";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
@@ -437,6 +438,10 @@ export const queryKeys = {
   workspaceFeeds: {
     snapshot: (options: WorkspaceFeedsOptions = {}) =>
       ["workspace-feeds", "snapshot", options.domain ?? "all", options.projectId ?? "all"] as const,
+  },
+  workspacePeaks: {
+    snapshot: (options: WorkspacePeaksOptions = {}) =>
+      ["workspace-peaks", "snapshot", options.domain ?? "all", options.projectId ?? "all"] as const,
   },
   workspaceUsers: {
     board: (options: WorkspaceUsersBoardOptions = {}) =>

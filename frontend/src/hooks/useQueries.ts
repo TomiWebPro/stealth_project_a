@@ -160,6 +160,7 @@ import type { WorkspaceTagBoard, WorkspaceTagBoardOptions } from "../lib/workspa
 import type { WorkspaceStats, WorkspaceStatsOptions } from "../lib/workspaceStats";
 import type { WorkspaceDomains, WorkspaceDomainsOptions } from "../lib/workspaceDomains";
 import type { WorkspaceFeeds, WorkspaceFeedsOptions } from "../lib/workspaceFeeds";
+import type { WorkspacePeaks, WorkspacePeaksOptions } from "../lib/workspacePeaks";
 import type { WorkspaceUsersBoardOptions } from "../lib/workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "../lib/workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "../lib/workspaceOperations";
@@ -730,6 +731,17 @@ export function useWorkspaceFeeds(
   return useQuery({
     queryKey: queryKeys.workspaceFeeds.snapshot(options),
     queryFn: () => api.getWorkspaceFeeds(options),
+  });
+}
+
+/** Authoritative workspace peak-activity directory from `/workspace/peaks`, optionally domain/project scoped. */
+export function useWorkspacePeaks(
+  options?: WorkspacePeaksOptions,
+): UseQueryResult<WorkspacePeaks> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.workspacePeaks.snapshot(options),
+    queryFn: () => api.getWorkspacePeaks(options),
   });
 }
 

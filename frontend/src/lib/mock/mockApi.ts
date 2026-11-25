@@ -592,6 +592,12 @@ import type {
   WorkspaceFeedsOptions,
   WorkspaceFeedsSeeds,
 } from "../workspaceFeeds";
+import { deriveWorkspacePeaks, validateWorkspacePeaksArgs } from "../workspacePeaks";
+import type {
+  WorkspacePeaks,
+  WorkspacePeaksOptions,
+  WorkspacePeaksSeeds,
+} from "../workspacePeaks";
 import type {
   Asset,
   AssetCalendar,
@@ -830,7 +836,7 @@ function delay<T>(value: T): Promise<T> {
  * `projectOverview`, `assetOverview`, `conversationOverview`, `messageOverview`, `jobOverview`,
  * `eventOverview`, `workspaceHealth`, `workspaceOverview`, `workspaceProjects`,
  * `workspaceAssets`, `workspaceVersions`, `workspaceLineage`, `workspaceActivity`, `workspaceMessages`,
- * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceTags`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`, `workspaceCalendar`, `workspaceStats`, `workspaceDomains`, `workspaceFeeds`,
+ * `workspaceRetries`, `workspaceExtensions`, `workspaceProviders`, `workspaceCapabilities`, `workspaceTags`, `workspaceUsers`, `workspaceOrganizations`, `workspaceOperations`, `workspacePipelines`, `workspaceMemberships`, `workspaceSearch`, `workspaceCollaboration`, `workspaceTimeline`, `workspaceOrchestration`, `workspaceCalendar`, `workspaceStats`, `workspaceDomains`, `workspaceFeeds`, `workspacePeaks`,
  * `providerOverview`, `capabilityOverview`, `extensionOverview`, `organizationOverview`, `userOverview`,
  * `membershipOverview`, `membershipFeed`, `membershipStats`, `membershipDomainOverview`, `membershipCalendar`, `jobLogs`, `jobEventFrame`, `jobFeed`, `jobCalendar`, `jobQueue`, `projectExports` and
  * `assetExports`, `timeline`, `timelineCalendar`, `timelineStats`, `timelineDomainOverview` and `timelineOverview`.
@@ -1988,6 +1994,45 @@ export async function fetchWorkspaceFeeds(
     now: REFERENCE_NOW,
   };
   return delay(deriveWorkspaceFeeds(seeds, options));
+}
+
+/**
+ * Authoritative workspace peak-activity directory from `/workspace/peaks`: a
+ * zero-filled per-domain busiest-day snapshot. Each `peak_day`/`peak_count` comes
+ * from that domain's own canonical calendar derivation on the same seeds,
+ * exactly as the live endpoint reads it. A `domain` filter narrows to one domain
+ * and a `project_id` scopes only the project-aware domains (unknown → 404);
+ * router-style 422 validation and the injectable `workspacePeaks` failure
+ * domain keep error and empty states at parity with live mode.
+ */
+export async function fetchWorkspacePeaks(
+  options?: WorkspacePeaksOptions,
+): Promise<WorkspacePeaks> {
+  failIfEnabled("workspacePeaks");
+  validateWorkspacePeaksArgs(options);
+  const seeds: WorkspacePeaksSeeds = {
+    assets: ASSETS,
+    projects: PROJECTS,
+    conversations: CONVERSATIONS,
+    messages: MESSAGES,
+    comments: COMMENTS,
+    organizations: ORGANIZATIONS,
+    members: ORGANIZATION_MEMBERS,
+    users: USERS,
+    extensions: EXTENSIONS,
+    pipelineChains: PIPELINE_CHAINS,
+    relationships: ASSET_RELATIONSHIPS,
+    presences: PRESENCE,
+    plans: ORCHESTRATION_PLANS,
+    runs: ORCHESTRATION_RUNS,
+    jobs: JOBS,
+    uploads: UPLOADS,
+    events: JOB_EVENTS,
+    retries: JOB_RETRIES,
+    versions: ASSET_VERSIONS,
+    now: REFERENCE_NOW,
+  };
+  return delay(deriveWorkspacePeaks(seeds, options));
 }
 
 /**

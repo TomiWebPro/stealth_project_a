@@ -47,6 +47,7 @@ import type { WorkspaceTagBoard } from "./workspaceTags";
 import type { WorkspaceStats } from "./workspaceStats";
 import type { WorkspaceDomains } from "./workspaceDomains";
 import type { WorkspaceFeeds } from "./workspaceFeeds";
+import type { WorkspacePeaks } from "./workspacePeaks";
 import type { HomeSummary } from "./homeSummary";
 import type { LineageCalendarOptions } from "./lineageCalendar";
 import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
@@ -160,6 +161,7 @@ import type { WorkspaceTagBoardOptions } from "./workspaceTags";
 import type { WorkspaceStatsOptions } from "./workspaceStats";
 import type { WorkspaceDomainsOptions } from "./workspaceDomains";
 import type { WorkspaceFeedsOptions } from "./workspaceFeeds";
+import type { WorkspacePeaksOptions } from "./workspacePeaks";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
@@ -778,6 +780,15 @@ export interface ApiClient {
    * transports.
    */
   getWorkspaceFeeds(options?: WorkspaceFeedsOptions): Promise<WorkspaceFeeds>;
+  /**
+   * Authoritative workspace peak-activity directory from `/workspace/peaks`: a
+   * zero-filled per-domain busiest-day (`peak_day`/`peak_count`) snapshot whose
+   * every value is read from that domain's own `/{domain}/calendar` derivation.
+   * An optional `domain` narrows to one domain; an optional `project_id`
+   * validates the project (404) and scopes only the project-aware domains. A
+   * malformed id or domain surfaces a 422 on both transports.
+   */
+  getWorkspacePeaks(options?: WorkspacePeaksOptions): Promise<WorkspacePeaks>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1557,6 +1568,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceStats: mockApi.fetchWorkspaceStats,
   getWorkspaceDomains: mockApi.fetchWorkspaceDomains,
   getWorkspaceFeeds: mockApi.fetchWorkspaceFeeds,
+  getWorkspacePeaks: mockApi.fetchWorkspacePeaks,
   getWorkspaceUsers: mockApi.fetchWorkspaceUsers,
   getWorkspaceOrganizations: mockApi.fetchWorkspaceOrganizations,
   getWorkspaceOperations: mockApi.fetchWorkspaceOperations,
