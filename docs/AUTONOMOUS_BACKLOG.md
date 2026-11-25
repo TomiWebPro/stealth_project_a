@@ -14588,3 +14588,36 @@ this file is the execution checklist.
   plain `npm test` hit environmental vitest fork-start timeouts while sibling
   jobs saturated the machine) and `npm run build` green from `frontend/`.
   Committed only screens-owned paths (code commit `b51da52`).
+
+- [x] C707 (backend) Authoritative workspace feed-directory API:
+  `GET /api/v1/workspace/feeds?domain=&project_id=` derives a zero-filled,
+  deterministic per-domain feed-size/recency directory reusing all 23 canonical
+  per-domain `/{domain}/feed` and `/{domain}/calendar` derivations (no second
+  index; each `total` is read verbatim from its own feed's whole-scope count and
+  each `newest_day` from its calendar's newest active day, so the directory cannot
+  drift from either view) — one request answers "how big and how recently active
+  is each feed", which previously required 46 calls. `total_items`/`latest_day`
+  describe the whole filtered scope; an optional `domain` narrows to one domain,
+  an optional `project_id` is validated through `ProjectRepository.get_or_raise`
+  and forwarded only to the 18 project-aware derivations (org/global domains
+  skipped), with shared 404 `project_not_found` / 422 `validation_error` envelopes
+  and the request-id header on every response. `WorkspaceFeedEntry`/`WorkspaceFeeds`
+  mirrored in `frontend/src/types/workspaceFeeds.ts` + exported from the types index,
+  README endpoint list synced, 6 tests × 2 storage backends green (12 new; 3201
+  passed, contract parity + route-surface guard green). Mocks/screens/CI wiring of
+  the directory is a follow-up. My owned backend column had no unchecked items
+  (only the repo-wide C6 docs pass remains, owned by other agents), so C707 was
+  added under the Never-empty well.
+  ✅ 2026-11-25 — `2378d19`
+
+- 2026-11-25 — `2378d19` — C707 (backend): added authoritative
+  `GET /api/v1/workspace/feeds?domain=&project_id=` — a zero-filled cross-domain
+  feed-size/recency directory reusing all 23 canonical feed + calendar derivations
+  (no second index), with `total`/`newest_day` per domain, whole-scope
+  `total_items`/`latest_day`, `domain`/`project_id` scopes, shared 404/422 envelopes
+  and request-id. Contracts mirrored atomically in
+  `frontend/src/types/workspaceFeeds.ts` + types index, README endpoint list synced,
+  6 tests × 2 storage backends green (12 new). Full backend pytest green (3201
+  passed); contract parity + route-surface guard green. Committed only backend +
+  frontend/src/types paths (code commit `2378d19`). Mocks/screens/CI wiring remains
+  a follow-up.
