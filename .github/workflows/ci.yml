@@ -21620,6 +21620,146 @@ jobs:
                 and bool(wdirbd.get("error", {}).get("request_id")),
                 wdir_bad_dom.text)
 
+          # Authoritative workspace feed directory (C707 backend / C708 mocks)
+          # is the newest live-wired cross-domain rollup the client calls
+          # (getWorkspaceFeeds, GET /workspace/feeds?domain=&project_id=). Probe
+          # the zero-filled 23-domain directory + whole-scope invariants,
+          # agreement with representative canonical /{domain}/feed and
+          # /{domain}/calendar headlines, the domain/project scopes and the
+          # shared 404/422 envelopes with request-id, keeping CI aligned with
+          # the exact /api/v1 URLs the live client calls as the repo grows.
+          wfdir = httpx.get(f"{base}/workspace/feeds", timeout=5)
+          wfbody = wfdir.json() if wfdir.status_code == 200 else {}
+          check("workspace/feeds 200 snapshot shape",
+                wfdir.status_code == 200
+                and set(wfbody) == {"feeds", "total_items", "latest_day", "generated_at"}
+                and isinstance(wfbody.get("feeds"), list)
+                and isinstance(wfbody.get("total_items"), int)
+                and bool(wfbody.get("generated_at")),
+                wfdir.text)
+          wf_domains = [
+              "activity", "asset", "collaboration", "comment", "conversation",
+              "event", "extension", "job", "lineage", "membership", "message",
+              "orchestration", "organization", "pipeline", "project", "publish",
+              "retry", "search", "tag", "timeline", "upload", "user", "version"]
+          wfentries = wfbody.get("feeds", [])
+          wfmap = {e.get("domain"): e for e in wfentries}
+          check("workspace/feeds zero-filled 23-domain directory + totals",
+                wfdir.status_code == 200
+                and [e.get("domain") for e in wfentries] == wf_domains
+                and set(wfmap) == set(wf_domains)
+                and all(set(e) == {"domain", "total", "newest_day"}
+                        and isinstance(e.get("total"), int) and e["total"] >= 0
+                        and (e.get("newest_day") is None
+                             or isinstance(e["newest_day"], str))
+                        for e in wfentries)
+                and wfbody.get("total_items") == sum(e["total"] for e in wfentries)
+                and wfbody.get("latest_day") == max(
+                    (e["newest_day"] for e in wfentries if e["newest_day"]),
+                    default=None),
+                wfdir.text)
+          check("workspace/feeds request-id header",
+                "x-request-id" in {k.lower() for k in wfdir.headers},
+                str(dict(wfdir.headers)))
+          wf_paths = {
+              "asset": ("/assets/feed", "/assets/calendar"),
+              "job": ("/jobs/feed", "/jobs/calendar"),
+              "comment": ("/comments/feed", "/comments/calendar"),
+              "version": ("/versions/feed", "/versions/calendar")}
+          wf_agree = True
+          for wf_d, (wf_feed_path, wf_cal_path) in wf_paths.items():
+              wf_fres = httpx.get(
+                  f"{base}{wf_feed_path}", params={"limit": 1}, timeout=5)
+              wf_cres = httpx.get(
+                  f"{base}{wf_cal_path}", params={"limit": 1}, timeout=5)
+              wf_fbody = wf_fres.json() if wf_fres.status_code == 200 else {}
+              wf_cbody = wf_cres.json() if wf_cres.status_code == 200 else {}
+              wf_days = wf_cbody.get("days", [])
+              if not (wf_fres.status_code == 200 and wf_cres.status_code == 200
+                      and wf_fbody.get("total") == wfmap.get(wf_d, {}).get("total")
+                      and (wf_days[0]["date"] if wf_days else None)
+                      == wfmap.get(wf_d, {}).get("newest_day")):
+                  wf_agree = False
+                  break
+          check("workspace/feeds agrees with canonical feed + calendar derivations",
+                wfdir.status_code == 200 and wf_agree,
+                wfdir.text)
+          wf_active = next(
+              (d for d in ("asset", "job", "comment", "version")
+               if wfmap.get(d, {}).get("total", 0) > 0), None)
+          if wf_active:
+              wf_dres = httpx.get(
+                  f"{base}/workspace/feeds", params={"domain": wf_active}, timeout=5)
+              wf_db = wf_dres.json() if wf_dres.status_code == 200 else {}
+              wf_dmap = {e.get("domain"): e for e in wf_db.get("feeds", [])}
+              check("workspace/feeds domain filter narrows one domain",
+                    wf_dres.status_code == 200
+                    and [e.get("domain") for e in wf_db.get("feeds", [])] == wf_domains
+                    and wf_dmap[wf_active]["total"] == wfmap[wf_active]["total"]
+                    and wf_dmap[wf_active]["newest_day"]
+                    == wfmap[wf_active]["newest_day"]
+                    and all(e["total"] == 0 and e["newest_day"] is None
+                            for e in wf_db["feeds"] if e["domain"] != wf_active)
+                    and wf_db.get("total_items") == wf_dmap[wf_active]["total"]
+                    and wf_db.get("latest_day") == wf_dmap[wf_active]["newest_day"]
+                    and set(wf_db) == set(wfbody),
+                    wf_dres.text)
+          else:
+              check("workspace/feeds domain agreement setup", False,
+                    "no populated domain feed available for the domain probe")
+          if project_id:
+              wf_scoped = httpx.get(
+                  f"{base}/workspace/feeds", params={"project_id": project_id}, timeout=5)
+              wf_sb = wf_scoped.json() if wf_scoped.status_code == 200 else {}
+              wf_smap = {e.get("domain"): e for e in wf_sb.get("feeds", [])}
+              wf_global = {"extension", "membership", "organization", "project", "user"}
+              check("workspace/feeds project scope zeroes global domains, keeps 23",
+                    wf_scoped.status_code == 200
+                    and [e.get("domain") for e in wf_sb.get("feeds", [])] == wf_domains
+                    and all(wf_smap[d]["total"] == 0
+                            and wf_smap[d]["newest_day"] is None for d in wf_global)
+                    and wf_sb.get("total_items") == sum(
+                        e["total"] for e in wf_sb["feeds"])
+                    and 0 <= wf_sb.get("total_items", 0) <= wfbody.get("total_items", 0)
+                    and set(wf_sb) == set(wfbody),
+                    wf_scoped.text)
+              wf_asres = httpx.get(
+                  f"{base}/assets/feed", params={"project_id": project_id, "limit": 1},
+                  timeout=5)
+              wf_asbody = wf_asres.json() if wf_asres.status_code == 200 else {}
+              check("workspace/feeds project scope agrees with canonical domain feed",
+                    wf_asres.status_code == 200
+                    and wf_asbody.get("total") == wf_smap.get("asset", {}).get("total"),
+                    wf_asres.text)
+          else:
+              check("workspace/feeds project scope setup", False,
+                    "could not obtain a project id")
+          wf_unknown = httpx.get(
+              f"{base}/workspace/feeds",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          wfub = wf_unknown.json() if wf_unknown.status_code == 404 else {}
+          check("workspace/feeds 404 shared envelope",
+                wf_unknown.status_code == 404
+                and wfub.get("error", {}).get("code") == "project_not_found"
+                and bool(wfub.get("error", {}).get("request_id")),
+                wf_unknown.text)
+          wf_bad_id = httpx.get(
+              f"{base}/workspace/feeds", params={"project_id": "not-a-uuid"}, timeout=5)
+          wfbib = wf_bad_id.json() if wf_bad_id.status_code == 422 else {}
+          check("workspace/feeds 422 malformed project id envelope",
+                wf_bad_id.status_code == 422
+                and wfbib.get("error", {}).get("code") == "validation_error"
+                and bool(wfbib.get("error", {}).get("request_id")),
+                wf_bad_id.text)
+          wf_bad_dom = httpx.get(
+              f"{base}/workspace/feeds", params={"domain": "mystery"}, timeout=5)
+          wfbd = wf_bad_dom.json() if wf_bad_dom.status_code == 422 else {}
+          check("workspace/feeds 422 invalid domain envelope",
+                wf_bad_dom.status_code == 422
+                and wfbd.get("error", {}).get("code") == "validation_error"
+                and bool(wfbd.get("error", {}).get("request_id")),
+                wf_bad_dom.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
