@@ -14796,3 +14796,30 @@ this file is the execution checklist.
   real ASGI server (11 new probes OK), YAML parse + actionlint, frontend
   lint/test (5634)/build and backend pytest (3213). Committed only
   `.github/workflows/ci.yml` (code commit `d90bbb1`).
+
+- [x] C714 (screens) Render the authoritative workspace peak-activity directory
+  (C709 backend / C712 mocks / C713 CI follow-up) via `useWorkspacePeaks`: a
+  reusable `WorkspacePeaksPanel` on the Workspaces screen with a 23-domain filter
+  select and project-scope chips, four stat cards (peak records, active domains,
+  busiest day, top domain), a zero-filled 23-domain busiest-day/record-count
+  breakdown with item-share bars, a busiest-domains section and a generated-at
+  footer — with loading/error/missing/empty/populated states and every display
+  value derived in tested `workspacePeaksHelpers` (24 new unit tests) that reuse
+  the canonical domain labels and scope chips so the view cannot drift from the
+  record/feed directories. Resolves the C712/C713 screens follow-up. Read-only
+  (a busiest day has no detail route); no new route was added. My owned column
+  had no unchecked rows (only the repo-wide C6 docs pass remains, owned by other
+  agents), so C714 was added under the Never-empty well. Lint clean, 5658 tests,
+  build green.
+  ✅ 2026-11-25 — `d7344a7`
+
+- 2026-11-25 — `d7344a7` — C714 (screens): rendered the authoritative workspace
+  peak-activity directory (`GET /api/v1/workspace/peaks`, backend C709 / mocks
+  C712 / CI C713) on the Workspaces screen via `useWorkspacePeaks`, with a domain
+  select, project-scope chips, four derived stat cards, a zero-filled 23-domain
+  peak-day/record-count breakdown with share bars, a busiest-domains section and
+  a generated-at footer; all five UI states render and all values come from
+  `workspacePeaksHelpers` (24 new tests) reusing the canonical domain vocabulary.
+  Verified `npm run lint`, `npm test -- --maxWorkers=6` (5658 passed) and
+  `npm run build` green from `frontend/`. Committed only screens-owned paths
+  (code commit `d7344a7`).
