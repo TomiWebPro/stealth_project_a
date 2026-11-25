@@ -242,6 +242,11 @@ import {
   validateWorkspaceStatsArgs,
 } from "./workspaceStats";
 import type { WorkspaceStatsOptions } from "./workspaceStats";
+import {
+  deriveWorkspaceDomains,
+  validateWorkspaceDomainsArgs,
+} from "./workspaceDomains";
+import type { WorkspaceDomainsOptions } from "./workspaceDomains";
 import { deriveEventStats, validateEventStatsArgs } from "./eventStats";
 import {
   deriveEventDomainOverview,
@@ -2697,6 +2702,32 @@ function resolveSeed(path: string, params: URLSearchParams): unknown {
     }
     if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
     return deriveWorkspaceStats(workspaceCalendarSeeds, options);
+  }
+
+  // Authoritative workspace domain directory reads each domain's record count
+  // and active-day count from that domain's own stats/calendar derivations;
+  // reproduce the router's 422 validation and unknown-project 404 so both
+  // transports agree.
+  if (path === "/workspace/domains") {
+    const domainRaw = params.get("domain");
+    const projectId = params.get("project_id") ?? undefined;
+    const options: WorkspaceDomainsOptions = {
+      ...(domainRaw !== null ? { domain: domainRaw as WorkspaceDomainsOptions["domain"] } : {}),
+      ...(projectId !== undefined ? { projectId } : {}),
+    };
+    try {
+      validateWorkspaceDomainsArgs(options);
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        return jsonResponse(
+          { error: { code: cause.code, message: cause.message, details: cause.details } },
+          422,
+        );
+      }
+      throw cause;
+    }
+    if (projectId && !PROJECTS.some((project) => project.id === projectId)) return NOT_FOUND;
+    return deriveWorkspaceDomains(workspaceCalendarSeeds, options);
   }
 
   // Authoritative workspace membership board reuses the canonical membership
@@ -6119,6 +6150,9 @@ describe("live vs mock transport parity", () => {
       ["getWorkspaceStats", (api) => api.getWorkspaceStats()],
       ["getWorkspaceStats scoped", (api) => api.getWorkspaceStats({ projectId: filmId })],
       ["getWorkspaceStats domain", (api) => api.getWorkspaceStats({ domain: "job" })],
+      ["getWorkspaceDomains", (api) => api.getWorkspaceDomains()],
+      ["getWorkspaceDomains scoped", (api) => api.getWorkspaceDomains({ projectId: filmId })],
+      ["getWorkspaceDomains domain", (api) => api.getWorkspaceDomains({ domain: "job" })],
       ["getJobStats", (api) => api.getJobStats()],
       ["getJobStats scoped", (api) => api.getJobStats({ projectId: filmId })],
       ["getJobQueue", (api) => api.getJobQueue()],
@@ -9986,6 +10020,39 @@ describe("live vs mock transport parity", () => {
     expect(mockWorkspaceStatsId422).toMatchObject({ status: 422, code: "validation_error" });
     expect(liveWorkspaceStatsId422).toMatchObject({ status: 422, code: "validation_error" });
 
+    // The workspace domain directory reads each record/active-day count from
+    // its own domain's stats/calendar derivations on both transports, narrows
+    // identically and rejects an invalid scope/domain with the same 404/422.
+    expect(await live.getWorkspaceDomains()).toEqual(await mockApiClient.getWorkspaceDomains());
+    expect(await live.getWorkspaceDomains({ projectId: filmId })).toEqual(
+      await mockApiClient.getWorkspaceDomains({ projectId: filmId }),
+    );
+    expect(await live.getWorkspaceDomains({ domain: "asset" })).toEqual(
+      await mockApiClient.getWorkspaceDomains({ domain: "asset" }),
+    );
+    expect(await live.getWorkspaceDomains({ domain: "user", projectId: filmId })).toEqual(
+      await mockApiClient.getWorkspaceDomains({ domain: "user", projectId: filmId }),
+    );
+    const missingDomainsProject = "00000000-0000-4000-8000-000000000000";
+    const [mockWorkspaceDomains404, liveWorkspaceDomains404] = await Promise.all([
+      mockApiClient.getWorkspaceDomains({ projectId: missingDomainsProject }).catch((cause) => cause),
+      live.getWorkspaceDomains({ projectId: missingDomainsProject }).catch((cause) => cause),
+    ]);
+    expect(mockWorkspaceDomains404).toMatchObject({ status: 404, code: "not_found" });
+    expect(liveWorkspaceDomains404).toMatchObject({ status: 404, code: "not_found" });
+    const [mockWorkspaceDomainsDomain422, liveWorkspaceDomainsDomain422] = await Promise.all([
+      mockApiClient.getWorkspaceDomains({ domain: "bogus" as never }).catch((cause) => cause),
+      live.getWorkspaceDomains({ domain: "bogus" as never }).catch((cause) => cause),
+    ]);
+    expect(mockWorkspaceDomainsDomain422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveWorkspaceDomainsDomain422).toMatchObject({ status: 422, code: "validation_error" });
+    const [mockWorkspaceDomainsId422, liveWorkspaceDomainsId422] = await Promise.all([
+      mockApiClient.getWorkspaceDomains({ projectId: "not-a-uuid" }).catch((cause) => cause),
+      live.getWorkspaceDomains({ projectId: "not-a-uuid" }).catch((cause) => cause),
+    ]);
+    expect(mockWorkspaceDomainsId422).toMatchObject({ status: 422, code: "validation_error" });
+    expect(liveWorkspaceDomainsId422).toMatchObject({ status: 422, code: "validation_error" });
+
     // The operation-domain overview narrows the whole snapshot identically on
     // both transports and rejects invalid filters/page bounds with the same 422.
     expect(await live.getOperationDomainOverview({ streaming: true })).toEqual(
@@ -10951,6 +11018,7 @@ describe("live vs mock transport parity", () => {
     expect(typeof typed.getWorkspaceOrchestration).toBe("function");
     expect(typeof typed.getWorkspaceCalendar).toBe("function");
     expect(typeof typed.getWorkspaceStats).toBe("function");
+    expect(typeof typed.getWorkspaceDomains).toBe("function");
     expect(typeof typed.getJobStats).toBe("function");
     expect(typeof typed.getJobFeed).toBe("function");
     expect(typeof typed.getJobDomainOverview).toBe("function");

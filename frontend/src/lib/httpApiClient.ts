@@ -316,6 +316,8 @@ import { workspaceTagBoardQueryParams } from "./workspaceTags";
 import type { WorkspaceTagBoard, WorkspaceTagBoardOptions } from "./workspaceTags";
 import { workspaceStatsQueryParams } from "./workspaceStats";
 import type { WorkspaceStats, WorkspaceStatsOptions } from "./workspaceStats";
+import { workspaceDomainsQueryParams } from "./workspaceDomains";
+import type { WorkspaceDomains, WorkspaceDomainsOptions } from "./workspaceDomains";
 import { workspaceUsersBoardQueryParams } from "./workspaceUsers";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import { workspaceOrganizationsBoardQueryParams } from "./workspaceOrganizations";
@@ -970,6 +972,14 @@ export function createHttpApiClient(
     /** Authoritative workspace statistics rollup from `/workspace/stats` (C698). */
     getWorkspaceStats(options?: WorkspaceStatsOptions): Promise<WorkspaceStats> {
       return request<WorkspaceStats>("/workspace/stats", workspaceStatsQueryParams(options));
+    },
+
+    /** Authoritative workspace domain directory from `/workspace/domains`. */
+    getWorkspaceDomains(options?: WorkspaceDomainsOptions): Promise<WorkspaceDomains> {
+      return request<WorkspaceDomains>(
+        "/workspace/domains",
+        workspaceDomainsQueryParams(options),
+      );
     },
 
     /** Authoritative workspace user board from `/workspace/users` (C647). */

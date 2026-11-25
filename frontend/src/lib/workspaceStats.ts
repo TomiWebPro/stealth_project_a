@@ -143,7 +143,7 @@ type ProjectScopedStatsOptions = { readonly projectId: string };
  * never recompute it. Non-project domains are called without options, exactly
  * as the backend calls their project-agnostic repositories.
  */
-function domainHeadline(
+export function domainHeadline(
   domain: WorkspaceStatsDomain,
   seeds: WorkspaceStatsSeeds,
   scoped: ProjectScopedStatsOptions | undefined,

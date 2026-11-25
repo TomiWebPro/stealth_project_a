@@ -45,6 +45,7 @@ import type { ExportRow } from "./exports";
 import type { WorkspaceCapabilityBoard } from "./workspaceCapabilities";
 import type { WorkspaceTagBoard } from "./workspaceTags";
 import type { WorkspaceStats } from "./workspaceStats";
+import type { WorkspaceDomains } from "./workspaceDomains";
 import type { HomeSummary } from "./homeSummary";
 import type { LineageCalendarOptions } from "./lineageCalendar";
 import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
@@ -156,6 +157,7 @@ import type { WorkspaceProvidersBoardOptions } from "./workspaceProviders";
 import type { WorkspaceCapabilityBoardOptions } from "./workspaceCapabilities";
 import type { WorkspaceTagBoardOptions } from "./workspaceTags";
 import type { WorkspaceStatsOptions } from "./workspaceStats";
+import type { WorkspaceDomainsOptions } from "./workspaceDomains";
 import type { WorkspaceUsersBoardOptions } from "./workspaceUsers";
 import type { WorkspaceOrganizationsBoardOptions } from "./workspaceOrganizations";
 import type { WorkspaceOperationsBoardOptions } from "./workspaceOperations";
@@ -754,6 +756,16 @@ export interface ApiClient {
    * domain surfaces a 422 on both transports.
    */
   getWorkspaceStats(options?: WorkspaceStatsOptions): Promise<WorkspaceStats>;
+  /**
+   * Authoritative workspace domain directory from `/workspace/domains`: a
+   * zero-filled per-domain record/active-day snapshot whose every count is read
+   * verbatim from that domain's own `/{domain}/stats` headline and
+   * `/{domain}/calendar` total. An optional `domain` narrows to one domain; an
+   * optional `project_id` validates the project (404) and scopes only the
+   * project-aware domains. A malformed id or domain surfaces a 422 on both
+   * transports.
+   */
+  getWorkspaceDomains(options?: WorkspaceDomainsOptions): Promise<WorkspaceDomains>;
   /** Authoritative job execution metrics derived by `/jobs/stats`, optionally project-scoped (C40). */
   getJobStats(options?: JobStatsOptions): Promise<JobStats>;
   /** Newest-first authoritative job feed derived by `/jobs/feed`, optionally project/status-scoped (C141). */
@@ -1531,6 +1543,7 @@ export const mockApiClient: ApiClient = {
   getWorkspaceCapabilities: mockApi.fetchWorkspaceCapabilities,
   getWorkspaceTags: mockApi.fetchWorkspaceTags,
   getWorkspaceStats: mockApi.fetchWorkspaceStats,
+  getWorkspaceDomains: mockApi.fetchWorkspaceDomains,
   getWorkspaceUsers: mockApi.fetchWorkspaceUsers,
   getWorkspaceOrganizations: mockApi.fetchWorkspaceOrganizations,
   getWorkspaceOperations: mockApi.fetchWorkspaceOperations,

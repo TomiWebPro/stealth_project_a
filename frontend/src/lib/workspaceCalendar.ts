@@ -212,7 +212,7 @@ function domainOptions(
 }
 
 /** The per-domain day buckets the backend reads through each `/{domain}/calendar` repository. */
-function domainCalendarDays(
+export function domainCalendarDays(
   domain: WorkspaceCalendarDomain,
   seeds: WorkspaceCalendarSeeds,
   options: WorkspaceCalendarOptions,
