@@ -21458,6 +21458,168 @@ jobs:
                 and bool(wsumbd.get("error", {}).get("request_id")),
                 wsum_bad_dom.text)
 
+          # Authoritative workspace domain directory (C703 backend / C705 mocks)
+          # is the newest live-wired cross-domain rollup the client calls
+          # (getWorkspaceDomains, GET /workspace/domains?domain=&project_id=). Probe
+          # the snapshot shape, the zero-filled 23-domain directory + totals
+          # invariants, agreement with representative canonical /{domain}/stats and
+          # /{domain}/calendar headlines, the domain/project scopes and the shared
+          # 404/422 envelopes with request-id, keeping CI aligned with the exact
+          # /api/v1 URLs the live client calls as the repo grows.
+          wdir = httpx.get(f"{base}/workspace/domains", timeout=5)
+          wdirbody = wdir.json() if wdir.status_code == 200 else {}
+          check("workspace/domains 200 snapshot shape",
+                wdir.status_code == 200
+                and set(wdirbody) == {"domains", "total_domains", "total_records",
+                                      "total_active_days", "generated_at"}
+                and isinstance(wdirbody.get("domains"), list)
+                and all(isinstance(wdirbody.get(k), int)
+                        for k in ("total_domains", "total_records", "total_active_days"))
+                and bool(wdirbody.get("generated_at")),
+                wdir.text)
+          wdir_domains = [
+              "activity", "asset", "collaboration", "comment", "conversation",
+              "event", "extension", "job", "lineage", "membership", "message",
+              "orchestration", "organization", "pipeline", "project", "publish",
+              "retry", "search", "tag", "timeline", "upload", "user", "version"]
+          wdirentries = wdirbody.get("domains", [])
+          wdirmap = {e.get("domain"): e for e in wdirentries}
+          check("workspace/domains zero-filled 23-domain directory + totals",
+                wdir.status_code == 200
+                and [e.get("domain") for e in wdirentries] == wdir_domains
+                and set(wdirmap) == set(wdir_domains)
+                and all(set(e) == {"domain", "records", "active_days"}
+                        and isinstance(e.get("records"), int) and e["records"] >= 0
+                        and isinstance(e.get("active_days"), int) and e["active_days"] >= 0
+                        for e in wdirentries)
+                and wdirbody.get("total_domains") == len(wdir_domains)
+                and wdirbody.get("total_records") == sum(e["records"] for e in wdirentries)
+                and wdirbody.get("total_active_days") == sum(
+                    e["active_days"] for e in wdirentries),
+                wdir.text)
+          check("workspace/domains request-id header",
+                "x-request-id" in {k.lower() for k in wdir.headers},
+                str(dict(wdir.headers)))
+          wdir_paths = {
+              "project": ("/projects/stats", "total"),
+              "asset": ("/assets/stats", "total"),
+              "job": ("/jobs/stats", "total"),
+              "tag": ("/tags/stats", "total_tags"),
+              "version": ("/versions/stats", "total_versions")}
+          wdir_agree = True
+          for wdir_d, (wdir_path, wdir_field) in wdir_paths.items():
+              wdir_dres = httpx.get(f"{base}{wdir_path}", timeout=5)
+              wdir_dbody = wdir_dres.json() if wdir_dres.status_code == 200 else {}
+              if not (wdir_dres.status_code == 200
+                      and wdir_dbody.get(wdir_field)
+                      == wdirmap.get(wdir_d, {}).get("records")):
+                  wdir_agree = False
+                  break
+          check("workspace/domains records agree with canonical per-domain stats",
+                wdir.status_code == 200 and wdir_agree,
+                wdir.text)
+          # A domain's calendar `total` is whole-scope (the `limit` only bounds the
+          # page), so limit=1 still agrees with the directory's active_days count.
+          wdir_cal = {
+              "asset": "/assets/calendar", "job": "/jobs/calendar",
+              "tag": "/tags/calendar", "version": "/versions/calendar"}
+          wdir_days_agree = True
+          for wdir_d, wdir_cal_path in wdir_cal.items():
+              wdir_cres = httpx.get(
+                  f"{base}{wdir_cal_path}", params={"limit": 1}, timeout=5)
+              wdir_cbody = wdir_cres.json() if wdir_cres.status_code == 200 else {}
+              if not (wdir_cres.status_code == 200
+                      and wdir_cbody.get("total")
+                      == wdirmap.get(wdir_d, {}).get("active_days")):
+                  wdir_days_agree = False
+                  break
+          check("workspace/domains active_days agree with canonical per-domain calendar",
+                wdir.status_code == 200 and wdir_days_agree,
+                wdir.text)
+          wdir_active = next(
+              (d for d in ("project", "asset", "job", "tag", "version")
+               if wdirmap.get(d, {}).get("records", 0) > 0), None)
+          if wdir_active:
+              wdir_dres = httpx.get(
+                  f"{base}/workspace/domains", params={"domain": wdir_active}, timeout=5)
+              wdir_db = wdir_dres.json() if wdir_dres.status_code == 200 else {}
+              wdir_dmap = {e.get("domain"): e for e in wdir_db.get("domains", [])}
+              check("workspace/domains domain filter narrows to one domain",
+                    wdir_dres.status_code == 200
+                    and [e.get("domain") for e in wdir_db.get("domains", [])]
+                    == wdir_domains
+                    and wdir_db.get("total_domains") == 1
+                    and wdir_dmap[wdir_active]["records"] == wdirmap[wdir_active]["records"]
+                    and wdir_dmap[wdir_active]["active_days"]
+                    == wdirmap[wdir_active]["active_days"]
+                    and all(e["records"] == 0 and e["active_days"] == 0
+                            for e in wdir_db["domains"] if e["domain"] != wdir_active)
+                    and wdir_db.get("total_records") == wdir_dmap[wdir_active]["records"]
+                    and wdir_db.get("total_active_days")
+                    == wdir_dmap[wdir_active]["active_days"]
+                    and set(wdir_db) == set(wdirbody),
+                    wdir_dres.text)
+          else:
+              check("workspace/domains domain agreement setup", False,
+                    "no populated domain headline available for the domain probe")
+          if project_id:
+              wdir_scoped = httpx.get(
+                  f"{base}/workspace/domains", params={"project_id": project_id}, timeout=5)
+              wdir_sb = wdir_scoped.json() if wdir_scoped.status_code == 200 else {}
+              wdir_smap = {e.get("domain"): e for e in wdir_sb.get("domains", [])}
+              wdir_global = {"extension", "membership", "organization", "project", "user"}
+              check("workspace/domains project scope zeroes global domains, keeps 23",
+                    wdir_scoped.status_code == 200
+                    and [e.get("domain") for e in wdir_sb.get("domains", [])]
+                    == wdir_domains
+                    and wdir_sb.get("total_domains") == len(wdir_domains) - 5
+                    and all(wdir_smap[d]["records"] == 0
+                            and wdir_smap[d]["active_days"] == 0
+                            for d in wdir_global)
+                    and wdir_sb.get("total_records") == sum(
+                        e["records"] for e in wdir_sb["domains"])
+                    and wdir_sb.get("total_active_days") == sum(
+                        e["active_days"] for e in wdir_sb["domains"])
+                    and 0 <= wdir_sb.get("total_records", 0) <= wdirbody.get("total_records", 0)
+                    and set(wdir_sb) == set(wdirbody),
+                    wdir_scoped.text)
+              wdir_asres = httpx.get(
+                  f"{base}/assets/stats", params={"project_id": project_id}, timeout=5)
+              wdir_asbody = wdir_asres.json() if wdir_asres.status_code == 200 else {}
+              check("workspace/domains project scope agrees with canonical domain stats",
+                    wdir_asres.status_code == 200
+                    and wdir_asbody.get("total")
+                    == wdir_smap.get("asset", {}).get("records"),
+                    wdir_asres.text)
+          else:
+              check("workspace/domains project scope setup", False,
+                    "could not obtain a project id")
+          wdir_unknown = httpx.get(
+              f"{base}/workspace/domains",
+              params={"project_id": "00000000-0000-4000-8000-000000000000"}, timeout=5)
+          wdirub = wdir_unknown.json() if wdir_unknown.status_code == 404 else {}
+          check("workspace/domains 404 shared envelope",
+                wdir_unknown.status_code == 404
+                and wdirub.get("error", {}).get("code") == "project_not_found"
+                and bool(wdirub.get("error", {}).get("request_id")),
+                wdir_unknown.text)
+          wdir_bad_id = httpx.get(
+              f"{base}/workspace/domains", params={"project_id": "not-a-uuid"}, timeout=5)
+          wdirbib = wdir_bad_id.json() if wdir_bad_id.status_code == 422 else {}
+          check("workspace/domains 422 malformed project id envelope",
+                wdir_bad_id.status_code == 422
+                and wdirbib.get("error", {}).get("code") == "validation_error"
+                and bool(wdirbib.get("error", {}).get("request_id")),
+                wdir_bad_id.text)
+          wdir_bad_dom = httpx.get(
+              f"{base}/workspace/domains", params={"domain": "mystery"}, timeout=5)
+          wdirbd = wdir_bad_dom.json() if wdir_bad_dom.status_code == 422 else {}
+          check("workspace/domains 422 invalid domain envelope",
+                wdir_bad_dom.status_code == 422
+                and wdirbd.get("error", {}).get("code") == "validation_error"
+                and bool(wdirbd.get("error", {}).get("request_id")),
+                wdir_bad_dom.text)
+
           invalid = httpx.get(f"{base}/projects/not-a-uuid", timeout=5)
           ebody = invalid.json()
           check("422 validation envelope", invalid.status_code == 422 and ebody.get("error", {}).get("code") == "validation_error", invalid.text)
