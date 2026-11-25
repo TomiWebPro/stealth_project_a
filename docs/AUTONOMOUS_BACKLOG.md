@@ -14057,3 +14057,28 @@ this file is the execution checklist.
   `npm run build` all green from `frontend/`. Committed only mocks-owned paths
   (code commit `8fc027b`). Screens board rendering and the CI live-smoke probe
   remain follow-ups.
+
+- [x] C689 (CI) Extend the live-mode HTTP smoke job with the authoritative
+  workspace timeline board endpoint from C683/C685/C687
+  (`GET /api/v1/workspace/timeline?project_id=&kind=&limit=`): re-fetch the
+  canonical `/timeline` feed and `/timeline/stats`, then probe the board snapshot
+  shape (`entries`/`total`/`by_kind`/`generated_at`), per-row identity and count
+  block shapes, agreement with the feed, stats and single-entry overview, newest-
+  first order, the `limit` page bound, the `kind`/`project_id` filters and the
+  shared 404 `project_not_found` / 422 `validation_error` envelopes with request-id,
+  keeping CI aligned with the exact `/api/v1` URLs the `VITE_API_MODE=live` client
+  calls as the repo grows. No unchecked CI row remained, so C689 was added under
+  the Never-empty well. Verified the full embedded smoke script against a live
+  in-memory uvicorn server (2111 checks green, incl. 14 new workspace/timeline
+  probes); frontend lint/test (5399)/build and backend pytest (3153) also green.
+  ✅ 2026-11-25 — `6e1712f`
+
+- 2026-11-25 — `6e1712f` — C689 (CI): extended the live-mode HTTP smoke job with
+  the authoritative workspace timeline board (`GET /api/v1/workspace/timeline`,
+  C683 backend / C685 mocks / C687 screens): board shape and per-row identity/
+  count shapes, agreement with the canonical timeline feed/stats/single-entry
+  overview, newest-first order, `limit` bound, `kind`/`project_id` filters and the
+  shared 404/422 envelopes with request-id. Verified the whole embedded smoke
+  script against a live in-memory server (exit 0, 2111 `ok` checks) plus frontend
+  lint/test (5399)/build and backend pytest (3153) green. Committed only
+  `.github/workflows/ci.yml` (code commit `6e1712f`).
