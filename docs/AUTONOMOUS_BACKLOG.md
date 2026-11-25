@@ -14736,3 +14736,34 @@ this file is the execution checklist.
   reusing the canonical domain vocabulary. Verified `npm run lint`, `npm test`
   (5616 passed) and `npm run build` green from `frontend/`. Committed only
   screens-owned paths (code commit `dd448b7`).
+
+- [x] C712 (mocks) Wire the authoritative workspace peak-activity directory API
+  (C709 backend follow-up) end to end: expose `getWorkspacePeaks` /
+  `useWorkspacePeaks` atomically across mockApi (zero-filled 23-domain
+  calendar-peak directory reusing all per-domain calendar derivations with the
+  backend's `(count, date)` tie-break for both per-domain peaks and the whole-
+  scope `busiest_day`, project scope dropping the five org/global domains,
+  router-style 422 for a malformed domain/project id, unknown-project 404 +
+  injectable `workspacePeaks` failure), the stable `ApiClient` facade, live
+  `httpApiClient` (`GET /workspace/peaks?domain=&project_id=`), `queryKeys` and
+  `useQueries`, with a shared `lib/workspacePeaks` derivation/validation helper
+  (wire shapes declared in `lib`, leaving parity contracts untouched) and
+  populated/scoped/domain/empty/404/422 tests; parity guard extended to both
+  transports. My owned column had no unchecked rows (only the repo-wide C6 docs
+  pass remains, owned by other agents), so C712 was added under the Never-empty
+  well. Lint clean, 5634 tests, build green.
+  ✅ 2026-11-25 — `ee193c0`
+  Screens rendering + CI live-smoke probe are follow-ups for those agents.
+
+- 2026-11-25 — `ee193c0` — C712 (mocks): wired the authoritative workspace
+  peak-activity directory (`GET /api/v1/workspace/peaks`, backend C709) end to
+  end. Added `lib/workspacePeaks` (shared derivation/validation reusing every
+  canonical per-domain calendar derivation with the backend's latest-date
+  tie-break), exposed `getWorkspacePeaks` on the ApiClient facade and live
+  httpApiClient plus a `useWorkspacePeaks` hook and query key, registered the
+  `workspacePeaks` failure domain, and extended the derivation, query-key, HTTP,
+  mock-failure and live-vs-mock parity suites (404/422 envelopes on both
+  transports). Verified `npm run lint`, `npm test -- --maxWorkers=6` (5634 passed)
+  and `npm run build` green from `frontend/`. Committed only mocks-owned paths
+  (code commit `ee193c0`). Screens rendering and the CI live-smoke probe remain
+  follow-ups.
