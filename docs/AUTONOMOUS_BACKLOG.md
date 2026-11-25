@@ -13759,3 +13759,37 @@ this file is the execution checklist.
   so labels, counts and zero-filled breakdowns agree with `/search/feed`,
   `/search/{kind}/{id}/overview` and `/search/stats`. Lint clean, 5309 tests, build
   green; committed only screens-owned paths (code commit `85b05b2`).
+
+- [x] C680 (backend) Authoritative workspace collaboration board API:
+  `GET /api/v1/workspace/collaboration?project_id=&signal=&limit=` derives a
+  bounded, deterministic page of per-signal snapshots from the same authoritative
+  presence/comment derivations `/collaboration/feed` reads, `/collaboration/stats`
+  aggregates and `/collaboration/{signal_key}/overview` profiles (no second index)
+  — each row carries joined project context and the project-scoped count block
+  reused from the single-signal overview so the board cannot drift; rows follow the
+  feed's `(occurred_at, signal_id, signal, project_id)` newest-first order, `total`
+  counts every signal in scope before the `limit` page and the zero-filled
+  `by_state` breakdown reuses `/collaboration/stats` (optional `project_id` narrows
+  rows/total/breakdown together; optional `signal` narrows rows/total only →
+  unknown project → shared 404 `project_not_found`, malformed id/invalid
+  signal/out-of-range limit → shared 422 `validation_error`) with request-id.
+  `WorkspaceCollaborationBoard`/`WorkspaceCollaborationRow` mirrored in
+  `frontend/src/types/workspaceCollaboration.ts` + exported from the types index,
+  README endpoint list synced, 10 tests × 2 storage backends green (20 new; 3113
+  passed total, contract parity + route-surface guard + tsc clean). Mocks/screens/
+  CI wiring of the board is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents), so C680
+  was added under the Never-empty well.
+  ✅ 2026-11-25 — `59c6f76`
+
+- 2026-11-25 — `59c6f76` — C680 (backend): added authoritative
+  `GET /api/v1/workspace/collaboration?project_id=&signal=&limit=` — a bounded,
+  deterministic page of per-signal snapshots reusing the canonical collaboration
+  feed (rows/order/total), stats (`by_state`) and single-signal overview (row
+  counts) derivations (no second index); joined project context, project-scoped
+  counts, `project_id`/`signal` scopes, shared 404/422 envelopes and request-id.
+  Contracts mirrored in `frontend/src/types/workspaceCollaboration.ts` + types index,
+  README endpoint list synced, 10 tests × 2 storage backends green. Full backend
+  suite green (3113 passed); contract parity + route-surface guard + tsc clean.
+  Committed only backend + frontend/src/types paths (code commit `59c6f76`).
+  Mocks/screens/CI wiring of the board is a follow-up.
