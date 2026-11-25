@@ -15205,3 +15205,51 @@ this file is the execution checklist.
   Screens logout controls + CI live-smoke probes remain follow-ups for those agents.
 
 - 2026-11-25 — `db0ddac` — C728 (mocks): wired C726 auth session lifecycle end to end across mockApi, `ApiClient`, live `httpApiClient`, `queryKeys` and `useQueries`, with multi-session mock state, atomic single-use refresh rotation, fail-closed session reads, logout revocation, expiry/invalid-input/injectable-failure states, bearer-free public writes, normalized live 401/204 handling, parity coverage and dedicated tests; `npm run lint`, `npm test` (5818 passed) and `npm run build` green (code commit `db0ddac`).
+
+- [x] C727 (screens) Render the authoritative workspace weekday-profile directory
+  (C721 backend / C723 mocks / C725 CI follow-up) via `useWorkspaceWeekdays`: a
+  reusable `WorkspaceWeekdaysPanel` on the Workspaces screen with domain, window
+  and project filters, four headline cards (window records, active domains,
+  busiest weekday, active days), a zero-filled Monday-first weighted distribution,
+  busiest-domain rows and a zero-filled 23-domain directory with canonical peak,
+  record and active-day labels, plus explicit loading/error/missing/empty/populated
+  states. Every display value is derived in tested `workspaceWeekdaysHelpers`
+  (26 cases covering query bounds, malformed/partial payloads, canonical peak
+  repair, shares, empty copy and scope chips) and reuses the canonical domain and
+  weekday vocabularies so the view cannot drift from the calendar directory.
+  Resolves the C725 screens follow-up. Read-only (a weekday profile has no detail
+  route); no new route was added. My owned column had no unchecked rows, so C727
+  was added under the Never-empty well. Lint clean, 5807 tests, build green.
+  ✅ 2026-11-25 — `244efb9`
+
+- 2026-11-25 — `244efb9` — C727 (screens): rendered the authoritative workspace
+  weekday-profile directory (`GET /api/v1/workspace/weekdays`, backend C721 /
+  mocks C723 / CI C725) on Workspaces via `useWorkspaceWeekdays`, with domain,
+  window and project filters, four derived stat cards, a Monday-first weighted
+  distribution, busiest-domain leaders and a zero-filled 23-domain directory; all
+  five UI states render and all display values come from 26 tested
+  `workspaceWeekdaysHelpers` cases. Verified `npm run lint`, `npm test` (5807
+  passed) and `npm run build` green from `frontend/`. Committed only screens-owned
+  paths (code commit `244efb9`).
+
+- [x] C729 (mocks) Wire the authoritative health/version probe endpoints end to
+  end: expose `getHealth` / `useHealth` and `getVersion` / `useVersion` atomically
+  across mockApi (backend-config-mirrored liveness + build payloads with
+  injectable `health` / `version` failure domains), the stable `ApiClient`
+  facade, live `httpApiClient` (`GET /health` and `GET /version`), `queryKeys` and
+  `useQueries`, with a shared `lib/health` derivation helper and populated/error
+  tests; the parity guard is extended to both transports (probe payload cases +
+  query-surface guard) and the complete failure-domain list documents both new
+  domains. My owned column had no unchecked rows (only the repo-wide C6 docs pass
+  remains, owned by other agents), so C729 was added under the Never-empty well.
+  Lint clean, 5829 tests, build green.
+  ✅ 2026-11-25 — `c027fcd`
+  Screens rendering + CI live-smoke probes are follow-ups for those agents.
+
+- 2026-11-25 — `c027fcd` — C729 (mocks): wired the authoritative health/version
+  probes (`GET /health`, `GET /version`) end to end across mockApi, `ApiClient`,
+  live `httpApiClient`, `queryKeys` and `useQueries`, with a shared `lib/health`
+  derivation (APP_VERSION 0.2.0 / API_VERSION v1), injectable `health` + `version`
+  failure domains, populated/error tests and parity coverage for both transports.
+  Verified `npm run lint`, `npm test` (5829 passed) and `npm run build` green from
+  `frontend/`. Committed only mocks-owned paths (code commit `c027fcd`).
