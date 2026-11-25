@@ -3,6 +3,11 @@ import { describe, expect, it } from "vitest";
 import { queryKeys } from "./queryKeys";
 
 describe("queryKeys", () => {
+  it("builds stable health and version probe keys", () => {
+    expect(queryKeys.health.probe()).toEqual(["health", "probe"]);
+    expect(queryKeys.version.current()).toEqual(["version", "current"]);
+  });
+
   it("builds stable home keys", () => {
     expect(queryKeys.home.summary()).toEqual(["home", "summary"]);
   });

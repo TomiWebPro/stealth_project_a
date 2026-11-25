@@ -175,6 +175,12 @@ import type { WorkspaceLineageBoardOptions } from "./workspaceLineage";
  * than inlined at call sites.
  */
 export const queryKeys = {
+  health: {
+    probe: () => ["health", "probe"] as const,
+  },
+  version: {
+    current: () => ["version", "current"] as const,
+  },
   home: {
     summary: () => ["home", "summary"] as const,
   },

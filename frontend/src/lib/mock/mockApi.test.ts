@@ -82,6 +82,8 @@ import {
   fetchExtensionFeed,
   fetchExtensionOverview,
   fetchExtensionStats,
+  fetchHealth,
+  fetchVersion,
   fetchHomeSummary,
   fetchJob,
   fetchJobCalendar,
@@ -195,6 +197,13 @@ import {
 afterEach(() => {
   resetMockAssets();
   clearMockFailures();
+});
+
+describe("mock API health and version probes (C729)", () => {
+  it("returns the same liveness and build payloads as the live router", async () => {
+    await expect(fetchHealth()).resolves.toEqual({ status: "ok", version: "0.2.0" });
+    await expect(fetchVersion()).resolves.toEqual({ api_version: "v1", build: "0.2.0" });
+  });
 });
 
 describe("mock API dashboard", () => {

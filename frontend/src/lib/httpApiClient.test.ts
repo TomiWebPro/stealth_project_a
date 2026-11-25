@@ -122,6 +122,42 @@ const providers: Provider[] = [
   },
 ];
 
+describe("createHttpApiClient health and version probes (C729)", () => {
+  it("GETs /health and forwards the payload untouched", async () => {
+    const payload = { status: "ok", version: "0.2.0" };
+    const fake = router({ "/health": payload });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl: fake.fetchImpl });
+
+    await expect(api.getHealth()).resolves.toEqual(payload);
+    const url = new URL(fake.calls[0] ?? "", "http://local");
+    expect(url.pathname).toBe(`${API_PREFIX}/health`);
+    expect(url.search).toBe("");
+  });
+
+  it("GETs /version and forwards the payload untouched", async () => {
+    const payload = { api_version: "v1", build: "0.2.0" };
+    const fake = router({ "/version": payload });
+    const api = createHttpApiClient("http://localhost:8000", { fetchImpl: fake.fetchImpl });
+
+    await expect(api.getVersion()).resolves.toEqual(payload);
+    const url = new URL(fake.calls[0] ?? "", "http://local");
+    expect(url.pathname).toBe(`${API_PREFIX}/version`);
+    expect(url.search).toBe("");
+  });
+
+  it("propagates non-2xx health/version responses instead of swallowing them", async () => {
+    const failing = router(
+      { "/health": { error: { code: "service_unavailable", message: "down" } } },
+      { "/health": { status: 503 } },
+    );
+    const api = createHttpApiClient("http://localhost:8000", {
+      fetchImpl: failing.fetchImpl,
+    });
+
+    await expect(api.getHealth()).rejects.toMatchObject({ status: 503 });
+  });
+});
+
 describe("createHttpApiClient", () => {
   it("mounts all calls under the API prefix exactly once", async () => {
     const prefixed = router({ "/projects": [project] });

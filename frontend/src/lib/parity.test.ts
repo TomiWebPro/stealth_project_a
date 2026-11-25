@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "../api/client";
 import type { SearchResultKind } from "../types";
 import { API_PREFIX } from "../types/common";
+import { deriveHealth, deriveVersion } from "./health";
 import { deriveEventCalendar, validateEventCalendarArgs } from "./eventCalendar";
 import type { EventCalendarOptions } from "./eventCalendar";
 import { deriveEventFeed, validateEventFeedArgs } from "./eventFeed";
@@ -607,6 +608,11 @@ function jsonResponse(body: unknown, status = 200): Response {
 function resolveSeed(path: string, params: URLSearchParams): unknown {
   const pathParts = path.split("/");
   const id = pathParts[pathParts.length - 1];
+
+  // Health/version probes are config-derived on the live router, not asset
+  // seeds; mirror the shared payloads so both transports agree exactly (C729).
+  if (path === "/health") return deriveHealth();
+  if (path === "/version") return deriveVersion();
 
   // The authoritative audit feed is derived by the backend, not a raw seed;
   // emulate that derivation over the same asset/job-derived trail seeds.
@@ -5966,6 +5972,8 @@ describe("live vs mock transport parity", () => {
 
   it("returns identical payloads for every populated query", async () => {
     const cases: Array<[string, (api: ApiClient) => Promise<unknown>]> = [
+      ["getHealth", (api) => api.getHealth()],
+      ["getVersion", (api) => api.getVersion()],
       ["getHomeSummary", (api) => api.getHomeSummary()],
       ["getActivity", (api) => api.getActivity()],
       ["getActivityCalendar", (api) => api.getActivityCalendar()],
@@ -11353,6 +11361,8 @@ describe("live vs mock transport parity", () => {
     expect(liveKeys).toEqual(mockKeys);
     // Compile-time guard that every query method stays callable with its args.
     const typed: Queries = live as unknown as Queries;
+    expect(typeof typed.getHealth).toBe("function");
+    expect(typeof typed.getVersion).toBe("function");
     expect(typeof typed.getHomeSummary).toBe("function");
     expect(typeof typed.getActivity).toBe("function");
     expect(typeof typed.getActivityCalendar).toBe("function");

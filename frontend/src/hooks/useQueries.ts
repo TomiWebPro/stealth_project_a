@@ -226,6 +226,8 @@ import type {
   ExtensionFeed,
   ExtensionOverview,
   ExtensionStats,
+  HealthResponse,
+  VersionResponse,
   Job,
   JobCalendar,
   JobDomainOverview,
@@ -366,6 +368,24 @@ import type {
   WorkspaceLineageBoard,
 } from "../lib/types";
 import { queryKeys } from "../lib/queryKeys";
+
+/** Authoritative liveness probe from `GET /health`; callers gate on `status`. */
+export function useHealth(): UseQueryResult<HealthResponse> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.health.probe(),
+    queryFn: () => api.getHealth(),
+  });
+}
+
+/** Authoritative API contract version + build identifier from `GET /version`. */
+export function useVersion(): UseQueryResult<VersionResponse> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.version.current(),
+    queryFn: () => api.getVersion(),
+  });
+}
 
 export function useHomeSummary(): UseQueryResult<HomeSummary> {
   const api = useApiClient();

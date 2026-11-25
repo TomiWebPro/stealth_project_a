@@ -81,6 +81,8 @@ import {
   fetchExtensionStats,
   fetchAssetExports,
   fetchProjectExports,
+  fetchHealth,
+  fetchVersion,
   fetchHomeSummary,
   fetchJob,
   fetchJobDomainOverview,
@@ -385,9 +387,37 @@ describe("mock error-state fakes", () => {
     await expect(fetchWorkspaceTrends()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchWorkspaceStreaks()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchWorkspaceWeekdays()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchHealth()).rejects.toBeInstanceOf(ApiError);
+    await expect(fetchVersion()).rejects.toBeInstanceOf(ApiError);
     await expect(fetchEventOverview(JOB_EVENTS[0]?.job_id ?? "", JOB_EVENTS[0]?.seq ?? 0)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchProjectExports(projectId)).rejects.toBeInstanceOf(ApiError);
     await expect(fetchAssetExports(ASSETS[0]?.id ?? "")).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("exposes an injectable failure for the health probe domain", async () => {
+    setMockFailure("health");
+
+    await expect(fetchHealth()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    await expect(fetchVersion()).resolves.toBeDefined();
+
+    clearMockFailures();
+    await expect(fetchHealth()).resolves.toEqual({ status: "ok", version: "0.2.0" });
+  });
+
+  it("exposes an injectable failure for the version probe domain", async () => {
+    setMockFailure("version");
+
+    await expect(fetchVersion()).rejects.toMatchObject({
+      status: 503,
+      code: "mock_failure",
+    });
+    await expect(fetchHealth()).resolves.toBeDefined();
+
+    clearMockFailures();
+    await expect(fetchVersion()).resolves.toEqual({ api_version: "v1", build: "0.2.0" });
   });
 
   it("exposes an injectable failure for the capability overview domain", async () => {
@@ -2204,6 +2234,8 @@ describe("mock error-state fakes", () => {
         ["storage", () => fetchStorageStats(projectId)],
         ["extensions", () => fetchExtensions()],
         ["extensions", () => fetchExtension(extensionId)],
+        ["health", () => fetchHealth()],
+        ["version", () => fetchVersion()],
       ];
 
       for (const [domain, run] of guarded) {

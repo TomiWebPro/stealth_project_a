@@ -798,7 +798,10 @@ import type {
   WorkspaceVersionBoard,
   WorkspaceLineageBoard,
   WorkspaceWeekdays,
+  HealthResponse,
+  VersionResponse,
 } from "../types";
+import { deriveHealth, deriveVersion } from "../health";
 import {
   ASSETS,
   ASSET_RELATIONSHIPS,
@@ -846,7 +849,7 @@ function delay<T>(value: T): Promise<T> {
 /**
  * Error-state fakes. Tests and screens can switch a domain into a failing
  * state so mock mode exercises the same error paths as live mode; `"*"` fails
- * every guarded query. Guarded domains: `home`, `dashboard`, `activity`,
+ * every guarded query. Guarded domains: `health`, `version`, `home`, `dashboard`, `activity`,
  * `activityCalendar`, `activityStats`, `activityDomainOverview`, `activityOverview`, `jobStats`, `jobDomainOverview`,
  * `assetStats`, `assetFeed`, `assetDomainOverview`, `assetCalendar`, `conversationStats`, `conversationDomainOverview`, `projectStats`, `projectDomainOverview`, `projectCalendar`, `projectFeed`, `providerStats`, `providerFeed`, `providerDomainOverview`, `extensionStats`, `extensionDomainOverview`, `projects` (incl. detail/recent/by-project), `jobs`, `assets` (incl. detail,
  * templates and writes), `providers`, `audit`, `operations`, `capabilities`,
@@ -931,6 +934,18 @@ function toSummary(): HomeSummary {
       operations: (provider.capabilities ?? []).map((capability) => capability.operation_id),
     })),
   };
+}
+
+/** Authoritative liveness probe from `GET /health`; the `health` domain is injectable. */
+export async function fetchHealth(): Promise<HealthResponse> {
+  failIfEnabled("health");
+  return delay(deriveHealth());
+}
+
+/** Authoritative API contract/build identifiers from `GET /version`. */
+export async function fetchVersion(): Promise<VersionResponse> {
+  failIfEnabled("version");
+  return delay(deriveVersion());
 }
 
 export async function fetchHomeSummary(): Promise<HomeSummary> {

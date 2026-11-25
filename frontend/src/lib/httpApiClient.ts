@@ -104,6 +104,7 @@ import { extensionStatsQueryParams } from "./extensionStats";
 import type { ExtensionStatsOptions } from "./extensionStats";
 import type { ExportRow } from "./exports";
 import type { HomeSummary } from "./homeSummary";
+import type { HealthResponse, VersionResponse } from "../types";
 import { impactQueryParams } from "./impact";
 import type { ImpactOptions } from "./impact";
 import { jobDomainOverviewQueryParams } from "./jobDomainOverview";
@@ -1736,6 +1737,16 @@ export function createHttpApiClient(
         if (cause instanceof ApiError && cause.status === 404) return undefined;
         throw cause;
       }
+    },
+
+    /** Liveness probe; the router stays 200, so callers gate on `status`. */
+    getHealth(): Promise<HealthResponse> {
+      return request<HealthResponse>("/health");
+    },
+
+    /** API contract version + build identifier from GET /version. */
+    getVersion(): Promise<VersionResponse> {
+      return request<VersionResponse>("/version");
     },
 
     async getHomeSummary(): Promise<HomeSummary> {

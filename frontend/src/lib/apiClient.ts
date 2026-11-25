@@ -51,6 +51,7 @@ import type { WorkspacePeaks } from "./workspacePeaks";
 import type { WorkspaceTrends } from "./workspaceTrends";
 import type { WorkspaceStreaks } from "./workspaceStreaks";
 import type { HomeSummary } from "./homeSummary";
+import type { HealthResponse, VersionResponse } from "../types";
 import type { LineageCalendarOptions } from "./lineageCalendar";
 import type { LineageDomainOverviewOptions } from "./lineageDomainOverview";
 import type { ImpactOptions } from "./impact";
@@ -380,6 +381,10 @@ import * as mockApi from "./mock/mockApi";
  * `src/types`; `HomeSummary` / `ProjectDetail` are assembled view models.
  */
 export interface ApiClient {
+  /** Authoritative liveness probe from `GET /health` (stays 200; gate on `status`). */
+  getHealth(): Promise<HealthResponse>;
+  /** Authoritative API contract version + build identifier from `GET /version`. */
+  getVersion(): Promise<VersionResponse>;
   getHomeSummary(): Promise<HomeSummary>;
   /**
    * Newest-first authoritative workspace activity feed (C29). An unknown
@@ -1578,6 +1583,8 @@ export interface ApiClient {
 
 /** In-memory implementation of {@link ApiClient} backed by `lib/mock`. */
 export const mockApiClient: ApiClient = {
+  getHealth: mockApi.fetchHealth,
+  getVersion: mockApi.fetchVersion,
   getHomeSummary: mockApi.fetchHomeSummary,
   getActivity: mockApi.fetchActivity,
   getActivityCalendar: mockApi.fetchActivityCalendar,
