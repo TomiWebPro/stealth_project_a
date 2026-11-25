@@ -15,6 +15,7 @@ import { CollaborationOverviewPanel } from "./CollaborationOverviewPanel";
 import { CollaborationPanel } from "./CollaborationPanel";
 import { CollaborationStatsPanel } from "./CollaborationStatsPanel";
 import { WorkspaceCollaborationBoardPanel } from "./WorkspaceCollaborationBoardPanel";
+import { WorkspaceCalendarPanel } from "./WorkspaceCalendarPanel";
 import { buildWorkflowTemplateCards, templateDescription } from "./helpers";
 import { MembershipCalendarPanel } from "./MembershipCalendarPanel";
 import { MembershipDomainOverviewPanel } from "./MembershipDomainOverviewPanel";
@@ -198,6 +199,11 @@ export function WorkspacesScreen() {
       <CollaborationCalendarPanel
         title="Workspace collaboration calendar"
         description="Authoritative collaboration days from the workspace presence/comment feed, shown as a UTC heatmap with per-day composition."
+      />
+
+      <WorkspaceCalendarPanel
+        title="Cross-domain workspace calendar"
+        description="Authoritative UTC activity days aggregated from all 23 canonical workspace calendars, with domain and day filters."
       />
 
       <CollaborationOverviewPanel
