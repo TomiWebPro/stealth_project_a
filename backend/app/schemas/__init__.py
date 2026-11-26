@@ -993,6 +993,11 @@ from .workspace_year_day_hours import (
     WorkspaceYearDayHourEntry,
     WorkspaceYearDayHours,
 )
+from .workspace_day_type_hours import (
+    WorkspaceDayTypeHourCount,
+    WorkspaceDayTypeHourEntry,
+    WorkspaceDayTypeHours,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1776,4 +1781,8 @@ __all__ = [
     "WorkspaceYearDayHourCount",
     "WorkspaceYearDayHourEntry",
     "WorkspaceYearDayHours",
+    # workspace day-type/hour heatmap directory
+    "WorkspaceDayTypeHourCount",
+    "WorkspaceDayTypeHourEntry",
+    "WorkspaceDayTypeHours",
 ]
