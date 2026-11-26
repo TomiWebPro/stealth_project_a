@@ -15467,3 +15467,40 @@ this file is the execution checklist.
   `python3 -m pytest -q` green (3386 passed, exit 0) and frontend `tsc --noEmit`
   clean. Committed only backend + types paths (code commit `ae5d268`).
   Mocks/screens/CI wiring remains a follow-up for those agents.
+
+- [x] C736 (backend) Authoritative workspace week-of-month profile directory
+  API: `GET /api/v1/workspace/month-weeks?domain=&project_id=&window=` derives a
+  zero-filled, deterministic 1..5 week-of-month record-count distribution
+  (`wk1`..`wk5`, days 1-7/8-14/15-21/22-28/29-31, so a short February simply has
+  an empty `wk5`) from the same canonical `/{domain}/calendar` active-day buckets
+  every other workspace calendar/domain/feed/peak/trend/streak/weekday/month/
+  quarter/year/month-day/year-day/week directory reads (no second index) — each
+  bucket carries 5 `WorkspaceMonthWeekCount` entries, a `peak_week` (canonical
+  wk1-first tie-break, `null` when empty) and `active_weeks`, bounded by a
+  trailing `window` (default 365 days, 1..1095); whole-scope `total_records` and
+  `busiest_week` are never bounded by the domain filter; an optional `domain`
+  narrows to one domain, an optional `project_id` validates the project (unknown
+  → shared 404 `project_not_found`) and scopes only the project-aware derivations
+  (org/global domains stay zero-filled), with shared 422 `validation_error`
+  envelopes and request-id on every path. `WorkspaceMonthWeek`/
+  `WorkspaceMonthWeekCount`/`WorkspaceMonthWeekEntry`/`WorkspaceMonthWeeks`
+  mirrored in `frontend/src/types/workspaceMonthWeeks.ts` + exported from the
+  types index, README endpoint list synced, 9 tests × 2 storage backends green
+  (3404 passed total; contract parity + route-surface guard + tsc clean).
+  Mocks/screens/CI wiring of the directory is a follow-up. My owned backend
+  column had no unchecked items (only the repo-wide C6 docs pass remains, owned
+  by other agents and requiring files outside my ownership), so C736 was added
+  under the Never-empty well.
+  ✅ 2026-11-26 — `07ef59f`
+
+- 2026-11-26 — `07ef59f` — C736 (backend): added authoritative
+  `GET /api/v1/workspace/month-weeks` — a zero-filled per-domain week-of-month
+  (`wk1`..`wk5`) profile directory reusing every canonical `/{domain}/calendar`
+  active-day derivation (no second index), with a trailing history window
+  (default 365, 1..1095), canonical peak/busiest week labels, whole-scope totals,
+  and domain/project filters (shared 404/422 envelopes + request-id). Mirrored
+  contracts in `frontend/src/types/workspaceMonthWeeks.ts` (+ index export),
+  README endpoint list synced; 9 new tests on memory+sqlite, full
+  `python3 -m pytest -q` green (3404 passed, exit 0) and frontend `tsc --noEmit`
+  clean. Committed only backend + types paths (code commit `07ef59f`).
+  Mocks/screens/CI wiring remains a follow-up for those agents.
