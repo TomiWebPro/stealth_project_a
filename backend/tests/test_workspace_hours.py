@@ -239,8 +239,13 @@ def test_workspace_hours_peak_and_busiest_tie_break(client):
     assert asset["peak_hour"] == min(
         hour for hour in _HOURS if buckets[hour] == max(buckets)
     )
-    assert body["busiest_hour"] == asset["peak_hour"]
     _assert_whole_scope(body)
+    # The whole scope also derives records from other domains (e.g. the project
+    # feed uses `created_at`), so its busiest hour legitimately differs from this
+    # one domain's peak when the wall clock happens to sit on a seed hour. Narrow
+    # to the asset domain so the tie-break assertion is deterministic.
+    filtered = _board(client, domain="asset").json()
+    assert filtered["busiest_hour"] == asset["peak_hour"]
 
 
 def test_workspace_hours_domain_filter_narrows_single_domain(client):
