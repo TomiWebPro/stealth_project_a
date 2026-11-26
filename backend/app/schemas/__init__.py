@@ -943,6 +943,11 @@ from .workspace_day_parts import (
     WorkspaceDayPartEntry,
     WorkspaceDayParts,
 )
+from .workspace_minutes import (
+    WorkspaceMinuteCount,
+    WorkspaceMinuteEntry,
+    WorkspaceMinutes,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1687,4 +1692,8 @@ __all__ = [
     "WorkspaceDayPartCount",
     "WorkspaceDayPartEntry",
     "WorkspaceDayParts",
+    # workspace minute-of-hour directory
+    "WorkspaceMinuteCount",
+    "WorkspaceMinuteEntry",
+    "WorkspaceMinutes",
 ]

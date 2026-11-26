@@ -90,6 +90,7 @@ from .workspace_seasons import WorkspaceSeasonsRepository
 from .workspace_day_types import WorkspaceDayTypesRepository
 from .workspace_hours import WorkspaceHoursRepository
 from .workspace_day_parts import WorkspaceDayPartsRepository
+from .workspace_minutes import WorkspaceMinutesRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -384,6 +385,7 @@ class Repositories:
     workspace_day_types: WorkspaceDayTypesRepository
     workspace_hours: WorkspaceHoursRepository
     workspace_day_parts: WorkspaceDayPartsRepository
+    workspace_minutes: WorkspaceMinutesRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -978,6 +980,14 @@ class Repositories:
             feeds=feeds,
             clock=clock,
         )
+        # Same canonical feed derivations as the hour directory, bucketed by the
+        # UTC minute (0..59) so the finest time profile cannot drift either.
+        workspace_minutes = WorkspaceMinutesRepository(
+            store,
+            projects,
+            feeds=feeds,
+            clock=clock,
+        )
         return cls(
             activity=activity,
             activity_stats=activity_stats,
@@ -1157,6 +1167,7 @@ class Repositories:
             workspace_day_types=workspace_day_types,
             workspace_hours=workspace_hours,
             workspace_day_parts=workspace_day_parts,
+            workspace_minutes=workspace_minutes,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,
