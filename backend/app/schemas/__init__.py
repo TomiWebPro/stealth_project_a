@@ -878,6 +878,12 @@ from .workspace_months import (
     WorkspaceMonthEntry,
     WorkspaceMonths,
 )
+from .workspace_quarters import (
+    WorkspaceQuarter,
+    WorkspaceQuarterCount,
+    WorkspaceQuarterEntry,
+    WorkspaceQuarters,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1569,4 +1575,9 @@ __all__ = [
     "WorkspaceMonthCount",
     "WorkspaceMonthEntry",
     "WorkspaceMonths",
+    # workspace quarter directory
+    "WorkspaceQuarter",
+    "WorkspaceQuarterCount",
+    "WorkspaceQuarterEntry",
+    "WorkspaceQuarters",
 ]
