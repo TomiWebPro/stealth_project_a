@@ -201,3 +201,4 @@ export * from "./workspaceDayParts";
 export * from "./workspaceMinutes";
 export * from "./workspaceWeekHours";
 export * from "./workspaceMonthHours";
+export * from "./workspaceQuarterHours";
