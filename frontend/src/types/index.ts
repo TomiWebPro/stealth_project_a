@@ -193,3 +193,4 @@ export * from "./workspaceMonthDays";
 export * from "./workspaceYearDays";
 export * from "./workspaceWeeks";
 export * from "./workspaceMonthWeeks";
+export * from "./workspaceHalfYears";
