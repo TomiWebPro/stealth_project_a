@@ -15756,3 +15756,38 @@ this file is the execution checklist.
   `python3 -m pytest -q` green (3530 passed, exit 0), contract parity +
   route-surface guard + `tsc --noEmit` clean. Committed only backend + types
   paths (code commit `0f83289`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C744 (backend) Authoritative workspace month-hour heatmap directory API:
+  `GET /api/v1/workspace/month-hours?domain=&project_id=&window=` derives a
+  zero-filled, deterministic 12×24 (January-first month × UTC hour) record-count
+  heatmap per canonical domain from the same authoritative `/{domain}/feed`
+  record timestamps the week-hour/hour directories read (no second index) —
+  each entry carries `by_month_hour` (288 cells in January-first, hour-ascending
+  order), a `peak_month_hour` (lowest-cell tie-break, `null` when empty) and
+  `active_cells`, bounded by a trailing `window` (default 365, 1..1095); whole-
+  scope `total_records` and `busiest_month_hour` are never bounded by the domain
+  filter; an optional `domain` narrows to one domain, an optional `project_id`
+  validates the project (unknown → shared 404 `project_not_found`) and scopes
+  only the project-aware derivations (org/global domains stay zero-filled), with
+  shared 422 `validation_error` envelopes and request-id on every path.
+  `WorkspaceMonthHourCount`/`WorkspaceMonthHourEntry`/`WorkspaceMonthHours`
+  mirrored in `frontend/src/types/workspaceMonthHours.ts` + exported from the
+  types index, README endpoint list synced, 9 tests × 2 storage backends green
+  (3548 passed total; contract parity + route-surface guard + tsc clean).
+  Mocks/screens/CI wiring of the directory is a follow-up. My owned backend
+  column had no unchecked items (only the repo-wide C6 docs pass remains, owned
+  by other agents and requiring files outside my ownership), so C744 was added
+  under the Never-empty well.
+  ✅ 2026-11-26 — `3eaf105`
+
+- 2026-11-26 — `3eaf105` — C744 (backend): added authoritative
+  `GET /api/v1/workspace/month-hours` — a zero-filled per-domain 12×24
+  January-first × UTC-hour activity heatmap reusing every canonical
+  `/{domain}/feed` record timestamp (no second index), with lowest-cell
+  peak/busiest tie-breaks, a trailing history window (default 365, 1..1095),
+  whole-scope totals and domain/project filters (shared 404/422 envelopes +
+  request-id). Mirrored contracts in `frontend/src/types/workspaceMonthHours.ts`
+  (+ index export), README endpoint list synced; 9 new tests on memory+sqlite,
+  full `python3 -m pytest -q` green (3548 passed, exit 0), contract parity +
+  route-surface guard + `tsc --noEmit` clean. Committed only backend + types
+  paths (code commit `3eaf105`). Mocks/screens/CI wiring remains a follow-up.
