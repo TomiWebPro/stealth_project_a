@@ -920,6 +920,12 @@ from .workspace_half_years import (
     WorkspaceHalfYearEntry,
     WorkspaceHalfYears,
 )
+from .workspace_seasons import (
+    WorkspaceSeason,
+    WorkspaceSeasonCount,
+    WorkspaceSeasonEntry,
+    WorkspaceSeasons,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1646,4 +1652,8 @@ __all__ = [
     "WorkspaceHalfYearCount",
     "WorkspaceHalfYearEntry",
     "WorkspaceHalfYears",
+    "WorkspaceSeason",
+    "WorkspaceSeasonCount",
+    "WorkspaceSeasonEntry",
+    "WorkspaceSeasons",
 ]
