@@ -15504,3 +15504,40 @@ this file is the execution checklist.
   `python3 -m pytest -q` green (3404 passed, exit 0) and frontend `tsc --noEmit`
   clean. Committed only backend + types paths (code commit `07ef59f`).
   Mocks/screens/CI wiring remains a follow-up for those agents.
+
+- [x] C737 (backend) Authoritative workspace half-year profile directory API:
+  `GET /api/v1/workspace/half-years?domain=&project_id=&window=` derives a
+  zero-filled, deterministic 1..2 half-year record-count distribution (`h1` =
+  January-June, `h2` = July-December) from the same canonical
+  `/{domain}/calendar` active-day buckets every other workspace calendar/
+  domain/feed/peak/trend/streak/weekday/month/quarter/year/month-day/year-day/
+  week/month-week directory reads (no second index) — each bucket carries 2
+  `WorkspaceHalfYearCount` entries, a `peak_half` (canonical h1-first tie-break,
+  `null` when empty) and `active_halves`, bounded by a trailing `window` (default
+  365 days, 1..1095); whole-scope `total_records` and `busiest_half` are never
+  bounded by the domain filter; an optional `domain` narrows to one domain, an
+  optional `project_id` validates the project (unknown → shared 404
+  `project_not_found`) and scopes only the project-aware derivations (org/global
+  domains stay zero-filled), with shared 422 `validation_error` envelopes and
+  request-id on every path. `WorkspaceHalfYear`/`WorkspaceHalfYearCount`/
+  `WorkspaceHalfYearEntry`/`WorkspaceHalfYears` mirrored in
+  `frontend/src/types/workspaceHalfYears.ts` + exported from the types index,
+  README endpoint list synced, 9 tests × 2 storage backends green (3422 passed
+  total; contract parity + route-surface guard clean). Mocks/screens/CI wiring
+  of the directory is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents and
+  requiring files outside my ownership), so C737 was added under the
+  Never-empty well.
+  ✅ 2026-11-26 — `46a7e42`
+
+- 2026-11-26 — `46a7e42` — C737 (backend): added authoritative
+  `GET /api/v1/workspace/half-years` — a zero-filled per-domain half-year
+  (`h1` = Jan-Jun, `h2` = Jul-Dec) profile directory reusing every canonical
+  `/{domain}/calendar` active-day derivation (no second index), with a trailing
+  history window (default 365, 1..1095), canonical peak/busiest half labels,
+  whole-scope totals, and domain/project filters (shared 404/422 envelopes +
+  request-id). Mirrored contracts in `frontend/src/types/workspaceHalfYears.ts`
+  (+ index export), README endpoint list synced; 9 new tests on memory+sqlite,
+  full `python3 -m pytest -q` green (3422 passed, exit 0) and contract parity
+  clean. Committed only backend + types paths (code commit `46a7e42`).
+  Mocks/screens/CI wiring remains a follow-up for those agents.
