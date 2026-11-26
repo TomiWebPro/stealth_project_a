@@ -890,6 +890,12 @@ from .workspace_years import (
     WorkspaceYearEntry,
     WorkspaceYears,
 )
+from .workspace_month_days import (
+    WorkspaceMonthDay,
+    WorkspaceMonthDayCount,
+    WorkspaceMonthDayEntry,
+    WorkspaceMonthDays,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1591,4 +1597,9 @@ __all__ = [
     "WorkspaceYearCount",
     "WorkspaceYearEntry",
     "WorkspaceYears",
+    # workspace day-of-month directory
+    "WorkspaceMonthDay",
+    "WorkspaceMonthDayCount",
+    "WorkspaceMonthDayEntry",
+    "WorkspaceMonthDays",
 ]

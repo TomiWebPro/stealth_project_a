@@ -189,3 +189,4 @@ export * from "./workspaceWeekdays";
 export * from "./workspaceMonths";
 export * from "./workspaceQuarters";
 export * from "./workspaceYears";
+export * from "./workspaceMonthDays";

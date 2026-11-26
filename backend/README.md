@@ -455,6 +455,17 @@ All paths are prefixed with `/api/v1`.
   and scopes only the project-aware derivations (unknown → shared 404
   `project_not_found`), and a malformed id/domain/window → shared 422
   `validation_error`, with the request-id header on every response
+- **Workspace month-day directory:** `GET /workspace/month-days?domain=&project_id=&window=` —
+  authoritative per-domain activity day-of-month profile directory reusing every
+  canonical `/{domain}/calendar` active-day derivation (no second index); each
+  bucket carries a 1..31 (`d01`..`d31`) `by_day` record-count distribution, a
+  `peak_day` (`null` when empty) and `active_days`, bounded by a trailing `window`
+  (default 365 days, 1..1095), zero-filled over the canonical domain order with
+  whole-scope `total_records` and `busiest_day`; an optional `domain` narrows to
+  one domain, an optional `project_id` validates the project and scopes only the
+  project-aware derivations (unknown → shared 404 `project_not_found`), and a
+  malformed id/domain/window → shared 422 `validation_error`, with the request-id
+  header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the
