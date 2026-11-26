@@ -199,3 +199,4 @@ export * from "./workspaceDayTypes";
 export * from "./workspaceHours";
 export * from "./workspaceDayParts";
 export * from "./workspaceMinutes";
+export * from "./workspaceWeekHours";

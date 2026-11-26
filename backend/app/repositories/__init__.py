@@ -91,6 +91,7 @@ from .workspace_day_types import WorkspaceDayTypesRepository
 from .workspace_hours import WorkspaceHoursRepository
 from .workspace_day_parts import WorkspaceDayPartsRepository
 from .workspace_minutes import WorkspaceMinutesRepository
+from .workspace_week_hours import WorkspaceWeekHoursRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -386,6 +387,7 @@ class Repositories:
     workspace_hours: WorkspaceHoursRepository
     workspace_day_parts: WorkspaceDayPartsRepository
     workspace_minutes: WorkspaceMinutesRepository
+    workspace_week_hours: WorkspaceWeekHoursRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -988,6 +990,15 @@ class Repositories:
             feeds=feeds,
             clock=clock,
         )
+        # Same canonical feed derivations as the weekday/hour directories,
+        # crossed into a Monday-first × UTC-hour heatmap so the two views cannot
+        # drift.
+        workspace_week_hours = WorkspaceWeekHoursRepository(
+            store,
+            projects,
+            feeds=feeds,
+            clock=clock,
+        )
         return cls(
             activity=activity,
             activity_stats=activity_stats,
@@ -1168,6 +1179,7 @@ class Repositories:
             workspace_hours=workspace_hours,
             workspace_day_parts=workspace_day_parts,
             workspace_minutes=workspace_minutes,
+            workspace_week_hours=workspace_week_hours,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,
