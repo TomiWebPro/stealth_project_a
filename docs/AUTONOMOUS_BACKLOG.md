@@ -16064,3 +16064,41 @@ this file is the execution checklist.
   feed derives `created_at`); it now asserts equality on a domain-filtered board.
   Committed only backend + types paths (code commit `9e96236`). Mocks/screens/CI
   wiring remains a follow-up.
+
+- [x] C752 (backend) Authoritative workspace day-type/hour heatmap directory API:
+  `GET /api/v1/workspace/day-type-hours?domain=&project_id=&window=` derives a
+  zero-filled, deterministic 2×24 (`weekday` = Monday-Friday / `weekend` =
+  Saturday-Sunday × UTC hour) record-count heatmap per canonical domain from the
+  same authoritative `/{domain}/feed` record timestamps every other time-axis
+  directory reads (no second index) — each entry carries `by_day_type_hour` (48
+  cells in weekday-first, hour-ascending order), a `peak_day_type_hour`
+  (weekday-first/lowest-cell tie-break, `null` when empty) and `active_cells`,
+  bounded by a trailing `window` (default 365 days, 1..1095); whole-scope
+  `total_records` and `busiest_day_type_hour` are never bounded by the domain
+  filter; an optional `domain` narrows to one domain, an optional `project_id`
+  validates the project (unknown → shared 404 `project_not_found`) and scopes
+  only the project-aware derivations (org/global domains stay zero-filled), with
+  shared 422 `validation_error` envelopes and request-id on every path. Reuses
+  the canonical `WorkspaceDayType` literal from the day-type profile directory as
+  the single weekday/weekend vocabulary. `WorkspaceDayTypeHourCount`/
+  `WorkspaceDayTypeHourEntry`/`WorkspaceDayTypeHours` mirrored in
+  `frontend/src/types/workspaceDayTypeHours.ts` + exported from the types index,
+  README endpoint list synced, 9 tests × 2 storage backends green (3692 passed
+  total; contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents and requiring files outside my ownership), so C752 was added under the
+  Never-empty well.
+  ✅ 2026-11-27 — `3b1588e`
+
+- 2026-11-27 — `3b1588e` — C752 (backend): added authoritative
+  `GET /api/v1/workspace/day-type-hours` — a zero-filled per-domain 2×24
+  weekday/weekend × UTC-hour heatmap reusing every canonical `/{domain}/feed`
+  record timestamp (no second index), with weekday-first/lowest-cell peak/busiest
+  tie-breaks, a trailing history window (default 365, 1..1095), whole-scope totals
+  and domain/project filters (shared 404/422 envelopes + request-id). Mirrored
+  contracts in `frontend/src/types/workspaceDayTypeHours.ts` (+ index export),
+  README endpoint list synced; 9 new tests on memory+sqlite, full
+  `python3 -m pytest -q` green (3692 passed, exit 0), contract parity +
+  route-surface guard + `tsc --noEmit` clean. Committed only backend + types
+  paths (code commit `3b1588e`). Mocks/screens/CI wiring remains a follow-up.
