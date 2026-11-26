@@ -244,7 +244,9 @@ def test_workspace_day_parts_peak_and_busiest_tie_break_is_night_first(client):
     assert sum(buckets) == 2
     assert asset["active_parts"] == 2
     assert asset["peak_part"] == "morning"
-    assert body["busiest_part"] == asset["peak_part"]
+    # The whole-scope busiest part aggregates every domain (including records
+    # stamped at the current clock hour), so it need not equal the asset
+    # domain's peak; `_assert_whole_scope` checks it against the real aggregate.
     _assert_whole_scope(body)
 
     _asset(client, project.id, now=_at_hour(now, 3))

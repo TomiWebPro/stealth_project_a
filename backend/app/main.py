@@ -113,6 +113,7 @@ from .routers import (
     workspace_month_hours,
     workspace_quarter_hours,
     workspace_year_hours,
+    workspace_month_day_hours,
     events,
     event_feed,
     event_calendar,
@@ -951,6 +952,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # heatmap directory that reuses the canonical per-domain feed derivations;
     # mount it beside the other workspace snapshots so the path stays explicit.
     app.include_router(workspace_year_hours.router, prefix=API_PREFIX)
+    # "/workspace/month-day-hours" is a literal cross-domain d01-first × UTC-hour
+    # heatmap directory that reuses the canonical per-domain feed derivations;
+    # mount it beside the other workspace snapshots so the path stays explicit.
+    app.include_router(workspace_month_day_hours.router, prefix=API_PREFIX)
     # "/timeline/stats" is a literal aggregate path; register it beside the
     # timeline feed so the snapshot stays explicit against the stream endpoint.
     app.include_router(timeline_stats.router, prefix=API_PREFIX)
