@@ -15941,3 +15941,41 @@ this file is the execution checklist.
   `python3 -m pytest -q` green (3620 passed, exit 0), contract parity +
   route-surface guard + `tsc --noEmit` clean. Committed only backend + types
   paths (code commit `4314442`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C749 (backend) Authoritative workspace season/hour heatmap directory API:
+  `GET /api/v1/workspace/season-hours?domain=&project_id=&window=` derives a
+  zero-filled, deterministic 4×24 (meteorological `spring`..`winter` season ×
+  UTC hour) record-count heatmap per canonical domain from the same authoritative
+  `/{domain}/feed` record timestamps the other time-axis directories read (no
+  second index) — each entry carries `by_season_hour` (96 cells in spring-first,
+  hour-ascending order), a `peak_season_hour` (lowest-cell tie-break, `null` when
+  empty) and `active_cells`, bounded by a trailing `window` (default 365,
+  1..1095); whole-scope `total_records` and `busiest_season_hour` are never
+  bounded by the domain filter; an optional `domain` narrows to one domain, an
+  optional `project_id` validates the project (unknown → shared 404
+  `project_not_found`) and scopes only the project-aware derivations (org/global
+  domains stay zero-filled), with shared 422 `validation_error` envelopes and
+  request-id on every path. Seasons use meteorological whole-month boundaries
+  (spring Mar-May, summer Jun-Aug, autumn Sep-Nov, winter Dec-Feb), deliberately
+  distinct from the calendar-quarter heatmap. `WorkspaceSeasonHourCount`/
+  `WorkspaceSeasonHourEntry`/`WorkspaceSeasonHours` mirrored in
+  `frontend/src/types/workspaceSeasonHours.ts` + exported from the types index,
+  README endpoint list synced, 10 tests × 2 storage backends green (3638 passed
+  total; contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents and requiring files outside my ownership), so C749 was added under the
+  Never-empty well.
+  ✅ 2026-11-26 — `8a65b20`
+
+- 2026-11-26 — `8a65b20` — C749 (backend): added authoritative
+  `GET /api/v1/workspace/season-hours` — a zero-filled per-domain 4×24
+  spring-first meteorological-season × UTC-hour activity heatmap reusing every
+  canonical `/{domain}/feed` record timestamp (no second index), with lowest-cell
+  peak/busiest tie-breaks, a trailing history window (default 365, 1..1095),
+  whole-scope totals and domain/project filters (shared 404/422 envelopes +
+  request-id). Mirrored contracts in `frontend/src/types/workspaceSeasonHours.ts`
+  (+ index export), README endpoint list synced; 10 new tests on memory+sqlite,
+  full `python3 -m pytest -q` green (3638 passed, exit 0), contract parity +
+  route-surface guard + `tsc --noEmit` clean. Committed only backend + types
+  paths (code commit `8a65b20`). Mocks/screens/CI wiring remains a follow-up.
