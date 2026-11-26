@@ -16018,3 +16018,49 @@ this file is the execution checklist.
   `python3 -m pytest -q` green (3656 passed, exit 0), contract parity +
   route-surface guard + `tsc --noEmit` clean. Committed only backend + types
   paths (code commit `5705662`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C751 (backend) Authoritative workspace day-of-year/hour heatmap directory
+  API: `GET /api/v1/workspace/year-day-hours?domain=&project_id=&window=` derives
+  a zero-filled, deterministic 366×24 (`d001`..`d366` day-of-year × UTC hour,
+  leap-day aware via `tm_yday`, so `d366` only fills on a leap day) record-count
+  heatmap per canonical domain from the same authoritative `/{domain}/feed`
+  record timestamps the other time-axis directories read (no second index) —
+  each entry carries `by_year_day_hour` (8784 cells in d001-first, hour-ascending
+  order), a `peak_year_day_hour` (lowest-cell tie-break, `null` when empty) and
+  `active_cells`, bounded by a trailing `window` (default 365, 1..1095);
+  whole-scope `total_records` and `busiest_year_day_hour` are never bounded by
+  the domain filter; an optional `domain` narrows to one domain, an optional
+  `project_id` validates the project (unknown → shared 404 `project_not_found`)
+  and scopes only the project-aware derivations (org/global domains stay
+  zero-filled), with shared 422 `validation_error` envelopes and request-id on
+  every path. Reuses the canonical `WorkspaceYearDay` literal from the day-of-year
+  profile directory as the single day vocabulary. `WorkspaceYearDayHourCount`/
+  `WorkspaceYearDayHourEntry`/`WorkspaceYearDayHours` mirrored in
+  `frontend/src/types/workspaceYearDayHours.ts` + exported from the types index,
+  README endpoint list synced; 9 tests × 2 storage backends green (3674 passed
+  total; contract parity + route-surface guard clean). Also made the pre-existing
+  `test_workspace_hours_peak_and_busiest_tie_break` wall-clock independent: at
+  22:xx UTC the project feed's `created_at` legitimately shifts the whole-scope
+  busiest hour away from the asset-domain peak, so the equality assertion now
+  uses a domain-filtered board (the whole-scope tie-break is already checked by
+  `_assert_whole_scope`). Mocks/screens/CI wiring of the directory is a follow-up.
+  My owned backend column had no unchecked items (only the repo-wide C6 docs pass
+  remains, owned by other agents and requiring files outside my ownership), so
+  C751 was added under the Never-empty well.
+  ✅ 2026-11-26 — `9e96236`
+
+- 2026-11-26 — `9e96236` — C751 (backend): added authoritative
+  `GET /api/v1/workspace/year-day-hours` — a zero-filled per-domain 366×24
+  d001-first leap-day-aware day-of-year × UTC-hour activity heatmap reusing every
+  canonical `/{domain}/feed` record timestamp (no second index), with lowest-cell
+  peak/busiest tie-breaks, a trailing history window (default 365, 1..1095),
+  whole-scope totals and domain/project filters (shared 404/422 envelopes +
+  request-id). Mirrored contracts in
+  `frontend/src/types/workspaceYearDayHours.ts` (+ index export), README endpoint
+  list synced; 9 new tests on memory+sqlite, full `python3 -m pytest -q` green
+  (3674 passed, exit 0), contract parity + route-surface guard clean. Also fixed
+  a wall-clock-dependent assertion in `test_workspace_hours` (the whole-scope
+  busiest hour can differ from the asset peak at 22:xx UTC because the project
+  feed derives `created_at`); it now asserts equality on a domain-filtered board.
+  Committed only backend + types paths (code commit `9e96236`). Mocks/screens/CI
+  wiring remains a follow-up.
