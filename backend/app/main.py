@@ -105,6 +105,7 @@ from .routers import (
     workspace_month_weeks,
     workspace_half_years,
     workspace_seasons,
+    workspace_day_types,
     events,
     event_feed,
     event_calendar,
@@ -911,6 +912,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # that reuses the canonical per-domain calendar derivations; mount it beside
     # the other workspace snapshots so the path stays explicit.
     app.include_router(workspace_seasons.router, prefix=API_PREFIX)
+    # "/workspace/day-types" is a literal cross-domain weekday/weekend profile
+    # directory that reuses the canonical per-domain calendar derivations; mount
+    # it beside the other workspace snapshots so the path stays explicit.
+    app.include_router(workspace_day_types.router, prefix=API_PREFIX)
     # "/timeline/stats" is a literal aggregate path; register it beside the
     # timeline feed so the snapshot stays explicit against the stream endpoint.
     app.include_router(timeline_stats.router, prefix=API_PREFIX)

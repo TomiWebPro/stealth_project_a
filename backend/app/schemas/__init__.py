@@ -926,6 +926,12 @@ from .workspace_seasons import (
     WorkspaceSeasonEntry,
     WorkspaceSeasons,
 )
+from .workspace_day_types import (
+    WorkspaceDayType,
+    WorkspaceDayTypeCount,
+    WorkspaceDayTypeEntry,
+    WorkspaceDayTypes,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1656,4 +1662,9 @@ __all__ = [
     "WorkspaceSeasonCount",
     "WorkspaceSeasonEntry",
     "WorkspaceSeasons",
+    # workspace day-type directory
+    "WorkspaceDayType",
+    "WorkspaceDayTypeCount",
+    "WorkspaceDayTypeEntry",
+    "WorkspaceDayTypes",
 ]
