@@ -884,6 +884,12 @@ from .workspace_quarters import (
     WorkspaceQuarterEntry,
     WorkspaceQuarters,
 )
+from .workspace_years import (
+    WorkspaceYear,
+    WorkspaceYearCount,
+    WorkspaceYearEntry,
+    WorkspaceYears,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1580,4 +1586,9 @@ __all__ = [
     "WorkspaceQuarterCount",
     "WorkspaceQuarterEntry",
     "WorkspaceQuarters",
+    # workspace year directory
+    "WorkspaceYear",
+    "WorkspaceYearCount",
+    "WorkspaceYearEntry",
+    "WorkspaceYears",
 ]

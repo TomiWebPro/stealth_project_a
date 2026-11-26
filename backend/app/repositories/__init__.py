@@ -80,6 +80,7 @@ from .workspace_streaks import WorkspaceStreaksRepository
 from .workspace_weekdays import WorkspaceWeekdaysRepository
 from .workspace_months import WorkspaceMonthsRepository
 from .workspace_quarters import WorkspaceQuartersRepository
+from .workspace_years import WorkspaceYearsRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -364,6 +365,7 @@ class Repositories:
     workspace_weekdays: WorkspaceWeekdaysRepository
     workspace_months: WorkspaceMonthsRepository
     workspace_quarters: WorkspaceQuartersRepository
+    workspace_years: WorkspaceYearsRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -893,6 +895,12 @@ class Repositories:
             calendars=calendars,
             clock=clock,
         )
+        workspace_years = WorkspaceYearsRepository(
+            store,
+            projects,
+            calendars=calendars,
+            clock=clock,
+        )
         return cls(
             activity=activity,
             activity_stats=activity_stats,
@@ -1062,6 +1070,7 @@ class Repositories:
             workspace_weekdays=workspace_weekdays,
             workspace_months=workspace_months,
             workspace_quarters=workspace_quarters,
+            workspace_years=workspace_years,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,
