@@ -15687,3 +15687,37 @@ this file is the execution checklist.
   (3494 passed, exit 0), contract parity + route-surface guard + `tsc --noEmit`
   clean. Committed only backend + types paths (code commit `cfcfb8c`).
   Mocks/screens/CI wiring remains a follow-up for those agents.
+
+- [x] C742 (backend) Authoritative workspace minute-of-hour profile directory
+  API: `GET /api/v1/workspace/minutes?domain=&project_id=&window=` derives a
+  zero-filled, deterministic 60-bucket (UTC minute 0..59) record-count
+  distribution per canonical domain from the same authoritative `/{domain}/feed`
+  record timestamps the hour/day-part directories read (no second index) — each
+  entry carries `by_minute`, a `peak_minute` (lowest-minute tie-break, `null`
+  when empty) and `active_minutes`, bounded by a trailing `window` (default 365,
+  1..1095); whole-scope `total_records` and `busiest_minute` are never bounded by
+  the domain filter; an optional `domain` narrows to one domain, an optional
+  `project_id` validates the project (unknown → shared 404 `project_not_found`)
+  and scopes only the project-aware derivations (org/global domains stay
+  zero-filled), with shared 422 `validation_error` envelopes and request-id on
+  every path. `WorkspaceMinuteCount`/`WorkspaceMinuteEntry`/`WorkspaceMinutes`
+  mirrored in `frontend/src/types/workspaceMinutes.ts` + exported from the types
+  index, README endpoint list synced, 9 tests × 2 storage backends green (3512
+  passed total; contract parity + route-surface guard + tsc clean). Mocks/screens/
+  CI wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents and requiring files outside my ownership), so C742 was added under the
+  Never-empty well.
+  ✅ 2026-11-26 — `64f8be1`
+
+- 2026-11-26 — `64f8be1` — C742 (backend): added authoritative
+  `GET /api/v1/workspace/minutes` — a zero-filled per-domain 60-bucket UTC
+  minute-of-hour profile directory reusing every canonical `/{domain}/feed`
+  record timestamp (no second index), with lowest-minute peak/busiest tie-breaks,
+  a trailing history window (default 365, 1..1095), whole-scope totals and
+  domain/project filters (shared 404/422 envelopes + request-id). Mirrored
+  contracts in `frontend/src/types/workspaceMinutes.ts` (+ index export), README
+  endpoint list synced; 9 new tests on memory+sqlite, full `python3 -m pytest -q`
+  green (3512 passed, exit 0), contract parity + route-surface guard +
+  `tsc --noEmit` clean. Committed only backend + types paths (code commit
+  `64f8be1`). Mocks/screens/CI wiring remains a follow-up for those agents.
