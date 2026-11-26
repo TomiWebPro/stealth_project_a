@@ -15541,3 +15541,42 @@ this file is the execution checklist.
   full `python3 -m pytest -q` green (3422 passed, exit 0) and contract parity
   clean. Committed only backend + types paths (code commit `46a7e42`).
   Mocks/screens/CI wiring remains a follow-up for those agents.
+
+- [x] C738 (backend) Authoritative workspace season profile directory API:
+  `GET /api/v1/workspace/seasons?domain=&project_id=&window=` derives a
+  zero-filled, deterministic 4-season record-count distribution using
+  meteorological (whole-month) boundaries — `spring` (March-May), `summer`
+  (June-August), `autumn` (September-November) and `winter` (December-February),
+  deliberately distinct from calendar quarters — from the same canonical
+  `/{domain}/calendar` active-day buckets every other workspace calendar/domain/
+  feed/peak/trend/streak/weekday/month/quarter/year/month-day/year-day/week/
+  month-week/half-year directory reads (no second index) — each bucket carries 4
+  `WorkspaceSeasonCount` entries, a `peak_season` (canonical spring-first
+  tie-break, `null` when empty) and `active_seasons`, bounded by a trailing
+  `window` (default 365 days, 1..1095); whole-scope `total_records` and
+  `busiest_season` are never bounded by the domain filter; an optional `domain`
+  narrows to one domain, an optional `project_id` validates the project (unknown
+  → shared 404 `project_not_found`) and scopes only the project-aware derivations
+  (org/global domains stay zero-filled), with shared 422 `validation_error`
+  envelopes and request-id on every path. `WorkspaceSeason`/
+  `WorkspaceSeasonCount`/`WorkspaceSeasonEntry`/`WorkspaceSeasons` mirrored in
+  `frontend/src/types/workspaceSeasons.ts` + exported from the types index,
+  README endpoint list synced, 10 tests × 2 storage backends green (3440 passed
+  total; contract parity + route-surface guard clean). Mocks/screens/CI wiring
+  of the directory is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents and
+  requiring files outside my ownership), so C738 was added under the
+  Never-empty well.
+  ✅ 2026-11-26 — `86e14e7`
+
+- 2026-11-26 — `86e14e7` — C738 (backend): added authoritative
+  `GET /api/v1/workspace/seasons` — a zero-filled per-domain meteorological-season
+  (`spring`/`summer`/`autumn`/`winter`) profile directory reusing every canonical
+  `/{domain}/calendar` active-day derivation (no second index), with a trailing
+  history window (default 365, 1..1095), canonical peak/busiest season labels,
+  whole-scope totals, and domain/project filters (shared 404/422 envelopes +
+  request-id). Mirrored contracts in `frontend/src/types/workspaceSeasons.ts`
+  (+ index export), README endpoint list synced; 10 new tests on memory+sqlite,
+  full `python3 -m pytest -q` green (3440 passed, exit 0) and contract parity
+  clean. Committed only backend + types paths (code commit `86e14e7`).
+  Mocks/screens/CI wiring remains a follow-up for those agents.
