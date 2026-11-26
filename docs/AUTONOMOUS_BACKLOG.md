@@ -15287,3 +15287,38 @@ this file is the execution checklist.
   green (3302 passed, exit 0) and frontend `tsc --noEmit` clean. Committed only
   backend + types paths (code commit `96afbdf`). Mocks/screens/CI wiring remains
   a follow-up for those agents.
+
+- [x] C731 (backend) Authoritative workspace activity quarter-profile directory
+  API: `GET /api/v1/workspace/quarters?domain=&project_id=&window=` derives a
+  zero-filled, deterministic Q1-first per-quarter record-count distribution from
+  the same canonical `/{domain}/calendar` active-day buckets the workspace
+  calendar/domain/feed/peak/trend/streak/weekday/month directories read (no
+  second index) — each bucket carries four `WorkspaceQuarterCount` entries
+  (`q1`..`q4`), a `peak_quarter` (canonical tie-break, `null` when empty) and
+  `active_quarters`, bounded by a trailing `window` (default 365 days, 1..1095);
+  whole-scope `total_records` and `busiest_quarter` are never bounded by the
+  domain filter; an optional `domain` narrows to one domain, an optional
+  `project_id` validates the project (unknown → shared 404 `project_not_found`)
+  and scopes only the project-aware derivations (org/global domains stay
+  zero-filled), with shared 422 `validation_error` envelopes and request-id on
+  every path. `WorkspaceQuarter`/`WorkspaceQuarterCount`/
+  `WorkspaceQuarterEntry`/`WorkspaceQuarters` mirrored in
+  `frontend/src/types/workspaceQuarters.ts` + exported from the types index,
+  README endpoint list synced, 8 tests × 2 storage backends green (3318 passed
+  total; contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the directory is a follow-up. My owned backend column had no unchecked
+  rows (only the repo-wide C6 docs pass remains, owned by other agents and requiring
+  files outside my ownership), so C731 was added under the Never-empty well.
+  ✅ 2026-11-26 — `fe5bce3`
+
+- 2026-11-26 — `fe5bce3` — C731 (backend): added authoritative
+  `GET /api/v1/workspace/quarters` — a zero-filled per-domain calendar-quarter
+  (Q1..Q4) profile directory reusing every canonical `/{domain}/calendar`
+  active-day derivation (no second index), with a trailing history window
+  (default 365, 1..1095), canonical peak/busiest quarter labels, whole-scope
+  totals, and domain/project filters (shared 404/422 envelopes + request-id).
+  Mirrored contracts in `frontend/src/types/workspaceQuarters.ts` (+ index
+  export), README endpoint list synced; 8 new tests on memory+sqlite, full
+  `python3 -m pytest -q` green (3318 passed, exit 0) and frontend `tsc --noEmit`
+  clean. Committed only backend + types paths (code commit `fe5bce3`).
+  Mocks/screens/CI wiring remains a follow-up for those agents.
