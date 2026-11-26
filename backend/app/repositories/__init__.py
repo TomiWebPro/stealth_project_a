@@ -88,6 +88,7 @@ from .workspace_month_weeks import WorkspaceMonthWeeksRepository
 from .workspace_half_years import WorkspaceHalfYearsRepository
 from .workspace_seasons import WorkspaceSeasonsRepository
 from .workspace_day_types import WorkspaceDayTypesRepository
+from .workspace_hours import WorkspaceHoursRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -380,6 +381,7 @@ class Repositories:
     workspace_half_years: WorkspaceHalfYearsRepository
     workspace_seasons: WorkspaceSeasonsRepository
     workspace_day_types: WorkspaceDayTypesRepository
+    workspace_hours: WorkspaceHoursRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -957,6 +959,15 @@ class Repositories:
             calendars=calendars,
             clock=clock,
         )
+        # Built from the canonical feed derivations so the hour-of-day directory
+        # cannot drift from the per-domain feeds (the feeds dict is shared with
+        # the workspace feed directory).
+        workspace_hours = WorkspaceHoursRepository(
+            store,
+            projects,
+            feeds=feeds,
+            clock=clock,
+        )
         return cls(
             activity=activity,
             activity_stats=activity_stats,
@@ -1134,6 +1145,7 @@ class Repositories:
             workspace_half_years=workspace_half_years,
             workspace_seasons=workspace_seasons,
             workspace_day_types=workspace_day_types,
+            workspace_hours=workspace_hours,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,

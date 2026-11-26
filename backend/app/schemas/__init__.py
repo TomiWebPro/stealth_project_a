@@ -932,6 +932,11 @@ from .workspace_day_types import (
     WorkspaceDayTypeEntry,
     WorkspaceDayTypes,
 )
+from .workspace_hours import (
+    WorkspaceHourCount,
+    WorkspaceHourEntry,
+    WorkspaceHours,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1667,4 +1672,8 @@ __all__ = [
     "WorkspaceDayTypeCount",
     "WorkspaceDayTypeEntry",
     "WorkspaceDayTypes",
+    # workspace hour-of-day directory
+    "WorkspaceHourCount",
+    "WorkspaceHourEntry",
+    "WorkspaceHours",
 ]

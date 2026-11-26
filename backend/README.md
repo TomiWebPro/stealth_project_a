@@ -537,6 +537,17 @@ All paths are prefixed with `/api/v1`.
   scopes only the project-aware derivations (unknown → shared 404
   `project_not_found`), and a malformed id/domain/window → shared 422
   `validation_error`, with the request-id header on every response
+- **Workspace hour-of-day directory:** `GET /workspace/hours?domain=&project_id=&window=` —
+  authoritative per-domain UTC hour-of-day activity profile derived from the
+  canonical `/{domain}/feed` record timestamps (no second index); each bucket
+  carries a 24-value (`0`..`23`) `by_hour` record-count distribution, a
+  `peak_hour` (`null` when empty, lowest hour wins ties) and `active_hours`,
+  bounded by a trailing `window` (default 365 days, 1..1095), zero-filled over
+  the canonical domain order with whole-scope `total_records` and `busiest_hour`;
+  an optional `domain` narrows to one domain, an optional `project_id` validates
+  the project and scopes only the project-aware derivations (unknown → shared
+  404 `project_not_found`), and a malformed id/domain/window → shared 422
+  `validation_error`, with the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the
