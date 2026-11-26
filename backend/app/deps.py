@@ -103,6 +103,7 @@ from .repositories.workspace_hours import WorkspaceHoursRepository
 from .repositories.workspace_day_parts import WorkspaceDayPartsRepository
 from .repositories.workspace_minutes import WorkspaceMinutesRepository
 from .repositories.workspace_week_hours import WorkspaceWeekHoursRepository
+from .repositories.workspace_month_hours import WorkspaceMonthHoursRepository
 from .repositories.event_feed import EventFeedRepository
 from .repositories.event_calendar import EventCalendarRepository
 from .repositories.event_stats import EventStatsRepository
@@ -1376,6 +1377,12 @@ def get_workspace_week_hours_repository(
     return repositories.workspace_week_hours
 
 
+def get_workspace_month_hours_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> WorkspaceMonthHoursRepository:
+    return repositories.workspace_month_hours
+
+
 def get_tag_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> TagRepository:
@@ -1603,6 +1610,7 @@ __all__ = [
     "get_workspace_day_parts_repository",
     "get_workspace_minutes_repository",
     "get_workspace_week_hours_repository",
+    "get_workspace_month_hours_repository",
     "get_event_feed_repository",
     "get_event_calendar_repository",
     "get_event_stats_repository",

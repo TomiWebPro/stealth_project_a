@@ -584,6 +584,18 @@ All paths are prefixed with `/api/v1`.
   and scopes only the project-aware derivations (unknown → shared 404
   `project_not_found`), and a malformed id/domain/window → shared 422
   `validation_error`, with the request-id header on every response
+- **Workspace month-hour heatmap directory:** `GET /workspace/month-hours?domain=&project_id=&window=` —
+  authoritative per-domain January-first month × UTC-hour activity heatmap
+  derived from the same canonical `/{domain}/feed` record timestamps (no second
+  index); each domain carries a 288-value (`jan`..`dec` × `0`..`23`)
+  `by_month_hour` record-count distribution, a `peak_month_hour` (`null` when
+  empty, lowest-cell-first ties) and `active_cells`, bounded by a trailing
+  `window` (default 365 days, 1..1095), zero-filled over the canonical domain
+  order with whole-scope `total_records` and `busiest_month_hour`; an optional
+  `domain` narrows to one domain, an optional `project_id` validates the project
+  and scopes only the project-aware derivations (unknown → shared 404
+  `project_not_found`), and a malformed id/domain/window → shared 422
+  `validation_error`, with the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the
