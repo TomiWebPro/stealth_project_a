@@ -15322,3 +15322,40 @@ this file is the execution checklist.
   `python3 -m pytest -q` green (3318 passed, exit 0) and frontend `tsc --noEmit`
   clean. Committed only backend + types paths (code commit `fe5bce3`).
   Mocks/screens/CI wiring remains a follow-up for those agents.
+
+- [x] C732 (backend) Authoritative workspace activity year-profile directory
+  API: `GET /api/v1/workspace/years?domain=&project_id=&window=` derives a
+  zero-filled, deterministic four-bucket relative-year record-count distribution
+  (`y0` = the calendar year of `generated_at`, `y1` the year before it, through
+  `y3`) from the same canonical `/{domain}/calendar` active-day buckets the
+  workspace calendar/domain/feed/peak/trend/streak/weekday/month/quarter
+  directories read (no second index) — each bucket carries four
+  `WorkspaceYearCount` entries, a `peak_year` (canonical y0-first tie-break,
+  `null` when empty) and `active_years`, bounded by a trailing `window`
+  (default 365 days, 1..1095 — a range spanning at most four calendar years);
+  whole-scope `total_records` and `busiest_year` are never bounded by the domain
+  filter; an optional `domain` narrows to one domain, an optional `project_id`
+  validates the project (unknown → shared 404 `project_not_found`) and scopes only
+  the project-aware derivations (org/global domains stay zero-filled), with shared
+  422 `validation_error` envelopes and request-id on every path.
+  `WorkspaceYear`/`WorkspaceYearCount`/`WorkspaceYearEntry`/`WorkspaceYears`
+  mirrored in `frontend/src/types/workspaceYears.ts` + exported from the types
+  index, README endpoint list synced, 8 tests × 2 storage backends green (3334
+  passed total; contract parity + route-surface guard + tsc clean). Mocks/screens/
+  CI wiring of the directory is a follow-up. My owned backend column had no
+  unchecked rows (only the repo-wide C6 docs pass remains, owned by other agents
+  and requiring files outside my ownership), so C732 was added under the
+  Never-empty well.
+  ✅ 2026-11-26 — `0a2cedb`
+
+- 2026-11-26 — `0a2cedb` — C732 (backend): added authoritative
+  `GET /api/v1/workspace/years` — a zero-filled per-domain relative-year (y0..y3)
+  profile directory reusing every canonical `/{domain}/calendar` active-day
+  derivation (no second index), with a trailing history window (default 365,
+  1..1095), canonical peak/busiest year labels, whole-scope totals, and
+  domain/project filters (shared 404/422 envelopes + request-id). Mirrored
+  contracts in `frontend/src/types/workspaceYears.ts` (+ index export), README
+  endpoint list synced; 8 new tests on memory+sqlite, full `python3 -m pytest -q`
+  green (3334 passed, exit 0) and frontend `tsc --noEmit` clean. Committed only
+  backend + types paths (code commit `0a2cedb`). Mocks/screens/CI wiring remains
+  a follow-up for those agents.
