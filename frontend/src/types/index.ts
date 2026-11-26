@@ -186,3 +186,4 @@ export * from "./workspacePeaks";
 export * from "./workspaceTrends";
 export * from "./workspaceStreaks";
 export * from "./workspaceWeekdays";
+export * from "./workspaceMonths";

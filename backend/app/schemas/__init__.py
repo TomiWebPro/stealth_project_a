@@ -872,6 +872,12 @@ from .workspace_weekdays import (
     WorkspaceWeekdayEntry,
     WorkspaceWeekdays,
 )
+from .workspace_months import (
+    WorkspaceMonth,
+    WorkspaceMonthCount,
+    WorkspaceMonthEntry,
+    WorkspaceMonths,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1558,4 +1564,9 @@ __all__ = [
     "WorkspaceWeekdayCount",
     "WorkspaceWeekdayEntry",
     "WorkspaceWeekdays",
+    # workspace month directory
+    "WorkspaceMonth",
+    "WorkspaceMonthCount",
+    "WorkspaceMonthEntry",
+    "WorkspaceMonths",
 ]
