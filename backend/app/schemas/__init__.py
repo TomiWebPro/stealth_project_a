@@ -1038,6 +1038,11 @@ from .workspace_quarter_weekdays import (
     WorkspaceQuarterWeekdayEntry,
     WorkspaceQuarterWeekdays,
 )
+from .workspace_season_weekdays import (
+    WorkspaceSeasonWeekdayCount,
+    WorkspaceSeasonWeekdayEntry,
+    WorkspaceSeasonWeekdays,
+)
 from .workspace_year_day_parts import (
     WorkspaceYearDayPartCount,
     WorkspaceYearDayPartEntry,
@@ -1902,6 +1907,9 @@ __all__ = [
     "WorkspaceQuarterWeekdayCount",
     "WorkspaceQuarterWeekdayEntry",
     "WorkspaceQuarterWeekdays",
+    "WorkspaceSeasonWeekdayCount",
+    "WorkspaceSeasonWeekdayEntry",
+    "WorkspaceSeasonWeekdays",
     # workspace year/day-part directory
     "WorkspaceYearDayPartCount",
     "WorkspaceYearDayPartEntry",

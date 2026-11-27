@@ -942,6 +942,21 @@ All paths are prefixed with `/api/v1`.
        the project-aware derivations (unknown → shared 404 `project_not_found`), and
        a malformed id/domain/window → shared 422 `validation_error`, with the
        request-id header on every response
+    - **Workspace season/weekday directory:** `GET /workspace/season-weekdays?domain=&project_id=&window=` —
+       authoritative per-domain spring-first meteorological season (`spring`..
+       `winter`, Mar-May/Jun-Aug/Sep-Nov/Dec-Feb) × Monday-first weekday
+       (`mon`..`sun`) record-count directory derived from the same canonical
+       `/{domain}/feed` record timestamps (no second index; season and weekday
+       vocabularies shared with their profile directories); each domain
+       carries a 28-value `by_season_weekday` distribution, a
+       `peak_season_weekday` (`null` when empty, lowest-cell ties) and
+       `active_cells`, bounded by a trailing `window` (default 365 days, 1..1095),
+       zero-filled over the canonical domain order with whole-scope
+       `total_records` and `busiest_season_weekday`; an optional `domain` narrows
+       to one domain, an optional `project_id` validates the project and scopes only
+       the project-aware derivations (unknown → shared 404 `project_not_found`), and
+       a malformed id/domain/window → shared 422 `validation_error`, with the
+       request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the
