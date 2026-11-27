@@ -16261,3 +16261,44 @@ this file is the execution checklist.
   `python3 -m pytest -q` green (3764 passed, exit 0), contract parity +
   route-surface guard + `tsc --noEmit` clean. Committed only backend + types
   paths (code commit `d137312`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C758 (backend) Authoritative workspace year/day-part directory API:
+  `GET /api/v1/workspace/year-day-parts?domain=&project_id=&window=` derives a
+  zero-filled, deterministic 4×4 (`y0`..`y3` × night/morning/afternoon/
+  evening) record-count directory per canonical domain from the same
+  authoritative `/{domain}/feed` record timestamps every other time-axis
+  directory reads (no second index) — the long-horizon time-of-day planning
+  complement to the month/day-part and year/hour directories. Relative years are
+  anchored on the response clock (`y0` is `generated_at`'s year, `y1` the year
+  before, through `y3` — the 1095-day max window spans at most four calendar
+  years). Each entry carries `by_year_day_part` (16 cells, y0-first/night-first),
+  a `peak_year_day_part` (y0-first/night-first/lowest-cell tie-break, `null` when
+  empty) and `active_cells`, bounded by a trailing `window` (default 365,
+  1..1095); whole-scope `total_records` and `busiest_year_day_part` are never
+  bounded by the domain filter; optional `domain`/`project_id` scopes use shared
+  404 `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. Reuses the canonical `WorkspaceYear` and `WorkspaceDayPart` literals so
+  clients can reuse their profile filter chips.
+  `WorkspaceYearDayPartCount`/`WorkspaceYearDayPartEntry`/
+  `WorkspaceYearDayParts` mirrored in
+  `frontend/src/types/workspaceYearDayParts.ts` + exported from the types index,
+  README endpoint list synced, 9 tests × 2 storage backends green (3782 passed
+  total; contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents and requiring files outside my ownership), so C758 was added under the
+  Never-empty well.
+  ✅ 2026-11-27 — `a1c708d`
+
+- 2026-11-27 — `a1c708d` — C758 (backend): added authoritative
+  `GET /api/v1/workspace/year-day-parts` — a zero-filled per-domain 4×4
+  relative-year × 6-hour day-part record-count cross-tab reusing every canonical
+  `/{domain}/feed` record timestamp (no second index), with y0-first/night-first
+  peak/busiest tie-breaks, a trailing history window (default 365, 1..1095),
+  whole-scope totals and domain/project filters (shared 404/422 envelopes +
+  request-id). Mirrored contracts in
+  `frontend/src/types/workspaceYearDayParts.ts` (+ index export), README endpoint
+  list synced; 9 new tests on memory+sqlite, full `python3 -m pytest -q` green
+  (3782 passed, exit 0), contract parity + route-surface guard + `tsc --noEmit`
+  clean. Committed only backend + types paths (code commit `a1c708d`).
+  Mocks/screens/CI wiring remains a follow-up.
