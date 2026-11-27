@@ -1053,6 +1053,11 @@ from .workspace_year_weekdays import (
     WorkspaceYearWeekdayEntry,
     WorkspaceYearWeekdays,
 )
+from .workspace_iso_week_weekdays import (
+    WorkspaceIsoWeekWeekdayCount,
+    WorkspaceIsoWeekWeekdayEntry,
+    WorkspaceIsoWeekWeekdays,
+)
 from .workspace_year_day_parts import (
     WorkspaceYearDayPartCount,
     WorkspaceYearDayPartEntry,
@@ -1928,6 +1933,10 @@ __all__ = [
     "WorkspaceYearWeekdayCount",
     "WorkspaceYearWeekdayEntry",
     "WorkspaceYearWeekdays",
+    # workspace ISO-week/weekday directory
+    "WorkspaceIsoWeekWeekdayCount",
+    "WorkspaceIsoWeekWeekdayEntry",
+    "WorkspaceIsoWeekWeekdays",
     # workspace year/day-part directory
     "WorkspaceYearDayPartCount",
     "WorkspaceYearDayPartEntry",
