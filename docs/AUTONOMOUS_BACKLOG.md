@@ -16145,3 +16145,41 @@ this file is the execution checklist.
   so it now snaps to the most recent matching weekday (`_recent_cell`).
   Committed only backend + types paths (code commit `95454ee`).
   Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C754 (backend) Authoritative workspace weekday/day-part directory API:
+  `GET /api/v1/workspace/weekday-day-parts?domain=&project_id=&window=` derives a
+  zero-filled, deterministic 7×4 (`mon`..`sun` × night/morning/afternoon/
+  evening) record-count directory per canonical domain from the same
+  authoritative `/{domain}/feed` record timestamps every other time-axis
+  directory reads (no second index) — a coarse weekday×part planning cross-tab
+  complementing the weekday/hour and day-part/hour heatmaps. Each entry carries
+  `by_weekday_day_part` (28 cells, Monday-first/night-first), a
+  `peak_weekday_day_part` (Monday-first/night-first/lowest-cell tie-break, `null`
+  when empty) and `active_cells`, bounded by a trailing `window` (default 365,
+  1..1095); whole-scope `total_records` and `busiest_weekday_day_part` are never
+  bounded by the domain filter; optional `domain`/`project_id` scopes use shared
+  404 `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. Reuses the canonical `WorkspaceWeekday` and `WorkspaceDayPart` literals
+  so clients can reuse their profile filter chips. `WorkspaceWeekdayDayPartCount`/
+  `WorkspaceWeekdayDayPartEntry`/`WorkspaceWeekdayDayParts` mirrored in
+  `frontend/src/types/workspaceWeekdayDayParts.ts` + exported from the types
+  index, README endpoint list synced, 9 tests × 2 storage backends green (3728
+  passed total; contract parity + route-surface guard + tsc clean). Mocks/screens/
+  CI wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other agents
+  and requiring files outside my ownership), so C754 was added under the
+  Never-empty well.
+  ✅ 2026-11-27 — `9756727`
+
+- 2026-11-27 — `9756727` — C754 (backend): added authoritative
+  `GET /api/v1/workspace/weekday-day-parts` — a zero-filled per-domain 7×4
+  Monday-first weekday × 6-hour day-part record-count directory reusing every
+  canonical `/{domain}/feed` record timestamp (no second index), with
+  Monday-first/night-first/lowest-cell peak/busiest tie-breaks, a trailing
+  history window (default 365, 1..1095), whole-scope totals and domain/project
+  filters (shared 404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceWeekdayDayParts.ts` (+ index export), README
+  endpoint list synced; 9 new tests on memory+sqlite, full
+  `python3 -m pytest -q` green (3728 passed, exit 0), contract parity +
+  route-surface guard + `tsc --noEmit` clean. Committed only backend + types
+  paths (code commit `9756727`). Mocks/screens/CI wiring remains a follow-up.
