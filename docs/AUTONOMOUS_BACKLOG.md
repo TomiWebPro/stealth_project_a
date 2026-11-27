@@ -16820,3 +16820,42 @@ this file is the execution checklist.
   route-surface guard clean, `tsc --noEmit` clean. Committed only backend +
   types paths (code commit `01ecd97`). Mocks/screens/CI wiring remains a
   follow-up.
+
+- [x] C772 (backend) Authoritative workspace half-year/weekday directory API:
+  `GET /api/v1/workspace/half-year-weekdays?domain=&project_id=&window=` derives a
+  zero-filled, deterministic per-domain 2×7 (`h1`..`h2` × `mon`..`sun`)
+  record-count cross-tab from the same authoritative `/{domain}/feed` record
+  timestamps every other time-axis directory reads (no second index) — the
+  coarse half-year × weekly-rhythm complement to the month/quarter/season weekday
+  directories. Each entry carries `by_half_weekday` (14 cells, h1-first/
+  Monday-first), a `peak_half_weekday` (lowest-cell tie-break, `null` when empty)
+  and `active_cells`, bounded by a trailing `window` (default 365, 1..1095);
+  whole-scope `total_records` and `busiest_half_weekday` are never bounded by the
+  domain filter; optional `domain`/`project_id` scopes use shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id header.
+  Reuses the canonical `WorkspaceHalfYear` and `WorkspaceWeekday` literals so
+  clients can reuse their filter chips. `WorkspaceHalfYearWeekdayCount`/
+  `WorkspaceHalfYearWeekdayEntry`/`WorkspaceHalfYearWeekdays` mirrored in
+  `frontend/src/types/workspaceHalfYearWeekdays.ts` (+ index export), README
+  endpoint list synced, 10 tests × 2 storage backends green (4034 passed total;
+  contract parity + route-surface guard + tsc clean). Mocks/screens/CI wiring
+  of the directory is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents and
+  requiring files outside my ownership), so C772 was added under the
+  Never-empty well.
+  ✅ 2026-11-27 — `387bebf`
+
+- 2026-11-27 — `387bebf` — C772 (backend): added authoritative
+  `GET /api/v1/workspace/half-year-weekdays` — a zero-filled per-domain 2×7
+  h1-first half-year (Jan-Jun/Jul-Dec) × Monday-first weekday record-count
+  cross-tab reusing every canonical `/{domain}/feed` record timestamp (no second
+  index), with lowest-cell peak/busiest tie-breaks, a trailing history window
+  (default 365, 1..1095), whole-scope totals and domain/project filters (shared
+  404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceHalfYearWeekdays.ts` (+ index export), README
+  endpoint list synced; 10 new tests on memory+sqlite, full
+  `python3 -m pytest -q -n 8` green (4034 passed, exit 0; an initial `-n 12` run
+  hit one transient sqlite disk-I/O error that passes in isolation), contract
+  parity + route-surface guard clean, `tsc --noEmit` clean. Committed only
+  backend + types paths (code commit `387bebf`). Mocks/screens/CI wiring remains
+  a follow-up.
