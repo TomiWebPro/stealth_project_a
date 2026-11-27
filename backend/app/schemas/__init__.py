@@ -1008,6 +1008,11 @@ from .workspace_weekday_day_parts import (
     WorkspaceWeekdayDayPartEntry,
     WorkspaceWeekdayDayParts,
 )
+from .workspace_weekday_hours import (
+    WorkspaceWeekdayHourCount,
+    WorkspaceWeekdayHourEntry,
+    WorkspaceWeekdayHours,
+)
 from .workspace_day_type_day_parts import (
     WorkspaceDayTypeDayPartCount,
     WorkspaceDayTypeDayPartEntry,
@@ -1858,6 +1863,10 @@ __all__ = [
     "WorkspaceWeekdayDayPartCount",
     "WorkspaceWeekdayDayPartEntry",
     "WorkspaceWeekdayDayParts",
+    # workspace weekday/hour heatmap directory
+    "WorkspaceWeekdayHourCount",
+    "WorkspaceWeekdayHourEntry",
+    "WorkspaceWeekdayHours",
     # workspace day-type/day-part directory
     "WorkspaceDayTypeDayPartCount",
     "WorkspaceDayTypeDayPartEntry",
