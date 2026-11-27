@@ -222,6 +222,7 @@ export * from "./workspaceHalfYearWeekdays";
 export * from "./workspaceYearWeekdays";
 export * from "./workspaceIsoWeekWeekdays";
 export * from "./workspaceMonthWeekWeekdays";
+export * from "./workspaceMonthDayWeekdays";
 export * from "./workspaceYearDayParts";
 export * from "./workspaceQuarterDayParts";
 export * from "./workspaceSeasonDayParts";
