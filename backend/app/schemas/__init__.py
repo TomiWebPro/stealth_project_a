@@ -1038,6 +1038,11 @@ from .workspace_half_year_day_parts import (
     WorkspaceHalfYearDayPartEntry,
     WorkspaceHalfYearDayParts,
 )
+from .workspace_iso_week_day_parts import (
+    WorkspaceIsoWeekDayPartCount,
+    WorkspaceIsoWeekDayPartEntry,
+    WorkspaceIsoWeekDayParts,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1857,4 +1862,7 @@ __all__ = [
     "WorkspaceHalfYearDayPartCount",
     "WorkspaceHalfYearDayPartEntry",
     "WorkspaceHalfYearDayParts",
+    "WorkspaceIsoWeekDayPartCount",
+    "WorkspaceIsoWeekDayPartEntry",
+    "WorkspaceIsoWeekDayParts",
 ]
