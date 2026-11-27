@@ -16544,3 +16544,44 @@ this file is the execution checklist.
   `python3 -m pytest -q` green (3890 passed, exit 0), contract parity +
   route-surface guard clean. Committed only backend + types paths (code commit
   `946642b`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C765 (backend) Authoritative workspace week-of-month/hour heatmap API:
+  `GET /api/v1/workspace/month-week-hours?domain=&project_id=&window=` derives
+  a zero-filled, deterministic 5×24 (`wk1`..`wk5` × UTC hour 0..23) record-count
+  cross-tab per canonical domain from the same authoritative `/{domain}/feed`
+  record timestamps every other time-axis directory reads (no second index) —
+  the within-month time-of-day planning complement to the week-of-month profile
+  and day-part directories, using the canonical week-of-month buckets (days 1-7,
+  8-14, 15-21, 22-28, 29-31; `wk5` empty in short/non-leap Februaries) distinct
+  from ISO weeks. Each entry carries `by_month_week_hour` (120 cells,
+  wk1-first/lowest-hour-first), a `peak_month_week_hour` (lowest-cell tie-break,
+  `null` when empty) and `active_cells`, bounded by a trailing `window` (default
+  365, 1..1095); whole-scope `total_records` and `busiest_month_week_hour` are
+  never bounded by the domain filter; optional `domain`/`project_id` scopes use
+  shared 404 `project_not_found` / 422 `validation_error` envelopes and the
+  request-id header. Reuses the canonical `WorkspaceMonthWeek` literal so
+  clients can reuse their profile filter chips.
+  `WorkspaceMonthWeekHourCount`/`WorkspaceMonthWeekHourEntry`/
+  `WorkspaceMonthWeekHours` mirrored in
+  `frontend/src/types/workspaceMonthWeekHours.ts` + exported from the types
+  index, README endpoint list synced, 9 tests × 2 storage backends green (3908
+  passed total; contract parity + route-surface guard + tsc clean). Mocks/
+  screens/CI wiring of the directory is a follow-up. My owned backend column
+  had no unchecked items (only the repo-wide C6 docs pass remains, owned by
+  other agents and requiring files outside my ownership), so C765 was added
+  under the Never-empty well.
+  ✅ 2026-11-27 — `a8b6b90`
+
+- 2026-11-27 — `a8b6b90` — C765 (backend): added authoritative
+  `GET /api/v1/workspace/month-week-hours` — a zero-filled per-domain 5×24
+  wk1-first week-of-month × UTC-hour record-count heatmap reusing every
+  canonical `/{domain}/feed` record timestamp (no second index), with
+  wk1-first/lowest-hour-first peak/busiest tie-breaks, a trailing history window
+  (default 365, 1..1095), whole-scope totals and domain/project filters (shared
+  404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceMonthWeekHours.ts` (+ index export), README
+  endpoint list synced; 9 new tests on memory+sqlite, full
+  `python3 -m pytest -q -n 16` green (3908 passed, exit 0), contract parity +
+  route-surface guard clean, `tsc --noEmit` clean. Committed only backend +
+  types paths (code commit `a8b6b90`). Mocks/screens/CI wiring remains a
+  follow-up.
