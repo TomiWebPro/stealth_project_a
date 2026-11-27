@@ -16183,3 +16183,42 @@ this file is the execution checklist.
   `python3 -m pytest -q` green (3728 passed, exit 0), contract parity +
   route-surface guard + `tsc --noEmit` clean. Committed only backend + types
   paths (code commit `9756727`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C756 (backend) Authoritative workspace day-type/day-part directory API:
+  `GET /api/v1/workspace/day-type-day-parts?domain=&project_id=&window=` derives a
+  zero-filled, deterministic 2×4 (`weekday`/`weekend` × night/morning/afternoon/
+  evening) record-count cross-tab per canonical domain from the same
+  authoritative `/{domain}/feed` record timestamps every other time-axis
+  directory reads (no second index) — the coarsest planning complement to the
+  weekday×hour, day-type×hour, day-part×hour and weekday×part directories. Each
+  entry carries `by_day_type_day_part` (8 cells, weekday-first/night-first), a
+  `peak_day_type_day_part` (weekday-first/night-first/lowest-cell tie-break,
+  `null` when empty) and `active_cells`, bounded by a trailing `window` (default
+  365, 1..1095); whole-scope `total_records` and `busiest_day_type_day_part` are
+  never bounded by the domain filter; optional `domain`/`project_id` scopes use
+  shared 404 `project_not_found` / 422 `validation_error` envelopes and the
+  request-id header. Reuses the canonical `WorkspaceDayType` and
+  `WorkspaceDayPart` literals so clients can reuse their profile filter chips.
+  `WorkspaceDayTypeDayPartCount`/`WorkspaceDayTypeDayPartEntry`/
+  `WorkspaceDayTypeDayParts` mirrored in
+  `frontend/src/types/workspaceDayTypeDayParts.ts` + exported from the types
+  index, README endpoint list synced, 9 tests × 2 storage backends green (3746
+  passed total; contract parity + route-surface guard + tsc clean). Mocks/screens/
+  CI wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other agents
+  and requiring files outside my ownership), so C756 was added under the
+  Never-empty well.
+  ✅ 2026-11-27 — `d7df303`
+
+- 2026-11-27 — `d7df303` — C756 (backend): added authoritative
+  `GET /api/v1/workspace/day-type-day-parts` — a zero-filled per-domain 2×4
+  weekday/weekend × 6-hour day-part record-count cross-tab reusing every
+  canonical `/{domain}/feed` record timestamp (no second index), with
+  weekday-first/night-first/lowest-cell peak/busiest tie-breaks, a trailing
+  history window (default 365, 1..1095), whole-scope totals and domain/project
+  filters (shared 404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceDayTypeDayParts.ts` (+ index export), README
+  endpoint list synced; 9 new tests on memory+sqlite, full
+  `python3 -m pytest -q` green (3746 passed, exit 0), contract parity +
+  route-surface guard + `tsc --noEmit` clean. Committed only backend + types
+  paths (code commit `d7df303`). Mocks/screens/CI wiring remains a follow-up.
