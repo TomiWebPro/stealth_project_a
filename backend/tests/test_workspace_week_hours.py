@@ -118,6 +118,18 @@ def _at_cell(reference, weekday, hour, *, weeks_ago=1):
     return datetime(day.year, day.month, day.day, hour, 7, 0, tzinfo=UTC)
 
 
+def _recent_cell(reference, weekday, hour):
+    """A weekday/hour timestamp at most 6 days old (always inside a 7-day window).
+
+    ``_at_cell(..., weeks_ago=1)`` lands exactly 7 days back when the reference
+    already has the target weekday, which a 7-day window excludes. Snapping to
+    the most recent matching weekday instead keeps window-bound tests
+    wall-clock independent.
+    """
+    day = reference.date() - timedelta(days=(reference.weekday() - weekday) % 7)
+    return datetime(day.year, day.month, day.day, hour, 7, 0, tzinfo=UTC)
+
+
 def _utc(value):
     stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
     return stamp.replace(tzinfo=UTC) if stamp.tzinfo is None else stamp.astimezone(UTC)
@@ -309,7 +321,7 @@ def test_workspace_week_hours_window_bounds_history(client):
     _clear(client)
     project = _project(client)
     now = utcnow()
-    _asset(client, project.id, now=_at_cell(now, 4, 9, weeks_ago=1))
+    _asset(client, project.id, now=_recent_cell(now, 4, 9))
     # The ~13-month-old record only appears once the window reaches back to it.
     _asset(client, project.id, now=now - timedelta(days=400))
 

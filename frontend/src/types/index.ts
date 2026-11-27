@@ -209,3 +209,4 @@ export * from "./workspaceSeasonHours";
 export * from "./workspaceHalfYearHours";
 export * from "./workspaceYearDayHours";
 export * from "./workspaceDayTypeHours";
+export * from "./workspaceDayPartHours";

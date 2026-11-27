@@ -697,6 +697,20 @@ All paths are prefixed with `/api/v1`.
    the project and scopes only the project-aware derivations (unknown → shared
    404 `project_not_found`), and a malformed id/domain/window → shared 422
    `validation_error`, with the request-id header on every response
+- **Workspace day-part/hour heatmap directory:** `GET /workspace/day-part-hours?domain=&project_id=&window=` —
+   authoritative per-domain 6-hour day-part (night/morning/afternoon/evening) ×
+   UTC-hour activity heatmap derived from the same canonical `/{domain}/feed`
+   record timestamps (no second index; the part vocabulary is shared with the
+   day-part profile directory); each domain carries a 96-value
+   (`night`/`morning`/`afternoon`/`evening` × `0`..`23`) `by_day_part_hour`
+   record-count distribution, a `peak_day_part_hour` (`null` when empty,
+   night-first/lowest-hour ties) and `active_cells`, bounded by a trailing
+   `window` (default 365 days, 1..1095), zero-filled over the canonical
+   domain order with whole-scope `total_records` and `busiest_day_part_hour`; an
+   optional `domain` narrows to one domain, an optional `project_id` validates
+   the project and scopes only the project-aware derivations (unknown → shared
+   404 `project_not_found`), and a malformed id/domain/window → shared 422
+   `validation_error`, with the request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the
