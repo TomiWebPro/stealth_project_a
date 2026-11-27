@@ -16381,3 +16381,41 @@ this file is the execution checklist.
   route-surface guard clean, `tsc --noEmit` clean. Committed only backend +
   types paths (code commit `75610a3`). Mocks/screens/CI wiring remains a
   follow-up.
+
+- [x] C761 (backend) Authoritative workspace half-year/day-part directory API:
+  `GET /api/v1/workspace/half-year-day-parts?domain=&project_id=&window=` derives a
+  zero-filled, deterministic 2×4 (`h1`/`h2` × night/morning/afternoon/evening)
+  record-count cross-tab per canonical domain from the same authoritative
+  `/{domain}/feed` record timestamps every other time-axis directory reads (no
+  second index) — the first/second-half time-of-day planning complement to the
+  weekday/day-type/month/year/quarter/season × part directories, using whole-month
+  boundaries (h1 Jan-Jun, h2 Jul-Dec) distinct from quarters and meteorological
+  seasons. Each entry carries `by_half_day_part` (8 cells, h1-first/night-first),
+  a `peak_half_day_part` (h1-first/night-first/lowest-cell tie-break, `null` when
+  empty) and `active_cells`, bounded by a trailing `window` (default 365, 1..1095);
+  whole-scope `total_records` and `busiest_half_day_part` are never bounded by the
+  domain filter; optional `domain`/`project_id` scopes use shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id header.
+  Reuses the canonical `WorkspaceHalfYear` and `WorkspaceDayPart` literals so
+  clients can reuse their profile filter chips. `WorkspaceHalfYearDayPartCount`/
+  `WorkspaceHalfYearDayPartEntry`/`WorkspaceHalfYearDayParts` mirrored in
+  `frontend/src/types/workspaceHalfYearDayParts.ts` + exported from the types
+  index, README endpoint list synced, 9 tests × 2 storage backends green (3836
+  passed total; contract parity + route-surface guard). Mocks/screens/CI wiring
+  of the directory is a follow-up. My owned backend column had no unchecked items
+  (only the repo-wide C6 docs pass remains, owned by other agents and requiring
+  files outside my ownership), so C761 was added under the Never-empty well.
+  ✅ 2026-11-27 — `65c9da1`
+
+- 2026-11-27 — `65c9da1` — C761 (backend): added authoritative
+  `GET /api/v1/workspace/half-year-day-parts` — a zero-filled per-domain 2×4
+  whole-month-half × 6-hour day-part record-count cross-tab reusing every
+  canonical `/{domain}/feed` record timestamp (no second index), with
+  h1-first/night-first peak/busiest tie-breaks, a trailing history window
+  (default 365, 1..1095), whole-scope totals and domain/project filters (shared
+  404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceHalfYearDayParts.ts` (+ index export), README
+  endpoint list synced; 9 new tests on memory+sqlite, full
+  `python3 -m pytest -q` green (3836 passed, exit 0), contract parity +
+  route-surface guard clean. Committed only backend + types paths (code commit
+  `65c9da1`). Mocks/screens/CI wiring remains a follow-up.
