@@ -104,6 +104,7 @@ from .workspace_day_type_hours import WorkspaceDayTypeHoursRepository
 from .workspace_day_part_hours import WorkspaceDayPartHoursRepository
 from .workspace_weekday_day_parts import WorkspaceWeekdayDayPartsRepository
 from .workspace_weekday_hours import WorkspaceWeekdayHoursRepository
+from .workspace_minute_day_parts import WorkspaceMinuteDayPartsRepository
 from .workspace_day_type_day_parts import WorkspaceDayTypeDayPartsRepository
 from .workspace_month_day_parts import WorkspaceMonthDayPartsRepository
 from .workspace_year_day_parts import WorkspaceYearDayPartsRepository
@@ -423,6 +424,7 @@ class Repositories:
     workspace_day_part_hours: WorkspaceDayPartHoursRepository
     workspace_weekday_day_parts: WorkspaceWeekdayDayPartsRepository
     workspace_weekday_hours: WorkspaceWeekdayHoursRepository
+    workspace_minute_day_parts: WorkspaceMinuteDayPartsRepository
     workspace_day_type_day_parts: WorkspaceDayTypeDayPartsRepository
     workspace_month_day_parts: WorkspaceMonthDayPartsRepository
     workspace_year_day_parts: WorkspaceYearDayPartsRepository
@@ -1146,6 +1148,14 @@ class Repositories:
             clock=clock,
         )
         # Same canonical feed derivations as the other time-axis directories,
+        # crossed into a minute-of-hour × 6-hour day-part directory.
+        workspace_minute_day_parts = WorkspaceMinuteDayPartsRepository(
+            store,
+            projects,
+            feeds=feeds,
+            clock=clock,
+        )
+        # Same canonical feed derivations as the other time-axis directories,
         # crossed into a weekday/weekend × 6-hour day-part planning directory.
         workspace_day_type_day_parts = WorkspaceDayTypeDayPartsRepository(
             store,
@@ -1428,6 +1438,7 @@ class Repositories:
             workspace_day_part_hours=workspace_day_part_hours,
             workspace_weekday_day_parts=workspace_weekday_day_parts,
             workspace_weekday_hours=workspace_weekday_hours,
+            workspace_minute_day_parts=workspace_minute_day_parts,
             workspace_day_type_day_parts=workspace_day_type_day_parts,
             workspace_month_day_parts=workspace_month_day_parts,
             workspace_year_day_parts=workspace_year_day_parts,

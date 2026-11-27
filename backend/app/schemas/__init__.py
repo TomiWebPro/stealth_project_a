@@ -1013,6 +1013,11 @@ from .workspace_weekday_hours import (
     WorkspaceWeekdayHourEntry,
     WorkspaceWeekdayHours,
 )
+from .workspace_minute_day_parts import (
+    WorkspaceMinuteDayPartCount,
+    WorkspaceMinuteDayPartEntry,
+    WorkspaceMinuteDayParts,
+)
 from .workspace_day_type_day_parts import (
     WorkspaceDayTypeDayPartCount,
     WorkspaceDayTypeDayPartEntry,
@@ -1867,6 +1872,10 @@ __all__ = [
     "WorkspaceWeekdayHourCount",
     "WorkspaceWeekdayHourEntry",
     "WorkspaceWeekdayHours",
+    # workspace minute/day-part directory
+    "WorkspaceMinuteDayPartCount",
+    "WorkspaceMinuteDayPartEntry",
+    "WorkspaceMinuteDayParts",
     # workspace day-type/day-part directory
     "WorkspaceDayTypeDayPartCount",
     "WorkspaceDayTypeDayPartEntry",
