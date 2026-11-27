@@ -212,3 +212,4 @@ export * from "./workspaceDayTypeHours";
 export * from "./workspaceDayPartHours";
 export * from "./workspaceWeekdayDayParts";
 export * from "./workspaceDayTypeDayParts";
+export * from "./workspaceMonthDayParts";
