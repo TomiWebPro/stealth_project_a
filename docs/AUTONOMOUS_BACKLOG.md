@@ -16625,3 +16625,41 @@ this file is the execution checklist.
   route-surface guard clean, `tsc --noEmit` clean. Committed only backend +
   types paths (code commit `dddbdff`). Mocks/screens/CI wiring remains a
   follow-up.
+
+- [x] C767 (backend) Authoritative workspace weekday/hour heatmap directory API:
+  `GET /api/v1/workspace/weekday-hours?domain=&project_id=&window=` derives a
+  zero-filled, deterministic per-domain 7×24 (`mon`..`sun` × UTC hour 0..23)
+  record-count cross-tab from the same authoritative `/{domain}/feed` record
+  timestamps every other time-axis directory reads (no second index) — the
+  Monday-first time-of-day planning complement to the weekday profile/day-part
+  and week/month/etc × hour directories. Each entry carries `by_weekday_hour`
+  (168 cells, Monday-first/hour-ascending), a `peak_weekday_hour`
+  (Monday-first/lowest-hour/lowest-cell tie-break, `null` when empty) and
+  `active_cells`, bounded by a trailing `window` (default 365, 1..1095);
+  whole-scope `total_records` and `busiest_weekday_hour` are never bounded by
+  the domain filter; optional `domain`/`project_id` scopes use shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. Reuses the canonical `WorkspaceWeekday` literal so clients can reuse
+  their profile filter chips. `WorkspaceWeekdayHourCount`/
+  `WorkspaceWeekdayHourEntry`/`WorkspaceWeekdayHours` mirrored in
+  `frontend/src/types/workspaceWeekdayHours.ts` + exported from the types index,
+  README endpoint list synced, 9 tests × 2 storage backends green (3944 passed
+  total; contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents and requiring files outside my ownership), so C767 was added under the
+  Never-empty well. ✅ 2026-11-27 — `acc061b`
+
+- 2026-11-27 — `acc061b` — C767 (backend): added authoritative
+  `GET /api/v1/workspace/weekday-hours` — a zero-filled per-domain 7×24
+  Monday-first weekday × UTC-hour record-count heatmap reusing every canonical
+  `/{domain}/feed` record timestamp (no second index), with Monday-first/
+  lowest-hour peak/busiest tie-breaks, a trailing history window (default 365,
+  1..1095), whole-scope totals and domain/project filters (shared 404/422
+  envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceWeekdayHours.ts` (+ index export), README
+  endpoint list synced; 9 new tests on memory+sqlite, full
+  `python3 -m pytest -q -n 16` green (3944 passed, exit 0), contract parity +
+  route-surface guard clean, `tsc --noEmit` clean. Committed only backend +
+  types paths (code commit `acc061b`). Mocks/screens/CI wiring remains a
+  follow-up.
