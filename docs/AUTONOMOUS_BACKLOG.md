@@ -16102,3 +16102,46 @@ this file is the execution checklist.
   `python3 -m pytest -q` green (3692 passed, exit 0), contract parity +
   route-surface guard + `tsc --noEmit` clean. Committed only backend + types
   paths (code commit `3b1588e`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C753 (backend) Authoritative workspace day-part/hour heatmap directory API:
+  `GET /api/v1/workspace/day-part-hours?domain=&project_id=&window=` derives a
+  zero-filled, deterministic 4×24 (`night` 00:00-05:59 / `morning` 06:00-11:59 /
+  `afternoon` 12:00-17:59 / `evening` 18:00-23:59 × UTC hour) record-count heatmap
+  per canonical domain from the same authoritative `/{domain}/feed` record
+  timestamps every other time-axis directory reads (no second index) — each
+  entry carries `by_day_part_hour` (96 cells in night-first, hour-ascending
+  order), a `peak_day_part_hour` (night-first/lowest-cell tie-break, `null` when
+  empty) and `active_cells`, bounded by a trailing `window` (default 365, 1..1095);
+  whole-scope `total_records` and `busiest_day_part_hour` are never bounded by the
+  domain filter; an optional `domain` narrows to one domain, an optional
+  `project_id` validates the project (unknown → shared 404 `project_not_found`)
+  and scopes only the project-aware derivations (org/global domains stay
+  zero-filled), with shared 422 `validation_error` envelopes and request-id on
+  every path. Reuses the canonical `WorkspaceDayPart` literal from the day-part
+  profile directory as the single 6-hour-band vocabulary, so clients can reuse
+  the same filter chips. `WorkspaceDayPartHourCount`/`WorkspaceDayPartHourEntry`/
+  `WorkspaceDayPartHours` mirrored in
+  `frontend/src/types/workspaceDayPartHours.ts` + exported from the types index,
+  README endpoint list synced, 9 tests × 2 storage backends green (3710 passed
+  total; contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents and requiring files outside my ownership), so C753 was added under the
+  Never-empty well.
+  ✅ 2026-11-27 — `95454ee`
+
+- 2026-11-27 — `95454ee` — C753 (backend): added authoritative
+  `GET /api/v1/workspace/day-part-hours` — a zero-filled per-domain 4×24
+  night/morning/afternoon/evening × UTC-hour heatmap reusing every canonical
+  `/{domain}/feed` record timestamp (no second index), with night-first/lowest-cell
+  peak/busiest tie-breaks, a trailing history window (default 365, 1..1095), whole-
+  scope totals and domain/project filters (shared 404/422 envelopes + request-id).
+  Mirrored contracts in `frontend/src/types/workspaceDayPartHours.ts` (+ index
+  export), README endpoint list synced; 9 new tests on memory+sqlite, full
+  `python3 -m pytest -q` green (3710 passed, exit 0), contract parity +
+  route-surface guard + `tsc --noEmit` clean. Also made the pre-existing
+  `test_workspace_week_hours_window_bounds_history` wall-clock independent: a
+  record exactly 7 days old falls outside a 7-day window when today is Friday,
+  so it now snaps to the most recent matching weekday (`_recent_cell`).
+  Committed only backend + types paths (code commit `95454ee`).
+  Mocks/screens/CI wiring remains a follow-up.
