@@ -1043,6 +1043,11 @@ from .workspace_iso_week_day_parts import (
     WorkspaceIsoWeekDayPartEntry,
     WorkspaceIsoWeekDayParts,
 )
+from .workspace_month_week_day_parts import (
+    WorkspaceMonthWeekDayPartCount,
+    WorkspaceMonthWeekDayPartEntry,
+    WorkspaceMonthWeekDayParts,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1865,4 +1870,8 @@ __all__ = [
     "WorkspaceIsoWeekDayPartCount",
     "WorkspaceIsoWeekDayPartEntry",
     "WorkspaceIsoWeekDayParts",
+    # workspace week-of-month/day-part directory
+    "WorkspaceMonthWeekDayPartCount",
+    "WorkspaceMonthWeekDayPartEntry",
+    "WorkspaceMonthWeekDayParts",
 ]

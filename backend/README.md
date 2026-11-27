@@ -824,6 +824,22 @@ All paths are prefixed with `/api/v1`.
     the project and scopes only the project-aware derivations (unknown → shared
     404 `project_not_found`), and a malformed id/domain/window → shared 422
     `validation_error`, with the request-id header on every response
+   - **Workspace week-of-month/day-part directory:** `GET /workspace/month-week-day-parts?domain=&project_id=&window=` —
+     authoritative per-domain week-of-month (`wk1` days 1-7, `wk2` 8-14, `wk3`
+     15-21, `wk4` 22-28, `wk5` 29-31 — empty in short/non-leap Februaries) ×
+     6-hour day-part (night/morning/afternoon/evening) record-count directory
+     derived from the same canonical `/{domain}/feed` record timestamps (no
+     second index; week and part vocabularies are shared with their profile
+     directories and are distinct from ISO weeks); each domain carries a
+     20-value `by_week_day_part` distribution, a `peak_week_day_part` (`null`
+     when empty, wk1-first/night-first/lowest-cell ties) and `active_cells`,
+     bounded by a trailing `window` (default 365 days, 1..1095), zero-filled over
+     the canonical domain order with whole-scope `total_records` and
+     `busiest_week_day_part`; an optional `domain` narrows to one domain, an
+     optional `project_id` validates the project and scopes only the
+     project-aware derivations (unknown → shared 404 `project_not_found`), and a
+     malformed id/domain/window → shared 422 `validation_error`, with the
+     request-id header on every response
 - **Timeline:** `GET /timeline?kind=&project_id=&limit=` — authoritative unified
   workspace stream merging the newest projects/assets/jobs/conversations/messages/
   comments/uploads into one bounded, newest-first page derived fresh from the
