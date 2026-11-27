@@ -1018,6 +1018,11 @@ from .workspace_month_day_parts import (
     WorkspaceMonthDayPartEntry,
     WorkspaceMonthDayParts,
 )
+from .workspace_year_day_parts import (
+    WorkspaceYearDayPartCount,
+    WorkspaceYearDayPartEntry,
+    WorkspaceYearDayParts,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1821,4 +1826,8 @@ __all__ = [
     "WorkspaceMonthDayPartCount",
     "WorkspaceMonthDayPartEntry",
     "WorkspaceMonthDayParts",
+    # workspace year/day-part directory
+    "WorkspaceYearDayPartCount",
+    "WorkspaceYearDayPartEntry",
+    "WorkspaceYearDayParts",
 ]
