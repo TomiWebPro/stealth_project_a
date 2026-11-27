@@ -1008,6 +1008,11 @@ from .workspace_weekday_day_parts import (
     WorkspaceWeekdayDayPartEntry,
     WorkspaceWeekdayDayParts,
 )
+from .workspace_day_type_day_parts import (
+    WorkspaceDayTypeDayPartCount,
+    WorkspaceDayTypeDayPartEntry,
+    WorkspaceDayTypeDayParts,
+)
 
 __all__ = [
     "API_PREFIX",
@@ -1803,4 +1808,8 @@ __all__ = [
     "WorkspaceWeekdayDayPartCount",
     "WorkspaceWeekdayDayPartEntry",
     "WorkspaceWeekdayDayParts",
+    # workspace day-type/day-part directory
+    "WorkspaceDayTypeDayPartCount",
+    "WorkspaceDayTypeDayPartEntry",
+    "WorkspaceDayTypeDayParts",
 ]

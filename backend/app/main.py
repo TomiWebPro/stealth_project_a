@@ -121,6 +121,7 @@ from .routers import (
     workspace_day_type_hours,
     workspace_day_part_hours,
     workspace_weekday_day_parts,
+    workspace_day_type_day_parts,
     events,
     event_feed,
     event_calendar,
@@ -997,6 +998,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # per-domain feed derivations; mount it beside the other workspace snapshots
     # so the path stays explicit.
     app.include_router(workspace_weekday_day_parts.router, prefix=API_PREFIX)
+    # "/workspace/day-type-day-parts" is a literal cross-domain weekday/weekend ×
+    # day-part planning directory that reuses the same canonical per-domain feed
+    # derivations; mount it beside the other workspace snapshots so the path
+    # stays explicit.
+    app.include_router(workspace_day_type_day_parts.router, prefix=API_PREFIX)
     # "/timeline/stats" is a literal aggregate path; register it beside the
     # timeline feed so the snapshot stays explicit against the stream endpoint.
     app.include_router(timeline_stats.router, prefix=API_PREFIX)
