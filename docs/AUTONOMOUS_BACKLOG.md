@@ -16663,3 +16663,41 @@ this file is the execution checklist.
   route-surface guard clean, `tsc --noEmit` clean. Committed only backend +
   types paths (code commit `acc061b`). Mocks/screens/CI wiring remains a
   follow-up.
+
+- [x] C768 (backend) Authoritative workspace minute/day-part directory API:
+  `GET /api/v1/workspace/minute-day-parts?domain=&project_id=&window=` derives a
+  zero-filled, deterministic per-domain 60×4 (minute 0..59 × night/morning/
+  afternoon/evening 6-hour UTC day-part) record-count directory from the same
+  authoritative `/{domain}/feed` record timestamps every other time-axis
+  directory reads (no second index) — the minute-of-hour × day-part complement
+  to the minute profile and the other day-part cross-tabs. Each entry carries
+  `by_minute_day_part` (240 cells, minute-ascending/night-first),
+  `peak_minute_day_part` (lowest-cell tie-break, `null` when empty) and
+  `active_cells`, bounded by a trailing `window` (default 365, 1..1095);
+  whole-scope `total_records`/`busiest_minute_day_part` are never bounded by the
+  domain filter; optional `domain`/`project_id` scopes use shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header, reusing the canonical `WorkspaceDayPart` literal for filter chips.
+  `WorkspaceMinuteDayPartCount`/`WorkspaceMinuteDayPartEntry`/
+  `WorkspaceMinuteDayParts` mirrored in
+  `frontend/src/types/workspaceMinuteDayParts.ts` + exported from the types index,
+  README endpoint list synced, 9 tests × 2 storage backends green (3962 passed
+  total; contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents and requiring files outside my ownership), so C768 was added under the
+  Never-empty well. ✅ 2026-11-27 — `b1b2b32`
+
+- 2026-11-27 — `b1b2b32` — C768 (backend): added authoritative
+  `GET /api/v1/workspace/minute-day-parts` — a zero-filled per-domain 60×4
+  minute × 6-hour day-part record-count directory reusing every canonical
+  `/{domain}/feed` record timestamp (no second index), with minute-ascending/
+  night-first peak/busiest tie-breaks, a trailing history window (default 365,
+  1..1095), whole-scope totals and domain/project filters (shared 404/422
+  envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceMinuteDayParts.ts` (+ index export), README
+  endpoint list synced; 9 new tests on memory+sqlite, full
+  `python3 -m pytest -q -n 16` green (3962 passed, exit 0), contract parity +
+  route-surface guard clean, `tsc --noEmit` clean. Committed only backend +
+  types paths (code commit `b1b2b32`). Mocks/screens/CI wiring remains a
+  follow-up.
