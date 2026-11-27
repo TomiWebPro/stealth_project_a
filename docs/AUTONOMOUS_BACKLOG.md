@@ -16779,3 +16779,44 @@ this file is the execution checklist.
   route-surface guard clean, `tsc --noEmit` clean. Committed only backend +
   types paths (code commit `517e70e`). Mocks/screens/CI wiring remains a
   follow-up.
+
+- [x] C771 (backend) Authoritative workspace season/weekday directory API:
+  `GET /api/v1/workspace/season-weekdays?domain=&project_id=&window=` derives a
+  zero-filled, deterministic per-domain 4×7 (`spring`..`winter` × `mon`..`sun`)
+  record-count cross-tab from the same canonical `/{domain}/feed` record
+  timestamps every other time-axis directory reads (no second index) — the
+  meteorological-season × weekly-rhythm complement to the month and quarter
+  weekday directories, with whole-month season boundaries (spring Mar-May,
+  summer Jun-Aug, autumn Sep-Nov, winter Dec-Feb) deliberately distinct from
+  calendar quarters. Each entry carries `by_season_weekday` (28 cells,
+  spring-first/Monday-first), a `peak_season_weekday` (lowest-cell tie-break,
+  `null` when empty) and `active_cells`, bounded by a trailing `window` (default
+  365, 1..1095); whole-scope `total_records` and `busiest_season_weekday` are
+  never bounded by the domain filter; optional `domain`/`project_id` scopes use
+  shared 404 `project_not_found` / 422 `validation_error` envelopes and the
+  request-id header. The repository reuses the canonical quarter/weekday feed
+  field map, item-list map, project-scope set and timestamp normalizer so the four
+  cross-tabs cannot drift. `WorkspaceSeasonWeekdayCount`/
+  `WorkspaceSeasonWeekdayEntry`/`WorkspaceSeasonWeekdays` mirrored in
+  `frontend/src/types/workspaceSeasonWeekdays.ts` + exported from the types index,
+  README endpoint list synced, 9 tests × 2 storage backends green (4016 passed
+  total; contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents and requiring files outside my ownership), so C771 was added under the
+  Never-empty well.
+  ✅ 2026-11-27 — `01ecd97`
+
+- 2026-11-27 — `01ecd97` — C771 (backend): added authoritative
+  `GET /api/v1/workspace/season-weekdays` — a zero-filled per-domain 4×7
+  meteorological-season × Monday-first weekday record-count cross-tab reusing
+  the canonical `/{domain}/feed` record timestamps (no second index), with
+  spring-first/lowest-cell peak/busiest tie-breaks, a trailing history window
+  (default 365, 1..1095), whole-scope totals and domain/project filters (shared
+  404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceSeasonWeekdays.ts` (+ index export), README
+  endpoint list synced; 9 new tests on memory+sqlite, full
+  `python3 -m pytest -q -n 16` green (4016 passed, exit 0), contract parity +
+  route-surface guard clean, `tsc --noEmit` clean. Committed only backend +
+  types paths (code commit `01ecd97`). Mocks/screens/CI wiring remains a
+  follow-up.
