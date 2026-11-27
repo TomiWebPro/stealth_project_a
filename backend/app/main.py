@@ -128,6 +128,7 @@ from .routers import (
     workspace_month_weekdays,
     workspace_quarter_weekdays,
     workspace_season_weekdays,
+    workspace_half_year_weekdays,
     workspace_year_day_parts,
     workspace_quarter_day_parts,
     workspace_season_day_parts,
@@ -1047,6 +1048,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # canonical per-domain feed derivations; mount it beside the other workspace
     # snapshots so the path stays explicit.
     app.include_router(workspace_season_weekdays.router, prefix=API_PREFIX)
+    # "/workspace/half-year-weekdays" is a literal cross-domain h1-first
+    # half-year × Monday-first weekday directory reusing the same canonical
+    # per-domain feed derivations; mount it beside the other workspace snapshots
+    # so the path stays explicit.
+    app.include_router(workspace_half_year_weekdays.router, prefix=API_PREFIX)
     # "/workspace/year-day-parts" is a literal cross-domain relative-year ×
     # day-part planning directory that reuses the same canonical per-domain feed
     # derivations; mount it beside the other workspace snapshots so the path
