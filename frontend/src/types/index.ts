@@ -219,3 +219,4 @@ export * from "./workspaceSeasonDayParts";
 export * from "./workspaceHalfYearDayParts";
 export * from "./workspaceIsoWeekDayParts";
 export * from "./workspaceMonthWeekDayParts";
+export * from "./workspaceYearDayDayParts";
