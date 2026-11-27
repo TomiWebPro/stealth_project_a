@@ -16740,3 +16740,42 @@ this file is the execution checklist.
   route-surface guard clean, `tsc --noEmit` clean. Committed only backend +
   types paths (code commit `bdde4cf`). Mocks/screens/CI wiring remains a
   follow-up.
+
+- [x] C770 (backend) Authoritative workspace quarter/weekday directory API:
+  `GET /api/v1/workspace/quarter-weekdays?domain=&project_id=&window=` derives a
+  zero-filled, deterministic per-domain 4×7 (`q1`..`q4` × `mon`..`sun`)
+  record-count cross-tab from the same authoritative `/{domain}/feed` record
+  timestamps every other time-axis directory reads (no second index) — the
+  calendar-quarter × weekly-rhythm complement to the month and weekday profile
+  directories. Each entry carries `by_quarter_weekday` (28 cells, Q1-first/
+  Monday-first), a `peak_quarter_weekday` (lowest-cell tie-break, `null` when
+  empty) and `active_cells`, bounded by a trailing `window` (default 365,
+  1..1095); whole-scope `total_records` and `busiest_quarter_weekday` are never
+  bounded by the domain filter; optional `domain`/`project_id` scopes use shared
+  404 `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. Reuses the canonical `WorkspaceQuarter` and `WorkspaceWeekday`
+  literals so clients can reuse their filter chips.
+  `WorkspaceQuarterWeekdayCount`/`WorkspaceQuarterWeekdayEntry`/
+  `WorkspaceQuarterWeekdays` mirrored in
+  `frontend/src/types/workspaceQuarterWeekdays.ts` + exported from the types
+  index, README endpoint list synced, 9 tests × 2 storage backends green (3998
+  passed total; contract parity + route-surface guard + tsc clean). Mocks/screens/
+  CI wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents and requiring files outside my ownership), so C770 was added under the
+  Never-empty well.
+  ✅ 2026-11-27 — `517e70e`
+
+- 2026-11-27 — `517e70e` — C770 (backend): added authoritative
+  `GET /api/v1/workspace/quarter-weekdays` — a zero-filled per-domain 4×7
+  calendar-quarter × Monday-first weekday record-count cross-tab reusing every
+  canonical `/{domain}/feed` record timestamp (no second index), with
+  Q1-first/lowest-cell peak/busiest tie-breaks, a trailing history window
+  (default 365, 1..1095), whole-scope totals and domain/project filters (shared
+  404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceQuarterWeekdays.ts` (+ index export), README
+  endpoint list synced; 9 new tests on memory+sqlite, full
+  `python3 -m pytest -q -n 16` green (3998 passed, exit 0), contract parity +
+  route-surface guard clean, `tsc --noEmit` clean. Committed only backend +
+  types paths (code commit `517e70e`). Mocks/screens/CI wiring remains a
+  follow-up.
