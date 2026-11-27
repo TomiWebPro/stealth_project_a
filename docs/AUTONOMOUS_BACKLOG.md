@@ -16503,3 +16503,44 @@ this file is the execution checklist.
   route-surface guard clean, `tsc --noEmit` clean. Committed only backend +
   types paths (code commit `4cd731e`). Mocks/screens/CI wiring remains a
   follow-up.
+
+- [x] C764 (backend) Authoritative workspace day-of-year/day-part directory API:
+  `GET /api/v1/workspace/year-day-day-parts?domain=&project_id=&window=` derives
+  a zero-filled, deterministic 366×4 (`d001`..`d366` × night/morning/afternoon/
+  evening) record-count cross-tab per canonical domain from the same
+  authoritative `/{domain}/feed` record timestamps every other time-axis
+  directory reads (no second index) — the leap-day-aware annual time-of-day
+  planning complement to the day-of-year/hour and relative-year/day-part
+  directories, using whole-year `tm_yday` numbering shared with the day-of-year
+  profile/heatmap directories (`d366` only fills on a leap day). Each entry
+  carries `by_year_day_day_part` (1464 cells, d001-first/night-first), a
+  `peak_year_day_day_part` (d001-first/night-first/lowest-cell tie-break, `null`
+  when empty) and `active_cells`, bounded by a trailing `window` (default 365,
+  1..1095); whole-scope `total_records` and `busiest_year_day_day_part` are never
+  bounded by the domain filter; optional `domain`/`project_id` scopes use shared
+  404 `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. Reuses the canonical `WorkspaceYearDay` and `WorkspaceDayPart`
+  literals so clients can reuse their profile filter chips.
+  `WorkspaceYearDayDayPartCount`/`WorkspaceYearDayDayPartEntry`/
+  `WorkspaceYearDayDayParts` mirrored in
+  `frontend/src/types/workspaceYearDayDayParts.ts` + exported from the types
+  index, README endpoint list synced, 9 tests × 2 storage backends green (3890
+  passed total; contract parity + route-surface guard). Mocks/screens/CI wiring
+  of the directory is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents and
+  requiring files outside my ownership), so C764 was added under the Never-empty
+  well.
+  ✅ 2026-11-27 — `946642b`
+
+- 2026-11-27 — `946642b` — C764 (backend): added authoritative
+  `GET /api/v1/workspace/year-day-day-parts` — a zero-filled per-domain 366×4
+  d001-first whole-year-day-of-year × 6-hour day-part record-count cross-tab
+  reusing every canonical `/{domain}/feed` record timestamp (no second index),
+  with d001-first/night-first peak/busiest tie-breaks, a trailing history window
+  (default 365, 1..1095), whole-scope totals and domain/project filters (shared
+  404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceYearDayDayParts.ts` (+ index export), README
+  endpoint list synced; 9 new tests on memory+sqlite, full
+  `python3 -m pytest -q` green (3890 passed, exit 0), contract parity +
+  route-surface guard clean. Committed only backend + types paths (code commit
+  `946642b`). Mocks/screens/CI wiring remains a follow-up.
