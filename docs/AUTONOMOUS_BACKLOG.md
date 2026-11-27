@@ -16859,3 +16859,41 @@ this file is the execution checklist.
   parity + route-surface guard clean, `tsc --noEmit` clean. Committed only
   backend + types paths (code commit `387bebf`). Mocks/screens/CI wiring remains
   a follow-up.
+
+- [x] C773 (backend) Authoritative workspace year/weekday directory API:
+  `GET /api/v1/workspace/year-weekdays?domain=&project_id=&window=` derives a
+  zero-filled, deterministic per-domain 4×7 (`y0`..`y3` relative year ×
+  `mon`..`sun` weekday) record-count cross-tab from the same authoritative
+  `/{domain}/feed` record timestamps every other time-axis directory reads (no
+  second index) — the relative-year × weekly-rhythm complement to the month/
+  quarter/season/half-year weekday directories, completing that family. Relative
+  years reuse the canonical `WorkspaceYear` y0..y3 vocabulary from
+  `/workspace/years` (y0 = anchor year; the 1095-day window spans at most four
+  calendar years); each entry carries `by_year_weekday` (28 cells, y0-first/
+  Monday-first), `peak_year_weekday` (lowest-cell tie-break, `null` when empty)
+  and `active_cells`, bounded by a trailing `window` (default 365, 1..1095);
+  whole-scope `total_records`/`busiest_year_weekday` are never bounded by the
+  domain filter; optional `domain`/`project_id` scopes use shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. `WorkspaceYearWeekdayCount`/`WorkspaceYearWeekdayEntry`/
+  `WorkspaceYearWeekdays` mirrored in
+  `frontend/src/types/workspaceYearWeekdays.ts` (+ index export), README endpoint
+  list synced, 10 tests × 2 storage backends green (4054 passed total; contract
+  parity + route-surface guard + tsc clean). Mocks/screens/CI wiring of the
+  directory is a follow-up. My owned backend column had no unchecked items (only
+  the repo-wide C6 docs pass remains, owned by other agents and requiring files
+  outside my ownership), so C773 was added under the Never-empty well.
+  ✅ 2026-11-27 — `8bdd29f`
+
+- 2026-11-27 — `8bdd29f` — C773 (backend): added authoritative
+  `GET /api/v1/workspace/year-weekdays` — a zero-filled per-domain 4×7 y0-first
+  relative-year × Monday-first weekday record-count cross-tab reusing every
+  canonical `/{domain}/feed` timestamp (no second index), with lowest-cell
+  peak/busiest tie-breaks, a trailing history window (default 365, 1..1095),
+  whole-scope totals and domain/project filters (shared 404/422 envelopes +
+  request-id). Mirrored contracts in
+  `frontend/src/types/workspaceYearWeekdays.ts` (+ index export), README endpoint
+  list synced; 10 new tests on memory+sqlite, full `python3 -m pytest -q -n 16`
+  green (4054 passed, exit 0), contract parity + route-surface guard clean,
+  `tsc --noEmit` clean. Committed only backend + types paths (code commit
+  `8bdd29f`). Mocks/screens/CI wiring remains a follow-up.
