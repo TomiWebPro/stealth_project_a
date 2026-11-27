@@ -16222,3 +16222,42 @@ this file is the execution checklist.
   `python3 -m pytest -q` green (3746 passed, exit 0), contract parity +
   route-surface guard + `tsc --noEmit` clean. Committed only backend + types
   paths (code commit `d7df303`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C757 (backend) Authoritative workspace month/day-part directory API:
+  `GET /api/v1/workspace/month-day-parts?domain=&project_id=&window=` derives a
+  zero-filled, deterministic 12×4 (`jan`..`dec` × night/morning/afternoon/
+  evening) record-count directory per canonical domain from the same
+  authoritative `/{domain}/feed` record timestamps every other time-axis
+  directory reads (no second index) — the annual planning complement to the
+  weekday×part and day-type×part directories. Each entry carries
+  `by_month_day_part` (48 cells, January-first/night-first), a
+  `peak_month_day_part` (January-first/night-first/lowest-cell tie-break, `null`
+  when empty) and `active_cells`, bounded by a trailing `window` (default 365,
+  1..1095); whole-scope `total_records` and `busiest_month_day_part` are never
+  bounded by the domain filter; optional `domain`/`project_id` scopes use shared
+  404 `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. Reuses the canonical `WorkspaceMonth` and `WorkspaceDayPart` literals
+  so clients can reuse their profile filter chips.
+  `WorkspaceMonthDayPartCount`/`WorkspaceMonthDayPartEntry`/
+  `WorkspaceMonthDayParts` mirrored in
+  `frontend/src/types/workspaceMonthDayParts.ts` + exported from the types
+  index, README endpoint list synced, 9 tests × 2 storage backends green (3764
+  passed total; contract parity + route-surface guard + tsc clean). Mocks/screens/
+  CI wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other agents
+  and requiring files outside my ownership), so C757 was added under the
+  Never-empty well.
+  ✅ 2026-11-27 — `d137312`
+
+- 2026-11-27 — `d137312` — C757 (backend): added authoritative
+  `GET /api/v1/workspace/month-day-parts` — a zero-filled per-domain 12×4
+  January-first month × 6-hour day-part record-count cross-tab reusing every
+  canonical `/{domain}/feed` record timestamp (no second index), with
+  January-first/night-first/lowest-cell peak/busiest tie-breaks, a trailing
+  history window (default 365, 1..1095), whole-scope totals and domain/project
+  filters (shared 404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceMonthDayParts.ts` (+ index export), README
+  endpoint list synced; 9 new tests on memory+sqlite, full
+  `python3 -m pytest -q` green (3764 passed, exit 0), contract parity +
+  route-surface guard + `tsc --noEmit` clean. Committed only backend + types
+  paths (code commit `d137312`). Mocks/screens/CI wiring remains a follow-up.
