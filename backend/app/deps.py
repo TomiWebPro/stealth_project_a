@@ -123,6 +123,7 @@ from .repositories.workspace_half_year_day_parts import WorkspaceHalfYearDayPart
 from .repositories.workspace_iso_week_day_parts import WorkspaceIsoWeekDayPartsRepository
 from .repositories.workspace_month_week_day_parts import WorkspaceMonthWeekDayPartsRepository
 from .repositories.workspace_year_day_day_parts import WorkspaceYearDayDayPartsRepository
+from .repositories.workspace_month_week_hours import WorkspaceMonthWeekHoursRepository
 from .repositories.event_feed import EventFeedRepository
 from .repositories.event_calendar import EventCalendarRepository
 from .repositories.event_stats import EventStatsRepository
@@ -1516,6 +1517,12 @@ def get_workspace_year_day_day_parts_repository(
     return repositories.workspace_year_day_day_parts
 
 
+def get_workspace_month_week_hours_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> WorkspaceMonthWeekHoursRepository:
+    return repositories.workspace_month_week_hours
+
+
 def get_tag_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> TagRepository:
@@ -1763,6 +1770,7 @@ __all__ = [
     "get_workspace_iso_week_day_parts_repository",
     "get_workspace_month_week_day_parts_repository",
     "get_workspace_year_day_day_parts_repository",
+    "get_workspace_month_week_hours_repository",
     "get_event_feed_repository",
     "get_event_calendar_repository",
     "get_event_stats_repository",

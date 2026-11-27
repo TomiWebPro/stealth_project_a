@@ -112,6 +112,7 @@ from .workspace_half_year_day_parts import WorkspaceHalfYearDayPartsRepository
 from .workspace_iso_week_day_parts import WorkspaceIsoWeekDayPartsRepository
 from .workspace_month_week_day_parts import WorkspaceMonthWeekDayPartsRepository
 from .workspace_year_day_day_parts import WorkspaceYearDayDayPartsRepository
+from .workspace_month_week_hours import WorkspaceMonthWeekHoursRepository
 from .event_feed import EventFeedRepository
 from .event_calendar import EventCalendarRepository
 from .event_stats import EventStatsRepository
@@ -428,6 +429,7 @@ class Repositories:
     workspace_iso_week_day_parts: WorkspaceIsoWeekDayPartsRepository
     workspace_month_week_day_parts: WorkspaceMonthWeekDayPartsRepository
     workspace_year_day_day_parts: WorkspaceYearDayDayPartsRepository
+    workspace_month_week_hours: WorkspaceMonthWeekHoursRepository
     tags: TagRepository
     tag_stats: TagStatsRepository
     tag_feed: TagFeedRepository
@@ -1205,6 +1207,14 @@ class Repositories:
             feeds=feeds,
             clock=clock,
         )
+        # Same canonical feed derivations as the other time-axis directories,
+        # crossed into a week-of-month × UTC-hour planning heatmap directory.
+        workspace_month_week_hours = WorkspaceMonthWeekHoursRepository(
+            store,
+            projects,
+            feeds=feeds,
+            clock=clock,
+        )
         return cls(
             activity=activity,
             activity_stats=activity_stats,
@@ -1406,6 +1416,7 @@ class Repositories:
             workspace_iso_week_day_parts=workspace_iso_week_day_parts,
             workspace_month_week_day_parts=workspace_month_week_day_parts,
             workspace_year_day_day_parts=workspace_year_day_day_parts,
+            workspace_month_week_hours=workspace_month_week_hours,
             tags=tags,
             tag_stats=tag_stats,
             tag_feed=tag_feed,
