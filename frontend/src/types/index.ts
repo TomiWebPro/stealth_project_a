@@ -214,3 +214,4 @@ export * from "./workspaceWeekdayDayParts";
 export * from "./workspaceDayTypeDayParts";
 export * from "./workspaceMonthDayParts";
 export * from "./workspaceYearDayParts";
+export * from "./workspaceQuarterDayParts";
