@@ -128,6 +128,7 @@ from .repositories.workspace_month_week_weekdays import WorkspaceMonthWeekWeekda
 from .repositories.workspace_month_day_weekdays import WorkspaceMonthDayWeekdaysRepository
 from .repositories.workspace_year_day_weekdays import WorkspaceYearDayWeekdaysRepository
 from .repositories.workspace_minute_weekdays import WorkspaceMinuteWeekdaysRepository
+from .repositories.workspace_minute_hours import WorkspaceMinuteHoursRepository
 from .repositories.workspace_year_day_parts import WorkspaceYearDayPartsRepository
 from .repositories.workspace_quarter_day_parts import WorkspaceQuarterDayPartsRepository
 from .repositories.workspace_season_day_parts import WorkspaceSeasonDayPartsRepository
@@ -1560,6 +1561,12 @@ def get_workspace_minute_weekdays_repository(
     return repositories.workspace_minute_weekdays
 
 
+def get_workspace_minute_hours_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> WorkspaceMinuteHoursRepository:
+    return repositories.workspace_minute_hours
+
+
 def get_workspace_year_day_parts_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> WorkspaceYearDayPartsRepository:
@@ -1866,6 +1873,7 @@ __all__ = [
     "get_workspace_month_day_weekdays_repository",
     "get_workspace_year_day_weekdays_repository",
     "get_workspace_minute_weekdays_repository",
+    "get_workspace_minute_hours_repository",
     "get_workspace_year_day_parts_repository",
     "get_workspace_quarter_day_parts_repository",
     "get_workspace_season_day_parts_repository",

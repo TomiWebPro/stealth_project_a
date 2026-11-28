@@ -225,6 +225,7 @@ export * from "./workspaceMonthWeekWeekdays";
 export * from "./workspaceMonthDayWeekdays";
 export * from "./workspaceYearDayWeekdays";
 export * from "./workspaceMinuteWeekdays";
+export * from "./workspaceMinuteHours";
 export * from "./workspaceYearDayParts";
 export * from "./workspaceQuarterDayParts";
 export * from "./workspaceSeasonDayParts";
