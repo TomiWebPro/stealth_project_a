@@ -1023,6 +1023,11 @@ from .workspace_day_type_day_parts import (
     WorkspaceDayTypeDayPartEntry,
     WorkspaceDayTypeDayParts,
 )
+from .workspace_day_type_weekdays import (
+    WorkspaceDayTypeWeekdayCount,
+    WorkspaceDayTypeWeekdayEntry,
+    WorkspaceDayTypeWeekdays,
+)
 from .workspace_month_day_parts import (
     WorkspaceMonthDayPartCount,
     WorkspaceMonthDayPartEntry,
@@ -1935,6 +1940,10 @@ __all__ = [
     "WorkspaceDayTypeDayPartCount",
     "WorkspaceDayTypeDayPartEntry",
     "WorkspaceDayTypeDayParts",
+    # workspace day-type/weekday directory
+    "WorkspaceDayTypeWeekdayCount",
+    "WorkspaceDayTypeWeekdayEntry",
+    "WorkspaceDayTypeWeekdays",
     # workspace month/day-part directory
     "WorkspaceMonthDayPartCount",
     "WorkspaceMonthDayPartEntry",
