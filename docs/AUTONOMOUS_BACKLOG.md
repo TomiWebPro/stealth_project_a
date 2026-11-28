@@ -17200,3 +17200,45 @@ this file is the execution checklist.
   green (4214 passed, exit 0), contract parity + route-surface guard clean,
   `tsc --noEmit` clean. Committed only backend + types paths (code commit
   `69eaf99`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C782 (backend) Authoritative workspace minute/day-type directory API:
+  `GET /api/v1/workspace/minute-day-types?domain=&project_id=&window=` derives a
+  zero-filled, deterministic per-domain 60×2 (0..59 UTC minute-of-hour ×
+  Monday-Friday `weekday` / Saturday-Sunday `weekend`, 120 cells) record-count
+  cross-tab from the same authoritative `/{domain}/feed` record timestamps every
+  other time-axis directory reads (no second index; the shared field/item-list/
+  project-scope/UTC-helper constants come from the canonical quarter/weekday
+  repository so the cross-tabs cannot drift) — the missing minute × day-type
+  cell that completes the minute cross-tab row alongside the existing minute /
+  hour/day-part/weekday directories. Each entry carries `by_minute_day_type`
+  (minute-first, weekday-before-weekend), a `peak_minute_day_type` (lowest-cell
+  tie-break, minute 0 first then weekday, `null` when empty) and `active_cells`,
+  bounded by a trailing `window` (default 365, 1..1095); whole-scope
+  `total_records` and `busiest_minute_day_type` are never bounded by the domain
+  filter; optional `domain`/`project_id` scopes use shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. Reuses the canonical `WorkspaceMinute` (0..59) and `WorkspaceDayType`
+  literals so clients can reuse their filter chips.
+  `WorkspaceMinuteDayTypeCount`/`WorkspaceMinuteDayTypeEntry`/
+  `WorkspaceMinuteDayTypes` mirrored in
+  `frontend/src/types/workspaceMinuteDayTypes.ts` (+ index export), README
+  endpoint list synced, 11 tests × 2 storage backends green (4236 passed total;
+  contract parity + route-surface guard + tsc clean). Mocks/screens/CI wiring of
+  the directory is a follow-up. My owned backend column had no unchecked items
+  (only the repo-wide C6 docs pass remains, owned by other agents and requiring
+  files outside my ownership), so C782 was added under the Never-empty well.
+  ✅ 2026-11-28 — `78bd258`
+
+- 2026-11-28 — `78bd258` — C782 (backend): added authoritative
+  `GET /api/v1/workspace/minute-day-types` — a zero-filled per-domain 60×2
+  minute-of-hour × weekday/weekend record-count cross-tab reusing every
+  canonical `/{domain}/feed` timestamp (no second index), with lowest-cell
+  minute-first/weekday-first peak/busiest tie-breaks, a trailing history window
+  (default 365, 1..1095), whole-scope totals and domain/project filters (shared
+  404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceMinuteDayTypes.ts` (+ index export), README
+  endpoint list synced; 11 new tests on memory+sqlite, full
+  `python3 -m pytest -q -n 8` green (4236 passed, exit 0), contract parity +
+  route-surface guard clean, `tsc --noEmit` clean. Committed only backend +
+  types paths (code commit `78bd258`). Mocks/screens/CI wiring remains a
+  follow-up.
