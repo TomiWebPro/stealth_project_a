@@ -17010,3 +17010,40 @@ this file is the execution checklist.
   `python3 -m pytest -q -n 16` green (4114 passed, exit 0), contract parity +
   route-surface guard clean, `tsc --noEmit` clean. Committed only backend + types
   paths (code commit `3b97776`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C777 (backend) Authoritative workspace minute/weekday directory API:
+  `GET /api/v1/workspace/minute-weekdays?domain=&project_id=&window=` derives
+  a zero-filled, deterministic per-domain 60×7 (UTC minute `0`..`59` ×
+  `mon`..`sun` weekday, 420 cells) record-count cross-tab from the same
+  authoritative `/{domain}/feed` record timestamps every other time-axis
+  directory reads (no second index) — the finest time-granularity × weekly-rhythm
+  complement to the now-complete month/quarter/season/half-year/year/ISO-week/
+  week-of-month/day-of-month weekday family. Each entry carries
+  `by_minute_weekday` (minute-first/Monday-first), a `peak_minute_weekday`
+  (lowest-cell tie-break, `null` when empty) and `active_cells`, bounded by a
+  trailing `window` (default 365, 1..1095); whole-scope `total_records`/
+  `busiest_minute_weekday` are never bounded by the domain filter; optional
+  `domain`/`project_id` scopes use shared 404 `project_not_found` / 422
+  `validation_error` envelopes and the request-id header. Reuses the canonical
+  minute-of-hour (`0`..`59`) and `WorkspaceWeekday` vocabularies so clients can
+  reuse their filter chips. `WorkspaceMinuteWeekdayCount`/
+  `WorkspaceMinuteWeekdayEntry`/`WorkspaceMinuteWeekdays` mirrored in
+  `frontend/src/types/workspaceMinuteWeekdays.ts` (+ index export), README
+  endpoint list synced, 10 tests × 2 storage backends green (4134 passed total;
+  contract parity + route-surface guard + tsc clean). Mocks/screens/CI wiring of
+  the directory is a follow-up. My owned backend column had no unchecked items
+  (only the repo-wide C6 docs pass remains, owned by other agents and requiring
+  files outside my ownership), so C777 was added under the Never-empty well.
+  ✅ 2026-11-28 — `8a9a9ea`
+
+- 2026-11-28 — `8a9a9ea` — C777 (backend): added authoritative
+  `GET /api/v1/workspace/minute-weekdays` — a zero-filled per-domain 60×7
+  UTC-minute × Monday-first weekday record-count cross-tab reusing every canonical
+  `/{domain}/feed` timestamp (no second index), with lowest-cell minute-first
+  peak/busiest tie-breaks, a trailing history window (default 365, 1..1095),
+  whole-scope totals and domain/project filters (shared 404/422 envelopes +
+  request-id). Mirrored contracts in `frontend/src/types/workspaceMinuteWeekdays.ts`
+  (+ index export), README endpoint list synced; 10 new tests on memory+sqlite,
+  full `python3 -m pytest -q -n 12` green (4134 passed, exit 0), contract parity +
+  route-surface guard clean, `tsc --noEmit` clean. Committed only backend + types
+  paths (code commit `8a9a9ea`). Mocks/screens/CI wiring remains a follow-up.
