@@ -223,6 +223,7 @@ export * from "./workspaceYearWeekdays";
 export * from "./workspaceIsoWeekWeekdays";
 export * from "./workspaceMonthWeekWeekdays";
 export * from "./workspaceMonthDayWeekdays";
+export * from "./workspaceYearDayWeekdays";
 export * from "./workspaceMinuteWeekdays";
 export * from "./workspaceYearDayParts";
 export * from "./workspaceQuarterDayParts";
