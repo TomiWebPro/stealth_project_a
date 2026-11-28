@@ -17087,3 +17087,36 @@ this file is the execution checklist.
   `python3 -m pytest -q` green (4154 passed, exit 0), contract parity +
   route-surface guard clean, `tsc --noEmit` clean. Committed only backend + types
   paths (code commit `d973c1e`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C779 (backend) Authoritative workspace minute/hour directory API:
+  `GET /api/v1/workspace/minute-hours?domain=&project_id=&window=` derives a
+  zero-filled, deterministic per-domain 60×24 (UTC minute-of-hour `0`..`59` ×
+  UTC hour-of-day `0`..`23`, 1440 cells) record-count cross-tab from the same
+  authoritative `/{domain}/feed` record timestamps every other time-axis
+  directory reads (no second index), with lowest-cell minute-first peak/busiest
+  tie-breaks, a trailing `window` (default 365, 1..1095), whole-scope
+  `total_records` and domain/project filters (shared 404 `project_not_found` /
+  422 `validation_error` envelopes + request-id) — the time-of-day-at-minute-
+  resolution complement to the now-complete hour/day-part/weekday grid families.
+  `WorkspaceMinuteHourCount`/`WorkspaceMinuteHourEntry`/`WorkspaceMinuteHours`
+  mirrored in `frontend/src/types/workspaceMinuteHours.ts` (+ index export),
+  README endpoint list synced, 10 tests × 2 storage backends green (4174 passed
+  total; contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents and requiring files outside my ownership), so C779 was added under the
+  Never-empty well.
+  ✅ 2026-11-28 — `6b6e0fb`
+
+- 2026-11-28 — `6b6e0fb` — C779 (backend): added authoritative
+  `GET /api/v1/workspace/minute-hours` — a zero-filled per-domain 60×24 UTC-minute
+  × UTC-hour time-of-day record-count cross-tab reusing every canonical
+  `/{domain}/feed` timestamp (no second index), with lowest-cell minute-first
+  peak/busiest tie-breaks, a trailing history window (default 365, 1..1095),
+  whole-scope totals and domain/project filters (shared 404/422 envelopes +
+  request-id). Mirrored contracts in
+  `frontend/src/types/workspaceMinuteHours.ts` (+ index export), README endpoint
+  list synced; 10 new tests on memory+sqlite, full `python3 -m pytest -q -n 16`
+  green (4174 passed, exit 0), contract parity + route-surface guard clean,
+  `tsc --noEmit` clean. Committed only backend + types paths (code commit
+  `6b6e0fb`). Mocks/screens/CI wiring remains a follow-up.
