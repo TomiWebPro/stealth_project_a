@@ -17159,3 +17159,44 @@ this file is the execution checklist.
   green (4194 passed, exit 0), contract parity + route-surface guard clean.
   Committed only backend + types paths (code commit `c97c7eb`). Mocks/screens/CI
   wiring remains a follow-up.
+
+- [x] C781 (backend) Authoritative workspace ISO-week/weekday directory API:
+  `GET /api/v1/workspace/week-weekdays?domain=&project_id=&window=` derives a
+  zero-filled, deterministic per-domain 53×7 (`w01`..`w53` ISO week-of-year ×
+  Monday-first `mon`..`sun` weekday, 371 cells) record-count cross-tab from the
+  same authoritative `/{domain}/feed` record timestamps every other time-axis
+  directory reads (no second index; the shared field/item-list/project-scope/
+  UTC-helper constants come from the canonical quarter/weekday repository so the
+  cross-tabs cannot drift) — the missing ISO-week × weekday cell that completes
+  the weekday cross-tab row alongside the minute/day-of-month/week-of-month/
+  day-of-year/day-type/month/quarter/season/half-year/year × weekday directories.
+  Each entry carries `by_week_weekday` (week-first/Monday-first), a
+  `peak_week_weekday` (lowest-cell w01-first tie-break, `null` when empty) and
+  `active_cells`, bounded by a trailing `window` (default 365, 1..1095);
+  whole-scope `total_records` and `busiest_week_weekday` are never bounded by the
+  domain filter; optional `domain`/`project_id` scopes use shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. Reuses the canonical `WorkspaceWeek` (w01..w53) and `WorkspaceWeekday`
+  literals so clients can reuse their filter chips.
+  `WorkspaceWeekWeekdayCount`/`WorkspaceWeekWeekdayEntry`/`WorkspaceWeekWeekdays`
+  mirrored in `frontend/src/types/workspaceWeekWeekdays.ts` (+ index export),
+  README endpoint list synced, 10 tests × 2 storage backends green (4214 passed
+  total; contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents and requiring files outside my ownership), so C781 was added under the
+  Never-empty well.
+  ✅ 2026-11-28 — `69eaf99`
+
+- 2026-11-28 — `69eaf99` — C781 (backend): added authoritative
+  `GET /api/v1/workspace/week-weekdays` — a zero-filled per-domain 53×7 ISO
+  week-of-year × Monday-first weekday record-count cross-tab reusing every
+  canonical `/{domain}/feed` timestamp (no second index), with lowest-cell
+  w01-first peak/busiest tie-breaks, a trailing history window (default 365,
+  1..1095), whole-scope totals and domain/project filters (shared 404/422
+  envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceWeekWeekdays.ts` (+ index export), README endpoint
+  list synced; 10 new tests on memory+sqlite, full `python3 -m pytest -q -n 12`
+  green (4214 passed, exit 0), contract parity + route-surface guard clean,
+  `tsc --noEmit` clean. Committed only backend + types paths (code commit
+  `69eaf99`). Mocks/screens/CI wiring remains a follow-up.
