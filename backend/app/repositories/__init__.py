@@ -115,6 +115,7 @@ from .workspace_year_weekdays import WorkspaceYearWeekdaysRepository
 from .workspace_iso_week_weekdays import WorkspaceIsoWeekWeekdaysRepository
 from .workspace_month_week_weekdays import WorkspaceMonthWeekWeekdaysRepository
 from .workspace_month_day_weekdays import WorkspaceMonthDayWeekdaysRepository
+from .workspace_minute_weekdays import WorkspaceMinuteWeekdaysRepository
 from .workspace_year_day_parts import WorkspaceYearDayPartsRepository
 from .workspace_quarter_day_parts import WorkspaceQuarterDayPartsRepository
 from .workspace_season_day_parts import WorkspaceSeasonDayPartsRepository
@@ -443,6 +444,7 @@ class Repositories:
     workspace_iso_week_weekdays: WorkspaceIsoWeekWeekdaysRepository
     workspace_month_week_weekdays: WorkspaceMonthWeekWeekdaysRepository
     workspace_month_day_weekdays: WorkspaceMonthDayWeekdaysRepository
+    workspace_minute_weekdays: WorkspaceMinuteWeekdaysRepository
     workspace_year_day_parts: WorkspaceYearDayPartsRepository
     workspace_quarter_day_parts: WorkspaceQuarterDayPartsRepository
     workspace_season_day_parts: WorkspaceSeasonDayPartsRepository
@@ -1252,6 +1254,14 @@ class Repositories:
             clock=clock,
         )
         # Same canonical feed derivations as the other time-axis directories,
+        # crossed into a UTC-minute × Monday-first weekday planning directory.
+        workspace_minute_weekdays = WorkspaceMinuteWeekdaysRepository(
+            store,
+            projects,
+            feeds=feeds,
+            clock=clock,
+        )
+        # Same canonical feed derivations as the other time-axis directories,
         # crossed into a relative-year × 6-hour day-part planning directory.
         workspace_year_day_parts = WorkspaceYearDayPartsRepository(
             store,
@@ -1529,6 +1539,7 @@ class Repositories:
             workspace_iso_week_weekdays=workspace_iso_week_weekdays,
             workspace_month_week_weekdays=workspace_month_week_weekdays,
             workspace_month_day_weekdays=workspace_month_day_weekdays,
+            workspace_minute_weekdays=workspace_minute_weekdays,
             workspace_year_day_parts=workspace_year_day_parts,
             workspace_quarter_day_parts=workspace_quarter_day_parts,
             workspace_season_day_parts=workspace_season_day_parts,
