@@ -219,6 +219,7 @@ export * from "./workspaceWeekWeekdays";
 export * from "./workspaceMinuteDayTypes";
 export * from "./workspaceWeekDayTypes";
 export * from "./workspaceMonthDayTypes";
+export * from "./workspaceQuarterDayTypes";
 export * from "./workspaceMonthDayParts";
 export * from "./workspaceMonthWeekdays";
 export * from "./workspaceQuarterWeekdays";
