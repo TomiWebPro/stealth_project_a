@@ -17607,3 +17607,42 @@ this file is the execution checklist.
   `python3 -m pytest -q -n 12` green (4442 passed, exit 0), contract parity +
   route-surface guard clean, `tsc --noEmit` clean. Committed only backend +
   types paths (code commit `172305d`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C792 (backend) Authoritative workspace year/minute directory API:
+  `GET /api/v1/workspace/year-minutes?domain=&project_id=&window=` derives a
+  zero-filled, deterministic per-domain 4×60 (`y0`..`y3` relative year × UTC
+  minute-of-hour `0`..`59`) record-count cross-tab from the same authoritative
+  `/{domain}/feed` record timestamps every other time-axis directory reads (no
+  second index; the shared field/item-list/project-scope/UTC-helper constants come
+  from the canonical quarter/weekday repository so the cross-tabs cannot drift) —
+  the missing relative-year × minute cell that completes the minute cross-tab row
+  alongside year/hour, year/day-part, year/weekday and year/day-type directories.
+  Each entry carries `by_year_minute` (y0-first, minute-ascending), a
+  `peak_year_minute` (lowest-cell y0-first/minute-ascending tie-break, `null` when
+  empty) and `active_cells`, bounded by a trailing `window` (default 365, 1..1095);
+  whole-scope `total_records` and `busiest_year_minute` are never bounded by the
+  domain filter; optional `domain`/`project_id` scopes use shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. Reuses the canonical `WorkspaceYear` (y0..y3) vocab so clients can reuse
+  their filter chips. `WorkspaceYearMinuteCount`/`WorkspaceYearMinuteEntry`/
+  `WorkspaceYearMinutes` mirrored in `frontend/src/types/workspaceYearMinutes.ts`
+  (+ index export), README endpoint list synced, 11 tests × 2 storage backends
+  green (contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the directory is a follow-up. My owned backend column had no unchecked
+  items (only the repo-wide C6 docs pass remains, owned by other agents and
+  requiring files outside my ownership), so C792 was added under the Never-empty
+  well.
+  ✅ 2026-11-29 — `ec70960`
+
+- 2026-11-29 — `ec70960` — C792 (backend): added authoritative
+  `GET /api/v1/workspace/year-minutes` — a zero-filled per-domain 4×60 y0-first
+  relative-year × UTC minute-of-hour record-count cross-tab reusing every canonical
+  `/{domain}/feed` timestamp (no second index), with lowest-cell y0-first/
+  minute-ascending peak/busiest tie-breaks, a trailing history window (default 365,
+  1..1095), whole-scope totals and domain/project filters (shared 404/422 envelopes
+  + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceYearMinutes.ts` (+ index export), README endpoint
+  list synced; 11 new tests on memory+sqlite, full `python3 -m pytest -q -n 12`
+  green (4464 passed, exit 0), contract parity + route-surface guard clean,
+  `tsc --noEmit` clean. Committed only backend + types paths (code commit
+  `ec70960`). Mocks/screens/CI wiring remains a follow-up.
