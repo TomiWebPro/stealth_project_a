@@ -837,6 +837,20 @@ All paths are prefixed with `/api/v1`.
     derivations (unknown → shared 404 `project_not_found`), and a malformed
     id/domain/window → shared 422 `validation_error`, with the request-id header
     on every response
+   - **Workspace half-year/day-type directory:** `GET /workspace/half-year-day-types?domain=&project_id=&window=` —
+    authoritative per-domain h1-first half-year (h1 Jan-Jun, h2 Jul-Dec) ×
+    weekday/weekend record-count directory derived from the same canonical
+    `/{domain}/feed` record timestamps (no second index; half-year and day-type
+    vocabularies are shared with their profile directories, completing the
+    half-year cross-tab row); each domain carries a 4-value `by_half_day_type`
+    distribution, a `peak_half_day_type` (`null` when empty, h1-first/
+    weekday-first/lowest-cell ties) and `active_cells`, bounded by a trailing
+    `window` (default 365 days, 1..1095), zero-filled over the canonical domain
+    order with whole-scope `total_records` and `busiest_half_day_type`; an optional
+    `domain` narrows to one domain, an optional `project_id` validates the project
+    and scopes only the project-aware derivations (unknown → shared 404
+    `project_not_found`), and a malformed id/domain/window → shared 422
+    `validation_error`, with the request-id header on every response
    - **Workspace month/day-part directory:** `GET /workspace/month-day-parts?domain=&project_id=&window=` —
     authoritative per-domain January-first month (jan..dec) × 6-hour day-part
     (night/morning/afternoon/evening) record-count directory derived from the same
