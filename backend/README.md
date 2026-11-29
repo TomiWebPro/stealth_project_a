@@ -880,6 +880,22 @@ All paths are prefixed with `/api/v1`.
     project-aware derivations (unknown → shared 404 `project_not_found`), and a
     malformed id/domain/window → shared 422 `validation_error`, with the request-id
     header on every response
+   - **Workspace day-of-year/day-type directory:** `GET /workspace/year-day-day-types?domain=&project_id=&window=` —
+    authoritative per-domain day-of-year (`d001`..`d366`, whole-year `tm_yday`
+    numbering shared with the day-of-year profile directory; `d366` only fills
+    on a leap day) × weekday/weekend record-count directory derived from the same
+    canonical `/{domain}/feed` record timestamps (no second index; day-of-year
+    and day-type vocabularies are shared with their profile directories,
+    completing the year-day cross-tab row); each domain carries a 732-value
+    `by_year_day_day_type` distribution, a `peak_year_day_day_type` (`null` when
+    empty, d001-first/weekday-first/lowest-cell ties) and `active_cells`, bounded
+    by a trailing `window` (default 365 days, 1..1095), zero-filled over the
+    canonical domain order with whole-scope `total_records` and
+    `busiest_year_day_day_type`; an optional `domain` narrows to one domain, an
+    optional `project_id` validates the project and scopes only the
+    project-aware derivations (unknown → shared 404 `project_not_found`), and a
+    malformed id/domain/window → shared 422 `validation_error`, with the request-id
+    header on every response
    - **Workspace week-of-month/day-type directory:** `GET /workspace/month-week-day-types?domain=&project_id=&window=` —
     authoritative per-domain 1..5 week-of-month (`wk1`..`wk5`) × weekday/weekend
     record-count directory derived from the same canonical `/{domain}/feed`

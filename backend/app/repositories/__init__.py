@@ -116,6 +116,7 @@ from .workspace_season_day_types import WorkspaceSeasonDayTypesRepository
 from .workspace_half_year_day_types import WorkspaceHalfYearDayTypesRepository
 from .workspace_year_day_types import WorkspaceYearDayTypesRepository
 from .workspace_month_day_day_types import WorkspaceMonthDayDayTypesRepository
+from .workspace_year_day_day_types import WorkspaceYearDayDayTypesRepository
 from .workspace_month_week_day_types import WorkspaceMonthWeekDayTypesRepository
 from .workspace_month_day_parts import WorkspaceMonthDayPartsRepository
 from .workspace_month_weekdays import WorkspaceMonthWeekdaysRepository
@@ -458,6 +459,7 @@ class Repositories:
     workspace_half_year_day_types: WorkspaceHalfYearDayTypesRepository
     workspace_year_day_types: WorkspaceYearDayTypesRepository
     workspace_month_day_day_types: WorkspaceMonthDayDayTypesRepository
+    workspace_year_day_day_types: WorkspaceYearDayDayTypesRepository
     workspace_month_week_day_types: WorkspaceMonthWeekDayTypesRepository
     workspace_month_day_parts: WorkspaceMonthDayPartsRepository
     workspace_month_weekdays: WorkspaceMonthWeekdaysRepository
@@ -1288,6 +1290,14 @@ class Repositories:
             feeds=feeds,
             clock=clock,
         )
+        # Same canonical feed derivations, crossed into a whole-year d001-first
+        # day-of-year × weekday/weekend directory (completes the year-day row).
+        workspace_year_day_day_types = WorkspaceYearDayDayTypesRepository(
+            store,
+            projects,
+            feeds=feeds,
+            clock=clock,
+        )
         # Same canonical feed derivations, crossed into a wk1-first week-of-month ×
         # weekday/weekend directory (completes the week-of-month cross-tab row).
         workspace_month_week_day_types = WorkspaceMonthWeekDayTypesRepository(
@@ -1671,6 +1681,7 @@ class Repositories:
             workspace_half_year_day_types=workspace_half_year_day_types,
             workspace_year_day_types=workspace_year_day_types,
             workspace_month_day_day_types=workspace_month_day_day_types,
+            workspace_year_day_day_types=workspace_year_day_day_types,
             workspace_month_week_day_types=workspace_month_week_day_types,
             workspace_month_day_parts=workspace_month_day_parts,
             workspace_month_weekdays=workspace_month_weekdays,
