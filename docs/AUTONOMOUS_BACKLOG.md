@@ -17446,3 +17446,44 @@ this file is the execution checklist.
   `python3 -m pytest -q -n 12` green (4346 passed, exit 0), contract parity +
   route-surface guard clean, `tsc --noEmit` clean. Committed only backend + types
   paths (code commit `830ce38`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C788 (backend) Authoritative workspace year/day-type directory API:
+  `GET /api/v1/workspace/year-day-types?domain=&project_id=&window=` derives a
+  zero-filled, deterministic per-domain 4×2 (y0..y3 relative year ×
+  weekday/weekend) record-count cross-tab from the same authoritative
+  `/{domain}/feed` timestamps every other time-axis directory reads (no second
+  index; the shared field/item-list/project-scope/UTC-helper constants come from
+  the canonical quarter/weekday repository so the cross-tabs cannot drift) —
+  the missing relative-year × day-type cell that completes the year cross-tab
+  row alongside the existing year/hour, year/day-part and year/weekday
+  directories. Each entry carries `by_year_day_type` (y0-first, weekday-before-
+  weekend), a `peak_year_day_type` (lowest-cell y0-first/weekday-first tie-break,
+  `null` when empty) and `active_cells`, bounded by a trailing `window` (default
+  365, 1..1095, spanning at most four calendar years); whole-scope
+  `total_records` and `busiest_year_day_type` are never bounded by the domain
+  filter; optional `domain`/`project_id` scopes use shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. Reuses the canonical `WorkspaceYear` (y0/y1/y2/y3) and
+  `WorkspaceDayType` literals so clients can reuse their filter chips.
+  `WorkspaceYearDayTypeCount`/`WorkspaceYearDayTypeEntry`/
+  `WorkspaceYearDayTypes` mirrored in `frontend/src/types/workspaceYearDayTypes.ts`
+  (+ index export), README endpoint list synced, 12 tests × 2 storage backends
+  green (contract parity + route-surface guard + tsc clean). Mocks/screens/CI
+  wiring of the directory is a follow-up. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other
+  agents and requiring files outside my ownership), so C788 was added under the
+  Never-empty well.
+  ✅ 2026-11-29 — `e2f0372`
+
+- 2026-11-29 — `e2f0372` — C788 (backend): added authoritative
+  `GET /api/v1/workspace/year-day-types` — a zero-filled per-domain 4×2 y0-first
+  relative-year × weekday/weekend record-count cross-tab reusing every canonical
+  `/{domain}/feed` timestamp (no second index), with lowest-cell y0-first/
+  weekday-first peak/busiest tie-breaks, a trailing history window
+  (default 365, 1..1095), whole-scope totals and domain/project filters (shared
+  404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceYearDayTypes.ts` (+ index export), README
+  endpoint list synced; 12 new tests on memory+sqlite, full
+  `python3 -m pytest -q -n 12` green (4370 passed, exit 0), contract parity +
+  route-surface guard clean, `tsc --noEmit` clean. Committed only backend + types
+  paths (code commit `e2f0372`). Mocks/screens/CI wiring remains a follow-up.
