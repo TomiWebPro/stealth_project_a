@@ -18009,3 +18009,43 @@ this file is the execution checklist.
   `python3 -m pytest -q -n 12` green (4662 passed, exit 0), contract parity +
   route-surface guard clean, `tsc --noEmit` clean. Committed only backend + types
   paths (code commit `bf864a8`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C802 (backend) Authoritative workspace ISO-week/hour directory API:
+   `GET /api/v1/workspace/iso-week-hours?domain=&project_id=&window=` derives a
+   zero-filled, deterministic per-domain 53×24 (`w01`..`w53` ISO week-of-year ×
+   UTC hour-of-day `0`..`23`, 1272 cells) record-count cross-tab from the canonical
+   per-domain `/{domain}/feed` timestamps — the single missing cell in the hour
+   cross-tab row alongside year/half-year/season/quarter/month/week-of-month/
+   day-of-month/weekday/day-type × hour directories. Uses the canonical
+   `WorkspaceWeek` vocabulary shared with `/workspace/weeks` so clients can reuse
+   their filter chips; the feed field/item-list/project-scope maps and UTC helper
+   are imported from the canonical quarter/weekday repository so the directory
+   cannot drift (no second index). Each entry carries `by_week_hour` (w01-first,
+   hour-ascending), a `peak_week_hour` (lowest-cell w01-first/hour-ascending
+   tie-break, `null` when empty) and `active_cells`, bounded by a trailing
+   `window` (default 365, 1..1095); whole-scope `total_records` and
+   `busiest_week_hour` are never bounded by the domain filter; optional
+   `domain`/`project_id` scopes use shared 404 `project_not_found` / 422
+   `validation_error` envelopes and the request-id header.
+   `WorkspaceIsoWeekHourCount`/`WorkspaceIsoWeekHourEntry`/
+   `WorkspaceIsoWeekHours` mirrored in `frontend/src/types/workspaceIsoWeekHours.ts`
+   (+ index export), README endpoint list synced, 11 tests × 2 storage backends
+   green (4684 passed, contract parity + route-surface guard + tsc clean).
+   Mocks/screens/CI wiring of the directory is a follow-up. My owned backend
+   column had no unchecked items (only the repo-wide C6 docs pass remains, owned
+   by other agents and requiring files outside my ownership), so C802 was added
+   under the Never-empty well.
+   ✅ 2026-11-30 — `17ea7c6`
+
+- 2026-11-30 — `17ea7c6` — C802 (backend): added authoritative
+   `GET /api/v1/workspace/iso-week-hours` — a zero-filled per-domain 53×24
+   w01-first ISO week-of-year × UTC hour-of-day record-count cross-tab reusing
+   every canonical `/{domain}/feed` timestamp (no second index), with lowest-cell
+   w01-first/hour-ascending peak/busiest tie-breaks, a trailing history window
+   (default 365, 1..1095), whole-scope totals and domain/project filters (shared
+   404/422 envelopes + request-id). Mirrored contracts in
+   `frontend/src/types/workspaceIsoWeekHours.ts` (+ index export), README endpoint
+   list synced; 11 new tests on memory+sqlite, full `python3 -m pytest -q -n 12`
+   green (4684 passed, exit 0), contract parity + route-surface guard clean,
+   `tsc --noEmit` clean. Committed only backend + types paths (code commit
+   `17ea7c6`). Mocks/screens/CI wiring remains a follow-up.
