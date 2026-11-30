@@ -17687,3 +17687,48 @@ this file is the execution checklist.
   `python3 -m pytest -q -n 12` green (4486 passed, exit 0), contract parity +
   route-surface guard clean. Committed only backend + types paths (code commit
   `904cca2`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C794 (backend) Authoritative workspace quarter/minute directory API:
+  `GET /api/v1/workspace/quarter-minutes?domain=&project_id=&window=` derives a
+  zero-filled, deterministic per-domain 4×60 (`q1`..`q4` calendar quarter × UTC
+  minute-of-hour `0`..`59`, 240 cells) record-count cross-tab from the same
+  authoritative `/{domain}/feed` record timestamps every other time-axis
+  directory reads (no second index; the shared field/item-list/project-scope/
+  UTC-helper constants come from the canonical quarter/weekday repository so the
+  cross-tabs cannot drift) — the missing calendar-quarter × minute cell that
+  completes the minute cross-tab row alongside the existing quarter/hour,
+  quarter/day-part, quarter/weekday and quarter/day-type directories. Each entry
+  carries `by_quarter_minute` (q1-first, minute-ascending), a `peak_quarter_minute`
+  (lowest-cell q1-first/minute-ascending tie-break, `null` when empty) and
+  `active_cells`, bounded by a trailing `window` (default 365, 1..1095); whole-
+  scope `total_records` and `busiest_quarter_minute` are never bounded by the
+  domain filter; optional `domain`/`project_id` scopes use shared 404
+  `project_not_found` / 422 `validation_error` envelopes and the request-id
+  header. Reuses the canonical `WorkspaceQuarter` (`q1`..`q4`) and minute-of-hour
+  vocabularies so clients can reuse their filter chips.
+  `WorkspaceQuarterMinuteCount`/`WorkspaceQuarterMinuteEntry`/
+  `WorkspaceQuarterMinutes` mirrored in
+  `frontend/src/types/workspaceQuarterMinutes.ts` (+ index export), README
+  endpoint list synced, 11 tests × 2 storage backends green (contract parity +
+  route-surface guard + tsc clean). Also de-flaked two pre-existing wall-clock
+  dependent tie-break tests (`test_workspace_minutes.py`,
+  `test_workspace_week_weekdays.py`) so the full suite is deterministic.
+  Mocks/screens/CI wiring of the directory is a follow-up. My owned backend
+  column had no unchecked items (only the repo-wide C6 docs pass remains, owned
+  by other agents and requiring files outside my ownership), so C794 was added
+  under the Never-empty well.
+  ✅ 2026-11-30 — `9c4d31e`
+
+- 2026-11-30 — `9c4d31e` — C794 (backend): added authoritative
+  `GET /api/v1/workspace/quarter-minutes` — a zero-filled per-domain 4×60
+  q1-first calendar quarter × UTC minute-of-hour record-count cross-tab reusing
+  every canonical `/{domain}/feed` timestamp (no second index), with lowest-cell
+  q1-first/minute-ascending peak/busiest tie-breaks, a trailing history window
+  (default 365, 1..1095), whole-scope totals and domain/project filters (shared
+  404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceQuarterMinutes.ts` (+ index export), README
+  endpoint list synced; 11 new tests on memory+sqlite plus de-flake of two
+  pre-existing time-dependent tie-break tests, full `python3 -m pytest -q -n 12`
+  green (4508 passed, exit 0), contract parity + route-surface guard clean,
+  `tsc --noEmit` clean. Committed only backend + types paths (code commit
+  `9c4d31e`). Mocks/screens/CI wiring remains a follow-up.
