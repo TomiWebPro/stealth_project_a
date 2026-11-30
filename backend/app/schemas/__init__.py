@@ -1138,6 +1138,11 @@ from .workspace_iso_week_quarters import (
     WorkspaceIsoWeekQuarterEntry,
     WorkspaceIsoWeekQuarters,
 )
+from .workspace_iso_week_seasons import (
+    WorkspaceIsoWeekSeasonCount,
+    WorkspaceIsoWeekSeasonEntry,
+    WorkspaceIsoWeekSeasons,
+)
 from .workspace_month_week_minutes import (
     WorkspaceMonthWeekMinuteCount,
     WorkspaceMonthWeekMinuteEntry,
@@ -2235,6 +2240,10 @@ __all__ = [
     "WorkspaceIsoWeekQuarterCount",
     "WorkspaceIsoWeekQuarterEntry",
     "WorkspaceIsoWeekQuarters",
+    # workspace ISO-week/season directory
+    "WorkspaceIsoWeekSeasonCount",
+    "WorkspaceIsoWeekSeasonEntry",
+    "WorkspaceIsoWeekSeasons",
     # workspace week-of-month/minute directory
     "WorkspaceMonthWeekMinuteCount",
     "WorkspaceMonthWeekMinuteEntry",

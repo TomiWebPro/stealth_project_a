@@ -146,6 +146,7 @@ from .routers import (
     workspace_iso_week_month_weeks,
     workspace_iso_week_months,
     workspace_iso_week_quarters,
+    workspace_iso_week_seasons,
     workspace_month_week_minutes,
     workspace_month_day_minutes,
     workspace_weekday_minutes,
@@ -1173,6 +1174,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # per-domain feed derivations; mount it beside the other workspace snapshots
     # so the path stays explicit.
     app.include_router(workspace_iso_week_quarters.router, prefix=API_PREFIX)
+    # "/workspace/iso-week-seasons" is a literal cross-domain w01-first ISO
+    # week-of-year × spring-first meteorological-season directory reusing the same
+    # canonical per-domain feed derivations; mount it beside the other workspace
+    # snapshots so the path stays explicit.
+    app.include_router(workspace_iso_week_seasons.router, prefix=API_PREFIX)
     # "/workspace/month-week-minutes" is a literal cross-domain wk1-first
     # week-of-month × UTC minute-of-hour directory reusing the same canonical
     # per-domain feed derivations; mount it beside the other workspace snapshots
