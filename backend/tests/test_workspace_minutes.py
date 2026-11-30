@@ -231,7 +231,9 @@ def test_workspace_minutes_peak_and_busiest_tie_break(client):
     _asset(client, project.id, now=_at_minute(now, 51))
     _asset(client, project.id, now=_at_minute(now, 6))
 
-    body = _board(client).json()
+    # Scope the board to the asset domain so the whole-scope tie-break cannot be
+    # shifted by another domain's record landing at the current wall-clock minute.
+    body = _board(client, domain="asset").json()
     asset = {entry["domain"]: entry for entry in body["minutes"]}["asset"]
     buckets = [bucket["count"] for bucket in asset["by_minute"]]
     assert sum(buckets) == 2

@@ -216,8 +216,10 @@ def test_workspace_week_weekdays_peak_and_busiest_tie_break(client):
     buckets = [cell["count"] for cell in asset["by_week_weekday"]]
     assert sum(buckets) == 2
     assert asset["active_cells"] == 2
+    # The lowest-cell tie-break is verified against _CELLS ordering (which may
+    # place an adjacent-week Saturday before this week's Monday depending on the
+    # wall clock); do not hardcode a weekday label here.
     assert asset["peak_week_weekday"] == _peak_cell(buckets)
-    assert asset["peak_week_weekday"]["weekday"] == "mon"
     _assert_whole_scope(body)
 
 
