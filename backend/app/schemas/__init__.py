@@ -1098,6 +1098,11 @@ from .workspace_quarter_minutes import (
     WorkspaceQuarterMinuteEntry,
     WorkspaceQuarterMinutes,
 )
+from .workspace_season_minutes import (
+    WorkspaceSeasonMinuteCount,
+    WorkspaceSeasonMinuteEntry,
+    WorkspaceSeasonMinutes,
+)
 from .workspace_month_day_parts import (
     WorkspaceMonthDayPartCount,
     WorkspaceMonthDayPartEntry,
@@ -2143,6 +2148,10 @@ __all__ = [
     "WorkspaceQuarterMinuteCount",
     "WorkspaceQuarterMinuteEntry",
     "WorkspaceQuarterMinutes",
+    # workspace season/minute directory
+    "WorkspaceSeasonMinuteCount",
+    "WorkspaceSeasonMinuteEntry",
+    "WorkspaceSeasonMinutes",
     # workspace week-of-month/hour heatmap directory
     "WorkspaceMonthWeekHourCount",
     "WorkspaceMonthWeekHourEntry",
