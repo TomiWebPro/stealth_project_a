@@ -127,6 +127,7 @@ from .workspace_iso_week_hours import WorkspaceIsoWeekHoursRepository
 from .workspace_iso_week_day_types import WorkspaceIsoWeekDayTypesRepository
 from .workspace_iso_week_month_weeks import WorkspaceIsoWeekMonthWeeksRepository
 from .workspace_iso_week_months import WorkspaceIsoWeekMonthsRepository
+from .workspace_iso_week_half_years import WorkspaceIsoWeekHalfYearsRepository
 from .workspace_iso_week_quarters import WorkspaceIsoWeekQuartersRepository
 from .workspace_iso_week_seasons import WorkspaceIsoWeekSeasonsRepository
 from .workspace_month_week_minutes import WorkspaceMonthWeekMinutesRepository
@@ -486,6 +487,7 @@ class Repositories:
     workspace_iso_week_day_types: WorkspaceIsoWeekDayTypesRepository
     workspace_iso_week_month_weeks: WorkspaceIsoWeekMonthWeeksRepository
     workspace_iso_week_months: WorkspaceIsoWeekMonthsRepository
+    workspace_iso_week_half_years: WorkspaceIsoWeekHalfYearsRepository
     workspace_iso_week_quarters: WorkspaceIsoWeekQuartersRepository
     workspace_iso_week_seasons: WorkspaceIsoWeekSeasonsRepository
     workspace_month_week_minutes: WorkspaceMonthWeekMinutesRepository
@@ -1422,6 +1424,15 @@ class Repositories:
             clock=clock,
         )
         # Same canonical feed derivations, crossed into a w01-first ISO week ×
+        # h1-first calendar half-year directory (completes another ISO-week ×
+        # time-axis cross-tab).
+        workspace_iso_week_half_years = WorkspaceIsoWeekHalfYearsRepository(
+            store,
+            projects,
+            feeds=feeds,
+            clock=clock,
+        )
+        # Same canonical feed derivations, crossed into a w01-first ISO week ×
         # spring-first meteorological season directory (completes another
         # ISO-week × time-axis cross-tab).
         workspace_iso_week_seasons = WorkspaceIsoWeekSeasonsRepository(
@@ -1856,6 +1867,7 @@ class Repositories:
             workspace_iso_week_day_types=workspace_iso_week_day_types,
             workspace_iso_week_month_weeks=workspace_iso_week_month_weeks,
             workspace_iso_week_months=workspace_iso_week_months,
+            workspace_iso_week_half_years=workspace_iso_week_half_years,
             workspace_iso_week_quarters=workspace_iso_week_quarters,
             workspace_iso_week_seasons=workspace_iso_week_seasons,
             workspace_month_week_minutes=workspace_month_week_minutes,
