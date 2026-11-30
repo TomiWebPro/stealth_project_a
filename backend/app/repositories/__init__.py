@@ -123,6 +123,7 @@ from .workspace_quarter_minutes import WorkspaceQuarterMinutesRepository
 from .workspace_season_minutes import WorkspaceSeasonMinutesRepository
 from .workspace_month_minutes import WorkspaceMonthMinutesRepository
 from .workspace_iso_week_minutes import WorkspaceIsoWeekMinutesRepository
+from .workspace_iso_week_hours import WorkspaceIsoWeekHoursRepository
 from .workspace_month_week_minutes import WorkspaceMonthWeekMinutesRepository
 from .workspace_month_day_minutes import WorkspaceMonthDayMinutesRepository
 from .workspace_weekday_minutes import WorkspaceWeekdayMinutesRepository
@@ -476,6 +477,7 @@ class Repositories:
     workspace_season_minutes: WorkspaceSeasonMinutesRepository
     workspace_month_minutes: WorkspaceMonthMinutesRepository
     workspace_iso_week_minutes: WorkspaceIsoWeekMinutesRepository
+    workspace_iso_week_hours: WorkspaceIsoWeekHoursRepository
     workspace_month_week_minutes: WorkspaceMonthWeekMinutesRepository
     workspace_month_day_minutes: WorkspaceMonthDayMinutesRepository
     workspace_weekday_minutes: WorkspaceWeekdayMinutesRepository
@@ -1366,6 +1368,14 @@ class Repositories:
             feeds=feeds,
             clock=clock,
         )
+        # Same canonical feed derivations, crossed into an ISO week-of-year ×
+        # UTC hour-of-day directory (completes the hour cross-tab row).
+        workspace_iso_week_hours = WorkspaceIsoWeekHoursRepository(
+            store,
+            projects,
+            feeds=feeds,
+            clock=clock,
+        )
         # Same canonical feed derivations, crossed into a wk1-first week-of-month ×
         # UTC minute-of-hour directory (completes the minute cross-tab row).
         workspace_month_week_minutes = WorkspaceMonthWeekMinutesRepository(
@@ -1788,6 +1798,7 @@ class Repositories:
             workspace_season_minutes=workspace_season_minutes,
             workspace_month_minutes=workspace_month_minutes,
             workspace_iso_week_minutes=workspace_iso_week_minutes,
+            workspace_iso_week_hours=workspace_iso_week_hours,
             workspace_month_week_minutes=workspace_month_week_minutes,
             workspace_month_day_minutes=workspace_month_day_minutes,
             workspace_weekday_minutes=workspace_weekday_minutes,
