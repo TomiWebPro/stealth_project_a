@@ -17846,3 +17846,43 @@ this file is the execution checklist.
   green (4574 passed, exit 0), contract parity + route-surface guard clean,
   `tsc --noEmit` clean. Committed only backend + types paths (code commit
   `20db058`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C798 (backend) Authoritative workspace week-of-month/minute directory API:
+  `GET /api/v1/workspace/month-week-minutes?domain=&project_id=&window=` derives a
+  zero-filled per-domain 5×60 (`wk1`..`wk5` week-of-month × UTC minute-of-hour
+  `0`..`59`, 300 cells) record-count cross-tab from the canonical per-domain
+  `/{domain}/feed` timestamps (no second index; the shared field/item-list/
+  project-scope/UTC-helper constants come from the canonical quarter/weekday
+  repository so the cross-tabs cannot drift) — the missing week-of-month ×
+  minute cell that completes the minute cross-tab row alongside
+  year/half-year/season/quarter/month/ISO-week × minute directories. Each entry
+  carries `by_week_minute` (wk1-first, minute-ascending), a `peak_week_minute`
+  (lowest-cell wk1-first/minute-ascending tie-break, `null` when empty) and
+  `active_cells`, bounded by a trailing `window` (default 365, 1..1095);
+  whole-scope `total_records` and `busiest_week_minute` are never bounded by the
+  domain filter; optional `domain`/`project_id` scopes use shared 404
+  `project_not_found` / 422 `validation_error` envelopes with the request-id
+  header. Reuses the canonical `WorkspaceMonthWeek` (`wk1`..`wk5`) and minute
+  vocabularies so clients can reuse their filter chips.
+  `WorkspaceMonthWeekMinuteCount`/`WorkspaceMonthWeekMinuteEntry`/
+  `WorkspaceMonthWeekMinutes` mirrored in
+  `frontend/src/types/workspaceMonthWeekMinutes.ts` (+ index export), README
+  endpoint list synced, 11 tests × 2 storage backends green (4596 passed,
+  contract parity + route-surface guard + tsc clean). Mocks/screens/CI wiring of
+  the directory is a follow-up. My owned backend column had no unchecked items
+  (only the repo-wide C6 docs pass remains, owned by other agents and requiring
+  files outside my ownership), so C798 was added under the Never-empty well.
+  ✅ 2026-11-30 — `42e28de`
+
+- 2026-11-30 — `42e28de` — C798 (backend): added authoritative
+  `GET /api/v1/workspace/month-week-minutes` — a zero-filled per-domain 5×60
+  wk1-first week-of-month (`wk1`..`wk5`) × UTC minute-of-hour record-count
+  cross-tab reusing every canonical `/{domain}/feed` timestamp (no second index),
+  with lowest-cell wk1-first/minute-ascending peak/busiest tie-breaks, a trailing
+  history window (default 365, 1..1095), whole-scope totals and domain/project
+  filters (shared 404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceMonthWeekMinutes.ts` (+ index export), README
+  endpoint list synced; 11 new tests on memory+sqlite, full
+  `python3 -m pytest -q -n 12` green (4596 passed, exit 0), contract parity +
+  route-surface guard clean, `tsc --noEmit` clean. Committed only backend + types
+  paths (code commit `42e28de`). Mocks/screens/CI wiring remains a follow-up.
