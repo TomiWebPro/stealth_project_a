@@ -17814,3 +17814,35 @@ this file is the execution checklist.
   green (4552 passed, exit 0), contract parity + route-surface guard clean,
   `tsc --noEmit` clean. Committed only backend + types paths (code commit
   `1b4ce66`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C797 (backend) Authoritative workspace ISO-week/minute directory API:
+  `GET /api/v1/workspace/iso-week-minutes?domain=&project_id=&window=` derives a
+  zero-filled per-domain 53×60 (`w01`..`w53` ISO week-of-year × UTC minute
+  `0`..`59`, 3180 cells) record-count cross-tab from the canonical per-domain
+  feed timestamps (no second index), with lowest-cell w01-first/minute-ascending
+  peak/busiest tie-breaks, a trailing history window (default 365, 1..1095),
+  whole-scope totals and domain/project filters (shared 404/422 envelopes +
+  request-id). Reuses the canonical `WorkspaceWeek` and minute vocabularies so
+  clients can reuse their filter chips.
+  `WorkspaceIsoWeekMinuteCount`/`WorkspaceIsoWeekMinuteEntry`/
+  `WorkspaceIsoWeekMinutes` mirrored in
+  `frontend/src/types/workspaceIsoWeekMinutes.ts` (+ index export), README endpoint
+  list synced, 11 tests × 2 storage backends green (4574 passed, contract parity
+  + route-surface guard + tsc clean). Mocks/screens/CI wiring of the directory is
+  a follow-up. My owned backend column had no unchecked items (only the repo-wide
+  C6 docs pass remains, owned by other agents and requiring files outside my
+  ownership), so C797 was added under the Never-empty well.
+  ✅ 2026-11-30 — `20db058`
+
+- 2026-11-30 — `20db058` — C797 (backend): added authoritative
+  `GET /api/v1/workspace/iso-week-minutes` — a zero-filled per-domain 53×60
+  ISO-week (`w01`..`w53`) × UTC minute-of-hour record-count cross-tab reusing every
+  canonical `/{domain}/feed` timestamp (no second index), with lowest-cell
+  w01-first/minute-ascending peak/busiest tie-breaks, a trailing history window
+  (default 365, 1..1095), whole-scope totals and domain/project filters (shared
+  404/422 envelopes + request-id). Mirrored contracts in
+  `frontend/src/types/workspaceIsoWeekMinutes.ts` (+ index export), README endpoint
+  list synced; 11 new tests on memory+sqlite, full `python3 -m pytest -q -n 12`
+  green (4574 passed, exit 0), contract parity + route-surface guard clean,
+  `tsc --noEmit` clean. Committed only backend + types paths (code commit
+  `20db058`). Mocks/screens/CI wiring remains a follow-up.
