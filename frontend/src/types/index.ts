@@ -256,6 +256,7 @@ export * from "./workspaceIsoWeekHours";
 export * from "./workspaceIsoWeekDayTypes";
 export * from "./workspaceIsoWeekMonthWeeks";
 export * from "./workspaceIsoWeekMonths";
+export * from "./workspaceIsoWeekMonthDays";
 export * from "./workspaceIsoWeekQuarters";
 export * from "./workspaceIsoWeekHalfYears";
 export * from "./workspaceIsoWeekSeasons";

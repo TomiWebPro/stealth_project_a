@@ -142,6 +142,9 @@ from .repositories.workspace_iso_week_month_weeks import (
 from .repositories.workspace_iso_week_months import (
     WorkspaceIsoWeekMonthsRepository,
 )
+from .repositories.workspace_iso_week_month_days import (
+    WorkspaceIsoWeekMonthDaysRepository,
+)
 from .repositories.workspace_iso_week_half_years import (
     WorkspaceIsoWeekHalfYearsRepository,
 )
@@ -1660,6 +1663,12 @@ def get_workspace_iso_week_months_repository(
     return repositories.workspace_iso_week_months
 
 
+def get_workspace_iso_week_month_days_repository(
+    repositories: Annotated[Repositories, Depends(get_repositories)],
+) -> WorkspaceIsoWeekMonthDaysRepository:
+    return repositories.workspace_iso_week_month_days
+
+
 def get_workspace_iso_week_half_years_repository(
     repositories: Annotated[Repositories, Depends(get_repositories)],
 ) -> WorkspaceIsoWeekHalfYearsRepository:
@@ -2096,6 +2105,7 @@ __all__ = [
     "get_workspace_iso_week_day_types_repository",
     "get_workspace_iso_week_month_weeks_repository",
     "get_workspace_iso_week_months_repository",
+    "get_workspace_iso_week_month_days_repository",
     "get_workspace_iso_week_half_years_repository",
     "get_workspace_iso_week_quarters_repository",
     "get_workspace_iso_week_seasons_repository",
