@@ -1108,6 +1108,11 @@ from .workspace_month_minutes import (
     WorkspaceMonthMinuteEntry,
     WorkspaceMonthMinutes,
 )
+from .workspace_iso_week_minutes import (
+    WorkspaceIsoWeekMinuteCount,
+    WorkspaceIsoWeekMinuteEntry,
+    WorkspaceIsoWeekMinutes,
+)
 from .workspace_month_day_parts import (
     WorkspaceMonthDayPartCount,
     WorkspaceMonthDayPartEntry,
@@ -2161,6 +2166,10 @@ __all__ = [
     "WorkspaceMonthMinuteCount",
     "WorkspaceMonthMinuteEntry",
     "WorkspaceMonthMinutes",
+    # workspace ISO-week/minute directory
+    "WorkspaceIsoWeekMinuteCount",
+    "WorkspaceIsoWeekMinuteEntry",
+    "WorkspaceIsoWeekMinutes",
     # workspace week-of-month/hour heatmap directory
     "WorkspaceMonthWeekHourCount",
     "WorkspaceMonthWeekHourEntry",

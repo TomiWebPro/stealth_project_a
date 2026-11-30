@@ -140,6 +140,7 @@ from .routers import (
     workspace_quarter_minutes,
     workspace_season_minutes,
     workspace_month_minutes,
+    workspace_iso_week_minutes,
     workspace_month_week_day_types,
     workspace_month_day_parts,
     workspace_month_weekdays,
@@ -1133,6 +1134,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # derivations; mount it beside the other workspace snapshots so the path stays
     # explicit.
     app.include_router(workspace_month_minutes.router, prefix=API_PREFIX)
+    # "/workspace/iso-week-minutes" is a literal cross-domain ISO week-of-year ×
+    # UTC minute-of-hour directory reusing the same canonical per-domain feed
+    # derivations; mount it beside the other workspace snapshots so the path stays
+    # explicit.
+    app.include_router(workspace_iso_week_minutes.router, prefix=API_PREFIX)
     # "/workspace/month-week-day-types" is a literal cross-domain wk1-first
     # week-of-month × weekday/weekend directory that reuses the same canonical
     # per-domain feed derivations; mount it beside the other workspace snapshots

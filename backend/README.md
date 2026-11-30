@@ -974,6 +974,21 @@ All paths are prefixed with `/api/v1`.
      project-aware derivations (unknown → shared 404 `project_not_found`), and
      a malformed id/domain/window → shared 422 `validation_error`, with the
      request-id header on every response
+   - **Workspace ISO-week/minute directory:** `GET /workspace/iso-week-minutes?domain=&project_id=&window=` —
+     authoritative per-domain ISO week-of-year (`w01`..`w53`) × UTC
+     minute-of-hour (`0`..`59`) record-count directory derived from the same
+     canonical `/{domain}/feed` record timestamps (no second index; ISO-week and
+     minute vocabularies are shared with their profile directories, completing
+     the minute cross-tab row alongside year/half-year/season/quarter/month/
+     minute); each domain carries a 3180-value `by_week_minute` distribution, a
+     `peak_week_minute` (`null` when empty, w01-first/lowest-minute ties) and
+     `active_cells`, bounded by a trailing `window` (default 365 days, 1..1095),
+     zero-filled over the canonical domain order with whole-scope `total_records`
+     and `busiest_week_minute`; an optional `domain` narrows to one domain, an
+     optional `project_id` validates the project and scopes only the
+     project-aware derivations (unknown → shared 404 `project_not_found`), and
+     a malformed id/domain/window → shared 422 `validation_error`, with the
+     request-id header on every response
    - **Workspace week-of-month/day-type directory:** `GET /workspace/month-week-day-types?domain=&project_id=&window=` —
     authoritative per-domain 1..5 week-of-month (`wk1`..`wk5`) × weekday/weekend
     record-count directory derived from the same canonical `/{domain}/feed`
