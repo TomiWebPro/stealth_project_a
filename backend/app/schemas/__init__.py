@@ -1123,6 +1123,11 @@ from .workspace_iso_week_day_types import (
     WorkspaceIsoWeekDayTypeEntry,
     WorkspaceIsoWeekDayTypes,
 )
+from .workspace_iso_week_month_weeks import (
+    WorkspaceIsoWeekMonthWeekCount,
+    WorkspaceIsoWeekMonthWeekEntry,
+    WorkspaceIsoWeekMonthWeeks,
+)
 from .workspace_month_week_minutes import (
     WorkspaceMonthWeekMinuteCount,
     WorkspaceMonthWeekMinuteEntry,
@@ -2208,6 +2213,10 @@ __all__ = [
     "WorkspaceIsoWeekDayTypeCount",
     "WorkspaceIsoWeekDayTypeEntry",
     "WorkspaceIsoWeekDayTypes",
+    # workspace ISO-week/week-of-month directory
+    "WorkspaceIsoWeekMonthWeekCount",
+    "WorkspaceIsoWeekMonthWeekEntry",
+    "WorkspaceIsoWeekMonthWeeks",
     # workspace week-of-month/minute directory
     "WorkspaceMonthWeekMinuteCount",
     "WorkspaceMonthWeekMinuteEntry",
