@@ -255,4 +255,5 @@ export * from "./workspaceIsoWeekMinutes";
 export * from "./workspaceMonthWeekMinutes";
 export * from "./workspaceMonthDayMinutes";
 export * from "./workspaceWeekdayMinutes";
+export * from "./workspaceDayTypeMinutes";
 export * from "./workspaceMonthDayDayParts";
