@@ -125,6 +125,7 @@ from .workspace_month_minutes import WorkspaceMonthMinutesRepository
 from .workspace_iso_week_minutes import WorkspaceIsoWeekMinutesRepository
 from .workspace_month_week_minutes import WorkspaceMonthWeekMinutesRepository
 from .workspace_month_day_minutes import WorkspaceMonthDayMinutesRepository
+from .workspace_weekday_minutes import WorkspaceWeekdayMinutesRepository
 from .workspace_month_week_day_types import WorkspaceMonthWeekDayTypesRepository
 from .workspace_month_day_parts import WorkspaceMonthDayPartsRepository
 from .workspace_month_weekdays import WorkspaceMonthWeekdaysRepository
@@ -476,6 +477,7 @@ class Repositories:
     workspace_iso_week_minutes: WorkspaceIsoWeekMinutesRepository
     workspace_month_week_minutes: WorkspaceMonthWeekMinutesRepository
     workspace_month_day_minutes: WorkspaceMonthDayMinutesRepository
+    workspace_weekday_minutes: WorkspaceWeekdayMinutesRepository
     workspace_month_week_day_types: WorkspaceMonthWeekDayTypesRepository
     workspace_month_day_parts: WorkspaceMonthDayPartsRepository
     workspace_month_weekdays: WorkspaceMonthWeekdaysRepository
@@ -1378,6 +1380,14 @@ class Repositories:
             feeds=feeds,
             clock=clock,
         )
+        # Same canonical feed derivations, crossed into a Monday-first weekday ×
+        # UTC minute-of-hour directory (minute cross-tab row, weekday period).
+        workspace_weekday_minutes = WorkspaceWeekdayMinutesRepository(
+            store,
+            projects,
+            feeds=feeds,
+            clock=clock,
+        )
         # Same canonical feed derivations, crossed into a wk1-first week-of-month ×
         # weekday/weekend directory (completes the week-of-month cross-tab row).
         workspace_month_week_day_types = WorkspaceMonthWeekDayTypesRepository(
@@ -1770,6 +1780,7 @@ class Repositories:
             workspace_iso_week_minutes=workspace_iso_week_minutes,
             workspace_month_week_minutes=workspace_month_week_minutes,
             workspace_month_day_minutes=workspace_month_day_minutes,
+            workspace_weekday_minutes=workspace_weekday_minutes,
             workspace_month_week_day_types=workspace_month_week_day_types,
             workspace_month_day_parts=workspace_month_day_parts,
             workspace_month_weekdays=workspace_month_weekdays,
