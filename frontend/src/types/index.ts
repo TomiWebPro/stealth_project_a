@@ -250,4 +250,5 @@ export * from "./workspaceYearMinutes";
 export * from "./workspaceHalfYearMinutes";
 export * from "./workspaceQuarterMinutes";
 export * from "./workspaceSeasonMinutes";
+export * from "./workspaceMonthMinutes";
 export * from "./workspaceMonthDayDayParts";
