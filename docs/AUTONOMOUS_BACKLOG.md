@@ -18272,3 +18272,36 @@ this file is the execution checklist.
   `python3 -m pytest -q -n 12` green (4816 passed, exit 0), contract parity +
   route-surface guard clean, `tsc --noEmit` clean. Committed only backend + types
   paths (code commit `ebb3f27`). Mocks/screens/CI wiring remains a follow-up.
+
+- [x] C809 (backend) Authoritative workspace ISO-week/day-of-month directory API:
+  `GET /api/v1/workspace/iso-week-month-days?domain=&project_id=&window=` derives a
+  zero-filled per-domain w01-first ISO week-of-year × d01-first day-of-month
+  (53×31, 1643-cell) record-count cross-tab reusing every canonical `/{domain}/feed`
+  timestamp (no second index; shares the canonical `WorkspaceWeek` and
+  `WorkspaceMonthDay` vocabularies with their profile directories; a record only
+  lands on a day number that exists in its month), with lowest-cell w01-first/
+  d01-first `peak_iso_week_day`/`busiest_iso_week_day` tie-breaks (`null` when
+  empty), `active_cells`, a trailing history window (default 365, 1..1095),
+  whole-scope `total_records` (never bounded by the domain filter), and optional
+  `domain`/`project_id` scopes (shared 404 `project_not_found` for an unknown
+  project, malformed id/domain/window → shared 422 `validation_error`, request-id
+  on every response). `WorkspaceIsoWeekMonthDayCount`/`WorkspaceIsoWeekMonthDayEntry`/
+  `WorkspaceIsoWeekMonthDays` mirrored in `frontend/src/types/workspaceIsoWeekMonthDays.ts`
+  (+ index export); README endpoint list synced. My owned backend column had no
+  unchecked items (only the repo-wide C6 docs pass remains, owned by other agents
+  and requiring files outside my ownership), so C809 was added under the
+  Never-empty well. Smallest reversible choice: no human needed.
+
+- 2026-11-30 — `0f299f2` — C809 (backend): added authoritative
+  `GET /api/v1/workspace/iso-week-month-days` — a zero-filled per-domain
+  w01-first ISO week-of-year × d01-first day-of-month (53×31, 1643-cell)
+  record-count cross-tab reusing every canonical `/{domain}/feed` timestamp (no
+  second index), with lowest-cell w01-first/d01-first peak/busiest tie-breaks, a
+  trailing history window (default 365, 1..1095), whole-scope totals and
+  domain/project filters (shared 404/422 envelopes + request-id). Mirrored
+  contracts in `frontend/src/types/workspaceIsoWeekMonthDays.ts` (+ index
+  export), README endpoint list synced; 11 new tests on memory+sqlite, full
+  `python3 -m pytest -q` green (4838 passed, exit 0), contract parity +
+  route-contract guard clean, `tsc --noEmit` clean. Committed only backend +
+  types paths (code commit `0f299f2`). Mocks/screens/CI wiring remains a
+  follow-up for those agents.
