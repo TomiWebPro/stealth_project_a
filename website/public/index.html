@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0e0e">
+  <meta name="description" content="UltraPrompter is an open-source AI filmmaking pipeline for studios. Use workflow templates for text, images, 3D and video in shared projects with versioned shots and review.">
+  <title>UltraPrompter — AI Filmmaking, Shot by Shot</title>
+  <link rel="icon" href="assets/ultraprompter.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="camera.js"></script>
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar" id="top">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top" aria-label="UltraPrompter home"><img src="assets/ultraprompter.svg" alt="UltraPrompter" width="1224" height="288"></a>
+      <nav aria-label="Main navigation">
+        <a href="#collaboration">Collaboration</a>
+        <a href="#templates">Templates</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#workflow">Integrations</a>
+      </nav>
+      <a class="button button-outline source-link" href="https://github.com/TomiWebPro/stealth_project_a">GitHub <svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.76-.24.76-.54l-.02-2.1c-3.12.68-3.78-1.32-3.78-1.32-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.15 1.72 1.15 1 1.72 2.64 1.22 3.28.94.1-.73.39-1.23.71-1.51-2.49-.29-5.12-1.25-5.12-5.55 0-1.23.44-2.23 1.15-3.02-.12-.28-.5-1.43.11-2.97 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.61 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.23 2.69.11 2.97a4.33 4.33 0 0 1 1.15 3.02c0 4.31-2.63 5.26-5.14 5.54.4.35.76 1.03.76 2.08l-.01 3.11c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="brand-bars" aria-hidden="true"></span> AI film &amp; animation pipeline</p>
+          <h1>Make films<br><em>as a crew.</em></h1>
+          <p class="tagline">A shared production pipeline for studios working with ComfyUI.</p>
+          <p class="hero-description">Give artists, supervisors and editors one place to follow a shot from its reference frames to the approved version. Keep track of what changed, who changed it and which take is ready for the cut.</p>
+          <a class="button button-primary" href="#comfyui">See the workflow problem</a>
+        </div>
+
+        <figure class="viewer" aria-labelledby="sequence-title">
+          <figcaption class="viewer-top"><span id="sequence-title">Ion Drift <span class="slash">/</span> Sequence 01</span><span class="preview-label">Illustrative preview</span></figcaption>
+          <div class="viewer-frame">
+            <img id="hero-frame" src="assets/ion-drift-approach-render.jpg" width="1672" height="941" fetchpriority="high" alt="A survey pilot looks out across a basalt canyon toward a glowing circular portal.">
+            <div class="frame-matte" aria-hidden="true"></div>
+            <span class="shot-bug" id="viewer-shot">S01_C01</span>
+            <span class="frame-caption" id="viewer-caption">The approach</span>
+          </div>
+          <div class="transport">
+            <button type="button" class="play-button" id="play-sequence" aria-label="Play sequence"><span aria-hidden="true">▶</span></button>
+            <label class="sr-only" for="sequence-time">Sequence position</label>
+            <input id="sequence-time" type="range" min="0" max="12" step="0.01" value="0">
+            <output id="timecode" for="sequence-time" aria-hidden="true">00:00 <span>/</span> 00:12</output>
+          </div>
+          <div class="filmstrip" role="group" aria-label="Select a shot">
+            <button class="filmshot" type="button" data-shot="0" aria-pressed="true"><img src="assets/ion-drift-approach-render.jpg" alt="" width="1672" height="941"><span>S01_C01</span></button>
+            <button class="filmshot" type="button" data-shot="1" aria-pressed="false"><img src="assets/ion-drift-scan-render.jpg" alt="" width="1672" height="941" fetchpriority="low"><span>S01_C02</span></button>
+            <button class="filmshot" type="button" data-shot="2" aria-pressed="false"><img src="assets/ion-drift-crossing-render.jpg" alt="" width="1672" height="941" fetchpriority="low"><span>S01_C03</span></button>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="production-problem section" id="comfyui" aria-labelledby="problem-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow"><span class="brand-bars magenta" aria-hidden="true"></span> From graph to production</p>
+            <h2 id="problem-title">The render finished.<br><em>Where’s the shot?</em></h2>
+          </div>
+          <p>A ComfyUI graph defines how to render a shot. When the shot moves between artists, review and editorial, the crew has to reconnect its inputs, renders and decisions across tools and machines.</p>
+        </div>
+
+        <div class="problem-board" aria-labelledby="problem-shot">
+          <div class="demo-header"><h3 id="problem-shot">Ion Drift / S01_C02</h3><span>One shot across multiple tools</span></div>
+          <div class="problem-cases">
+            <article class="problem-case">
+              <h4>Inputs live apart</h4>
+              <p>The next artist has to find the pieces of the shot across three places.</p>
+              <ul class="problem-files">
+                <li><span>Team chat</span><strong>“Raise the scanner into frame.”</strong></li>
+                <li><span>Shared drive</span><code>scan_first.png</code></li>
+                <li><span>Artist’s workstation</span><code>scan_comfy.json</code></li>
+              </ul>
+            </article>
+            <article class="problem-case">
+              <h4>Outputs land everywhere</h4>
+              <p>The crew has three candidate files. The approval is in a message.</p>
+              <ul class="problem-renders">
+                <li><img src="assets/ion-drift-scan-render.jpg" alt="" width="1672" height="941" loading="lazy"><div><code>scan_00017.mp4</code><span>Local output</span></div></li>
+                <li><img src="assets/ion-drift-regrade-render.jpg" alt="" width="1672" height="941" loading="lazy"><div><code>scan_take3.mp4</code><span>Cloud download</span></div></li>
+                <li><img src="assets/ion-drift-scan-render.jpg" alt="" width="1672" height="941" loading="lazy"><div><code>scan_final.mp4</code><span>Editorial folder</span></div></li>
+              </ul>
+              <p class="problem-note">Review chat <strong>“Use the tighter one.”</strong></p>
+            </article>
+            <article class="problem-case">
+              <h4>Setup repeats shot by shot</h4>
+              <p>A copied graph still needs the right versions of its character, prop and environment LoRAs.</p>
+              <div class="problem-graph">
+                <code>S01_C02</code>
+                <div class="problem-graph-flow">
+                  <ul aria-label="LoRAs connected to the scan"><li>Surveyor</li><li>Scanner</li><li>Basalt Gate</li></ul>
+                  <span class="problem-graph-target">Render</span>
+                </div>
+              </div>
+              <div class="problem-graph problem-graph-next">
+                <code>S01_C03</code>
+                <div class="problem-graph-flow">
+                  <ul aria-label="LoRAs to reconnect for the crossing"><li>Surveyor</li><li>Scanner</li><li>Basalt Gate</li></ul>
+                  <span class="problem-graph-target">Reconnect</span>
+                </div>
+              </div>
+              <p class="problem-note">Open question <strong>“Which LoRA versions did we use?”</strong></p>
+            </article>
+          </div>
+        </div>
+        <p class="problem-handoff">Each handoff asks someone to reconstruct the shot. <a href="#collaboration">See the same shot in a shared project</a></p>
+      </div>
+    </section>
+
+    <section class="collaboration section" id="collaboration" aria-labelledby="collaboration-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow"><span class="brand-bars cyan" aria-hidden="true"></span> Studio collaboration</p>
+            <h2 id="collaboration-title">One project.<br><em>The whole crew.</em></h2>
+          </div>
+          <p>Git-like version history gives the crew a shared record of each shot. Follow who submitted a version, which note drove the revision and what editorial received.</p>
+        </div>
+
+        <div class="crew-board" id="crew-demo">
+          <div class="demo-header"><h3>Ion Drift <span class="slash">/</span> S01_C02</h3><span>Studio workflow demo</span></div>
+          <div class="crew-layout">
+            <div class="crew-shot">
+              <figure class="crew-frame" data-crop="tight">
+                <img src="assets/ion-drift-scan-render.jpg" alt="Illustrative frame of the survey pilot scanning the canyon wall." width="1672" height="941" loading="lazy">
+              </figure>
+              <dl class="crew-inputs">
+                <div><dt>Reference frame</dt><dd><code id="crew-reference">scan_first_v003.png</code></dd></div>
+                <div><dt>Workflow</dt><dd>ComfyUI · First / last frame to video</dd></div>
+                <div><dt>Sequence LoRAs</dt><dd>Surveyor · Field scanner · Basalt Gate</dd></div>
+              </dl>
+            </div>
+
+            <div class="crew-review">
+              <div class="segments crew-roles" role="group" aria-label="Follow the shot by role">
+                <button type="button" data-crew-role="artist" aria-pressed="true" aria-controls="crew-readout">Artist</button>
+                <button type="button" data-crew-role="supervisor" aria-pressed="false" aria-controls="crew-readout">Supervisor</button>
+                <button type="button" data-crew-role="editor" aria-pressed="false" aria-controls="crew-readout">Editor</button>
+              </div>
+              <div class="crew-readout" id="crew-readout" aria-live="polite" aria-atomic="true" data-event="revision">
+                <h4 id="crew-status">Submitted for review</h4>
+                <p id="crew-note">Maya tightens the crop around the scanner and submits Ver_003 with the same sequence LoRAs.</p>
+                <code id="crew-file">Ver_003/Output/scan_v003.mp4</code>
+              </div>
+              <h4 class="history-heading" id="crew-history-title">Shot history</h4>
+              <ol class="crew-history" aria-labelledby="crew-history-title">
+                <li><button type="button" data-crew-event="first" aria-pressed="false" aria-controls="crew-readout"><code>Ver_002</code><span><strong>Maya</strong> submitted the scan</span></button></li>
+                <li><button type="button" data-crew-event="feedback" aria-pressed="false" aria-controls="crew-readout"><code>Ver_002</code><span><strong>Jules</strong> requested a tighter crop</span></button></li>
+                <li><button type="button" data-crew-event="revision" aria-pressed="true" aria-controls="crew-readout"><code>Ver_003</code><span><strong>Maya</strong> submitted the revision</span></button></li>
+                <li><button type="button" data-crew-event="publish" aria-pressed="false" aria-controls="crew-readout"><code>Ver_003</code><span><strong>Jules</strong> approved and published</span></button></li>
+              </ol>
+            </div>
+          </div>
+        </div>
+        <p class="crew-next">Editorial gets the approved take. The next artist opens <code>S01_C03</code> with the same sequence LoRAs already linked. <a href="#templates">Explore the workflow templates</a></p>
+      </div>
+    </section>
+
+    <section class="templates section" id="templates" aria-labelledby="templates-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow"><span class="brand-bars cyan" aria-hidden="true"></span> Workflow templates</p>
+            <h2 id="templates-title">Generate assets<br><em>at every stage.</em></h2>
+          </div>
+          <p>Start with a reusable workflow for the material you have. Carry its inputs, settings and version history forward as the asset moves from idea to production.</p>
+        </div>
+
+        <div class="template-grid">
+          <article class="template-card">
+            <figure class="template-visual template-brief">
+              <figcaption>Ion Drift / Sequence brief</figcaption>
+              <blockquote>A survey pilot follows a signal to the gate she was sent to close.</blockquote>
+              <p>Approach the gate. Locate the signal. Cross the threshold.</p>
+            </figure>
+            <div class="template-copy">
+              <h3>Text to text</h3>
+              <p>Generate ideas, refine a treatment and break a scene into shots.</p>
+              <p class="template-output"><span>Output</span> Beat sheet or shot brief</p>
+            </div>
+          </article>
+          <article class="template-card">
+            <figure class="template-visual template-still">
+              <img src="assets/ion-drift-approach-render.jpg" alt="The pilot approaches a vast amber gateway in a basalt canyon." width="1672" height="941" loading="lazy">
+              <figcaption>Canyon concept</figcaption>
+            </figure>
+            <div class="template-copy">
+              <h3>Text to image</h3>
+              <p>Turn a written brief into concept art, a storyboard panel or a keyframe.</p>
+              <p class="template-output"><span>Output</span> Concept image or keyframe</p>
+            </div>
+          </article>
+          <article class="template-card">
+            <figure class="template-visual template-still">
+              <img src="assets/ion-drift-scan-render.jpg" alt="A closer composition frames the pilot’s face and orange scanner." width="1672" height="941" loading="lazy">
+              <figcaption>Notes applied to the scan frame</figcaption>
+            </figure>
+            <div class="template-copy">
+              <h3>Image + text to image</h3>
+              <p>Give the workflow a reference and a direction. Change framing, props or lighting while carrying the design forward.</p>
+              <p class="template-output"><span>Output</span> Revised image or variant</p>
+            </div>
+          </article>
+          <article class="template-card">
+            <figure class="template-visual template-still">
+              <img src="assets/ion-drift-environment-render.jpg" alt="An isolated three-quarter render of the Basalt Gate, its approach and surrounding rock." width="1672" height="941" loading="lazy">
+              <figcaption>Basalt Gate environment study</figcaption>
+            </figure>
+            <div class="template-copy">
+              <h3>Image to 3D</h3>
+              <p>Use reference views to reconstruct an object or environment for previs and camera planning.</p>
+              <p class="template-output"><span>Output</span> 3D asset or Gaussian splat</p>
+            </div>
+          </article>
+          <article class="template-card">
+            <figure class="template-visual template-still">
+              <img src="assets/ion-drift-crossing-render.jpg" alt="The pilot is framed from behind as she approaches the gateway." width="1672" height="941" loading="lazy">
+              <figcaption>Keyframe for the crossing</figcaption>
+            </figure>
+            <div class="template-copy">
+              <h3>Image to video</h3>
+              <p>Animate a keyframe or guide a shot with first and last frames plus motion direction.</p>
+              <p class="template-output"><span>Output</span> Motion take</p>
+            </div>
+          </article>
+          <article class="template-card">
+            <figure class="template-visual template-still">
+              <img src="assets/ion-drift-ravine-render.jpg" alt="The survey pilot stretches forward in midair as she leaps across a flooded ravine at dusk." width="1672" height="941" loading="lazy">
+              <figcaption>Ravine jump lighting study</figcaption>
+            </figure>
+            <div class="template-copy">
+              <h3>Video to video</h3>
+              <p>Use an existing take as the motion reference for a restyle or relighting pass.</p>
+              <p class="template-output"><span>Output</span> Revised take</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="pipeline section" id="pipeline" aria-labelledby="pipeline-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><p class="eyebrow"><span class="brand-bars cyan" aria-hidden="true"></span> The production pipeline</p><h2 id="pipeline-title">From concept<br>to <em>final cut.</em></h2></div>
+          <p>Follow Ion Drift from project setup to editorial. Explore its project tree, carry a character across shots, and trace the approved take back to its inputs.</p>
+        </div>
+        <div class="pipeline-shell">
+          <div class="stage-tabs" role="tablist" aria-label="Production stages">
+            <button type="button" id="tab-organize" role="tab" aria-controls="stage-panel" aria-selected="true" data-stage="organize">Organize</button>
+            <button type="button" id="tab-continuity" role="tab" aria-controls="stage-panel" aria-selected="false" tabindex="-1" data-stage="continuity">Continuity</button>
+            <button type="button" id="tab-shots" role="tab" aria-controls="stage-panel" aria-selected="false" tabindex="-1" data-stage="shots">Generate shots</button>
+            <button type="button" id="tab-environment" role="tab" aria-controls="stage-panel" aria-selected="false" tabindex="-1" data-stage="environment">3D environments</button>
+            <button type="button" id="tab-publish" role="tab" aria-controls="stage-panel" aria-selected="false" tabindex="-1" data-stage="publish">Lineage &amp; publish</button>
+          </div>
+          <div class="stage-panel" id="stage-panel" role="tabpanel" aria-labelledby="tab-organize" tabindex="0">
+            <div class="stage-copy"><h3 id="stage-title">Give every shot a home.</h3><p id="stage-description">Build a project from a reusable studio template. Group shots into sequences, organize character, prop and environment assets, and keep each iteration in its own version folder.</p><p class="stage-detail" id="stage-detail"><code>.links.json</code> points to shared LoRAs and workflows, keeping a single copy of each resource.</p></div>
+            <div id="stage-demo" class="stage-demo"></div>
+          </div>
+          <noscript><p class="noscript">Enable JavaScript to try the interactive previews.</p></noscript>
+        </div>
+      </div>
+    </section>
+
+    <section class="workflow section" id="workflow" aria-labelledby="workflow-title">
+      <div class="wrap workflow-layout">
+        <div class="workflow-copy">
+          <p class="eyebrow"><span class="brand-bars magenta" aria-hidden="true"></span> Workflow compatibility</p>
+          <h2 id="workflow-title">Bring your<br><em>ComfyUI workflow.</em></h2>
+          <p>Keep the node graphs you already use. UltraPrompter gives them shot context, mounts the right LoRAs and tracks each run in a common job system.</p>
+          <p>Provider adapters let you change models and execution environments. Add capabilities, connectors and local runtimes through permission-scoped extensions.</p>
+          <a class="button button-outline" href="https://github.com/TomiWebPro/stealth_project_a">Explore the source</a>
+        </div>
+        <div class="adapter-board" aria-labelledby="adapter-title">
+          <div class="demo-header"><h3 id="adapter-title">Execution routes</h3><span>Example configurations</span></div>
+          <div class="adapter-buttons segments" role="group" aria-label="Choose an execution route">
+            <button type="button" data-route="local" aria-pressed="true">Local</button>
+            <button type="button" data-route="studio" aria-pressed="false">Studio</button>
+            <button type="button" data-route="cloud" aria-pressed="false">Cloud training</button>
+          </div>
+          <div class="adapter-graph" aria-live="polite">
+            <div class="adapter-node node-entry"><span>Production context</span><strong>UltraPrompter</strong><small id="route-input">Shot · s01_c02</small></div>
+            <div class="adapter-node node-workflow"><span>Workflow</span><strong id="route-workflow">ComfyUI graph</strong><small id="route-operation">First / last frame to video</small></div>
+            <div class="adapter-node node-runtime"><span>Provider</span><strong id="route-provider">Local ComfyUI</strong><small id="route-model">Wan 2.2</small></div>
+          </div>
+          <p id="route-description" class="route-description">Send a versioned shot and its sequence LoRAs to the ComfyUI instance on your workstation.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="#top" aria-label="UltraPrompter home"><img src="assets/ultraprompter.svg" alt="UltraPrompter" width="1224" height="288"></a>
+      <p>Open-source desktop tools for AI film &amp; animation.</p>
+      <a href="#top">Back to top</a>
+    </div>
+  </footer>
+
+  <template id="organize-demo">
+    <div class="demo-header"><h4>Project browser</h4><span>ION DRIFT</span></div>
+    <div class="project-body">
+      <div class="project-tree" aria-label="Project folders">
+        <details open><summary>Projects/</summary>
+          <details open><summary>Ion_Drift/</summary>
+            <details open><summary>Shots/</summary><button type="button" data-folder="s01_c01" aria-pressed="false">s01_c01</button><button type="button" data-folder="s01_c02" aria-pressed="true">s01_c02</button><button type="button" data-folder="s01_c03" aria-pressed="false">s01_c03</button></details>
+            <details><summary>Assets/</summary><button type="button" data-folder="Char" aria-pressed="false">Char/</button><button type="button" data-folder="Prop" aria-pressed="false">Prop/</button><button type="button" data-folder="Env" aria-pressed="false">Env/</button></details>
+            <details><summary>Resources/</summary><button type="button" data-folder="links" aria-pressed="false">.links.json</button></details>
+          </details>
+        </details>
+      </div>
+      <div class="folder-inspector">
+        <div class="folder-head"><strong id="folder-title">s01_c02</strong><label class="sr-only" for="folder-version">Version</label><select id="folder-version"><option>Ver_003</option><option>Ver_002</option><option>Ver_001</option></select></div>
+        <div class="segments" role="group" aria-label="Choose a folder"><button type="button" data-location="Output" aria-pressed="true">Output/</button><button type="button" data-location="Publish" aria-pressed="false">Publish/</button></div>
+        <div id="folder-results" class="folder-results" aria-live="polite"></div>
+      </div>
+    </div>
+  </template>
+
+  <template id="continuity-demo">
+    <div class="demo-header"><h4>Sequence LoRAs</h4><span>SEQUENCE 01</span></div>
+    <div class="demo-body">
+      <div class="segments" role="group" aria-label="Inspect a LoRA slot"><button type="button" data-lora="character" aria-pressed="true">Character</button><button type="button" data-lora="prop" aria-pressed="false">Prop</button><button type="button" data-lora="environment" aria-pressed="false">Environment</button></div>
+      <div class="lora-readout" aria-live="polite"><div><strong id="lora-name"></strong><span id="lora-file"></span></div><p id="lora-data"></p></div>
+      <div class="continuity-shots">
+        <figure><img src="assets/ion-drift-approach-render.jpg" alt="The survey pilot overlooks the basalt canyon." width="1672" height="941" loading="lazy"><figcaption>s01_c01</figcaption></figure>
+        <figure><img src="assets/ion-drift-scan-render.jpg" alt="The survey pilot in profile using an orange scanner." width="1672" height="941" loading="lazy"><figcaption>s01_c02</figcaption></figure>
+        <figure><img src="assets/ion-drift-crossing-render.jpg" alt="The survey pilot seen from behind facing the portal." width="1672" height="941" loading="lazy"><figcaption>s01_c03</figcaption></figure>
+      </div>
+      <div class="demo-footer"><span id="lora-notice">Linked across all three shots</span></div>
+    </div>
+  </template>
+
+  <template id="shots-demo">
+    <div class="demo-header"><h4>Shot generation</h4><span>S01_C02 · SIMULATED RUN</span></div>
+    <div class="demo-body">
+      <div class="shot-settings"><label>Mode<select id="shot-mode"><option>First / last frame to video</option><option>Image to video</option><option>Text to video</option></select></label><label>Video model<select id="shot-model"><option>Wan 2.2</option><option>LTX-2.5</option></select></label></div>
+      <div id="shot-inputs" class="shot-inputs"></div>
+      <div class="job" id="job"><div class="job-header"><strong id="job-status" role="status">Ready to queue</strong><output id="job-percent">0%</output></div><progress id="job-progress" value="0" max="100" aria-label="Render progress"></progress><p id="job-detail">Uses the shared character, prop and environment LoRAs.</p></div>
+      <label class="fail-option"><input id="simulate-failure" type="checkbox"> Simulate a provider failure</label>
+      <div class="action-row"><button type="button" class="button button-primary" id="queue-shot">Queue demo shot</button><button type="button" class="button button-outline" id="cancel-shot" disabled>Cancel</button></div>
+    </div>
+  </template>
+
+  <template id="environment-demo">
+    <div class="demo-header"><h4>Camera path preview</h4><span>ILLUSTRATIVE POINT CLOUD</span></div>
+    <canvas id="environment-view" aria-label="Sample point cloud of a canyon and a circular portal, with a cyan camera path." role="img"></canvas>
+    <div class="demo-body camera-controls"><div class="camera-transport"><button type="button" class="play-button" id="play-camera" aria-label="Play camera path"><span aria-hidden="true">▶</span></button><label for="camera-position" class="sr-only">Camera path position</label><input id="camera-position" type="range" min="0" max="100" value="35"><output id="camera-readout" for="camera-position">35%</output></div><button type="button" class="button button-outline" id="export-camera">Export sample path</button></div>
+  </template>
+
+  <template id="publish-demo">
+    <div class="demo-header"><h4>Asset lineage</h4><span>S01_C02 · VER_002</span></div>
+    <div class="demo-body">
+      <div class="segments lineage" role="group" aria-label="Inspect a lineage stage">
+        <button type="button" data-lineage="design" aria-pressed="false">Design</button><button type="button" data-lineage="dataset" aria-pressed="false">Dataset</button><button type="button" data-lineage="lora" aria-pressed="false">LoRA</button><button type="button" data-lineage="frames" aria-pressed="false">Frames</button><button type="button" data-lineage="video" aria-pressed="true">Video</button><button type="button" data-lineage="publish" aria-pressed="false">Publish</button>
+      </div>
+      <dl id="lineage-details" class="lineage-details" aria-live="polite"></dl>
+      <div id="publish-controls" class="publish-controls"><label for="publish-comment">Approval note</label><input id="publish-comment" type="text" maxlength="120" placeholder="Approved for editorial"><button type="button" id="publish-shot" class="button button-primary">Publish demo shot</button><button type="button" id="download-receipt" class="button button-outline" hidden>Download receipt</button></div>
+      <p id="publish-status" class="sr-only" role="status"></p>
+    </div>
+  </template>
+</body>
+</html>
